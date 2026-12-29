@@ -12,6 +12,7 @@
 #import "MWMTextToSpeech.h"
 #import "MapViewController.h"
 #import "NSDate+TimeDistance.h"
+#import "MWMSettings.h"
 #import "SwiftBridge.h"
 
 #import <CoreSpotlight/CoreSpotlight.h>
@@ -21,6 +22,7 @@
 #import <CoreApi/AppInfo.h>
 #import <CoreApi/Framework.h>
 #import <CoreApi/MWMFrameworkHelper.h>
+#import <CoreApi/MWMMapOverlayManager.h>
 
 #include "platform/background_downloader_ios.h"
 #include "platform/local_country_file_utils.hpp"
@@ -38,6 +40,35 @@ NSString * const kUDLastShareRequstDate = @"LastShareRequestDate";
 NSString * const kUDAutoNightModeOff = @"AutoNightModeOff";
 NSString * const kIOSIDFA = @"IFA";
 NSString * const kBundleVersion = @"BundleVersion";
+
+// Each default runs once so later changes in Settings survive app launches.
+void ApplyDirtRoamMapDefaults(NSUserDefaults * defaults)
+{
+  // Earlier TrailLayers builds enabled perspective automatically. Migrate those installs as well.
+  NSString * const navigationKey = @"DirtRoam.TopDownNavigation.v1";
+  if (![defaults boolForKey:navigationKey])
+  {
+    if ([MWMSettings perspectiveViewEnabled])
+      [MWMSettings setPerspectiveViewEnabled:NO];
+    [defaults setBool:YES forKey:navigationKey];
+  }
+
+  if (![defaults boolForKey:@"DirtRoam.TrailLayers.v1"])
+  {
+    [MWMMapOverlayManager setTransitEnabled:NO];
+    [MWMMapOverlayManager setHikingEnabled:YES];
+    [MWMMapOverlayManager setCyclingEnabled:YES];
+    [defaults setBool:YES forKey:@"DirtRoam.TrailLayers.v1"];
+  }
+  NSString * const key = @"DirtRoam.OutdoorsTerrainDefaults.v1";
+  if ([defaults boolForKey:key])
+    return;
+
+  // Preserve the current light/dark preference. The terrain layer drives both contours and hillshade.
+  [MWMMapOverlayManager setOutdoorEnabled:YES];
+  [MWMMapOverlayManager setIsoLinesEnabled:YES];
+  [defaults setBool:YES forKey:key];
+}
 
 /// Adds needed localized strings to C++ code
 /// @TODO Refactor localization mechanism to make it simpler
@@ -141,6 +172,7 @@ using namespace osm_auth_ios;
 
   [self observeApplicationLifecycle];
   InitLocalizedStrings();
+  ApplyDirtRoamMapDefaults(NSUserDefaults.standardUserDefaults);
   [MWMThemeManager invalidate];
 
   [self commonInit];

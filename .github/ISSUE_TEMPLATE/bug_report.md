@@ -1,38 +1,35 @@
 ---
 name: Bug Report
-about: Describe your issue in detail to help us improve Organic Maps
+about: Report a problem in DirtRoam on iPhone or CarPlay
 title: ''
 labels: ''
 assignees: ''
-
 ---
 
-⚠ Have you searched for similar, already existing issues?
+<!-- Search existing issues first. Remove personal details and private locations from any attachments. -->
 
-**Describe the issue**
-Please write a clear and concise description of the issue here.
+**What happened?**
 
+Describe what you saw and what you expected instead.
 
 **Steps to reproduce**
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
 
+1. Open …
+2. Select …
+3. Observe …
 
-**Expected behaviour**
-A clear and concise description of what you expected to happen.
+**Test environment**
 
+- DirtRoam build or commit
+- Device model or simulator and iOS version
+- Display used (iPhone, CarPlay simulator or connected CarPlay display)
 
-**Screenshots**
-If applicable, add screenshots or screen recordings to help explain your problem.
+**Map and route details, if relevant**
 
+Include the map layers, online or downloaded region, route source and whether
+the track contains waypoints or elevation data.
 
-**System information:**
- - Operating system and its version: [iOS 15, Android 10, Ubuntu 22, MacOS Big Sur, etc.]
- - Organic Maps version: [you can find it by tapping the button with the green Organic Maps logo]
- - Device Model: [e.g. iPhone 6, Samsung S22]
+**Screenshots or sample files**
 
-
-**Additional context**
-Please add any other context or comments here that may be useful.
+If useful, attach a screenshot, a short recording, a log excerpt or a small GPX
+file that reproduces the issue with public test locations.

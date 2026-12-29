@@ -46,7 +46,8 @@ _ANDROID_XML_RE = re.compile(r"@(?:string|plurals)/(\w+)")
 # L() may receive a ternary expression, so every literal in the call is a key.
 _IOS_L_CALL_RE = re.compile(r"\bL\(([^)]*)\)")
 _IOS_LITERAL_RE = re.compile(r'@?"(\w+)"')
-_IOS_NS_RE = re.compile(r'\bNSLocalizedString\(\s*@?"(\w+)"')
+# Both functions take a key first. Subsequent literals can be format arguments or comments.
+_IOS_KEY_FIRST_RE = re.compile(r'\b(?:NSLocalizedString|DRL)\(\s*@?"(\w+)"')
 _IOS_XML_RE = re.compile(
     r"<userDefinedRuntimeAttribute\b"
     r'(?=[^>]*\bkeyPath="localized(?:Text|Placeholder)")'
@@ -123,7 +124,7 @@ def _category_source_matcher(text) -> dict[str, int]:
 
 def _ios_source_matcher(text) -> dict[str, int]:
     references = _match_references(text, _IOS_L_CALL_RE, _IOS_LITERAL_RE)
-    references.update(_match_references(text, _IOS_NS_RE))
+    references.update(_match_references(text, _IOS_KEY_FIRST_RE))
     return references
 
 

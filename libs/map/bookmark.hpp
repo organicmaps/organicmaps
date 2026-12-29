@@ -67,6 +67,10 @@ public:
   df::ColorConstant GetColorConstant() const override;
 
   kml::MarkGroupId GetGroupId() const override;
+  // Display filters are transient and must not change the bookmark or its parent track's visibility.
+  bool IsVisible() const override { return m_visibleOnMap; }
+  bool IsAvailableForSearch() const override { return m_visibleOnMap; }  // Skip filtered pins in map hit testing.
+  void SetVisibleOnMap(bool visible) { m_visibleOnMap = visible; }
   bool HasCreationAnimation() const override { return true; }
 
   int GetMinZoom() const override { return m_data.m_minZoom; }
@@ -83,6 +87,7 @@ private:
   kml::BookmarkData m_data;
   kml::MarkGroupId m_groupId;
   search::ReverseGeocoder::RegionAddress m_address;
+  bool m_visibleOnMap = true;
 };
 
 class BookmarkCategory : public UserMarkLayer

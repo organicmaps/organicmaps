@@ -1,17 +1,12 @@
-# Communication
+# Contact the DirtRoam project
 
-## Telegram Channel
+- Search [issues](https://github.com/SeaWar741/DirtRoam/issues) for open questions, bug reports and proposals.
+- [Start a new issue](https://github.com/SeaWar741/DirtRoam/issues/new/choose) for a problem or idea that has no existing thread.
+- Discuss a specific code change on its [pull request](https://github.com/SeaWar741/DirtRoam/pulls).
 
-Please subscribe to our [Telegram Channel](https://t.me/OrganicMapsApp) for updates.
-
-## Telegram Group
-
-Please join our [Telegram Group](https://t.me/OrganicMaps) to discuss with other users.
-
-## GitHub Discussions
-
-If you have some ideas or want to request a new feature, please [start a discussion thread](https://github.com/organicmaps/organicmaps/discussions/categories/ideas).
+See [Contributing](CONTRIBUTING.md) for details to include. GitHub threads are public.
+Remove private coordinates, personal details and credentials before posting.
 
 ## Code of Conduct
 
-The Organic Maps community abides by the [CNCF code of conduct](CODE_OF_CONDUCT.md).
+Read the [community code of conduct](CODE_OF_CONDUCT.md).

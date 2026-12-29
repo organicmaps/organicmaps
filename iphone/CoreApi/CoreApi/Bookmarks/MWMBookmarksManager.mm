@@ -20,7 +20,146 @@
 #include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
+#include <cmath>
+#include <memory>
+#include <string_view>
 #include <utility>
+
+static constexpr char kWaypointRole[] = "dirtroam.collection";
+static constexpr char kWaypoints[] = "waypoints";
+static constexpr char kWaypointKind[] = "dirtroam.kind";
+static constexpr char kWaypointAltitude[] = "dirtroam.altitude";
+static constexpr char kWaypointDifficulty[] = "dirtroam.difficulty";
+static constexpr char kWaypointDepth[] = "dirtroam.depthCM";
+static constexpr char kWaypointDepthObservedAt[] = "dirtroam.depthObservedAt";
+static constexpr char kRouteOrigin[] = "dirtroam.gpx";
+static constexpr char kLegacyUnbound[] = "dirtroam.unbound";
+
+static bool CanRateWaypoint(std::string_view kind)
+{
+  return kind == "ford" || kind == "mud" || kind == "rocks" || kind == "sand" || kind == "ruts" ||
+         kind == "washout" || kind == "climb" || kind == "descent" || kind == "narrow" || kind == "gate" ||
+         kind == "blocked" || kind == "obstacle" || kind == "crossing" || kind == "bridge";
+}
+
+static bool IsWaypointDifficulty(std::string_view difficulty)
+{
+  return difficulty == "easy" || difficulty == "moderate" || difficulty == "hard" || difficulty == "extreme";
+}
+
+static bool AreValidObservations(std::string_view kind, NSString * difficulty, NSNumber * depthCM)
+{
+  if (difficulty && (!CanRateWaypoint(kind) || !IsWaypointDifficulty(difficulty.UTF8String)))
+    return false;
+  if (!depthCM)
+    return true;
+  double const depth = depthCM.doubleValue;
+  return kind == "ford" && CFGetTypeID((__bridge CFTypeRef)depthCM) != CFBooleanGetTypeID() &&
+         std::isfinite(depth) && depth >= 0 && depth <= 999 && std::trunc(depth) == depth;
+}
+
+static void SetWaypointObservations(kml::BookmarkData & point, std::string_view kind, NSString * difficulty,
+                                    NSNumber * depthCM, bool replace)
+{
+  auto & values = point.m_properties;
+  if (!CanRateWaypoint(kind) || (replace && !difficulty))
+    values.erase(kWaypointDifficulty);
+  else if (replace)
+    values[kWaypointDifficulty] = difficulty.UTF8String;
+
+  if (kind != "ford" || (replace && !depthCM))
+  {
+    values.erase(kWaypointDepth);
+    values.erase(kWaypointDepthObservedAt);
+  }
+  else if (replace)
+  {
+    auto const depth = std::to_string(depthCM.intValue);
+    // Editing a name, note or difficulty must not make an old measurement appear current.
+    if (auto const old = values.find(kWaypointDepth); old == values.end() || old->second != depth)
+    {
+      values[kWaypointDepth] = depth;
+      values[kWaypointDepthObservedAt] = std::to_string(static_cast<int64_t>([NSDate date].timeIntervalSince1970));
+    }
+  }
+}
+
+static bool IsWaypointCategory(kml::CategoryData const & data)
+{
+  auto const role = data.m_properties.find(kWaypointRole);
+  return data.m_accessRules == kml::AccessRules::Local && role != data.m_properties.end() &&
+         role->second == kWaypoints;
+}
+
+enum class TrailPointAccess { None, Personal, Imported };
+
+static TrailPointAccess GetTrailPointAccess(BookmarkManager const & bm, MWMMarkID bookmarkId)
+{
+  auto const * point = bm.GetBookmark(bookmarkId);
+  if (!point || !bm.HasBmCategory(point->GetGroupId()))
+    return TrailPointAccess::None;
+  auto const group = point->GetGroupId();
+  auto const & category = bm.GetCategoryData(group);
+  if (category.m_accessRules != kml::AccessRules::Local)
+    return TrailPointAccess::None;
+  if (IsWaypointCategory(category))
+    return TrailPointAccess::Personal;
+  // A GPX can contain only waypoints or span several tracks. Editing a point alone
+  // requires permission on its local collection, not exclusive ownership by a track.
+  if (!bm.GetTrackIds(group).empty() || point->GetData().m_properties.contains(kRouteOrigin))
+    return TrailPointAccess::Imported;
+  return TrailPointAccess::None;
+}
+
+// The vector map has a smaller icon set than the DirtRoam overlays. Store the precise
+// kind separately and replace both fallback attributes, including any previous custom RGBA.
+static void SetWaypointKind(kml::BookmarkData & point, std::string const & kind)
+{
+  using Color = kml::PredefinedColor;
+  using Icon = kml::BookmarkIcon;
+  auto style = [&](Color color, Icon icon = Icon::None)
+  {
+    point.m_color = {color};
+    point.m_icon = icon;
+  };
+
+  if (!kind.empty())
+    point.m_properties[kWaypointKind] = kind;
+  if (kind == "ford" || kind == "water" || kind == "river" || kind == "waterfall")
+    style(Color::Blue, Icon::Water);
+  else if (kind == "lookout")
+    style(Color::Teal, Icon::Viewpoint);
+  else if (kind == "summit")
+    style(Color::Brown, Icon::Mountain);
+  else if (kind == "parking")
+    style(Color::Blue, Icon::Parking);
+  else if (kind == "fuel")
+    style(Color::Blue, Icon::Gas);
+  else if (kind == "shelter")
+    style(Color::Green, Icon::Building);
+  else if (kind == "camp")
+    style(Color::Green, Icon::Park);
+  else if (kind == "worship")
+    style(Color::Purple, Icon::Building);
+  else if (kind == "obstacle" || kind == "blocked" || kind == "recovery" || kind == "finish")
+    style(Color::Red);
+  else if (kind == "mud" || kind == "ruts" || kind == "gate" || kind == "bridge")
+    style(Color::Brown);
+  else if (kind == "rocks" || kind == "free")
+    style(Color::BlueGray);
+  else if (kind == "sand")
+    style(Color::Yellow);
+  else if (kind == "climb" || kind == "descent" || kind == "washout")
+    style(Color::DeepOrange);
+  else if (kind == "regroup" || kind == "turnaround")
+    style(Color::DeepPurple);
+  else if (kind == "air" || kind == "repair" || kind == "signal")
+    style(Color::Blue);
+  else if (kind == "start")
+    style(Color::Green);
+  else
+    style(Color::Orange);
+}
 
 static MWMBookmarksSortingType convertSortingType(BookmarkManager::SortingType const & sortingType)
 {
@@ -585,6 +724,307 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
   }];
 }
 
+- (NSArray<MWMBookmarkGroup *> *)waypointCategories
+{
+  NSMutableArray<MWMBookmarkGroup *> * result = [NSMutableArray array];
+  if (!self.areBookmarksLoaded)
+    return result;
+
+  auto & bm = self.bm;
+  for (auto const id : bm.GetUnsortedBmGroupsIdList())
+    if (IsWaypointCategory(bm.GetCategoryData(id)))
+      [result addObject:[self categoryWithId:id]];
+  return result;
+}
+
+- (NSDictionary<NSString *, NSString *> *)waypointPropertiesForBookmarkId:(MWMMarkID)bookmarkId
+{
+  if (!self.bm.HasBookmark(bookmarkId))
+    return @{};
+
+  auto const & values = self.bm.GetBookmark(bookmarkId)->GetData().m_properties;
+  NSMutableDictionary<NSString *, NSString *> * result = [NSMutableDictionary dictionary];
+  if (auto const kind = values.find(kWaypointKind); kind != values.end())
+  {
+    result[@"kind"] = @(kind->second.c_str());
+    if (auto const rating = values.find(kWaypointDifficulty);
+        rating != values.end() && CanRateWaypoint(kind->second) && IsWaypointDifficulty(rating->second))
+      result[@"difficulty"] = @(rating->second.c_str());
+    uint32_t cm;
+    if (auto const depth = values.find(kWaypointDepth);
+        kind->second == "ford" && depth != values.end() && strings::to_uint(depth->second, cm) && cm <= 999)
+    {
+      result[@"depthCM"] = @(cm).stringValue;
+      uint64_t timestamp;
+      if (auto const date = values.find(kWaypointDepthObservedAt);
+          date != values.end() && strings::to_uint(date->second, timestamp))
+        result[@"depthObservedAt"] = @(timestamp).stringValue;
+    }
+  }
+  if (auto const altitude = values.find(kWaypointAltitude); altitude != values.end())
+    result[@"altitude"] = @(altitude->second.c_str());
+  return result;
+}
+
+- (nullable NSString *)routeOriginForTrack:(MWMTrackID)trackId
+{
+  auto const * track = self.bm.GetTrack(trackId);
+  if (!track)
+    return nil;
+  auto const & properties = track->GetData().m_properties;
+  auto const found = properties.find(kRouteOrigin);
+  if (found == properties.end())
+    return nil;
+  // LoadImportedGpx generates a local alphanumeric token. The editor generates an NSUUID.
+  auto const & token = found->second;
+  if (token.size() == 32 && token.find_first_not_of("0123456789abcdefghijklmnopqrstuvwxyz") == std::string::npos)
+    return @(token.c_str());
+  if (token.size() == 36)
+    return [[NSUUID alloc] initWithUUIDString:@(token.c_str())].UUIDString;
+  return nil;
+}
+
+- (nullable NSNumber *)visibleTrackIdForRouteOrigin:(NSString *)origin
+{
+  if (!self.areBookmarksLoaded || !origin.length)
+    return nil;
+  auto & bm = self.bm;
+  NSNumber * result = nil;
+  for (auto const group : bm.GetUnsortedBmGroupsIdList())
+  {
+    for (auto const trackId : bm.GetTrackIds(group))
+    {
+      if (![origin isEqualToString:[self routeOriginForTrack:trackId]])
+        continue;
+      // Duplicate imports can share an origin, even if one is hidden. Never pick the first match.
+      if (result || !bm.IsVisible(group) || !bm.GetTrack(trackId)->IsVisible())
+        return nil;
+      result = @(trackId);
+    }
+  }
+  return result;
+}
+
+- (NSDictionary<NSString *, NSArray<NSNumber *> *> *)routePointIdsForTrack:(MWMTrackID)trackId
+{
+  auto & bm = self.bm;
+  if (!self.areBookmarksLoaded || !bm.HasTrack(trackId))
+    return @{};
+  auto const * track = bm.GetTrack(trackId);
+  auto const group = track->GetGroupId();
+  if (!bm.HasBmCategory(group) || IsWaypointCategory(bm.GetCategoryData(group)))
+    return @{};
+
+  auto const & source = track->GetData();
+  auto const & tracks = bm.GetTrackIds(group);
+  auto const owner = source.m_properties.find(kRouteOrigin);
+  bool const single = tracks.size() == 1 && tracks.count(trackId) == 1;
+  // Tracks moved into a common collection retain their GPX token. A shared or
+  // duplicate token never authorizes bulk deletion or sharing of those points.
+  bool uniqueOrigin = [self routeOriginForTrack:trackId] != nil;
+  if (uniqueOrigin && !single)
+  {
+    for (auto const otherId : tracks)
+    {
+      if (otherId == trackId)
+        continue;
+      auto const & properties = bm.GetTrack(otherId)->GetData().m_properties;
+      if (auto const other = properties.find(kRouteOrigin);
+          other != properties.end() && other->second == owner->second)
+      {
+        uniqueOrigin = false;
+        break;
+      }
+    }
+  }
+  NSMutableArray<NSNumber *> * owned = [NSMutableArray array];
+  NSMutableArray<NSNumber *> * unbound = [NSMutableArray array];
+  for (auto id : bm.GetUserMarkIds(group))
+  {
+    auto const & point = bm.GetBookmark(id)->GetData();
+    // Never include personal captures, even if moved from the dedicated waypoint collection.
+    if (point.m_properties.contains(kWaypointAltitude) || point.m_timestamp != kml::Timestamp{} ||
+        !point.m_featureTypes.empty() || !point.m_boundTracks.empty())
+      continue;
+
+    if (auto const origin = point.m_properties.find(kRouteOrigin); origin != point.m_properties.end())
+    {
+      if (uniqueOrigin && owner->second == origin->second)
+        [owned addObject:@(id)];
+      continue;
+    }
+    // Legacy GPX waypoints have no binding. Do not infer ownership from KML local
+    // IDs, which can collide when tracks are moved between collections.
+    if (single && owner == source.m_properties.end() &&
+        (point.m_properties.empty() || point.m_properties.contains(kLegacyUnbound)))
+      [unbound addObject:@(id)];
+  }
+  return @{@"owned" : owned, @"unbound" : unbound};
+}
+
+- (nullable NSNumber *)saveWaypointAtLocation:(CLLocation *)location
+                                       title:(NSString *)title
+                                categoryName:(NSString *)categoryName
+{
+  return [self saveWaypointAtLocation:location title:title categoryName:categoryName kind:@"" note:@""];
+}
+
+- (nullable NSNumber *)saveWaypointAtLocation:(CLLocation *)location
+                                       title:(NSString *)title
+                                categoryName:(NSString *)categoryName
+                                        kind:(NSString *)kind
+                                        note:(NSString *)note
+{
+  return [self saveWaypointAtLocation:location title:title categoryName:categoryName kind:kind note:note
+                           difficulty:nil depthCM:nil];
+}
+
+- (nullable NSNumber *)saveWaypointAtLocation:(CLLocation *)location
+                                       title:(NSString *)title
+                                categoryName:(NSString *)categoryName
+                                        kind:(NSString *)kind
+                                        note:(NSString *)note
+                                  difficulty:(nullable NSString *)difficulty
+                                     depthCM:(nullable NSNumber *)depthCM
+{
+  if (!self.areBookmarksLoaded || !CLLocationCoordinate2DIsValid(location.coordinate) || !title.length ||
+      !categoryName.length || !AreValidObservations(kind.UTF8String, difficulty, depthCM))
+    return nil;
+
+  // Never add a point to the last selected (possibly imported) route. The collection marker
+  // survives both a language change and the user renaming the collection.
+  auto & bm = self.bm;
+  auto groupId = kml::kInvalidMarkGroupId;
+  for (auto const id : bm.GetUnsortedBmGroupsIdList())
+  {
+    if (IsWaypointCategory(bm.GetCategoryData(id)))
+    {
+      groupId = id;
+      break;
+    }
+  }
+
+  auto edit = bm.GetEditSession();
+  if (groupId == kml::kInvalidMarkGroupId)
+  {
+    std::string const baseName = categoryName.UTF8String;
+    std::string name = baseName;
+    for (size_t suffix = 2; bm.IsUsedCategoryName(name); ++suffix)
+      name = baseName + " " + std::to_string(suffix);
+    kml::CategoryData category;
+    kml::SetDefaultStr(category.m_name, name);
+    category.m_accessRules = kml::AccessRules::Local;
+    category.m_properties[kWaypointRole] = kWaypoints;
+    groupId = bm.CreateBookmarkCategory(std::move(category));
+  }
+
+  kml::BookmarkData point;
+  kml::SetDefaultStr(point.m_name, title.UTF8String);
+  if (note.length > 0)
+    kml::SetDefaultStr(point.m_description, note.UTF8String);
+  SetWaypointKind(point, kind.UTF8String);
+  SetWaypointObservations(point, kind.UTF8String, difficulty, depthCM, true);
+  if (location.verticalAccuracy >= 0 && location.verticalAccuracy <= 30 && std::isfinite(location.altitude))
+    point.m_properties[kWaypointAltitude] = std::to_string(location.altitude);
+
+  point.m_point = mercator::FromLatLon(location.coordinate.latitude, location.coordinate.longitude);
+  point.m_timestamp = kml::TimestampClock::from_time_t(static_cast<time_t>(location.timestamp.timeIntervalSince1970));
+
+  // The grouped CreateBookmark overload can restore a pending Place Page deletion instead.
+  // Attach explicitly so this action neither consumes that undo nor changes the default category.
+  auto const markId = edit.CreateBookmark(std::move(point))->GetId();
+  edit.AttachBookmark(markId, groupId);
+  edit.SetIsVisible(groupId, true);
+  return @(markId);
+}
+
+- (BOOL)updateWaypoint:(MWMMarkID)bookmarkId
+                 title:(NSString *)title
+                  kind:(NSString *)kind
+                  note:(NSString *)note
+{
+  return [self updateWaypoint:bookmarkId title:title kind:kind note:note difficulty:nil depthCM:nil
+          replaceObservations:NO allowImported:NO];
+}
+
+- (BOOL)updateWaypoint:(MWMMarkID)bookmarkId
+                 title:(NSString *)title
+                  kind:(NSString *)kind
+                  note:(NSString *)note
+            difficulty:(nullable NSString *)difficulty
+               depthCM:(nullable NSNumber *)depthCM
+{
+  return [self updateWaypoint:bookmarkId title:title kind:kind note:note difficulty:difficulty depthCM:depthCM
+          replaceObservations:YES allowImported:NO];
+}
+
+- (BOOL)canEditTrailPoint:(MWMMarkID)bookmarkId
+{
+  return self.areBookmarksLoaded && GetTrailPointAccess(self.bm, bookmarkId) != TrailPointAccess::None;
+}
+
+- (BOOL)deleteTrailPoint:(MWMMarkID)bookmarkId
+{
+  if (![self canEditTrailPoint:bookmarkId])
+    return NO;
+  [self deleteBookmark:bookmarkId];
+  return !self.bm.HasBookmark(bookmarkId);
+}
+
+- (BOOL)updateTrailPoint:(MWMMarkID)bookmarkId
+                   title:(NSString *)title
+                    kind:(NSString *)kind
+                    note:(NSString *)note
+              difficulty:(nullable NSString *)difficulty
+                 depthCM:(nullable NSNumber *)depthCM
+{
+  return [self updateWaypoint:bookmarkId title:title kind:kind note:note difficulty:difficulty depthCM:depthCM
+          replaceObservations:YES allowImported:YES];
+}
+
+- (BOOL)updateWaypoint:(MWMMarkID)bookmarkId
+                 title:(NSString *)title
+                  kind:(NSString *)kind
+                  note:(NSString *)note
+            difficulty:(nullable NSString *)difficulty
+               depthCM:(nullable NSNumber *)depthCM
+   replaceObservations:(BOOL)replace
+         allowImported:(BOOL)allowImported
+{
+  if (!self.areBookmarksLoaded || !title.length || !kind.length ||
+      !AreValidObservations(kind.UTF8String, difficulty, depthCM))
+    return NO;
+
+  auto & bm = self.bm;
+  auto const access = GetTrailPointAccess(bm, bookmarkId);
+  if (access == TrailPointAccess::None || (!allowImported && access != TrailPointAccess::Personal))
+    return NO;
+
+  auto edit = bm.GetEditSession();
+  auto * bookmark = edit.GetBookmarkForEdit(bookmarkId);
+  if (!bookmark)
+    return NO;
+  auto data = bookmark->GetData();
+  auto & properties = data.m_properties;
+  if (access == TrailPointAccess::Imported)
+  {
+    // Preserve the source's custom icon, color, bindings and original GPX ownership.
+    // A previously unbound point must still require review after adding observations.
+    if (properties.empty() && data.m_boundTracks.empty() && data.m_timestamp == kml::Timestamp{} &&
+        data.m_featureTypes.empty())
+      properties[kLegacyUnbound] = "1";
+    properties[kWaypointKind] = kind.UTF8String;
+  }
+  else if (auto const old = properties.find(kWaypointKind); old == properties.end() || old->second != kind.UTF8String)
+    SetWaypointKind(data, kind.UTF8String);
+  SetWaypointObservations(data, kind.UTF8String, difficulty, depthCM, replace);
+  bookmark->SetData(data);
+  bookmark->SetDescription(note.UTF8String);
+  if (title.UTF8String != bookmark->GetPreferredName())
+    bookmark->SetCustomName(title.UTF8String);
+  return YES;
+}
+
 - (void)deleteBookmark:(MWMMarkID)bookmarkId
 {
   auto & bm = self.bm;
@@ -820,6 +1260,54 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
 {
   self.bm.PrepareTrackFileForSharing(trackId, [self, completion](auto sharingResult)
   { [self handleSharingResult:sharingResult completion:completion]; }, convertFileTypeToCore(fileType));
+}
+
+- (void)exportGPXForTrack:(MWMTrackID)trackId
+                 pointIds:(MWMMarkIDCollection)pointIds
+               completion:(void (^)(NSURL * _Nullable file))completion
+{
+  auto & bm = self.bm;
+  if (!self.areBookmarksLoaded || !bm.HasTrack(trackId))
+  {
+    completion(nil);
+    return;
+  }
+
+  // Snapshot just the selected objects on the core thread. Category exports can expose
+  // unrelated tracks, descriptions and personal waypoints from the same collection.
+  auto const ids = [self routePointIdsForTrack:trackId];
+  auto const allowed = [NSMutableSet setWithArray:ids[@"owned"] ?: @[]];
+  [allowed addObjectsFromArray:ids[@"unbound"] ?: @[]];
+  auto const * track = bm.GetTrack(trackId);
+  auto const data = std::make_shared<kml::FileData>();
+  auto const name = track->GetName();
+  kml::SetDefaultStr(data->m_categoryData.m_name, name);
+  data->m_tracksData.push_back(track->GetData());
+  for (NSNumber * pointId in pointIds)
+  {
+    if (![allowed containsObject:pointId])
+    {
+      completion(nil);
+      return;
+    }
+    [allowed removeObject:pointId];
+    data->m_bookmarksData.push_back(bm.GetBookmark(pointId.unsignedLongLongValue)->GetData());
+  }
+
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    NSFileManager * files = NSFileManager.defaultManager;
+    NSURL * folder = [files.temporaryDirectory URLByAppendingPathComponent:NSUUID.UUID.UUIDString isDirectory:YES];
+    auto filename = TruncateToValidFileName(RemoveInvalidSymbols(name));
+    if (filename.empty() || filename.front() == '.')
+      filename = "DirtRoam";
+    filename += ".gpx";
+    NSURL * file = [folder URLByAppendingPathComponent:@(filename.c_str()) isDirectory:NO];
+    BOOL const created = [files createDirectoryAtURL:folder withIntermediateDirectories:NO attributes:nil error:nil];
+    BOOL const saved = created && SaveKmlFileSafe(*data, file.path.UTF8String, FileType::Gpx);
+    if (created && !saved)
+      [files removeItemAtURL:folder error:nil];
+    dispatch_async(dispatch_get_main_queue(), ^{ completion(saved ? file : nil); });
+  });
 }
 
 - (void)handleSharingResult:(BookmarkManager::SharingResult)sharingResult

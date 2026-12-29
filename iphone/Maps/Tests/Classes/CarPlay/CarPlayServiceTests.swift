@@ -283,6 +283,89 @@ final class CarPlayServiceTests: XCTestCase {
     XCTAssertEqual(interface.pushes, pushes + 1)
   }
 
+  func testSavedTrackStartsAtEitherEndpointWithoutASelectionAndRejectsStaleRows() throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    map.loadViewIfNeeded()
+    MWMRouter.stopRouting()
+    defer { MWMRouter.stopRouting() }
+    let category = try importBookmarkFixture(bookmarkCount: 0, trackCount: 1)
+    let id = try XCTUnwrap(category.tracks.first).trackId
+    let start = try XCTUnwrap(MWMRouter.trackEndpoint(id, reverse: false))
+    let finish = try XCTUnwrap(MWMRouter.trackEndpoint(id, reverse: true))
+    XCTAssertEqual(start.latitude, 0, accuracy: 0.00001)
+    XCTAssertEqual(finish.latitude, 0.01, accuracy: 0.00001)
+    XCTAssertNotNil(MWMRouter.trackStatistics(id))
+    for reverse in [false, true] {
+      XCTAssertEqual(MWMRouter.navigateVehicleTrack(id, reverse: reverse), .ok)
+      waitForTrackPreview()
+      XCTAssertEqual(MWMRouter.renderType(), .vehicle)
+      XCTAssertEqual(MWMRouter.followedTrackInfo()?.isReversed, reverse)
+      XCTAssertEqual(MWMRouter.navigateVehicleTrack(id, reverse: !reverse), .busy)
+      MWMRouter.stopRouting()
+    }
+    BookmarksManager.shared().deleteTrack(id)
+    XCTAssertNil(MWMRouter.trackEndpoint(id, reverse: false))
+    XCTAssertNil(MWMRouter.trackStatistics(id))
+    XCTAssertEqual(MWMRouter.navigateVehicleTrack(id, reverse: true), .noTrack)
+    XCTAssertFalse(MWMRouter.hasTrackNavigationSession())
+  }
+
+  func testCarPlayVehicleTrackKeepsContoursAcrossDayNightAndRestoresPhoneLayers() throws {
+    let map = try XCTUnwrap(MapViewController.shared())
+    map.loadViewIfNeeded()
+    MWMRouter.stopRouting()
+    let previousType = MWMRouter.type()
+    let previousOutdoor = MapOverlayManager.outdoorEnabled()
+    let previousTerrain = MapOverlayManager.isoLinesEnabled()
+    let category = try importBookmarkFixture(trackCount: 1)
+    let trackId = try XCTUnwrap(BookmarksManager.shared().trackIds(forCategory: category.categoryId).first).uint64Value
+    connectPhone()
+    let window = try makeMainWindow()
+    let interface = CarPlayInterfaceStub()
+    defer {
+      MWMRouter.stopRouting()
+      carPlayService.destroy(window: window)
+      MWMRouter.setType(previousType)
+      MapOverlayManager.setOutdoorEnabled(previousOutdoor)
+      MapOverlayManager.setIsoLinesEnabled(previousTerrain)
+    }
+
+    window.connect(to: carPlayService, interface: interface)
+    carPlayService.showOnPhone()
+    MapOverlayManager.setOutdoorEnabled(true)
+    MapOverlayManager.setIsoLinesEnabled(false)
+    FrameworkHelper.showTrack(trackId)
+    XCTAssertEqual(MWMRouter.navigateTrack(trackId), .ok)
+    waitForTrackPreview()
+    XCTAssertEqual(MWMRouter.setFollowTrackProfile(.vehicle), .ok)
+    waitForTrackPreview()
+
+    carPlayService.openMainCarPlay()
+    for style in [UIUserInterfaceStyle.dark, .light] {
+      carPlayService.mainMapStyleDidChange(style)
+      XCTAssertEqual(MWMRouter.renderType(), .vehicle)
+      XCTAssertTrue(MapOverlayManager.outdoorEnabled())
+      XCTAssertTrue(MapOverlayManager.isoLinesEnabled())
+    }
+    carPlayService.showOnPhone()
+    XCTAssertFalse(MapOverlayManager.isoLinesEnabled())
+    XCTAssertTrue(MapOverlayManager.outdoorEnabled())
+    carPlayService.openMainCarPlay()
+    XCTAssertTrue(MapOverlayManager.isoLinesEnabled())
+    MWMRouter.stopRouting()
+    XCTAssertFalse(MapOverlayManager.isoLinesEnabled())
+    XCTAssertTrue(MapOverlayManager.outdoorEnabled())
+  }
+
+  func testCarPlayTerrainOverrideKeepsAnEnabledPreference() {
+    let previousTerrain = MapOverlayManager.isoLinesEnabled()
+    defer { MapOverlayManager.setIsoLinesEnabled(previousTerrain) }
+    MapOverlayManager.setIsoLinesEnabled(true)
+    MapOverlayManager.setCarPlayTrackTerrainActive(true)
+    MapOverlayManager.setCarPlayTrackTerrainActive(false)
+    XCTAssertTrue(MapOverlayManager.isoLinesEnabled())
+  }
+
   private func waitForTrackPreview() {
     let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
       MWMRouter.hasTrackNavigationSession() && MWMRouter.isRouteBuilt()
@@ -906,6 +989,35 @@ final class CarPlayServiceTests: XCTestCase {
     func onSearchResultsUpdated() { onResultsUpdated?() }
   }
 
+  func testCarPlayCameraDefaultsToHeadingUpAndRemembersNorthUpAcrossDisconnects() throws {
+    let key = "DirtRoam.CarPlay.northUp"
+    let previous = UserDefaults.standard.object(forKey: key)
+    var calls: [(northUp: Bool, recenter: Bool)] = []
+    let method = try XCTUnwrap(class_getClassMethod(FrameworkHelper.self, #selector(FrameworkHelper.setCarPlayNorthUp(_:recenter:))))
+    let block: @convention(block) (AnyObject, Bool, Bool) -> Void = { _, north, recenter in
+      calls.append((north, recenter))
+    }
+    let replacement = imp_implementationWithBlock(block)
+    let original = method_setImplementation(method, replacement)
+    defer {
+      method_setImplementation(method, original)
+      imp_removeBlock(replacement)
+      UserDefaults.standard.set(previous, forKey: key)
+    }
+    UserDefaults.standard.removeObject(forKey: key)
+    XCTAssertFalse(CarPlayMapOrientation.isNorthUp)
+    CarPlayMapOrientation.apply()
+    CarPlayMapOrientation.toggle()
+    CarPlayMapOrientation.clear()
+    XCTAssertTrue(CarPlayMapOrientation.isNorthUp)
+    CarPlayMapOrientation.apply()
+    CarPlayMapOrientation.recenter()
+    CarPlayMapOrientation.toggle()
+    XCTAssertFalse(CarPlayMapOrientation.isNorthUp)
+    XCTAssertEqual(calls.map { $0.northUp }, [false, true, true, true, false])
+    XCTAssertEqual(calls.map { $0.recenter }, [false, true, false, true, true])
+  }
+
   func testEveryMapButtonHasAFocusedImage() {
     let template = CPMapTemplate()
 
@@ -917,12 +1029,13 @@ final class CarPlayServiceTests: XCTestCase {
       }
     }
 
-    // `.follow` and `.notFollow` between them produce all four `MapButtonType` values.
-    for positionMode in [MWMMyPositionMode.follow, .notFollow] {
+    for positionMode in [MWMMyPositionMode.follow, .followAndRotate, .notFollow, .pendingPosition, .notFollowNoPosition] {
       MapTemplateBuilder.setupMapButtons(template, positionMode: positionMode)
+      XCTAssertEqual(template.mapButtons.count, 4)
       assertMapButtonsAreComplete("position mode \(positionMode.rawValue)")
     }
     MapTemplateBuilder.configurePanUI(template)
+    XCTAssertEqual(template.mapButtons.count, 2)
     assertMapButtonsAreComplete("panning interface")
   }
 

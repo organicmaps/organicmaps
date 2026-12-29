@@ -1,0 +1,97 @@
+[[DirtRoam iOS overrides]]
+
+[share_bookmarks_email_body]
+tags = apple-maps
+en = I’m sharing my saved places from DirtRoam.\n\nYou can also open the attached file in Organic Maps: https://omaps.app/get?kmz
+es = Te comparto mis lugares guardados en DirtRoam.\n\nTambién puedes abrir el archivo adjunto con Organic Maps: https://omaps.app/get?kmz
+es-MX = Te comparto mis lugares guardados en DirtRoam.\n\nTambién puedes abrir el archivo adjunto con Organic Maps: https://omaps.app/get?kmz
+fr = Je partage avec vous mes lieux enregistrés dans DirtRoam.\n\nVous pouvez aussi ouvrir le fichier joint avec Organic Maps : https://omaps.app/get?kmz
+fr-CA = Je vous envoie mes lieux enregistrés dans DirtRoam.\n\nVous pouvez aussi ouvrir la pièce jointe avec Organic Maps : https://omaps.app/get?kmz
+pt = Partilho consigo os meus locais guardados no DirtRoam.\n\nTambém pode abrir o ficheiro em anexo com o Organic Maps: https://omaps.app/get?kmz
+pt-BR = Estou compartilhando meus lugares salvos no DirtRoam.\n\nVocê também pode abrir o arquivo anexo com o Organic Maps: https://omaps.app/get?kmz
+zh-Hans = 与你分享我在 DirtRoam 中保存的地点。\n\n你也可以使用 Organic Maps 打开附件：https://omaps.app/get?kmz
+en-GB = I’m sharing my saved places from DirtRoam.\n\nYou can also open the attached file in Organic Maps: https://omaps.app/get?kmz
+
+[editor_category_unsuitable_text]
+tags = apple-maps
+en = DirtRoam can only add simple points. Add towns, roads, lakes and building outlines directly on <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. See the <a href="https://organicmaps.app/faq/editing/advanced-map-editing">Organic Maps guide</a> for instructions.
+es = En DirtRoam solo puedes añadir puntos sencillos. Añade poblaciones, carreteras, lagos y contornos de edificios directamente en <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Consulta la <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guía de Organic Maps</a> para ver los pasos.
+es-MX = En DirtRoam solo puedes agregar puntos sencillos. Agrega poblaciones, caminos, lagos y contornos de edificios directamente en <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Consulta la <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guía de Organic Maps</a> para ver los pasos.
+fr = DirtRoam permet uniquement d’ajouter des points simples. Ajoutez les localités, routes, lacs et contours de bâtiments directement sur <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Consultez le <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guide d’Organic Maps</a> pour connaître la marche à suivre.
+fr-CA = DirtRoam permet seulement d’ajouter des points simples. Ajoutez les localités, les routes, les lacs et les contours des bâtiments directement sur <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Consultez le <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guide d’Organic Maps</a> pour connaître les étapes à suivre.
+pt = No DirtRoam, só pode adicionar pontos simples. Adicione localidades, estradas, lagos e contornos de edifícios diretamente em <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Consulte as instruções no <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guia do Organic Maps</a>.
+pt-BR = No DirtRoam, você só pode adicionar pontos simples. Adicione cidades, estradas, lagos e contornos de edifícios diretamente em <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Veja as instruções no <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guia do Organic Maps</a>.
+zh-Hans = DirtRoam 只能添加简单的点。请直接在 <a href="https://www.openstreetmap.org">OpenStreetMap.org</a> 上添加城镇、道路、湖泊和建筑物轮廓。有关操作步骤，请参阅 <a href="https://organicmaps.app/faq/editing/advanced-map-editing">Organic Maps 指南</a>。
+en-GB = DirtRoam can only add simple points. Add towns, roads, lakes and building outlines directly on <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. See the <a href="https://organicmaps.app/faq/editing/advanced-map-editing">Organic Maps guide</a> for instructions.
+
+[editor_sharing_title]
+tags = apple-maps
+en = I improved the map with DirtRoam
+es = Mejoré el mapa con DirtRoam
+es-MX = Mejoré el mapa con DirtRoam
+fr = J’ai amélioré la carte avec DirtRoam
+fr-CA = J’ai amélioré la carte avec DirtRoam
+pt = Melhorei o mapa com o DirtRoam
+pt-BR = Melhorei o mapa com o DirtRoam
+zh-Hans = 我用 DirtRoam 完善了地图
+en-GB = I improved the map with DirtRoam
+
+[location_services_disabled_on_device_additional_message]
+tags = apple-maps
+en = Or use DirtRoam without location access
+es = O usa DirtRoam sin acceso a tu ubicación
+es-MX = O usa DirtRoam sin acceso a tu ubicación
+fr = Ou utilisez DirtRoam sans accès à votre position
+fr-CA = Ou utilisez DirtRoam sans accès à votre position
+pt = Ou utilize o DirtRoam sem acesso à sua localização
+pt-BR = Ou use o DirtRoam sem acesso à sua localização
+zh-Hans = 或在不允许访问位置的情况下使用 DirtRoam
+en-GB = Or use DirtRoam without location access
+
+[car_used_on_the_phone_screen]
+tags = apple-maps
+en = DirtRoam is on your iPhone
+es = Estás usando DirtRoam en tu iPhone
+es-MX = Estás usando DirtRoam en tu iPhone
+fr = DirtRoam s’affiche sur votre iPhone
+fr-CA = DirtRoam s’affiche sur votre iPhone
+pt = O DirtRoam está no seu iPhone
+pt-BR = O DirtRoam está no seu iPhone
+zh-Hans = DirtRoam 正显示在你的 iPhone 上
+en-GB = DirtRoam is on your iPhone
+
+[car_used_on_the_car_screen]
+tags = apple-maps
+en = DirtRoam is on your CarPlay display
+es = Estás usando DirtRoam en CarPlay
+es-MX = Estás usando DirtRoam en CarPlay
+fr = DirtRoam s’affiche sur l’écran CarPlay
+fr-CA = DirtRoam s’affiche à l’écran CarPlay
+pt = O DirtRoam está no ecrã do CarPlay
+pt-BR = O DirtRoam está na tela do CarPlay
+zh-Hans = DirtRoam 正显示在 CarPlay 屏幕上
+en-GB = DirtRoam is on your CarPlay display
+
+[download_map_carplay]
+tags = apple-maps
+en = Download maps in DirtRoam on your iPhone
+es = Descarga los mapas en DirtRoam desde tu iPhone
+es-MX = Descarga los mapas en DirtRoam desde tu iPhone
+fr = Téléchargez les cartes dans DirtRoam sur votre iPhone
+fr-CA = Téléchargez les cartes dans DirtRoam sur votre iPhone
+pt = Descarregue os mapas no DirtRoam no seu iPhone
+pt-BR = Baixe os mapas no DirtRoam pelo seu iPhone
+zh-Hans = 请在 iPhone 上使用 DirtRoam 下载地图
+en-GB = Download maps in DirtRoam on your iPhone
+
+[bugreport_alert_message]
+tags = apple-maps
+en = Would you like to send a bug report about DirtRoam?
+es = ¿Quieres enviar un informe de error sobre DirtRoam?
+es-MX = ¿Quieres enviar un reporte de error sobre DirtRoam?
+fr = Voulez-vous envoyer un rapport de bug concernant DirtRoam ?
+fr-CA = Voulez-vous envoyer un rapport de bogue concernant DirtRoam?
+pt = Pretende enviar um relatório de erro sobre o DirtRoam?
+pt-BR = Deseja enviar um relatório de erro sobre o DirtRoam?
+zh-Hans = 要发送有关 DirtRoam 的错误报告吗？
+en-GB = Would you like to send a bug report about DirtRoam?

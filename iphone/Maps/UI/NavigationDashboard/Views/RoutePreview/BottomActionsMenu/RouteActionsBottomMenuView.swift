@@ -9,6 +9,7 @@ final class RouteActionsBottomMenuView: UIView {
   }
 
   private let stackView = UIStackView()
+  private var secondaryActions: [UIView] = []
   private var bottomConstraint: NSLayoutConstraint?
 
   init() {
@@ -54,7 +55,22 @@ final class RouteActionsBottomMenuView: UIView {
   }
 
   func addActionView(_ view: UIView) {
+    if !(view is StartRouteButton) { secondaryActions.append(view) }
     stackView.addArrangedSubview(view)
+  }
+
+  // On the driving card these commands live in the labelled Options menu.
+  func setDrivingStyle(_ driving: Bool) {
+    if driving {
+      styleName = TrailStyle.native
+      backgroundColor = TrailStyle.surface
+      secondaryActions.forEach { $0.removeFromSuperview() }
+    } else {
+      setStyleAndApply(.background)
+      for (index, button) in secondaryActions.enumerated() {
+        stackView.insertArrangedSubview(button, at: index)
+      }
+    }
   }
 
   func setShadowVisible(_ visible: Bool) {

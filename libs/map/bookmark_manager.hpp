@@ -467,6 +467,10 @@ public:
   void ClearTempRelationTrack();
 
   void UpdateBookmarksTextPlacement();
+  // nullopt removes the filter. An empty set hides every bookmark, leaving tracks and categories intact.
+  void SetBookmarkDisplayFilter(std::optional<kml::MarkIdSet> const & visibleIds);
+  /// Highlight one saved track for preview. An invalid ID restores the original rendering.
+  void SetTrackPreview(kml::TrackId trackId);
 
 private:
   class MarksChangesTracker : public df::UserMarksProvider
@@ -480,6 +484,7 @@ private:
     void OnAddMark(kml::MarkId markId);
     void OnDeleteMark(kml::MarkId markId);
     void OnUpdateMark(kml::MarkId markId);
+    void OnUpdateMarkForRendering(kml::MarkId markId, kml::MarkGroupId groupId);
 
     void OnAddLine(kml::TrackId lineId);
     void OnDeleteLine(kml::TrackId lineId);
@@ -825,6 +830,7 @@ private:
 
   kml::MarkId m_trackInfoMarkId = kml::kInvalidMarkId;
   kml::TrackId m_selectedTrackId = kml::kInvalidTrackId;
+  std::unique_ptr<df::UserLineMark> m_previewLine;
   m2::PointF m_maxBookmarkSymbolSize;
 
   std::unique_ptr<Bookmark> m_recentlyDeletedBookmark;

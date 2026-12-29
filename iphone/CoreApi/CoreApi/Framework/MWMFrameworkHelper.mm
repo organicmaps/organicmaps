@@ -162,9 +162,35 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
   GetFramework().SwitchMyPositionNextMode();
 }
 
++ (void)setCarPlayNorthUp:(BOOL)northUp recenter:(BOOL)recenter
+{
+  if ([self isFrameworkDestroyed])
+    return;
+  if (auto engine = GetFramework().GetDrapeEngine())
+    engine->SetFollowOrientation(northUp ? df::FollowOrientation::NorthUp : df::FollowOrientation::HeadingUp, recenter);
+}
+
++ (void)clearCarPlayOrientation
+{
+  if ([self isFrameworkDestroyed])
+    return;
+  if (auto engine = GetFramework().GetDrapeEngine())
+    engine->SetFollowOrientation(df::FollowOrientation::Automatic, false /* recenter */);
+}
+
 + (void)stopLocationFollow
 {
   GetFramework().StopLocationFollow();
+}
+
++ (BOOL)setExploration3D:(BOOL)enabled
+{
+  return !IsFrameworkDestroyed() && GetFramework().SetExploration3D(enabled);
+}
+
++ (BOOL)isExploration3D
+{
+  return !IsFrameworkDestroyed() && GetFramework().IsExploration3D();
 }
 
 + (void)rotateMap:(double)azimuth animated:(BOOL)isAnimated

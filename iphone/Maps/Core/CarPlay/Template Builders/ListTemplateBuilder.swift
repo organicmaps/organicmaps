@@ -122,7 +122,8 @@ final class ListTemplateBuilder {
     let isTruncated = category.bookmarksCount > maxItemCount
     let bookmarks = bookmarkManager.bookmarks(forCategory: categoryId, limit: isTruncated ? maxItemCount - 1 : maxItemCount)
     var items = bookmarks.map { bookmark -> CPListItem in
-      let item = CPListItem(text: bookmark.prefferedName, detailText: bookmark.address)
+      let detail = DirtRoamPoint.trailSummary(for: bookmark.bookmarkId) ?? bookmark.address
+      let item = CPListItem(text: bookmark.prefferedName, detailText: detail)
       item.userInfo = ListItemInfo(type: CPConstants.ListItemType.bookmarks,
                                    metadata: BookmarkInfo(bookmarkId: bookmark.bookmarkId))
       item.handler = Self.itemHandler

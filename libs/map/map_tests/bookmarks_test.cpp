@@ -1911,6 +1911,79 @@ UNIT_TEST(Bookmarks_AreasSorting)
        ("Undated areas come after the ones dated before 1970"));
 }
 
+UNIT_CLASS_TEST(Runner, Bookmarks_TrackPreviewOnlyReplacesRenderedLine)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const group = manager.CreateBookmarkCategory("Preview", false /* autoSave */);
+  auto const first = CreateLineTrack(manager, group);
+  auto const second = CreateLineTrack(manager, group);
+  auto const original = manager.GetTrack(first)->GetData();
+  auto const color = manager.GetTrack(first)->GetColor(0);
+  auto const & changes = manager.GetDrapeChangesForTests();
+  manager.ResetDrapeChangesForTests();
+
+  manager.SetTrackPreview(first);
+  TEST_EQUAL(changes.GetUpdatedLineIds(), kml::TrackIdSet{first}, ());
+  auto const update = df::DrapeEngine::CollectUserMarksUpdate(
+      &changes, df::DrapeEngine::UserMarksUpdateMode::Changes, settings::Placement::None);
+  TEST_EQUAL(update.m_lines->size(), 1, ());
+  auto const & line = *update.m_lines->at(first);
+  TEST_EQUAL(line.m_layers.size(), 1, ());
+  TEST_EQUAL(line.m_layers.front().m_color, dp::Color(255, 117, 43, 255), ());
+  TEST_EQUAL(manager.GetTrack(first)->GetColor(0), color, ());
+  TEST(!manager.GetTrack(first)->IsSelected() && !manager.GetTrack(first)->IsDirty(), ());
+  TEST_EQUAL(manager.GetTrack(first)->GetData(), original, ());
+  TEST_EQUAL(changes.GetUserLineMark(second), manager.GetTrack(second), ());
+
+  manager.ResetDrapeChangesForTests();
+  manager.SetTrackPreview(first);
+  TEST(changes.GetUpdatedLineIds().empty(), ());
+  manager.SetTrackPreview(second);
+  TEST_EQUAL(changes.GetUpdatedLineIds(), (kml::TrackIdSet{first, second}), ());
+  TEST_EQUAL(changes.GetUserLineMark(first)->GetColor(0), color, ());
+  manager.SetTrackPreview(kml::kInvalidTrackId);
+  TEST_EQUAL(changes.GetUserLineMark(second), manager.GetTrack(second), ());
+  manager.SetTrackPreview(first);
+  manager.GetEditSession().DeleteTrack(first);
+  TEST_EQUAL(changes.GetUserLineMark(first), nullptr, ());
+}
+
+UNIT_CLASS_TEST(Runner, Bookmarks_DisplayFilterOnlyRefreshesPoints)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const group = manager.CreateBookmarkCategory("GPX", false /* autoSave */);
+  auto const first = AddBookmark(manager, group, 1);
+  auto const second = AddBookmark(manager, group, 2);
+  auto const track = AddTrack(manager, group);
+  auto const original = manager.GetBookmark(second)->GetData();
+  manager.ResetDrapeChangesForTests();
+
+  manager.SetBookmarkDisplayFilter(kml::MarkIdSet{first});
+  TEST(manager.GetBookmark(first)->IsVisible(), ());
+  TEST(!manager.GetBookmark(second)->IsVisible(), ());
+  TEST(!manager.GetBookmark(second)->IsAvailableForSearch(), ());
+  TEST(!manager.GetBookmark(second)->IsDirty(), ());
+  TEST_EQUAL(manager.GetBookmark(second)->GetData(), original, ());
+  TEST(manager.IsVisible(group) && manager.GetTrack(track)->IsVisible(), ());
+  auto const & changes = manager.GetDrapeChangesForTests();
+  TEST_EQUAL(changes.GetUpdatedMarkIds(), kml::MarkIdSet{second}, ());
+  TEST(changes.GetUpdatedLineIds().empty(), ());
+  auto const update = df::DrapeEngine::CollectUserMarksUpdate(
+      &changes, df::DrapeEngine::UserMarksUpdateMode::Changes, settings::Placement::None);
+  TEST(!update.m_marks->at(second)->m_isVisible, ());
+
+  manager.ResetDrapeChangesForTests();
+  manager.SetBookmarkDisplayFilter(kml::MarkIdSet{first});
+  TEST(changes.GetUpdatedGroupIds().empty(), ("The same filter needs no renderer update"));
+  manager.SetBookmarkDisplayFilter(kml::MarkIdSet{});
+  TEST(!manager.GetBookmark(first)->IsVisible(), ());
+  manager.SetBookmarkDisplayFilter(std::nullopt);
+  TEST(manager.GetBookmark(first)->IsVisible() && manager.GetBookmark(second)->IsVisible(), ());
+  TEST(manager.IsVisible(group) && manager.GetTrack(track)->IsVisible(), ());
+}
+
 UNIT_CLASS_TEST(Runner, Bookmarks_CreationAnimationOnIncrementalUpdates)
 {
   BookmarkManager manager(BM_CALLBACKS);

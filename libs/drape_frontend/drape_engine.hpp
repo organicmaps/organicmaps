@@ -180,6 +180,7 @@ public:
   void SetCompassInfo(location::CompassInfo const & info);
   void SetGpsInfo(location::GpsInfo const & info, bool isNavigable, location::RouteMatchingInfo const & routeInfo);
   void SwitchMyPositionNextMode();
+  void SetFollowOrientation(FollowOrientation orientation, bool recenter);
   void LoseLocation();
   void StopLocationFollow();
 
@@ -213,6 +214,7 @@ public:
 
   void Allow3dMode(bool allowPerspectiveInNavigation, bool allow3dBuildings);
   void EnablePerspective();
+  void SetAutoPerspective(bool enabled);
 
   void UpdateGpsTrackPoints(std::vector<df::GpsTrackPoint> && toAdd, std::vector<uint32_t> && toRemove);
   void ClearGpsTrackPoints();

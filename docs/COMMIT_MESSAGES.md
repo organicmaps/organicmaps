@@ -1,13 +1,16 @@
 # How to write a commit message
 
-Any commit needs a helpful message. Mind the following guidelines when committing to any of Organic Maps repositories at GitHub.
+DirtRoam uses the following conventions from the [upstream commit guide](https://github.com/organicmaps/organicmaps/blob/master/docs/COMMIT_MESSAGES.md)
+as a reference. A useful subject names the affected area and the change, such as
+`[ios][carplay] Show the next waypoint on the route`.
 
 1. Separate subject from body with a blank line.
 2. Limit the subject line to **80 characters**.
-3. Prefix the subject line with one or more affected **subsystem name** in square brackets:
+3. Prefix the subject line with one or more affected **subsystem names** in square brackets.
 
    - [android]
    - [ios]
+   - [carplay]
    - [qt]
    - [search]
    - [generator]

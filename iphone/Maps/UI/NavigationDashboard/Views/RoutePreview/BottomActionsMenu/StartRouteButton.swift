@@ -16,6 +16,9 @@ final class StartRouteButton: UIView {
   private var progressWidthConstraint: NSLayoutConstraint?
   private var loadingProgress: CGFloat = 0
   private var state: State = .enabled
+  private var driving = false
+  private var activeColor: UIColor { driving ? TrailStyle.orange : .linkBlue }
+  private var pressedColor: UIColor { driving ? TrailStyle.orange.withAlphaComponent(0.78) : .linkBlueHighlighted }
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -89,9 +92,20 @@ final class StartRouteButton: UIView {
     button.addTarget(target, action: action, for: controlEvents)
   }
 
-  func setState(_ newState: State) {
-    guard state != newState else { return }
-    let oldState = state
+  func setState(_ newState: State, driving: Bool = false) {
+    let changesStyle = self.driving != driving
+    guard state != newState || changesStyle else { return }
+    if changesStyle {
+      self.driving = driving
+      backgroundView.layer.cornerRadius = driving ? 15 : CornerRadius.buttonDefaultBig.value
+      let color: UIColor = driving ? TrailStyle.pine : .whitePrimaryText
+      button.setTitleColor(color, for: .normal)
+      button.setTitleColor(color, for: .highlighted)
+      button.setTitleColor(driving ? TrailStyle.ink : .whitePrimaryText, for: .disabled)
+    }
+    let oldState = changesStyle ? State.disabled : state
+    let title = driving ? DRL("dirtroam_r_start_route")
+      : Constants.buttonTitle
     switch (oldState, newState) {
     case (.loading, .loading(let progress)): // progress update
       setLoadingProgress(progress, animated: true)
@@ -103,21 +117,24 @@ final class StartRouteButton: UIView {
                           guard let self = self else { return }
                           switch newState {
                           case .enabled:
-                            self.button.setTitle(Constants.buttonTitle, for: .normal)
-                            self.backgroundView.backgroundColor = .linkBlue
+                            self.button.setTitle(title, for: .normal)
+                            self.backgroundView.backgroundColor = self.activeColor
                             self.progressView.isHidden = true
                             self.setLoadingProgress(0, animated: false)
                             self.button.isEnabled = true
                           case .loading(let progress):
-                            self.button.setTitle(Constants.buttonTitle, for: .normal)
-                            self.backgroundView.backgroundColor = .pressBackground
-                            self.progressView.backgroundColor = .linkBlueHighlighted
+                            let loading = DRL("dirtroam_m_build_route")
+                            self.button.setTitle(driving ? loading : title, for: .normal)
+                            self.backgroundView.backgroundColor = driving ? TrailStyle.bg : .pressBackground
+                            self.progressView.backgroundColor = driving ? TrailStyle.orange.withAlphaComponent(0.4)
+                              : .linkBlueHighlighted
                             self.progressView.isHidden = false
                             self.setLoadingProgress(progress, animated: false)
                             self.button.isEnabled = false
                           case .disabled:
-                            self.button.setTitle(Constants.buttonTitle, for: .normal)
-                            self.backgroundView.backgroundColor = .linkBlueHighlighted
+                            self.button.setTitle(title, for: .normal)
+                            self.backgroundView.backgroundColor = driving ? TrailStyle.ink.withAlphaComponent(0.12)
+                              : .linkBlueHighlighted
                             self.progressView.isHidden = true
                             self.setLoadingProgress(0, animated: false)
                             self.button.isEnabled = false
@@ -143,11 +160,11 @@ final class StartRouteButton: UIView {
 
   @objc private func highlightButton() {
     guard state == .enabled else { return }
-    backgroundView.backgroundColor = .linkBlueHighlighted
+    backgroundView.backgroundColor = pressedColor
   }
 
   @objc private func unhighlightButton() {
     guard state == .enabled else { return }
-    backgroundView.backgroundColor = .linkBlue
+    backgroundView.backgroundColor = activeColor
   }
 }

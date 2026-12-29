@@ -1,6 +1,8 @@
 # Windows desktop runtime staging
 
-This document covers staging the Windows desktop runtime. Installers, signing,
+This guide covers staging the Qt client retained in the DirtRoam repository.
+The build still uses the original `OrganicMaps.exe` name and data directories.
+A local staging build is for testing. Installers, signing,
 package identities, the VCLibs dependency version, and update feeds are not
 covered.
 
@@ -30,7 +32,7 @@ Qt's LGPLv3 and GPLv3 texts are staged under `licenses/LICENSES/Windows/` from
 The installer must declare the retail `Microsoft.VCLibs.140.00.UWPDesktop`
 framework dependency matching the toolchain; staging does not install it.
 
-The Windows Release CI job also uploads `WindowsDirect-unsigned-stage-<run id>`
+When run, the inherited Windows Release CI job uploads `WindowsDirect-unsigned-stage-<run id>`
 from this component. Download it from the workflow run's Artifacts section and
 extract it on another Windows x64 machine. Run `OrganicMaps.exe` from the extracted
 folder; this artifact is a staged folder, not an installer or MSIX. The test

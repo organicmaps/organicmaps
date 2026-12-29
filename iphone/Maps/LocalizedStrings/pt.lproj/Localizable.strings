@@ -32,9 +32,6 @@
 "country_status_download_failed" = "O descarregamento falhou";
 
 /* Text in About screen */
-"about_headline" = "Grátis para todos, feito com amor";
-
-/* Text in About screen */
 "about_proposition_1" = "• Sem anúncios, rastreamento ou coleta de dados";
 
 /* Text in About screen */
@@ -157,7 +154,7 @@
 
 /********** Other translations **********/
 
-"share_bookmarks_email_body" = "Olá!\n\nSegue em anexo os meus favoritos da aplicação Organic Maps. Por favor abra-os se tiver o Organic Maps instalado. Caso não tenha, descarregue a aplicação para o seu dispositivo iOS ou Android com a hiperligação https://omaps.app/get?kmz\n\nDivirta-se a viajar com o Organic Maps!";
+"share_bookmarks_email_body" = "Partilho consigo os meus locais guardados no DirtRoam.\n\nTambém pode abrir o ficheiro em anexo com o Organic Maps: https://omaps.app/get?kmz";
 
 /* message title of loading file */
 "load_kmz_title" = "A carregar favoritos";
@@ -175,13 +172,13 @@
 "unknown_current_position" = "A sua localização ainda não foi determinada";
 
 /* Text shown before a shared "my position" link, and the email subject when sharing the current location. */
-"share_my_position" = "Estou aqui no Organic Maps";
+"share_my_position" = "Estou aqui no DirtRoam";
 
 /* Email subject when sharing a place. %1$@ is the place name or address. */
-"share_place_subject" = "%1$@ no Organic Maps";
+"share_place_subject" = "%1$@ no DirtRoam";
 
 /* Email subject when sharing a place that has no name or address. */
-"share_place_subject_default" = "Um local no Organic Maps";
+"share_place_subject_default" = "Um local no DirtRoam";
 
 /* Shared email link text; opens the shared place in Organic Maps or in a web browser. */
 "share_open_in_om_or_browser" = "Abrir no Organic Maps ou num navegador";
@@ -399,7 +396,7 @@
 "blue_gray" = "Azul-cinza";
 
 /* Prints version number in About dialog */
-"version" = "Versão do Organic Maps: %@";
+"version" = "Versão do DirtRoam: %@";
 
 /* Settings «Map» category: «Appearance» title */
 "pref_appearance_title" = "Apresentação";
@@ -418,9 +415,6 @@
 
 /* Button in the About screen */
 "volunteer" = "Voluntaria-te";
-
-/* "Social media" section header in the About screen */
-"follow_us" = "Segue-nos e contacta-nos:";
 
 /* Alert text */
 "email_error_body" = "O programa de email não está configurado. Por favor, configure-o ou utilize qualquer outra forma de nos contactar através de %@";
@@ -596,7 +590,7 @@
 /* To indicate the operator of ATMs, bicycle rentals, electric vehicle charging stations… */
 "operator" = "Operador: %@";
 "editor_category_unsuitable_title" = "Não encontra uma categoria adequada?";
-"editor_category_unsuitable_text" = "O Organic Maps permite-lhe adicionar apenas categorias de pontos simples, ou seja, nada de cidades, estradas, lagos, contornos de edifícios etc. Por favor, adicione essas categorias diretamente ao <a href=\"https://www.openstreetmap.org\">OpenStreetMap.org</a>. Consulte o nosso <a href=\"https://organicmaps.app/faq/editing/advanced-map-editing\">guia</a> para instruções detalhadas passo a passo.";
+"editor_category_unsuitable_text" = "No DirtRoam, só pode adicionar pontos simples. Adicione localidades, estradas, lagos e contornos de edifícios diretamente em <a href=\"https://www.openstreetmap.org\">OpenStreetMap.org</a>. Consulte as instruções no <a href=\"https://organicmaps.app/faq/editing/advanced-map-editing\">guia do Organic Maps</a>.";
 "downloader_no_downloaded_maps_title" = "Não descarregou quaisquer mapas";
 "downloader_no_downloaded_maps_message" = "Descarregar mapas para encontrar a localização e navegar offline.";
 "current_location_unknown_error_title" = "A localização atual é desconhecida.";
@@ -856,9 +850,9 @@
 
 /* Error dialog no space */
 "migration_no_space_message" = "Para descarregar, é necessário mais espaço. Por favor, elimine os dados desnecessários.";
-"editor_sharing_title" = "Melhorei os mapas do Organic Maps";
+"editor_sharing_title" = "Melhorei o mapa com o DirtRoam";
 "editor_detailed_description_hint" = "Comentário detalhado";
-"editor_detailed_description" = "As suas alterações sugeridas irão ser enviadas para a comunidade OpenStreetMap. Descreva os dados que não podem ser editados no Organic Maps.";
+"editor_detailed_description" = "As suas alterações sugeridas irão ser enviadas para a comunidade OpenStreetMap. Descreva os dados que não podem ser editados no DirtRoam.";
 "current_location_unknown_error_message" = "Ocorreu um erro ao pesquisar a sua localização. Verifique se o seu dispositivo está a funcionar devidamente e volte a tentar mais tarde.";
 "location_services_disabled_header" = "Os serviços de localização estão desativados";
 "location_services_disabled_message" = "Conceda o acesso à geolocalização nas configurações do dispositivo";
@@ -870,7 +864,7 @@
 "location_services_disabled_on_device_2" = "2. Selecione “Privacidade e segurança“";
 "location_services_disabled_on_device_3" = "3. Selecione “Serviços de localização“";
 "location_services_disabled_on_device_4" = "4. Ative “Serviços de localização“";
-"location_services_disabled_on_device_additional_message" = "Ou continue a utilizar o Organic Maps sem localização";
+"location_services_disabled_on_device_additional_message" = "Ou utilize o DirtRoam sem acesso à sua localização";
 "placepage_call_button" = "Telefonar";
 "placepage_bookmark_name_hint" = "Nome do favorito";
 "placepage_delete_bookmark_button" = "Eliminar favorito";
@@ -920,7 +914,7 @@
 "switch_to_phone_bookmarks_carplay" = "Muda para o telemóvel para ver todos os favoritos";
 "speedcams_alert_title_carplay_1" = "Radares";
 "speedcams_alert_title_carplay_2" = "Avisos de velocidade";
-"download_map_carplay" = "Descarregue mapas da aplicação Organic Maps no seu dispositivo";
+"download_map_carplay" = "Descarregue os mapas no DirtRoam no seu iPhone";
 "carplay_roundabout_exit" = "%@ saída";
 
 /* iOS */
@@ -1015,10 +1009,10 @@
 "app_tip_09" = "Nosso principal objetivo é construir mapas rápidos, focados na privacidade e fáceis de usar que vai adorar.";
 
 /* Text on the Android Auto or CarPlay placeholder screen that maps are displayed on the phone screen */
-"car_used_on_the_phone_screen" = "Está agora a utilizar o Organic Maps no ecrã do telemóvel";
+"car_used_on_the_phone_screen" = "O DirtRoam está no seu iPhone";
 
 /* Text on the phone placeholder screen that maps are displayed on the car screen */
-"car_used_on_the_car_screen" = "Está agora a utilizar o Organic Maps no ecrã do automóvel";
+"car_used_on_the_car_screen" = "O DirtRoam está no ecrã do CarPlay";
 
 /* Displayed on the phone screen. Button to display maps on the phone screen instead of a car */
 "car_continue_on_the_phone" = "Continuar no telemóvel";
@@ -1113,7 +1107,7 @@
 "map" = "Mapa";
 
 /* Message for the bug report alert. */
-"bugreport_alert_message" = "Gostarias de enviar um relatório de erro para os programadores?\nContamos com os nossos utilizadores, uma vez que o Organic Maps não recolhe automaticamente qualquer informação de erro. Agradecemos desde já o teu apoio ao Organic Maps!";
+"bugreport_alert_message" = "Pretende enviar um relatório de erro sobre o DirtRoam?";
 
 /* Title for the "Enable iCloud Syncronization" alert. */
 "enable_icloud_synchronization_title" = "Ativar a sincronização do iCloud";
@@ -1281,3 +1275,758 @@
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
 "track_no_remaining_geometry" = "Não resta trajeto neste sentido. Selecione outro ponto.";
+
+
+/********** DirtRoam CarPlay **********/
+
+
+/* CarPlay button to capture the vehicle position and choose a waypoint type. */
+"dirtroam_mark" = "Marcar";
+
+/* Quick waypoint for an obstacle on the track. */
+"dirtroam_obstacle" = "Obstáculo";
+
+/* Quick waypoint for a shallow river crossing. */
+"dirtroam_ford" = "Vau";
+
+/* Quick waypoint for a gate on the road. */
+"dirtroam_gate" = "Porteira";
+
+/* Quick waypoint with no specific category. */
+"dirtroam_waypoint" = "Ponto de passagem";
+
+/* CarPlay confirmation after adding a local bookmark. */
+"dirtroam_waypoint_saved" = "Ponto salvo";
+
+/* The selected waypoint could not be added to the bookmark store. */
+"dirtroam_waypoint_failed" = "Não foi possível salvar o ponto";
+
+/* The current GPS fix is missing, stale or too imprecise to save. */
+"dirtroam_gps_unavailable" = "Sem posição GPS confiável";
+
+/* Undo the waypoint that was just saved. */
+"dirtroam_undo" = "Desfazer";
+
+/* Local bookmark collection for quick waypoints captured from CarPlay. */
+"dirtroam_waypoints" = "Pontos de passagem do DirtRoam";
+
+/* CarPlay entry point for saved tracks. */
+"dirtroam_routes" = "Rotas";
+
+/* Empty state for the CarPlay track library. */
+"dirtroam_no_tracks" = "Nenhum trajeto salvo";
+
+/* Hint when the CarPlay track library is empty. */
+"dirtroam_import" = "Importe um arquivo GPX no iPhone";
+
+/* Follow the saved geometry in the original direction. */
+"dirtroam_forward" = "Seguir trajeto";
+
+/* Follow the saved geometry in the opposite direction. */
+"dirtroam_reverse" = "Seguir no sentido inverso";
+
+/* Calculate a driving route on roads to the start of the saved track. */
+"dirtroam_to_start" = "Ir ao início";
+
+/* Calculate a driving route on roads to the end of the saved track. */
+"dirtroam_to_end" = "Ir ao fim";
+
+/* Track navigation could not be started. */
+"dirtroam_track_failed" = "Não foi possível iniciar a rota";
+
+/* Navigation notice must be reviewed on the iPhone while parked. */
+"dirtroam_disclaimer" = "Após estacionar, leia o aviso de navegação no iPhone";
+
+/* Guidance stops where the first disconnected section begins. */
+"dirtroam_gap" = "A orientação termina na primeira interrupção do trajeto";
+
+/* The vehicle is too far from the chosen start or finish. */
+"dirtroam_too_far" = "Aproxime-se da extremidade escolhida do trajeto";
+
+/* Fallback title when a saved track has no name. */
+"dirtroam_track" = "Trajeto";
+
+/* CarPlay guidance is following the saved geometry. */
+"dirtroam_following" = "Seguindo o trajeto";
+
+/* Short CarPlay action for a GPS altitude reading. */
+"dirtroam_altitude" = "Altitude";
+
+/* A GPS fix without reliable vertical accuracy cannot provide altitude. */
+"dirtroam_altitude_unavailable" = "Altitude indisponível";
+
+/* Action to start recording a track. */
+"dirtroam_record" = "Gravar";
+
+/* Indicates that track recording is active. */
+"dirtroam_recording" = "Gravando";
+
+/* Opens the list of offline maps. */
+"dirtroam_offline_maps" = "Mapas offline";
+
+
+/********** DirtRoam About **********/
+
+
+/* Heading on the iOS About screen. */
+"dirtroam_about_headline" = "Navegação off-road";
+
+/* Credit for the original application. */
+"dirtroam_about_attribution" = "Baseado no Organic Maps";
+
+/* Explain how to import a saved trail. */
+"dirtroam_about_tracks" = "Abra um arquivo GPX no DirtRoam para salvar uma rota.";
+
+/* Reminder to prepare maps for offline use. */
+"dirtroam_about_terrain" = "Baixe os mapas antes de sair da área de cobertura da rede móvel.";
+
+/* CarPlay navigation depends on an approved entitlement. */
+"dirtroam_about_carplay" = "O CarPlay requer uma versão com permissão para navegação.";
+
+/* Current base map when an offline region is unavailable. */
+"dirtroam_online_map" = "Mapa online";
+
+/* Map detail unavailable with no network or downloaded map. */
+"dirtroam_no_signal" = "Sem conexão";
+
+
+/********** DirtRoam map controls **********/
+
+"dirtroam_m_reported_depth" = "Profundidade informada: %@";
+"dirtroam_m_end_guidance" = "Encerre a navegação ou a gravação antes de criar uma rota.";
+"dirtroam_m_north" = "Norte para cima";
+"dirtroam_m_center" = "Centralizar na minha localização";
+"dirtroam_m_osm_credit" = "Créditos do OpenStreetMap";
+"dirtroam_m_topo_credit" = "Créditos do OpenTopoMap, SRTM e OpenStreetMap";
+"dirtroam_m_remove_preview" = "Remover rota do mapa";
+"dirtroam_m_overview_hint" = "Ver a rota completa e os controles de navegação.";
+"dirtroam_m_advance" = "Avançar";
+"dirtroam_m_follow" = "Seguir direção";
+"dirtroam_m_denied" = "Sem permissão";
+"dirtroam_m_search_gps" = "Buscando GPS";
+"dirtroam_m_no_altitude" = "Sem altitude";
+"dirtroam_m_sim" = "Sim.";
+"dirtroam_m_seconds_ago" = "há %ld s";
+"dirtroam_m_last" = "Última leitura, %@, %@";
+"dirtroam_m_altitude_ascent" = "%@, ganho de elevação %@";
+"dirtroam_m_recording_track" = "Gravando trajeto";
+"dirtroam_m_my_route" = "Minha rota";
+"dirtroam_m_view_recording" = "Ver gravação";
+"dirtroam_m_one_waypoint" = "1 ponto de passagem";
+"dirtroam_m_waypoints" = "%ld pontos de passagem";
+"dirtroam_m_collection" = "%@ na coleção";
+"dirtroam_m_open_point" = "Abrir detalhes do ponto.";
+"dirtroam_m_no_visible" = "Nenhum ponto visível.";
+"dirtroam_m_choose_direction" = "Escolha o sentido da rota.";
+"dirtroam_m_reverse" = "No sentido inverso";
+"dirtroam_m_prepare_failed" = "Não foi possível preparar a rota. Confira o trajeto e a navegação ativa.";
+"dirtroam_m_preview_altitude" = "Altitude na prévia";
+"dirtroam_m_open_route" = "Abrir detalhes e iniciar rota";
+"dirtroam_m_next" = "Próximo ponto";
+"dirtroam_m_preview_end" = "Fim da prévia";
+"dirtroam_m_route_end" = "Fim da rota";
+"dirtroam_m_pause" = "Pausar";
+"dirtroam_m_restart" = "Reiniciar";
+"dirtroam_m_pause_hint" = "Pausar a prévia aqui.";
+"dirtroam_m_restart_hint" = "Voltar ao início do trajeto.";
+"dirtroam_m_advance_hint" = "Reproduzir a prévia até o próximo ponto.";
+"dirtroam_m_clear_title" = "Apagar título";
+"dirtroam_m_map_point" = "Ponto no mapa";
+"dirtroam_m_locating" = "Buscando sua localização para calcular a rota…";
+"dirtroam_m_locating_failed" = "Não foi possível obter sua localização. Tente de novo quando tiver sinal de GPS.";
+"dirtroam_m_go" = "Ir";
+"dirtroam_m_from" = "De";
+"dirtroam_m_replace" = "Alterar";
+"dirtroam_m_measure_distance" = "Medir distância";
+"dirtroam_m_go_here" = "Ir até aqui";
+"dirtroam_m_create_from_here" = "Criar rota daqui";
+"dirtroam_m_download_map" = "Baixar mapa offline";
+"dirtroam_m_route_origin" = "Origem";
+"dirtroam_m_route_stop" = "Parada";
+"dirtroam_m_choose_location" = "Escolher local";
+"dirtroam_m_my_location" = "Minha localização";
+"dirtroam_m_route_options" = "Opções";
+"dirtroam_m_vehicle_route" = "Rota de carro";
+"dirtroam_m_save_route" = "Salvar em Minhas rotas";
+"dirtroam_m_route_search" = "Buscar um lugar";
+"dirtroam_m_saved_places" = "Lugares salvos";
+"dirtroam_m_driving_settings" = "Preferências de rota";
+"dirtroam_m_build_route" = "Calculando rota…";
+"dirtroam_m_tab_routes" = "Rotas";
+"dirtroam_m_tab_points" = "Pontos";
+"dirtroam_m_active_session" = "Já há uma navegação em andamento.";
+"dirtroam_m_show_controls" = "Mostrar controles";
+
+
+/********** DirtRoam settings and layers **********/
+
+"dirtroam_p_camera_unavailable" = "A vista 3D não está disponível no momento.";
+"dirtroam_p_settings" = "Ajustes";
+"dirtroam_p_layers" = "Camadas";
+"dirtroam_p_tools" = "Ferramentas";
+"dirtroam_p_preferences" = "Preferências";
+"dirtroam_p_units" = "Unidades";
+"dirtroam_p_altitude" = "Altitude";
+"dirtroam_p_appearance" = "Aparência";
+"dirtroam_p_credits" = "Créditos e licenças";
+"dirtroam_p_system" = "Sistema";
+"dirtroam_p_day" = "Dia";
+"dirtroam_p_night" = "Noite";
+"dirtroam_p_center_retry" = "Centralize o mapa e tente de novo.";
+"dirtroam_p_gps_wait" = "Aguarde uma localização precisa do GPS.";
+"dirtroam_p_offline_maps" = "Mapas offline";
+"dirtroam_p_weather_layers" = "Camadas de clima";
+"dirtroam_p_layer_active" = "Camada ativa · Ver ou remover";
+"dirtroam_p_weather_options" = "Precipitação, vento e rajadas";
+"dirtroam_p_rain_radar" = "Radar de chuva";
+"dirtroam_p_radar_active" = "Radar ativo · Ver ou remover";
+"dirtroam_p_radar_coverage" = "RainViewer · Conforme a cobertura";
+"dirtroam_p_inclination" = "Inclinômetro";
+"dirtroam_p_permission_off" = "Permissão desativada";
+"dirtroam_p_gps_sim" = "GPS simulado";
+"dirtroam_p_accuracy" = "Precisão de %@";
+"dirtroam_p_gps_stale" = "Sem leitura recente do GPS";
+"dirtroam_p_experience" = "Experiência";
+"dirtroam_p_vehicle" = "Veículo";
+"dirtroam_p_controls" = "Vista e controles";
+"dirtroam_p_map_layers" = "Camadas do mapa";
+"dirtroam_p_switch_day" = "Ativar modo diurno";
+"dirtroam_p_switch_night" = "Ativar modo noturno";
+"dirtroam_p_north_up" = "Norte para cima";
+"dirtroam_p_heading_up" = "Rumo para cima";
+"dirtroam_p_orientation" = "Toque para mudar a orientação";
+"dirtroam_p_location" = "Localização";
+"dirtroam_p_general" = "Geral";
+"dirtroam_p_based_on" = "Baseado no projeto Organic Maps";
+"dirtroam_p_field" = "Na trilha";
+"dirtroam_p_share_location" = "Compartilhar minha localização";
+"dirtroam_p_gps_altitude" = "Altitude do GPS";
+"dirtroam_p_weather" = "Clima";
+"dirtroam_p_driving" = "Ao dirigir";
+"dirtroam_p_metric" = "Métricas";
+"dirtroam_p_imperial" = "Imperiais";
+"dirtroam_p_auto_zoom" = "Zoom automático";
+"dirtroam_p_navigation_tilt" = "Inclinar ao navegar";
+"dirtroam_p_map" = "Mapa";
+"dirtroam_p_large_labels" = "Rótulos grandes";
+"dirtroam_p_buildings" = "Edifícios em 3D";
+"dirtroam_p_transliterate" = "Transliterar nomes";
+"dirtroam_p_privacy" = "Privacidade";
+"dirtroam_p_permissions" = "Permissões do app";
+"dirtroam_p_history" = "Salvar buscas";
+"dirtroam_p_distances" = "Distâncias";
+"dirtroam_p_metric_detail" = "Quilômetros e metros";
+"dirtroam_p_imperial_detail" = "Milhas e pés";
+"dirtroam_p_upstream" = "Projeto de origem";
+"dirtroam_p_fork" = "DirtRoam é um projeto independente derivado do código do Organic Maps.";
+"dirtroam_p_notices" = "Licenças e avisos";
+"dirtroam_p_libraries" = "Apache 2.0 e bibliotecas de terceiros";
+"dirtroam_p_licenses" = "Licenças";
+"dirtroam_p_maps" = "Mapas";
+"dirtroam_p_weather_radar" = "Radar meteorológico";
+"dirtroam_p_weather_elevation" = "Clima e elevação · CC BY 4.0";
+"dirtroam_p_online_map" = "Mapa online";
+"dirtroam_p_online_relief" = "Relevo online";
+"dirtroam_p_topo_detail" = "Sombreamento e curvas de nível do OpenTopoMap";
+"dirtroam_p_topo_info" = "Em áreas não baixadas, a região visível é consultada no OpenTopoMap. Sem cobertura nem relevo em cache, você verá o mapa padrão.";
+"dirtroam_p_downloaded_maps" = "Mapas baixados";
+"dirtroam_p_outdoor" = "Ao ar livre";
+"dirtroam_p_roads_trails" = "Estradas e trilhas";
+"dirtroam_p_offline_relief" = "Relevo offline";
+"dirtroam_p_contours" = "Sombreamento e curvas de nível";
+"dirtroam_p_terrain_detail" = "O nível de detalhe depende do zoom e dos dados de relevo baixados.";
+"dirtroam_p_map_view" = "Vista do mapa";
+"dirtroam_p_view_3d" = "Vista 3D";
+"dirtroam_p_tilt_nav" = "Inclinar ao navegar";
+"dirtroam_p_tilt_explore" = "Inclinar ao explorar";
+"dirtroam_p_model_3d" = "Modelo 3D";
+"dirtroam_p_explore_terrain" = "Explorar o terreno em uma vista separada";
+"dirtroam_p_trails" = "Trilhas";
+"dirtroam_p_hiking" = "Caminhada";
+"dirtroam_p_cycling" = "Ciclismo";
+"dirtroam_p_offline" = "Offline";
+"dirtroam_p_map_ui" = "Mapa e interface";
+"dirtroam_p_last_reading" = "Última leitura há %ld s";
+"dirtroam_p_waiting_accuracy" = "Aguardando uma medição precisa";
+"dirtroam_p_sea_level" = "Altitude atual acima do nível do mar";
+"dirtroam_p_sim_altitude" = "A localização simulada não informa a altitude com precisão.";
+"dirtroam_p_sim_reading" = "Leitura simulada pelo Xcode";
+"dirtroam_p_gps_missing" = "Sem leitura do GPS";
+"dirtroam_p_location_on" = "Ative a localização";
+"dirtroam_p_location_precise" = "Permita a localização precisa nos Ajustes do iPhone.";
+"dirtroam_p_vertical_accuracy" = "Precisão vertical";
+"dirtroam_p_selected_route" = "Rota selecionada";
+"dirtroam_p_recording" = "Gravação atual";
+"dirtroam_p_ascent" = "Subida";
+"dirtroam_p_descent" = "Descida";
+"dirtroam_p_range" = "Intervalo";
+"dirtroam_p_instruments" = "Instrumentos";
+"dirtroam_p_carplay_connected" = "CarPlay conectado";
+"dirtroam_p_carplay_disconnected" = "CarPlay desconectado";
+"dirtroam_p_before_offline" = "Baixe o mapa da sua rota antes de sair da área de cobertura.";
+"dirtroam_p_carplay_pending" = "Permissão de navegação pendente";
+"dirtroam_p_carplay_profile" = "Para aparecer no carro, esta versão precisa de um perfil da Apple com navegação CarPlay ativada.";
+"dirtroam_p_connection" = "Conexão";
+"dirtroam_p_iphone_tests" = "Testes no iPhone";
+"dirtroam_p_route_preview" = "Prévia do trajeto";
+"dirtroam_p_preview_detail" = "Explore suas rotas, pontos e elevação";
+"dirtroam_p_preview_info" = "A prévia funciona no iPhone sem conectar ao carro.";
+"dirtroam_p_before_departure" = "Antes de sair";
+"dirtroam_p_relief" = "Relevo";
+"dirtroam_p_rain" = "Chuva";
+"dirtroam_p_rain_detail" = "Precipitação acumulada";
+"dirtroam_p_wind_detail" = "Direção e velocidade";
+"dirtroam_p_hiking_detail" = "Trilhas a pé";
+"dirtroam_p_cycling_detail" = "Rotas de bicicleta";
+"dirtroam_p_all_layers" = "Ver todas as camadas";
+"dirtroam_p_topo_hint" = "Sombreamento e curvas de nível do OpenTopoMap";
+"dirtroam_p_contours_hint" = "Sombreamento e curvas do relevo baixado";
+"dirtroam_p_perspective_hint" = "Alterne entre a vista de cima e a câmera inclinada";
+"dirtroam_p_cancel_downloads" = "Cancelar todos os downloads";
+"dirtroam_p_find_region" = "Buscar uma região";
+"dirtroam_p_map_center" = "Centro do mapa";
+"dirtroam_p_manage_region" = "Gerenciar toda a região";
+"dirtroam_p_cancel_downloads_info" = "Todos os downloads e atualizações em andamento e na fila serão interrompidos.";
+"dirtroam_p_defender" = "Land Rover Defender clássico";
+"dirtroam_p_gladiator_doors" = "Picape de cabine dupla · 4 portas";
+"dirtroam_p_grenadier_doors" = "Station Wagon · 5 portas";
+"dirtroam_p_defender_doors" = "90 e 110 · 3 ou 5 portas";
+"dirtroam_p_sahara_doors" = "2 (JK) ou 4 portas";
+"dirtroam_p_doors_35" = "3 ou 5 portas";
+"dirtroam_p_doors_24" = "2 ou 4 portas";
+"dirtroam_p_vehicle_name" = "%@ %ld portas";
+"dirtroam_p_model" = "Modelo";
+"dirtroam_p_model_info" = "O modelo identifica seu veículo nas gravações e no inclinômetro. A escolha não altera as rotas.";
+"dirtroam_p_jk_doors" = "2 portas (JK)";
+"dirtroam_p_doors_count" = "%ld portas";
+"dirtroam_p_doors" = "Portas";
+"dirtroam_p_marker" = "Marcador no mapa";
+"dirtroam_p_arrow" = "Seta";
+"dirtroam_p_dashboard" = "No painel";
+"dirtroam_p_flat" = "Na horizontal";
+"dirtroam_p_top" = "Cima";
+"dirtroam_p_left" = "Esq.";
+"dirtroam_p_right" = "Dir.";
+"dirtroam_p_bottom" = "Baixo";
+"dirtroam_p_zero_hint" = "Com o veículo parado, use a posição atual do iPhone como zero.";
+"dirtroam_p_reset" = "Redefinir";
+"dirtroam_p_erase_zero" = "Apagar o zero salvo";
+"dirtroam_p_sensor_loading" = "Buscando o sensor do iPhone…";
+"dirtroam_p_relative_info" = "Com o veículo parado, defina o zero mesmo em uma ladeira. Os ângulos indicam a variação em relação a essa posição, não a inclinação real.";
+"dirtroam_p_mount" = "Suporte do iPhone";
+"dirtroam_p_edge" = "Posição da borda superior do iPhone";
+"dirtroam_p_align" = "Alinhe o iPhone com o veículo. Se mover o suporte, defina o zero novamente.";
+"dirtroam_p_angles_warning" = "Os ângulos são estimativas do iPhone. Uma leitura positiva indica a frente elevada ou o lado direito abaixado. Os valores não indicam limites seguros de condução.";
+"dirtroam_p_motion_missing" = "Este dispositivo não fornece dados de movimento.";
+"dirtroam_p_paused" = "Leitura pausada";
+"dirtroam_p_front" = "Frente";
+"dirtroam_p_back" = "Trás";
+"dirtroam_p_edge_flat" = "Com a tela para cima, para onde aponta a borda superior?";
+"dirtroam_p_edge_upright" = "Com a tela voltada para você, onde fica a borda superior?";
+"dirtroam_p_cancel_zero" = "Cancelar calibração";
+"dirtroam_p_set_zero" = "Definir zero aqui";
+"dirtroam_p_reset_zero" = "Redefinir o zero";
+"dirtroam_p_stale_motion" = "Sem leitura recente do iPhone";
+"dirtroam_p_invalid_motion" = "Sem leitura válida do iPhone";
+"dirtroam_p_zero_failed" = "Não foi possível definir o zero. Mantenha o iPhone imóvel.";
+"dirtroam_p_zero_saved" = "Zero relativo salvo";
+"dirtroam_p_still" = "Mantenha o iPhone imóvel…";
+"dirtroam_p_stop_zero" = "Pare e defina o zero nesta posição.";
+"dirtroam_p_out_of_range" = "Fora da faixa de leitura";
+"dirtroam_p_uncalibrated" = "Sem calibração · Pare antes de definir o zero";
+"dirtroam_p_angle_relative" = "Ângulos relativos ao zero salvo";
+"dirtroam_p_roll" = "Rolagem";
+"dirtroam_p_pitch" = "Arfagem";
+"dirtroam_p_no_reading" = "Sem leitura";
+"dirtroam_p_precipitation" = "Precipitação";
+"dirtroam_p_wind" = "Vento";
+"dirtroam_p_gusts" = "Rajadas";
+"dirtroam_p_visibility" = "Visibilidade";
+"dirtroam_p_no_data" = "Sem dados";
+"dirtroam_p_minutes" = "%ld min";
+"dirtroam_p_weather_model" = "Open-Meteo · %@ · Modelo";
+"dirtroam_p_outside" = "Fora da área consultada";
+"dirtroam_p_map_weather" = "Clima no mapa";
+"dirtroam_p_add_rain" = "Adicionar precipitação";
+"dirtroam_p_check_area" = "Consultar esta área";
+"dirtroam_p_remove_map" = "Remover do mapa";
+"dirtroam_p_weather_info" = "As setas mostram para onde o vento sopra. O azul indica a precipitação acumulada em cada área. Essas estimativas do modelo desaparecem 15 minutos após o horário de referência. Mover o mapa não gera novas consultas.";
+"dirtroam_p_meteo_credit" = "Dados do Open-Meteo · CC BY 4.0 ↗";
+"dirtroam_p_meteo_use" = "O DirtRoam agrupa e exibe dados do Open-Meteo. O serviço é gratuito para uso não comercial.";
+"dirtroam_p_cc_license" = "Ver licença CC BY 4.0 ↗";
+"dirtroam_p_no_area" = "Não foi possível localizar a área visível. Volte ao mapa e ajuste o zoom.";
+"dirtroam_p_weather_lookup" = "Consulte até nove áreas da parte visível do mapa. Cada consulta requer internet e sua autorização.";
+"dirtroam_p_last_lookup" = "%@ · Última consulta";
+"dirtroam_p_accumulation" = "Acumulada em %ld min";
+"dirtroam_p_rain_interval" = "Precipitação em %ld min · %@";
+"dirtroam_p_weather_areas" = "%ld de %ld áreas · %@ a %@";
+"dirtroam_p_view_map" = "Ver no mapa";
+"dirtroam_p_weather_consent" = "O DirtRoam compartilhará uma única vez estas coordenadas do mapa, arredondadas para duas casas decimais, com o Open-Meteo. O serviço receberá seu endereço IP. Nenhuma rota ou ponto salvo será enviado.\n\n%@";
+"dirtroam_p_check_prompt" = "Consultar esta área?";
+"dirtroam_p_cancel" = "Cancelar";
+"dirtroam_p_share_once" = "Compartilhar uma vez";
+"dirtroam_p_meteo_loading" = "Consultando o modelo do Open-Meteo…";
+"dirtroam_p_meteo_limit" = "O limite de consultas do Open-Meteo foi atingido. Tente mais tarde.";
+"dirtroam_p_meteo_failed" = "Não foi possível consultar o clima. Verifique sua conexão e tente de novo.";
+"dirtroam_p_meteo_missing" = "O Open-Meteo não retornou dados atuais e compatíveis para esta área.";
+"dirtroam_p_radar_flat" = "Volte ao 2D para ver o radar";
+"dirtroam_p_radar_outside" = "Fora da área consultada";
+"dirtroam_p_radar_hint" = "Escuro · Sem cobertura. Transparente ≠ seco";
+"dirtroam_p_radar_legend" = "Radar · RainViewer · %@\n%@";
+"dirtroam_p_radar_observed" = "Precipitação observada";
+"dirtroam_p_radar_info" = "Imagem regional de baixa resolução. O azul indica ecos de radar. As áreas escuras não têm cobertura e pode chover nas áreas transparentes.";
+"dirtroam_p_radar_time" = "Consulta manual para uso pessoal. A hora local indica quando a imagem foi gerada. As medições podem ser anteriores. A imagem some após 30 minutos.";
+"dirtroam_p_radar_check" = "Consultar área visível";
+"dirtroam_p_radar_remove" = "Remover o radar do mapa";
+"dirtroam_p_radar_debug" = "O radar só está disponível na versão de teste para uso pessoal.";
+"dirtroam_p_radar_credit" = "Dados de radar do RainViewer ↗";
+"dirtroam_p_one_sector" = "1 setor";
+"dirtroam_p_sectors" = "%ld setores";
+"dirtroam_p_radar_sector" = "Área do mapa · %@ · Zoom %ld";
+"dirtroam_p_radar_recenter" = "Volte ao mapa em 2D e centralize a área.";
+"dirtroam_p_radar_wait" = "Aguarde um momento antes de consultar novamente.";
+"dirtroam_p_radar_consent" = "O RainViewer receberá seu IP e os setores aproximados do mapa (zoom, coluna e linha). Nenhum trajeto ou coordenada de GPS será enviado. Mover o mapa não gera novas consultas.\n\n%@";
+"dirtroam_p_area_prompt" = "Compartilhar esta área uma vez?";
+"dirtroam_p_share_check" = "Compartilhar e consultar";
+"dirtroam_p_radar_loading" = "Consultando radar e cobertura…";
+"dirtroam_p_radar_missing" = "Não há imagem compatível dos últimos 30 minutos.";
+"dirtroam_p_radar_limit" = "O limite do RainViewer foi atingido. Tente de novo em um minuto.";
+"dirtroam_p_radar_failed" = "Não foi possível carregar o radar ou a cobertura. Tente mais tarde.";
+"dirtroam_p_terrain_loading" = "Buscando relevo baixado…";
+"dirtroam_p_vertical_scale" = "Escala vertical";
+"dirtroam_p_terrain_gestures" = "Arraste para girar e inclinar. Use dois dedos para mover ou ampliar. O ponto laranja marca o centro da área.";
+"dirtroam_p_terrain_area" = "Área de 960 × 960 m ao redor do centro do mapa.";
+"dirtroam_p_terrain_online" = "Consultar elevações online";
+"dirtroam_p_terrain_coverage" = "Esta área está fora da cobertura da vista 3D.";
+"dirtroam_p_terrain_missing" = "Faltam dados de terreno nesta área.";
+"dirtroam_p_terrain_download" = "Baixe o relevo da região ou centralize o mapa em uma área com cobertura.";
+"dirtroam_p_terrain_query" = "Você pode consultar uma área de 960 × 960 m no Open-Meteo. Pediremos sua permissão antes de enviar a grade.";
+"dirtroam_p_terrain_range" = "960 × 960 m · Altitude de %ld a %ld m";
+"dirtroam_p_terrain_local" = "Modelo baixado · 289 amostras a cada 60 m. A resolução de origem varia por área.";
+"dirtroam_p_terrain_copernicus" = "Copernicus DEM GLO-90 (2021) via Open-Meteo · Resolução aproximada de 90 m. 81 amostras a cada 120 m ao redor do centro com coordenadas arredondadas.";
+"dirtroam_p_terrain_limit" = "A superfície liga as amostras e não permite avaliar obstáculos individuais.";
+"dirtroam_p_terrain_consent" = "O Open-Meteo receberá 81 coordenadas ao redor do centro arredondado do mapa (%@) e seu endereço IP. Nenhuma rota, ponto salvo ou leitura de GPS será enviada.";
+"dirtroam_p_send_grid" = "Enviar grade";
+"dirtroam_p_elevation_loading" = "Consultando elevações…";
+"dirtroam_p_grid_failed" = "Não foi possível obter a grade completa. Verifique sua conexão ou tente mais tarde.";
+"dirtroam_p_terrain_accessibility" = "Relevo tridimensional da área";
+
+
+/********** DirtRoam waypoints **********/
+
+"dirtroam_w_group_terrain" = "Terreno";
+"dirtroam_w_group_obstacles" = "Passagens e obstáculos";
+"dirtroam_w_group_orientation" = "Orientação";
+"dirtroam_w_group_convoy" = "Apoio ao comboio";
+"dirtroam_w_group_stops" = "Paradas e paisagens";
+"dirtroam_w_kind_mud" = "Lama";
+"dirtroam_w_kind_rocks" = "Pedras";
+"dirtroam_w_kind_sand" = "Areia";
+"dirtroam_w_kind_ruts" = "Sulcos";
+"dirtroam_w_kind_climb" = "Subida";
+"dirtroam_w_kind_descent" = "Descida";
+"dirtroam_w_kind_washout" = "Valeta";
+"dirtroam_w_kind_narrow" = "Passagem estreita";
+"dirtroam_w_kind_blocked" = "Via interditada";
+"dirtroam_w_kind_recovery" = "Resgate";
+"dirtroam_w_kind_air" = "Calibragem";
+"dirtroam_w_kind_signal" = "Sinal de celular";
+"dirtroam_w_kind_fuel" = "Combustível";
+"dirtroam_w_kind_repair" = "Oficina";
+"dirtroam_w_kind_regroup" = "Encontro";
+"dirtroam_w_kind_turnaround" = "Retorno";
+"dirtroam_w_kind_obstacle" = "Obstáculo";
+"dirtroam_w_kind_ford" = "Vau";
+"dirtroam_w_kind_gate" = "Porteira";
+"dirtroam_w_kind_lookout" = "Mirante";
+"dirtroam_w_kind_crossing" = "Cruzamento";
+"dirtroam_w_kind_summit" = "Cume";
+"dirtroam_w_kind_worship" = "Templo";
+"dirtroam_w_kind_river" = "Rio";
+"dirtroam_w_kind_shelter" = "Abrigo";
+"dirtroam_w_kind_water" = "Água";
+"dirtroam_w_kind_camp" = "Acampamento";
+"dirtroam_w_kind_waterfall" = "Cachoeira";
+"dirtroam_w_kind_bridge" = "Ponte";
+"dirtroam_w_kind_parking" = "Estacionamento";
+"dirtroam_w_kind_start" = "Início";
+"dirtroam_w_kind_finish" = "Chegada";
+"dirtroam_w_kind_free" = "Ponto livre";
+"dirtroam_w_types" = "Tipos de ponto";
+"dirtroam_w_settings" = "Ajustes";
+"dirtroam_w_easy" = "Fácil";
+"dirtroam_w_moderate" = "Moderada";
+"dirtroam_w_hard" = "Difícil";
+"dirtroam_w_extreme" = "Extrema";
+"dirtroam_w_difficulty" = "Dificuldade";
+"dirtroam_w_depth" = "Profundidade do vau";
+"dirtroam_w_clear" = "Limpar";
+"dirtroam_w_clear_rating" = "Limpar dificuldade";
+"dirtroam_w_clear_depth" = "Limpar profundidade do vau";
+"dirtroam_w_subtract" = "Diminuir 5 centímetros";
+"dirtroam_w_add" = "Adicionar 5 centímetros";
+"dirtroam_w_unmeasured" = "Sem medição";
+"dirtroam_w_depth_label" = "Profundidade em centímetros";
+"dirtroam_w_done" = "OK";
+"dirtroam_w_cm" = "cm";
+"dirtroam_w_depth_cm" = "%ld cm";
+"dirtroam_w_depth_invalid" = "Digite um número inteiro de 0 a 999 cm.";
+"dirtroam_w_measured_date" = "Medição de %@ · O nível da água pode mudar.";
+"dirtroam_w_measured_empty" = "Medição manual em cm · O nível da água pode mudar.";
+"dirtroam_w_measured_manual" = "Medição manual · O nível da água pode mudar.";
+"dirtroam_w_filter_all_points" = "Todos os pontos";
+"dirtroam_w_filter_no_points" = "Nenhum ponto";
+"dirtroam_w_filter_mine" = "Só meus pontos";
+"dirtroam_w_filter_count" = "%ld de %ld pontos";
+"dirtroam_w_personal_points" = "Meus pontos";
+"dirtroam_w_points_unassigned" = "Sem rota atribuída";
+"dirtroam_w_points_on_map" = "Pontos no mapa";
+"dirtroam_w_select_all" = "Todas";
+"dirtroam_w_select_mine" = "Só meus";
+"dirtroam_w_select_none" = "Nenhuma";
+"dirtroam_w_filter_apply_one" = "Aplicar · %ld ponto";
+"dirtroam_w_filter_apply_many" = "Aplicar · %ld pontos";
+"dirtroam_w_points_missing" = "Você ainda não tem pontos";
+"dirtroam_w_routes" = "Rotas";
+"dirtroam_w_show_on_map" = "Ver no mapa";
+"dirtroam_w_points" = "Pontos";
+"dirtroam_w_mark" = "Marcar ponto";
+"dirtroam_w_filter_hint" = "Escolha as rotas que aparecem na lista e no mapa.";
+"dirtroam_w_none_selected" = "Nenhum ponto selecionado";
+"dirtroam_w_empty_filtered" = "Escolha outras rotas ou ative todos os pontos para vê-los novamente.";
+"dirtroam_w_empty_hint" = "Marque um vau, uma porteira ou um mirante pelo iPhone ou CarPlay.";
+"dirtroam_w_choose_routes" = "Escolher rotas";
+"dirtroam_w_edit" = "Editar";
+"dirtroam_w_delete" = "Excluir";
+"dirtroam_w_edit_point" = "Editar ponto";
+"dirtroam_w_saved" = "Ponto salvo";
+"dirtroam_w_close" = "Fechar";
+"dirtroam_w_save" = "Salvar";
+"dirtroam_w_delete_point" = "Excluir ponto";
+"dirtroam_w_locate" = "Atualizar localização";
+"dirtroam_w_type" = "Tipo de ponto";
+"dirtroam_w_all_types" = "Ver todos (%ld)";
+"dirtroam_w_optional_name" = "Nome opcional";
+"dirtroam_w_name" = "Nome";
+"dirtroam_w_note" = "Nota opcional";
+"dirtroam_w_gps_unavailable" = "Sem localização GPS confiável";
+"dirtroam_w_gps_accuracy" = "GPS ±%@";
+"dirtroam_w_altitude" = "Altitude %@";
+"dirtroam_w_discard_prompt" = "Descartar as alterações?";
+"dirtroam_w_keep_editing" = "Continuar editando";
+"dirtroam_w_discard" = "Descartar";
+"dirtroam_w_missing" = "Este ponto não está mais disponível";
+"dirtroam_w_save_failed" = "Não foi possível salvar o ponto";
+"dirtroam_w_delete_hint" = "Este ponto será removido de “%@”. O trajeto e os demais pontos serão mantidos.";
+"dirtroam_w_delete_prompt" = "Excluir “%@”?";
+"dirtroam_w_cancel" = "Cancelar";
+"dirtroam_w_delete_failed" = "Não foi possível excluir o ponto.";
+
+
+/********** DirtRoam routes and recording **********/
+
+"dirtroam_r_import_gpx" = "Importar GPX";
+"dirtroam_r_create" = "Criar rota";
+"dirtroam_r_details" = "Detalhes da rota";
+"dirtroam_r_close_details" = "Fechar detalhes da rota";
+"dirtroam_r_preview_route" = "Prévia do trajeto";
+"dirtroam_r_library" = "Minhas rotas";
+"dirtroam_r_empty" = "Você ainda não tem rotas";
+"dirtroam_r_empty_hint" = "Trace sua rota no mapa ou importe um GPX pelo app Arquivos.";
+"dirtroam_r_offline_maps" = "Mapas offline";
+"dirtroam_r_importing" = "Importando GPX…";
+"dirtroam_r_loading" = "Carregando rotas…";
+"dirtroam_r_nothing_added" = "Nenhuma rota foi adicionada desse arquivo.";
+"dirtroam_r_unavailable" = "Esta rota não está mais disponível.";
+"dirtroam_r_untitled" = "Rota sem nome";
+"dirtroam_r_descent_value" = "Descida de %@";
+"dirtroam_r_show_on_map" = "Ver no mapa";
+"dirtroam_r_start_route" = "Iniciar rota";
+"dirtroam_r_choose_direction" = "Escolha o sentido";
+"dirtroam_r_from_end" = "A partir do fim";
+"dirtroam_r_from_start" = "A partir do início";
+"dirtroam_r_waypoints" = "Pontos";
+"dirtroam_r_distance" = "Distância";
+"dirtroam_r_ascent" = "Subida";
+"dirtroam_r_in_collection" = "Na coleção";
+"dirtroam_r_profile_heading" = "PERFIL DE ELEVAÇÃO";
+"dirtroam_r_profile_hint" = "Toque ou deslize";
+"dirtroam_r_minimum_value" = "Mín. %@";
+"dirtroam_r_maximum_value" = "Máx. %@";
+"dirtroam_r_calculating_profile" = "Calculando o perfil de elevação…";
+"dirtroam_r_terrain_credits" = "Relevo estimado · Mapzen e fontes de dados ↗";
+"dirtroam_r_terrain_downloaded" = "Elevação estimada com os dados de relevo baixados.";
+"dirtroam_r_terrain_missing" = "Faltam dados de elevação no trajeto. Para estimá-los, conecte o iPhone à internet ou baixe o relevo da região.";
+"dirtroam_r_retry" = "Tentar de novo";
+"dirtroam_r_finish_to_start" = "Finalize a rota atual antes de iniciar outra.";
+"dirtroam_r_finish_to_show" = "Finalize a rota atual para ver outra no mapa.";
+"dirtroam_r_waypoint_one" = "1 ponto";
+"dirtroam_r_waypoint_count" = "%@ pontos";
+"dirtroam_r_collection_waypoints" = "Pontos da coleção";
+"dirtroam_r_options_for" = "Opções de %@";
+"dirtroam_r_collection_count" = "%@ na coleção";
+"dirtroam_r_delete" = "Excluir";
+"dirtroam_r_options" = "Opções";
+"dirtroam_r_invalid_gpx" = "Não foi possível ler o GPX. Confira o arquivo e tente novamente.";
+"dirtroam_r_hidden" = "Oculta no mapa";
+"dirtroam_r_show_points" = "Ver pontos";
+"dirtroam_r_delete_route" = "Excluir rota";
+"dirtroam_r_profile" = "Perfil de elevação";
+"dirtroam_r_profile_reading" = "%@  ·  Altitude %@";
+"dirtroam_r_map_of" = "Mapa de %@";
+"dirtroam_r_start_end" = "Início e fim";
+"dirtroam_r_start" = "Início";
+"dirtroam_r_end" = "Fim";
+"dirtroam_r_route_finish" = "Fim da rota";
+"dirtroam_r_playback_speed" = "Velocidade de reprodução";
+"dirtroam_r_playback_progress" = "Progresso do percurso";
+"dirtroam_r_satellite" = "Ver satélite";
+"dirtroam_r_preview" = "Prévia";
+"dirtroam_r_preview_import" = "Importe um GPX em Minhas rotas";
+"dirtroam_r_change_route" = "Trocar rota";
+"dirtroam_r_preview_name" = "Prévia · %@";
+"dirtroam_r_track_unavailable" = "Trajeto indisponível";
+"dirtroam_r_reported_conditions" = "Pontos e condições relatadas";
+"dirtroam_r_preview_arrivals" = "Ver a chegada a cada ponto";
+"dirtroam_r_jump_waypoint" = "Ir para um ponto de passagem";
+"dirtroam_r_finding_elevation" = "Buscando elevação…";
+"dirtroam_r_no_profile" = "Sem perfil";
+"dirtroam_r_mapzen_terrain" = "Relevo\nMapzen";
+"dirtroam_r_local_terrain" = "Relevo\nlocal";
+"dirtroam_r_estimated_altitude" = "Altitude estimada";
+"dirtroam_r_track_altitude" = "Altitude do trajeto";
+"dirtroam_r_simulated_position" = "Posição\nsimulada";
+"dirtroam_r_show_route" = "Ver toda a rota";
+"dirtroam_r_follow_position" = "Seguir posição";
+"dirtroam_r_preview_end" = "Fim do percurso";
+"dirtroam_r_arrival" = "Chegada";
+"dirtroam_r_next" = "Próximo";
+"dirtroam_r_destination" = "Destino";
+"dirtroam_r_report" = "Relato · %@";
+"dirtroam_r_progress" = "%@ de %@";
+"dirtroam_r_map" = "Ver mapa";
+"dirtroam_r_speed_menu" = "Reprodução · 1× = 18 km/h";
+"dirtroam_r_play" = "Reproduzir";
+"dirtroam_r_pause" = "Pausar";
+"dirtroam_r_finish_before_hiding" = "Encerre a navegação antes de ocultar ou excluir esta rota.";
+"dirtroam_r_unlinked" = "O vínculo dos pontos desta coleção com a rota não foi confirmado. Mesmo ocultos, ficam salvos em Minhas rotas.";
+"dirtroam_r_gpx_scope" = "O GPX incluirá apenas esta rota e suas paradas. Os pontos compartilhados ficam na coleção.";
+"dirtroam_r_share_gpx" = "Compartilhar GPX";
+"dirtroam_r_share_gpx_options" = "Compartilhar GPX…";
+"dirtroam_r_point_one" = "1 ponto";
+"dirtroam_r_point_count" = "%@ pontos";
+"dirtroam_r_hide_with_points" = "Ocultar rota e %@";
+"dirtroam_r_hide_only_route" = "Ocultar apenas a rota";
+"dirtroam_r_remove_from_map" = "Remover do mapa";
+"dirtroam_r_delete_route_prompt" = "Excluir rota…";
+"dirtroam_r_delete_points_prompt" = "Excluir rota e pontos…";
+"dirtroam_r_cancel" = "Cancelar";
+"dirtroam_r_export_failed" = "Não foi possível preparar o arquivo GPX. Tente novamente.";
+"dirtroam_r_finish_before_edit" = "Encerre a navegação desta rota antes de editá-la.";
+"dirtroam_r_collection_changed" = "A coleção mudou. Confira os pontos de novo.";
+"dirtroam_r_keep_points" = "Todos os pontos serão mantidos.";
+"dirtroam_r_delete_with_summary" = "Você também pode excluir %@ junto com a rota.";
+"dirtroam_r_confirm_delete" = "Excluir “%@”?";
+"dirtroam_r_cannot_undo" = "%@ Esta ação não pode ser desfeita.";
+"dirtroam_r_delete_with_points" = "Excluir rota e %@";
+"dirtroam_r_delete_only_route" = "Excluir apenas a rota";
+"dirtroam_r_ok" = "OK";
+"dirtroam_r_gpx_points" = "Pontos do GPX";
+"dirtroam_r_review_points" = "Revisar pontos";
+"dirtroam_r_share" = "Compartilhar";
+"dirtroam_r_continue" = "Continuar";
+"dirtroam_r_share_unlinked" = "Escolha os pontos sem vínculo a incluir em “%@”. Deixe todos desmarcados para compartilhar apenas a rota.";
+"dirtroam_r_delete_unlinked" = "“%@” está na mesma coleção que estes pontos sem vínculo. Marque apenas os que deseja excluir com a rota.";
+"dirtroam_r_deselect_all" = "Desmarcar todos";
+"dirtroam_r_select_all" = "Selecionar todos";
+"dirtroam_r_selection_count" = "%@ de %@ selecionados";
+"dirtroam_r_point_number" = "Ponto %@";
+"dirtroam_r_finish_recording_first" = "Encerre a gravação antes de criar uma rota.";
+"dirtroam_r_freehand" = "Traçado livre";
+"dirtroam_r_roads" = "Por estradas";
+"dirtroam_r_undo" = "Desfazer";
+"dirtroam_r_redo" = "Refazer";
+"dirtroam_r_reverse_route" = "Inverter rota";
+"dirtroam_r_close_loop" = "Fechar circuito";
+"dirtroam_r_leave_editor" = "Sair do editor";
+"dirtroam_r_reverse" = "Inverter";
+"dirtroam_r_loop" = "Circuito";
+"dirtroam_r_save" = "Salvar";
+"dirtroam_r_check_roads" = "Verifique se o mapa foi baixado e se os pontos estão perto de uma estrada. Você também pode ligá-los em linha reta.";
+"dirtroam_r_no_road" = "Sem estrada entre %@ e %@";
+"dirtroam_r_use_straight_line" = "Usar traçado livre";
+"dirtroam_r_undo_change" = "Desfazer alteração";
+"dirtroam_r_measure_next" = "Toque em outro ponto para medir em linha reta.";
+"dirtroam_r_measure_hint" = "Cada trecho é uma linha reta. Toque para adicionar um ponto ou arraste para ajustar.";
+"dirtroam_r_calculating_roads" = "Calculando pelas estradas…";
+"dirtroam_r_next_roads" = "O próximo trecho seguirá as estradas do mapa baixado.";
+"dirtroam_r_tap_start" = "Toque no mapa para definir o início da rota.";
+"dirtroam_r_tap_next" = "Toque no mapa para adicionar o próximo ponto.";
+"dirtroam_r_edit_hint" = "Arraste um ponto para movê-lo ou toque para marcá-lo. Toque na linha para inserir outro.";
+"dirtroam_r_finish_measuring" = "Concluir medição";
+"dirtroam_r_open_loop" = "Abrir circuito";
+"dirtroam_r_measure" = "Medir distância";
+"dirtroam_r_distance_value" = "Distância  ·  %@";
+"dirtroam_r_starting_point" = "Ponto de partida";
+"dirtroam_r_segment" = "Trecho %@ de %@";
+"dirtroam_r_measuring" = "%@  ·  %@ pontos  ·  Medindo…";
+"dirtroam_r_tap_to_remove" = "Toque para remover o ponto";
+"dirtroam_r_tap_to_edit" = "Toque para editar ou adicionar um ponto de passagem";
+"dirtroam_r_metrics" = "%@  ·  %@ pontos";
+"dirtroam_r_waypoint_hint" = "Dê um nome para salvar como ponto de passagem.";
+"dirtroam_r_river_example" = "Ex. Travessia do rio";
+"dirtroam_r_done" = "Pronto";
+"dirtroam_r_arrive_roads" = "Chegar por estradas";
+"dirtroam_r_arrive_direct" = "Chegar em linha reta";
+"dirtroam_r_delete_point" = "Excluir ponto";
+"dirtroam_r_overlap" = "Mova um dos pontos vizinhos para evitar sobreposição.";
+"dirtroam_r_discard_prompt" = "Descartar rota?";
+"dirtroam_r_unsaved" = "O trajeto ainda não foi salvo.";
+"dirtroam_r_keep_editing" = "Continuar editando";
+"dirtroam_r_discard" = "Descartar";
+"dirtroam_r_route" = "Rota";
+"dirtroam_r_save_to_routes" = "Salvar em Minhas rotas";
+"dirtroam_r_draft_summary" = "%@ · %@ pontos · %@";
+"dirtroam_r_route_name" = "Nome da rota";
+"dirtroam_r_default_route_name" = "Rota de %@";
+"dirtroam_r_save_failed" = "Não foi possível salvar. Seu trajeto continua no mapa.";
+"dirtroam_r_recording_removed" = "Esta rota não está mais em Minhas rotas.";
+"dirtroam_r_fewer_details" = "Menos dados";
+"dirtroam_r_more_details" = "Mais dados";
+"dirtroam_r_location_off" = "Localização desativada";
+"dirtroam_r_gps_accuracy" = "GPS · ±%@ m";
+"dirtroam_r_finding_gps" = "Buscando sinal de GPS…";
+"dirtroam_r_no_elevation" = "Ainda não há dados de elevação.";
+"dirtroam_r_close" = "Fechar";
+"dirtroam_r_record_track" = "Gravar percurso";
+"dirtroam_r_start_recording" = "Iniciar gravação";
+"dirtroam_r_recording_hint" = "Você pode fechar este cartão durante a gravação. Ao terminar, o percurso é salvo em Minhas rotas.";
+"dirtroam_r_paused" = "Gravação em pausa";
+"dirtroam_r_recording" = "Gravando percurso";
+"dirtroam_r_resume_recording" = "Retomar gravação";
+"dirtroam_r_pause_recording" = "Pausar gravação";
+"dirtroam_r_time" = "Tempo";
+"dirtroam_r_finish" = "Finalizar";
+"dirtroam_r_current_speed" = "Velocidade atual";
+"dirtroam_r_current_altitude" = "Altitude atual";
+"dirtroam_r_descent" = "Descida";
+"dirtroam_r_grant_location" = "Ative a localização para o DirtRoam nos Ajustes do iPhone e tente novamente.";
+"dirtroam_r_finish_recording" = "Finalizar percurso";
+"dirtroam_r_required_fixes" = "São necessárias duas posições de GPS distintas no mesmo trecho.";
+"dirtroam_r_default_recording_name" = "Percurso · %@";
+"dirtroam_r_insufficient_fixes" = "A gravação terminou sem pontos de GPS suficientes. Nenhuma rota foi salva.";
+"dirtroam_r_back_to_map" = "Voltar ao mapa";
+"dirtroam_r_summary" = "Resumo";
+"dirtroam_r_saved" = "Salvo em Minhas rotas";
+"dirtroam_r_recorded_track" = "Trajeto gravado";
+"dirtroam_r_active_time" = "Tempo ativo";
+"dirtroam_r_min_altitude" = "Mínima";
+"dirtroam_r_max_altitude" = "Máxima";
+"dirtroam_r_show_details" = "Ver detalhes da rota";
+"dirtroam_r_welcome_title" = "Sua rota também no CarPlay.";
+"dirtroam_r_welcome_hint" = "Abra um GPX, confira o relevo e salve pontos pelo caminho. Baixe os mapas antes de ficar sem sinal.";
+"dirtroam_r_explore" = "Explorar o mapa";
+"dirtroam_r_meters" = "%@ m";
+"dirtroam_r_kilometers" = "%@ km";
+"dirtroam_r_gap" = "A orientação termina na primeira interrupção do trajeto";
+"dirtroam_r_track_failed" = "Não foi possível iniciar a rota";

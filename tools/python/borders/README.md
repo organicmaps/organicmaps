@@ -1,6 +1,6 @@
 # Manually maintain source borders
 
-The `.poly` files in `data/borders` define offline map coverage. They include
+The `.poly` files in `data/borders` define DirtRoam’s offline map coverage. They include
 administrative borders, artificial download divisions and offshore coverage.
 Keep filenames, coverage and shared junctions when updating them. A changed
 boundary must use the same line in every affected neighbour.
@@ -205,7 +205,7 @@ remains profile-free.
 
 ## Precision and validation
 
-The default epsilon is **1e-5 in Organic Maps' degrees-scaled spherical
+The default epsilon is **1e-5 in the map engine’s degrees-scaled spherical
 Mercator coordinates**, about 1.11 m at the equator multiplied by
 `cos(latitude)` on the ground. It matches `kMwmPointAccuracy`; the historical
 source simplification tolerance is undocumented. Alignment, reconciliation and
@@ -262,7 +262,7 @@ gaps and administrative accuracy still require source review. Wider discrepancie
 and current boundary updates require verified OpenStreetMap or other authoritative
 source geometry, applied to every neighbour while retaining curated download divisions.
 
-The [border polygon issue #3815](https://github.com/organicmaps/organicmaps/issues/3815)
+The [upstream border polygon issue #3815](https://github.com/organicmaps/organicmaps/issues/3815)
 tracks related work. These maintenance passes do not resolve every remaining
 border issue.
 

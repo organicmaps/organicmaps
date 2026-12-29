@@ -204,6 +204,15 @@ static NSString * didChangeMapOverlay = @"didChangeMapOverlay";
   f.SaveIsolinesEnabled(enable);
 }
 
++ (void)setCarPlayTrackTerrainActive:(BOOL)active
+{
+  auto & f = GetFramework();
+  // Never persist the session override, even if iOS terminates the app during a drive.
+  bool const enabled = active || Framework::LoadIsolinesEnabled();
+  if (f.GetIsolinesManager().IsEnabled() != enabled)
+    f.SetIsolinesEnabled(enabled);
+}
+
 + (void)setOutdoorEnabled:(BOOL)enable
 {
   auto & f = GetFramework();

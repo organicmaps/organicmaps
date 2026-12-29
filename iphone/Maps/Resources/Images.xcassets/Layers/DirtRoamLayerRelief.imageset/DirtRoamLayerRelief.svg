@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="96" viewBox="0 0 144 96">
+    <rect width="144" height="96" fill="#a1c3c6"/>
+    <path fill="#d6e2dd" d="M0 23 36 18 28 21 79 23 113 13 144 16V50H0Z"/>
+    <path fill="#7e9e9d" d="M0 32 16 22 33 35 54 22 75 47 111 25 120 29 144 17V96H0Z"/>
+    <path fill="#536c6f" d="M0 73 34 41 46 38 69 10 82 24 87 23 111 51 123 46 144 64V96H0Z"/>
+    <path fill="#d2c6a9" d="M-5 77 34 41 46 38 69 10 61 34 66 30 48 55 56 51 40 78Z M86 23 87 33 96 44 82 38 92 59 75 44 73 28Z"/>
+    <path fill="#9c9581" d="M47 38 34 61 22 66 38 48 32 50Z M66 33 46 67 63 57 51 77 75 63Z"/>
+    <path fill="#fdf5e8" d="M40 41 69 10 82 24 87 23 99 37 88 30 87 36 77 26 80 37 71 24 68 31 64 26 56 37 57 31Z"/>
+    <path fill="#304e52" d="M69 26 84 51 77 47 95 70 67 53Z M95 49 111 51 134 71 128 78Z"/>
+    <path fill="#517769" d="M0 48 13 43 31 54 42 55 85 74 112 64 144 48V96H0Z"/>
+    <path fill="#305e51" d="M0 57 18 60 37 73 59 76 76 89 144 60V96H0Z"/>
+    <path fill="#214a40" transform="translate(-2 67) scale(0.6929)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#214a40" transform="translate(2.8 69.6097) scale(0.6676)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#214a40" transform="translate(7.6 68.8912) scale(0.2425)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#214a40" transform="translate(12.3999 65.7609) scale(0.9964)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#214a40" transform="translate(17.2 64.2107) scale(0.1295)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#214a40" transform="translate(22 66.2176) scale(0.8613)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#214a40" transform="translate(26.7999 69.2222) scale(0.4741)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(105 72) scale(0.6929)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(109.8 74.6097) scale(0.6676)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(114.6 73.8912) scale(0.2425)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(119.4 70.7609) scale(0.9964)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(124.2 69.2107) scale(0.1295)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(129 71.2176) scale(0.8613)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(133.8 74.2222) scale(0.4741)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(138.6 74.3928) scale(0.4058)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(143.4 71.5118) scale(0.9100)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(148.2 69.2533) scale(0.1142)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" d="M0 65 24 67 73 92 114 71 145 67V96H0Z"/>
+    <path fill="#153e38" transform="translate(13 80) scale(0.6929)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(17.8 82.6097) scale(0.6676)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(22.6 81.8912) scale(0.2425)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(27.4 78.7609) scale(0.9964)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(32.2 77.2107) scale(0.1295)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(37 79.2176) scale(0.8613)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(41.8 82.2222) scale(0.4741)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+    <path fill="#153e38" transform="translate(46.6 82.3928) scale(0.4058)" d="M0-14 -3-7 -1-8 -5-2 -2-3 -6 2H6L2-3 5-2 1-8 3-7Z"/>
+</svg>

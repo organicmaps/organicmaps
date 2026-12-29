@@ -1,10 +1,11 @@
-# Available debug commands
+# DirtRoam map engine debug commands
 
-Organic Maps exposes debug commands to help you control the native components (engine, editor, navigation, ...). **These commands are not intended for regular users** and are only used for debug purposes. Please only use these commands if you are working on Organic Maps.
+These commands control the shared engine, editor and navigation components during development.
+They work in clients that expose the map engine’s search input.
+Availability depends on the screen and build. A route list filter does not parse these commands.
 
-Each command is entered in the search input (Android and iOS) and are activated as soon as the full search keyword is entered. Unless specified, the effects triggered are discarded after a restart.
-
-For more information, please see the source code at [`Framework::ParseSearchQueryCommand`](../map/framework.cpp).
+The command runs when the full keyword is entered. Unless specified, its effects end after a restart.
+See [`Framework::ParseSearchQueryCommand`](../libs/map/framework.cpp) for the implementation.
 
 ## Drape
 
@@ -43,7 +44,7 @@ The source code is at [`SearchPanel::Try3dModeCmd`](../qt/search_panel.cpp).
 - `?debug-info`: Show renderer version, zoom scale and FPS counter in the top left corner of the map.
 - `?debug-info-always`: Same as `?debug-info`, but persists across restarts.
 - `?no-debug-info`: Disables the debug info.
-- `?debug-rect`: Shows boxes around icons and labels. When the icon/label is shown, the box is green. When the icon/label cannot be shown, the box is red with a blue arrow indicating which icon/label prevents rendering. When the icon/label is not ready for display, the box is yellow (check the `Update` method of [`dp::OverlayHandle`](../drape/overlay_handle.hpp) and derived classes for more information).
+- `?debug-rect`: Shows boxes around icons and labels. When the icon/label is shown, the box is green. When the icon/label cannot be shown, the box is red with a blue arrow indicating which icon/label prevents rendering. When the icon/label is not ready for display, the box is yellow (check the `Update` method of [`dp::OverlayHandle`](../libs/drape/overlay_handle.hpp) and derived classes for more information).
 - `?no-debug-rect`: Disables the debug boxes.
 
 ### Drape rendering engine

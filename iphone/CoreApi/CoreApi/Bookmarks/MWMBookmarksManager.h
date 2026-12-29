@@ -113,6 +113,62 @@ NS_SWIFT_NAME(BookmarksManager)
 /// @return an empty array when the category is not loaded.
 - (NSArray<MWMCarPlayBookmarkObject *> *)bookmarksForCategory:(MWMMarkGroupID)categoryId limit:(NSInteger)limit;
 - (MWMMarkIDCollection)bookmarkIdsForCategory:(MWMMarkGroupID)categoryId;
+/// Saves an independent point in a local collection without changing the selected place or route.
+/// Returns the new MWMMarkID boxed as NSNumber, or nil before the bookmark store is ready.
+- (nullable NSNumber *)saveWaypointAtLocation:(CLLocation *)location
+                                       title:(NSString *)title
+                                categoryName:(NSString *)categoryName
+    NS_SWIFT_NAME(saveWaypoint(at:title:categoryName:));
+/// Uses the same local collection as CarPlay. The category survives edits to the displayed name.
+- (nullable NSNumber *)saveWaypointAtLocation:(CLLocation *)location
+                                       title:(NSString *)title
+                                categoryName:(NSString *)categoryName
+                                        kind:(NSString *)kind
+                                        note:(NSString *)note
+    NS_SWIFT_NAME(saveWaypoint(at:title:categoryName:kind:note:));
+/// An omitted depth means unknown. Zero is an explicit measurement in centimeters.
+- (nullable NSNumber *)saveWaypointAtLocation:(CLLocation *)location
+                                       title:(NSString *)title
+                                categoryName:(NSString *)categoryName
+                                        kind:(NSString *)kind
+                                        note:(NSString *)note
+                                  difficulty:(nullable NSString *)difficulty
+                                     depthCM:(nullable NSNumber *)depthCM
+    NS_SWIFT_NAME(saveWaypoint(at:title:categoryName:kind:note:difficulty:depthCM:));
+/// Updates an existing personal waypoint in place. Returns NO for missing or non-waypoint groups.
+- (BOOL)updateWaypoint:(MWMMarkID)bookmarkId
+                 title:(NSString *)title
+                  kind:(NSString *)kind
+                  note:(NSString *)note
+    NS_SWIFT_NAME(updateWaypoint(_:title:kind:note:));
+/// Replaces observations. Pass nil to clear a field, or use the shorter method to preserve observations.
+- (BOOL)updateWaypoint:(MWMMarkID)bookmarkId
+                 title:(NSString *)title
+                  kind:(NSString *)kind
+                  note:(NSString *)note
+            difficulty:(nullable NSString *)difficulty
+               depthCM:(nullable NSNumber *)depthCM
+    NS_SWIFT_NAME(updateWaypoint(_:title:kind:note:difficulty:depthCM:));
+/// Personal points and imported waypoints can be edited only in writable local collections.
+- (BOOL)canEditTrailPoint:(MWMMarkID)bookmarkId NS_SWIFT_NAME(canEditTrailPoint(_:));
+- (BOOL)updateTrailPoint:(MWMMarkID)bookmarkId
+                   title:(NSString *)title
+                    kind:(NSString *)kind
+                    note:(NSString *)note
+              difficulty:(nullable NSString *)difficulty
+                 depthCM:(nullable NSNumber *)depthCM
+    NS_SWIFT_NAME(updateTrailPoint(_:title:kind:note:difficulty:depthCM:));
+/// The caller confirms deletion of this one point before invoking the method.
+- (BOOL)deleteTrailPoint:(MWMMarkID)bookmarkId NS_SWIFT_NAME(deleteTrailPoint(_:));
+- (NSArray<MWMBookmarkGroup *> *)waypointCategories;
+- (NSDictionary<NSString *, NSString *> *)waypointPropertiesForBookmarkId:(MWMMarkID)bookmarkId
+    NS_SWIFT_NAME(waypointProperties(for:));
+/// Only "owned" points are exclusive to this route. Older unbound points require explicit selection.
+- (NSDictionary<NSString *, NSArray<NSNumber *> *> *)routePointIdsForTrack:(MWMTrackID)trackId
+    NS_SWIFT_NAME(routePointIds(for:));
+/// Local origin survives KML reloads. Only a unique, visible match may restore a selection.
+- (nullable NSString *)routeOriginForTrack:(MWMTrackID)trackId NS_SWIFT_NAME(routeOrigin(for:));
+- (nullable NSNumber *)visibleTrackIdForRouteOrigin:(NSString *)origin NS_SWIFT_NAME(visibleTrackID(forRouteOrigin:));
 - (void)deleteBookmark:(MWMMarkID)bookmarkId;
 - (void)deleteTrack:(MWMTrackID)trackId;
 - (void)deleteBookmarks:(MWMMarkIDCollection)bookmarkIds
@@ -170,6 +226,11 @@ NS_SWIFT_NAME(BookmarksManager)
 - (void)shareTrack:(MWMTrackID)trackId
           fileType:(MWMFileType)fileType
         completion:(SharingResultCompletionHandler)completion;
+/// Exports a single track and reviewed point IDs. Caller removes the temporary directory after sharing.
+- (void)exportGPXForTrack:(MWMTrackID)trackId
+                 pointIds:(MWMMarkIDCollection)pointIds
+               completion:(void (NS_SWIFT_UI_ACTOR ^)(NSURL * _Nullable file))completion
+    NS_SWIFT_NAME(exportGPX(for:pointIDs:completion:)) NS_SWIFT_UI_ACTOR;
 - (void)finishSharing;
 
 - (void)setNotificationsEnabled:(BOOL)enabled;

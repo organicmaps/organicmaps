@@ -14,6 +14,7 @@
 #import "MWMObjectsCategorySelectorController.h"
 #import "MWMPlacePageProtocol.h"
 #import "MWMSideButtons.h"
+#import "MWMRoutePoint+CPP.h"
 #import "MapsAppDelegate.h"
 #import "SwiftBridge.h"
 #import "TrackRecordingState.h"
@@ -23,8 +24,15 @@
 #import <CoreApi/PlacePageData.h>
 
 #include "drape_frontend/user_event_stream.hpp"
+#include "drape_frontend/drape_engine.hpp"
+
+#include "map/bookmark.hpp"
+#include "map/track.hpp"
 
 #include "geometry/mercator.hpp"
+#include "geometry/screenbase.hpp"
+
+#include <optional>
 
 #import "../../../private.h"
 
@@ -135,7 +143,356 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 @end
 
 @implementation MapViewController
+{
+  std::optional<ScreenBase> m_trailScreen;
+  DirtRoamMap * m_trailHUD;
+}
 @synthesize mapView, controlsView;
+
+- (void)processViewportChangedEvent:(ScreenBase const &)screen
+{
+  m_trailScreen = screen;
+  [m_trailHUD projectPins];
+}
+
+- (BOOL)fitDirtRouteBounds:(CGRect)mercatorBounds
+{
+  if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPhone || !m_trailScreen || !m_trailHUD ||
+      self.controlsView.isHidden || [MWMCarPlayService shared].isCarplayActivated)
+    return NO;
+
+  // Reserve the DirtRoamMap controls even when previewing a track before its card appears.
+  CGRect const bounds = self.mapView.bounds;
+  UIEdgeInsets const safe = m_trailHUD.window ? m_trailHUD.safeAreaInsets : self.navigationController.view.safeAreaInsets;
+  bool const wide = bounds.size.width > bounds.size.height;
+  CGFloat const bar = safe.bottom < 8 ? 81 : 70;
+  // Playback replaces the tab bar and uses a shorter gap above the waypoint card.
+  CGFloat const bottom = 10 + (m_trailHUD.showsRouteSteps ? (wide ? 115 : 136 + 58)
+                                                         : bar + (wide ? 69 : 126 + 67));
+  UIEdgeInsets const hud = UIEdgeInsetsMake(68, 16, bottom + 8, wide ? 16 : 72);
+  CGRect const available = UIEdgeInsetsInsetRect(UIEdgeInsetsInsetRect(bounds, safe), hud);
+  if (CGRectIsEmpty(available))
+    return NO;
+
+  // ShowRect preserves heading. Fit the rotated envelope in the unobstructed part of the screen.
+  auto target = *m_trailScreen;
+  auto const viewport = target.PixelRectIn3d();
+  if (viewport.IsEmptyInterior())
+    return NO;
+  double const c = std::abs(std::cos(target.GetAngle()));
+  double const s = std::abs(std::sin(target.GetAngle()));
+  double const w = mercatorBounds.size.width, h = mercatorBounds.size.height;
+  double const px = viewport.SizeX() / bounds.size.width;
+  double const py = viewport.SizeY() / bounds.size.height;
+  double const scale = std::max((w * c + h * s) / (available.size.width * px),
+                                (w * s + h * c) / (available.size.height * py));
+  if (!(scale > 0) || !std::isfinite(scale))
+    return NO;
+
+  // Match the route to the desired pixel at the target zoom, including the map's perspective.
+  target.SetScale(scale);
+  m2::PointD const midpoint(CGRectGetMidX(available) * px, CGRectGetMidY(available) * py);
+  target.MatchGandP3d({CGRectGetMidX(mercatorBounds), CGRectGetMidY(mercatorBounds)}, midpoint);
+  auto const center = target.PtoG(target.P3dtoP(viewport.Center()));
+  double const dx = viewport.SizeX() * scale / 2, dy = viewport.SizeY() * scale / 2;
+  m2::RectD const rect(center.x - dx, center.y - dy, center.x + dx, center.y + dy);
+  GetFramework().ShowRect(rect, true /* animation */, false /* useVisibleViewport */);
+  return YES;
+}
+
+- (CGPoint)dirtPointForLatitude:(double)latitude longitude:(double)longitude
+{
+  if (!m_trailScreen)
+    return CGPointMake(-1000, -1000);
+  auto const & screen = *m_trailScreen;
+  auto const pixel = screen.GtoP(mercator::FromLatLon(latitude, longitude));
+  if (screen.isPerspective() && screen.IsReverseProjection3d(pixel))
+    return CGPointMake(-1000, -1000);
+  auto const projected = screen.isPerspective() ? screen.PtoP3d(pixel) : pixel;
+  CGFloat const scale = self.mapView.contentScaleFactor;
+  return CGPointMake(projected.x / scale, projected.y / scale);
+}
+
+- (CLLocationCoordinate2D)dirtCoordinateAt:(CGPoint)point
+{
+  if (!m_trailScreen)
+    return kCLLocationCoordinate2DInvalid;
+  auto const & screen = *m_trailScreen;
+  CGFloat const scale = self.mapView.contentScaleFactor;
+  m2::PointD const pixel(point.x * scale, point.y * scale);
+  auto const ground = screen.PtoG(screen.isPerspective() ? screen.P3dtoP(pixel) : pixel);
+  if (screen.isPerspective() && screen.IsReverseProjection3d(screen.GtoP(ground)))
+    return kCLLocationCoordinate2DInvalid;
+  auto const ll = mercator::ToLatLon(ground);
+  return CLLocationCoordinate2DMake(ll.m_lat, ll.m_lon);
+}
+
+- (NSNumber *)dirtElevationAt:(CLLocationCoordinate2D)coordinate
+{
+  if (!CLLocationCoordinate2DIsValid(coordinate))
+    return nil;
+  auto const elevation = GetFramework().GetLocalElevation(mercator::FromLatLon(coordinate.latitude, coordinate.longitude));
+  return elevation && std::isfinite(*elevation) ? @(*elevation) : nil;
+}
+
+- (void)planLegFrom:(CLLocationCoordinate2D)start
+                 to:(CLLocationCoordinate2D)finish
+         completion:(void (^)(NSArray<CLLocation *> *))completion
+{
+  auto & manager = GetFramework().GetRoutingManager();
+  manager.PlanDrivingLeg(mercator::FromLatLon(start.latitude, start.longitude),
+                         mercator::FromLatLon(finish.latitude, finish.longitude),
+                         [completion](std::vector<m2::PointD> const & path)
+  {
+    NSMutableArray<CLLocation *> * locations = [NSMutableArray arrayWithCapacity:path.size()];
+    for (auto const & pt : path)
+    {
+      auto const ll = mercator::ToLatLon(pt);
+      [locations addObject:[[CLLocation alloc] initWithLatitude:ll.m_lat longitude:ll.m_lon]];
+    }
+    completion(locations);
+  });
+}
+
+- (void)driveToDirtPoint:(CLLocationCoordinate2D)coordinate title:(NSString *)title
+{
+  if ([MWMRouter isRoutingActive] || self.controlsView.isHidden || !CLLocationCoordinate2DIsValid(coordinate))
+    return;
+  MWMRoutePoint * start = [[MWMRoutePoint alloc] initWithLastLocationAndType:MWMRoutePointTypeStart intermediateIndex:0];
+  if (!start)
+    return;
+  MWMRoutePoint * finish = [[MWMRoutePoint alloc] initWithPoint:location_helpers::ToMercator(coordinate)
+                                                         title:title
+                                                      subtitle:nil
+                                                          type:MWMRoutePointTypeFinish
+                                             intermediateIndex:0];
+  [self.searchManager close];
+  [self dismissPlacePage];
+  [MWMRouter buildApiRouteWithType:MWMRouterTypeVehicle startPoint:start finishPoint:finish];
+}
+
+- (void)cancelPlannedLeg
+{
+  GetFramework().GetRoutingManager().CancelPlannedLeg();
+}
+
+- (NSNumber *)plannedAscent:(NSArray<CLLocation *> *)points
+{
+  if (points.count < 2)
+    return nil;
+  std::vector<ElevationInfo::GeometryLine> lines(1);
+  auto & line = lines.front();
+  line.reserve(points.count);
+  for (CLLocation * location in points)
+  {
+    if (location.verticalAccuracy < 0 || !std::isfinite(location.altitude))
+      return nil;
+    line.emplace_back(mercator::FromLatLon(location.coordinate.latitude, location.coordinate.longitude),
+                      static_cast<geometry::Altitude>(std::lround(location.altitude)));
+  }
+  ElevationInfo elevation(lines);
+  elevation.SmoothSlopeOutliers();
+  elevation.Simplify();
+  return @(elevation.CalculateAltitudesInfo(ElevationInfo::kDefThresholdGPS).GetTotalAscent());
+}
+
+- (NSNumber *)saveDirtRoute:(NSString *)name
+                     points:(NSArray<CLLocation *> *)points
+                  waypoints:(NSDictionary<NSNumber *, NSString *> *)waypoints
+{
+  if (points.count < 2 || !name.length)
+    return nil;
+
+  kml::TrackData track;
+  auto & line = track.m_geometry.m_lines.emplace_back();
+  line.reserve(points.count);
+  for (CLLocation * location in points)
+  {
+    if (!CLLocationCoordinate2DIsValid(location.coordinate))
+      return nil;
+    auto const point = mercator::FromLatLon(location.coordinate.latitude, location.coordinate.longitude);
+    auto const altitude = location.verticalAccuracy >= 0 && std::isfinite(location.altitude) &&
+                          location.altitude >= -11000 && location.altitude <= 10000
+                              ? static_cast<geometry::Altitude>(std::lround(location.altitude))
+                              : geometry::kInvalidAltitude;
+    if (line.empty() || line.back().GetPoint() != point)
+      line.emplace_back(point, altitude);
+  }
+  if (line.size() < 2)
+    return nil;
+  track.m_geometry.m_timestamps.emplace_back();
+  track.m_layers.emplace_back().m_color.m_rgba = 0xFF762BFF;
+  kml::SetDefaultStr(track.m_name, name.UTF8String);
+  // Match GPX ownership semantics. Shape points never become bookmarks.
+  std::string const origin = NSUUID.UUID.UUIDString.UTF8String;
+  track.m_properties["dirtroam.gpx"] = origin;
+
+  auto & bm = GetFramework().GetBookmarkManager();
+  std::string const base = name.UTF8String;
+  auto category = base;
+  for (size_t i = 2; bm.IsUsedCategoryName(category); ++i)
+    category = base + " " + std::to_string(i);
+  auto edit = bm.GetEditSession();
+  auto const group = bm.CreateBookmarkCategory(category);
+  auto const trackId = edit.CreateTrack(std::move(track))->GetId();
+  edit.AttachTrack(trackId, group);
+  for (NSNumber * index in waypoints)
+  {
+    if (index.unsignedIntegerValue >= points.count || !waypoints[index].length)
+      continue;
+    auto const ll = points[index.unsignedIntegerValue].coordinate;
+    kml::BookmarkData mark;
+    kml::SetDefaultStr(mark.m_name, waypoints[index].UTF8String);
+    mark.m_point = mercator::FromLatLon(ll.latitude, ll.longitude);
+    mark.m_properties["dirtroam.gpx"] = origin;
+    mark.m_color.m_predefinedColor = kml::PredefinedColor::Orange;
+    auto const id = edit.CreateBookmark(std::move(mark))->GetId();
+    edit.AttachBookmark(id, group);
+  }
+  edit.SetIsVisible(group, true);
+  return @(trackId);
+}
+
+- (void)recenterDirtRoamNorthUp:(BOOL)northUp
+{
+  auto & framework = GetFramework();
+  // NextMode also *cancels* a pending location request. Only advance from off.
+  if (framework.GetMyPositionMode() == location::NotFollowNoPosition)
+    framework.SwitchMyPositionNextMode();
+  [MWMFrameworkHelper setCarPlayNorthUp:northUp recenter:YES];
+}
+
+- (void)centerDirtRoamPointAt:(CLLocationCoordinate2D)coordinate
+{
+  if (!CLLocationCoordinate2DIsValid(coordinate))
+    return;
+  auto & framework = GetFramework();
+  framework.DeactivateMapSelection();
+  framework.StopLocationFollow();
+  framework.SetViewportCenter(mercator::FromLatLon(coordinate.latitude, coordinate.longitude), 16, true, true);
+}
+
+- (void)setDirtRoamVisiblePointIDs:(NSArray<NSNumber *> *)pointIDs
+{
+  std::optional<kml::MarkIdSet> visible;
+  if (pointIDs != nil)
+  {
+    visible.emplace();
+    for (NSNumber * value in pointIDs)
+      visible->insert(value.unsignedLongLongValue);
+  }
+  GetFramework().GetBookmarkManager().SetBookmarkDisplayFilter(visible);
+}
+
+- (void)setDirtRoamPreviewTrack:(NSNumber *)trackID
+{
+  auto const id = trackID ? trackID.unsignedLongLongValue : kml::kInvalidTrackId;
+  GetFramework().GetBookmarkManager().SetTrackPreview(id);
+}
+
+- (CGFloat)dirtRoamNorthAngle
+{
+  if (!m_trailScreen)
+    return 0;
+  // Geographic north is +Y in Mercator. UIKit rotates clockwise from the upward (−Y) vector.
+  auto const & screen = *m_trailScreen;
+  auto const center = screen.GetOrg();
+  auto const north = screen.GtoP(center + m2::PointD(0, screen.GetScale() * 32)) - screen.GtoP(center);
+  if (!std::isfinite(north.x) || !std::isfinite(north.y) || (north.x == 0 && north.y == 0))
+    return 0;
+  return std::atan2(north.x, -north.y);
+}
+
+- (void)fitDirtRoamPoints:(NSArray<CLLocation *> *)points
+{
+  m2::RectD rect;
+  for (CLLocation * point in points)
+  {
+    auto const p = point.coordinate;
+    if (CLLocationCoordinate2DIsValid(p))
+      rect.Add(mercator::FromLatLon(p.latitude, p.longitude));
+  }
+  if (!rect.IsValid())
+    return;
+
+  // Adjust the camera only. Never select a different track or expose a hidden collection.
+  auto & framework = GetFramework();
+  framework.StopLocationFollow();
+  if (rect.SizeX() == 0 && rect.SizeY() == 0)
+  {
+    framework.SetViewportCenter(rect.Center(), 16, true, true);
+    return;
+  }
+  rect.Add(mercator::RectByCenterXYAndSizeInMeters(rect.Center(), 120.0));
+  rect.Scale(1.3);
+  CGRect const bounds = CGRectMake(rect.minX(), rect.minY(), rect.SizeX(), rect.SizeY());
+  if (![self fitDirtRouteBounds:bounds])
+    framework.ShowRect(rect, true /* animation */, true /* useVisibleViewport */);
+}
+
+- (void)pointNorth
+{
+  GetFramework().StopLocationFollow();
+  GetFramework().Rotate(0, true);
+}
+
+// Use the same animated pose, heading and projection as the navigation arrow, including on CarPlay.
+- (BOOL)applyDirtRoamVehicle:(UIImage *)image
+{
+  auto engine = GetFramework().GetDrapeEngine();
+  if (!engine)
+    return NO;
+  if (!image)
+  {
+    engine->SetCustomArrow3d(std::nullopt);
+    return YES;
+  }
+
+  // Drape requires a power-of-two RGBA texture. The mesh faces the viewer (-z), with +y forward.
+  NSString * directory = [NSTemporaryDirectory() stringByAppendingPathComponent:@"DirtRoamVehicle"];
+  if (![NSFileManager.defaultManager createDirectoryAtPath:directory
+                               withIntermediateDirectories:YES attributes:nil error:nil])
+    return NO;
+  NSString * model = [directory stringByAppendingPathComponent:@"position.obj"];
+  NSString * texture = [directory stringByAppendingPathComponent:@"position.png"];
+  NSString * quad = @"v -1.85 1.85 0\nv 1.85 1.85 0\nv 1.85 -1.85 0\nv -1.85 -1.85 0\n"
+                     "vt 0 1\nvt 1 1\nvt 1 0\nvt 0 0\nvn 0 0 -1\n"
+                     "f 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n";
+  UIGraphicsImageRendererFormat * format = [UIGraphicsImageRendererFormat defaultFormat];
+  format.scale = 1;
+  format.opaque = NO;
+  format.preferredRange = UIGraphicsImageRendererFormatRangeStandard;
+  UIGraphicsImageRenderer * canvas = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(128, 128) format:format];
+  NSData * png = [canvas PNGDataWithActions:^(UIGraphicsImageRendererContext * context) {
+    [image drawInRect:CGRectMake(0, 0, 128, 128)];
+  }];
+  if (![quad writeToFile:model atomically:YES encoding:NSUTF8StringEncoding error:nil] ||
+      ![png writeToFile:texture atomically:YES])
+    return NO;
+
+  df::Arrow3dCustomDecl marker;
+  marker.m_arrowMeshPath = model.UTF8String;
+  marker.m_arrowMeshTexturePath = texture.UTF8String;
+  engine->SetCustomArrow3d(std::move(marker));
+  return YES;
+}
+
+- (void)setDirtRoamOnlineActive:(BOOL)active
+{
+  [m_trailHUD setOnlineMapActive:active];
+}
+
+- (void)updateDirtRoamTopo:(BOOL)enabled
+{
+  GetFramework().SetDirtRoamTopo(enabled);
+  [m_trailHUD updateAttribution];
+}
+
+- (void)refreshDirtRoam
+{
+  if (_controlsManager)
+    [m_trailHUD refresh];
+}
 
 + (MapViewController *)sharedController
 {
@@ -176,6 +533,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
     [self.placePageVC.view.trailingAnchor constraintEqualToAnchor:self.placePageContainer.trailingAnchor]
   ]];
   [self.placePageVC didMoveToParentViewController:self];
+  [self refreshDirtRoam];
   [self updatePlacePageContainerConstraints];
   [self keepPlacePageBesideSearch];
   [self.view layoutIfNeeded];
@@ -308,10 +666,9 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   BOOL const isPlacePageClosed = self.placePageVC == nil;
   BOOL const isNavigationDashboardClosed = self.navigationDashboardManager.state == MWMNavigationDashboardStateClosed;
   BOOL const isSearchingClosed = !self.searchManager.isSearching;
-  BOOL const isMapDownloadDialogClosed = self.downloadDialog.superview == nil;
   BOOL const isAlertControllerClosed = !self.alertController.isAlertDisplayed;
   return isMapVisible && isPlacePageClosed && isNavigationDashboardClosed && isSearchingClosed &&
-         isMapDownloadDialogClosed && isAlertControllerClosed;
+         isAlertControllerClosed;
 }
 
 - (void)hideRegularPlacePage
@@ -323,6 +680,8 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
     [self.placePageVC removeFromParentViewController];
     self.placePageVC = nil;
     self.placePageContainer.hidden = YES;
+    [self restoreTrailControlsIfNeeded];
+    [self refreshDirtRoam];
   }];
 }
 
@@ -352,15 +711,39 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
     self.controlsManager.hidden = NO;
 }
 
+// Selection, navigation and distraction-free mode have independent lifetimes.
+// Returning to an idle phone map must not inherit a previous hidden tab bar.
+- (void)restoreTrailControlsIfNeeded
+{
+  if (m_trailHUD.isPlanning)
+    return;
+  if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPhone ||
+      self.controlsView.isHidden || [MWMCarPlayService shared].isCarplayActivated ||
+      self.navigationController.topViewController != self || self.searchManager.isSearching ||
+      self.navigationDashboardManager.state != MWMNavigationDashboardStateClosed || self.placePageVC != nil)
+    return;
+  self.controlsManager.hidden = NO;
+  if (self.controlsManager.menuState == MWMBottomMenuStateHidden)
+    self.controlsManager.menuState = self.controlsManager.closedMenuState;
+}
+
 - (void)onSwitchFullScreen
 {
+  if (m_trailHUD.isPlanning)
+    return;
+  if (self.placePageVC != nil && UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone)
+  {
+    [self dismissPlacePage];
+    return;
+  }
   BOOL const isNavigationDashboardHidden = self.navigationDashboardManager.state == MWMNavigationDashboardStateClosed;
   if (!self.searchManager.isSearching && isNavigationDashboardHidden)
   {
     if (!self.controlsManager.hidden)
     {
       [self dismissPlacePage];
-      [Toast showWithText:L(@"long_tap_toast")];
+      if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPhone)
+        [Toast showWithText:L(@"long_tap_toast")];
     }
     self.controlsManager.hidden = !self.controlsManager.hidden;
   }
@@ -466,6 +849,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
 - (void)touchesMoved:(NSSet *)touches withEvent:(UIEvent *)event
 {
+  [m_trailHUD pauseRoutePreview];
   [self sendTouchType:df::TouchEvent::TOUCH_MOVE withTouches:nil andEvent:event];
 }
 
@@ -548,6 +932,9 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   [self setupSearchContainer];
 
   [self setupTrackPadGestureRecognizers];
+  m_trailHUD = [[DirtRoamMap alloc] initWithOwner:self];
+  if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone)
+    GetFramework().SetDirtRoamTopo([NSUserDefaults.standardUserDefaults boolForKey:@"DirtRoam.onlineTopo"]);
 
   self.title = L(@"map");
 
@@ -581,7 +968,8 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   // After all users migrate to OAuth2 we can remove next code
   [self migrateOAuthCredentials];
 
-  if (self.trackRecordingManager.isActive)
+  // On iPhone the map already shows the resumed recording and its controls.
+  if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPhone && self.trackRecordingManager.isActive)
     [self showTrackRecordingPlacePage];
 
   /// @todo: Uncomment update dialog when will be ready to handle big traffic bursts.
@@ -605,15 +993,21 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)viewDidAppear:(BOOL)animated
 {
   [super viewDidAppear:animated];
+  [self restoreTrailControlsIfNeeded];
   // Cold start deep links should be handled when the map is initialized.
   // Otherwise PP container view is nil, or there is no animation/selection of the point.
   if (DeepLinkHandler.shared.hasPendingColdLaunchDeepLink)
     (void)[DeepLinkHandler.shared handlePendingDeepLink];
+  else if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone && !self.controlsView.isHidden && [self isMapFullyVisible] && !self.presentedViewController &&
+           ![MWMRouter isRoutingActive] && !self.trackRecordingManager.isActive)
+    [DirtRoamWelcome presentIfNeededOn:self];
+  [self refreshDirtRoam];
 }
 
 - (void)viewWillLayoutSubviews
 {
   [super viewWillLayoutSubviews];
+  [_downloadDialog updateTrailInsets];
   if (self.placePageContainer)
     [self updatePlacePageContainerConstraints];
 }
@@ -736,6 +1130,13 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   self.availableAreaInsetsMap = [NSMapTable weakToStrongObjectsMapTable];
   Framework & f = GetFramework();
   // TODO: Review and improve this code.
+  f.SetMapEditTapHandler([self](m2::PointD const & point)
+  {
+    if (!m_trailHUD.isPlanning || self.controlsView.isHidden)
+      return false;
+    auto const ll = mercator::ToLatLon(point);
+    return static_cast<bool>([m_trailHUD consumeEditTap:CLLocationCoordinate2DMake(ll.m_lat, ll.m_lon)]);
+  });
   f.SetPlacePageListeners([self]() { [self onMapObjectSelected]; }, [self]() { [self onMapObjectDeselected]; },
                           [self]() { [self onMapObjectUpdated]; }, [self]() { [self onSwitchFullScreen]; });
   // TODO: Review and improve this code.
@@ -894,7 +1295,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
     else if ([action isEqualToString:@"app.organicmaps.3daction.route"])
       [self.controlsManager onRoutePrepare];
     else if ([action isEqualToString:@"app.organicmaps.3daction.report_bug"])
-      [MailComposer sendBugReportWithTitle:@"Bug Report / Organic Maps"];
+      [MailComposer sendBugReportWithTitle:@"Bug Report / DirtRoam"];
   }
   else
     dispatch_async(dispatch_get_main_queue(), ^{ [self performAction:action]; });
@@ -1094,6 +1495,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   [[self.mapView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor] setActive:YES];
   [[self.mapView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor] setActive:YES];
   self.controlsView.hidden = NO;
+  [self.downloadDialog setCarDisplayActive:NO];
   [MWMFrameworkHelper setVisibleViewport:self.view.bounds scaleFactor:self.view.contentScaleFactor];
 }
 
@@ -1104,6 +1506,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
     [self.presentedViewController dismissViewControllerAnimated:NO completion:nil];
   [[MapsAppDelegate theApp] showMap];
   [self loadViewIfNeeded];
+  [self.downloadDialog setCarDisplayActive:YES];
   [self.mapView removeFromSuperview];
   if (!self.controlsView.isHidden)
     self.controlsView.hidden = YES;
@@ -1113,11 +1516,15 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 #pragma mark - MWMBookmarksObserver
 - (void)onBookmarksFileLoadSuccess
 {
+  if ([self.navigationController.topViewController isKindOfClass:DirtRoamRoutes.class])
+    return;
   [[MWMAlertViewController activeAlertController] presentInfoAlert:L(@"load_kmz_title") text:L(@"load_kmz_successful")];
 }
 
 - (void)onBookmarksFileLoadError
 {
+  if ([self.navigationController.topViewController isKindOfClass:DirtRoamRoutes.class])
+    return;
   [[MWMAlertViewController activeAlertController] presentInfoAlert:L(@"load_kmz_title") text:L(@"load_kmz_failed")];
 }
 

@@ -23,11 +23,28 @@
 #include "routing/routing_options.hpp"
 
 #include "kml/type_utils.hpp"
+#include "map/bookmark_helpers.hpp"
+#include "map/bookmark_manager.hpp"
 #include "map/routing_mark.hpp"
+#include "map/track.hpp"
 #include "platform/local_country_file_utils.hpp"
 #include "platform/localization.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 using namespace routing;
+
+static auto OutlineProjection(m2::RectD const & rect, CGSize size)
+{
+  auto const center = rect.Center();
+  double const scale = std::min(size.width / std::max(rect.SizeX(), 1e-10), size.height / std::max(rect.SizeY(), 1e-10));
+  return [center, scale, size](m2::PointD const & point)
+  {
+    auto const p = mercator::NearestWorldCopy(point, center.x) - center;
+    return CGPointMake(size.width * 0.5 + p.x * scale, size.height * 0.5 - p.y * scale);
+  };
+}
 
 @interface MWMFollowedTrackInfo ()
 
@@ -168,6 +185,160 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
     [self router].resumeFollowingAfterBuild = NO;
     [self hideNavigationMapControls];
     [[MWMCarPlayService shared] preservePhoneTrackSession];
+  }
+  return OnFollowTrackResult(result);
+}
+
++ (TrackInfo *)trackStatistics:(MWMTrackID)trackId
+{
+  auto const * track = GetFramework().GetBookmarkManager().GetTrack(trackId);
+  if (!track || !track->GetData().m_geometry.IsValid())
+    return nil;
+  auto const [statistics, elevationInfo] = track->GetStatisticsAndElevationInfo();
+  return [[TrackInfo alloc] initWithTrackStatistics:statistics hasElevationInfo:elevationInfo != nullptr];
+}
+
++ (ElevationProfileData *)trackElevation:(MWMTrackID)trackId
+{
+  auto const * track = GetFramework().GetBookmarkManager().GetTrack(trackId);
+  if (!track || !track->GetData().m_geometry.IsValid())
+    return nil;
+  auto const * elevation = track->GetElevationInfo();
+  if (!elevation)
+    return nil;
+  return [[ElevationProfileData alloc] initWithTrackId:trackId elevationInfo:*elevation];
+}
+
++ (NSArray<NSArray<CLLocation *> *> *)dirtRouteLines:(MWMTrackID)trackId
+{
+  auto const * track = GetFramework().GetBookmarkManager().GetTrack(trackId);
+  if (!track || !track->GetData().m_geometry.IsValid())
+    return @[];
+
+  auto const & data = track->GetData().m_geometry;
+  // Older imports use a zero-filled altitude column for missing data. Keep genuine zero
+  // crossings and valid samples in partially elevated tracks.
+  bool const hasHeights = std::ranges::any_of(data.m_lines, [](auto const & line)
+  {
+    return std::ranges::any_of(line, [](auto const & point)
+    {
+      auto const h = point.GetAltitude();
+      return h != geometry::kInvalidAltitude && h != geometry::kDefaultAltitudeMeters;
+    });
+  });
+  NSDate * const undated = [NSDate dateWithTimeIntervalSince1970:0];
+  auto * result = [NSMutableArray<NSArray<CLLocation *> *> arrayWithCapacity:data.m_lines.size()];
+  for (size_t i = 0; i < data.m_lines.size(); ++i)
+  {
+    auto const & line = data.m_lines[i];
+    auto const & times = data.m_timestamps[i];
+    auto * locations = [[NSMutableArray<CLLocation *> alloc] initWithCapacity:line.size()];
+    for (size_t j = 0; j < line.size(); ++j)
+    {
+      auto const & point = line[j].GetPoint();
+      if (!std::isfinite(point.x) || !mercator::ValidY(point.y))
+        return @[];
+      auto const coordinate = CLLocationCoordinate2DMake(mercator::YToLat(point.y), mercator::WrapX(point.x));
+      auto const altitude = line[j].GetAltitude();
+      bool const valid = hasHeights && altitude != geometry::kInvalidAltitude;
+      NSDate * const time = times.empty() ? undated : [[NSDate alloc] initWithTimeIntervalSince1970:times[j]];
+      [locations addObject:[[CLLocation alloc] initWithCoordinate:coordinate
+                                                        altitude:valid ? altitude : 0
+                                              horizontalAccuracy:-1
+                                                verticalAccuracy:valid ? 0 : -1
+                                                       timestamp:time]];
+    }
+    [result addObject:locations];
+  }
+  return result;
+}
+
++ (CGPoint)trackOutlinePoint:(MWMTrackID)trackId size:(CGSize)size coordinate:(CLLocationCoordinate2D)coordinate
+{
+  auto const * track = GetFramework().GetBookmarkManager().GetTrack(trackId);
+  if (!track || !CLLocationCoordinate2DIsValid(coordinate) || size.width <= 0 || size.height <= 0)
+    return CGPointMake(NAN, NAN);
+  auto const project = OutlineProjection(track->GetLimitRect(), size);
+  return project(mercator::FromLatLon(coordinate.latitude, coordinate.longitude));
+}
+
++ (UIBezierPath *)trackOutline:(MWMTrackID)trackId size:(CGSize)size
+{
+  auto const * track = GetFramework().GetBookmarkManager().GetTrack(trackId);
+  if (!track || !track->GetData().m_geometry.IsValid() || size.width <= 0 || size.height <= 0)
+    return nil;
+
+  auto const project = OutlineProjection(track->GetLimitRect(), size);
+  UIBezierPath * path = [UIBezierPath bezierPath];
+  for (auto const & line : track->GetData().m_geometry.m_lines)
+  {
+    for (size_t i = 0; i < line.size(); ++i)
+    {
+      CGPoint const point = project(line[i].GetPoint());
+      if (i == 0)
+        [path moveToPoint:point];
+      else if (i == line.size() - 1 || std::hypot(point.x - path.currentPoint.x, point.y - path.currentPoint.y) >= 0.5)
+        [path addLineToPoint:point];
+    }
+  }
+  return path;
+}
+
++ (BOOL)showTrackOverview:(MWMTrackID)trackId
+{
+  if ([self isOnRoute] || [self isRoutingActive])
+    return NO;
+  auto & framework = GetFramework();
+  auto & bookmarks = framework.GetBookmarkManager();
+  auto const * track = bookmarks.GetTrack(trackId);
+  if (!track || !track->GetData().m_geometry.IsValid())
+    return NO;
+
+  auto rect = track->GetLimitRect();
+  ExpandRectForPreview(rect);
+  auto const groupId = track->GetGroupId();
+  framework.DeactivateMapSelection();
+  framework.StopLocationFollow();
+  {
+    auto edit = bookmarks.GetEditSession();
+    edit.SetIsVisible(groupId, true);
+    edit.SetTrackVisibility(trackId, true);
+  }
+  CGRect const bounds = CGRectMake(rect.minX(), rect.minY(), rect.SizeX(), rect.SizeY());
+  if (![[MapViewController sharedController] fitDirtRouteBounds:bounds])
+    framework.ShowRect(rect, true /* animation */, true /* useVisibleViewport */);
+  return YES;
+}
+
++ (MWMRoutePoint *)trackEndpoint:(MWMTrackID)trackId reverse:(BOOL)reverse
+{
+  auto const * track = GetFramework().GetBookmarkManager().GetTrack(trackId);
+  if (!track || !track->GetData().m_geometry.IsValid())
+    return nil;
+  auto const & lines = track->GetData().m_geometry.m_lines;
+  auto const & point = (reverse ? lines.back().back() : lines.front().front()).GetPoint();
+  return [[MWMRoutePoint alloc] initWithCGPoint:CGPointMake(point.x, point.y)
+                                         title:@(track->GetName().c_str())
+                                      subtitle:reverse ? L(@"dirtroam_to_end") : L(@"dirtroam_to_start")
+                                          type:MWMRoutePointTypeFinish
+                             intermediateIndex:0];
+}
+
++ (void)reviewRoutingDisclaimer
+{
+  if (![MWMSettings routingDisclaimerApproved])
+    [[MWMAlertViewController activeAlertController] presentRoutingDisclaimerAlertWithOkBlock:^{
+      [MWMSettings setRoutingDisclaimerApproved];
+    }];
+}
+
++ (MWMFollowTrackResult)navigateVehicleTrack:(MWMTrackID)trackId reverse:(BOOL)reverse
+{
+  auto const result = GetFramework().GetRoutingManager().NavigateVehicleTrack(trackId, reverse);
+  if (result == FollowTrackResult::Ok)
+  {
+    [self router].resumeFollowingAfterBuild = NO;
+    [self hideNavigationMapControls];
   }
   return OnFollowTrackResult(result);
 }
@@ -696,6 +867,22 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   auto & rm = GetFramework().GetRoutingManager();
   if (rm.IsFollowingTrack())
   {
+    // CarPlay already received an explicit direction selection. Keep using the GPX
+    // observer, including the second callback when a more recent GPS fix rebuilds the approach.
+    auto * car = [MWMCarPlayService shared];
+    if ([car isStartingCarPlayTrack])
+    {
+      if (!rm.IsRoutingFollowing() && [car canStartCarPlayTrack])
+        [MWMRouter startRouting];
+      if (rm.IsStartingFollowedTrack())
+        return;
+      if (!rm.IsRoutingFollowing())
+      {
+        [car carPlayTrackFailed];
+        return;
+      }
+      [car carPlayTrackStarted];
+    }
     // Track previews have no route marks. Disabling following would prevent Start.
     if (rm.IsRoutingFollowing())
     {
@@ -727,7 +914,14 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
                        countries:(storage::CountriesSet const &)absentCountries
 {
   if (code != routing::RouterResultCode::NoError && code != routing::RouterResultCode::HasWarnings)
+  {
     self.resumeFollowingAfterBuild = NO;
+    if ([[MWMCarPlayService shared] isStartingCarPlayTrack])
+    {
+      [[MWMCarPlayService shared] carPlayTrackFailed];
+      return;
+    }
+  }
   switch (code)
   {
   case routing::RouterResultCode::NoError: [self onRouteReady:NO]; break;

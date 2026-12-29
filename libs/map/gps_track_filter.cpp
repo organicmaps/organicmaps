@@ -56,6 +56,7 @@ GpsTrackFilter::GpsTrackFilter() : m_minAccuracy(kMinHorizontalAccuracyMeters)
 void GpsTrackFilter::Reset()
 {
   m_countLastInfo = 0;
+  m_pendingSegment = false;
 }
 
 void GpsTrackFilter::Process(GpsVectorT const & inPoints, GpsVectorT & outPoints)
@@ -71,6 +72,14 @@ void GpsTrackFilter::Process(GpsVectorT const & inPoints, GpsVectorT & outPoints
 
   for (location::GpsInfo const & currInfo : inPoints)
   {
+    if (currInfo.m_startsNewSegment)
+    {
+      // Keep the last fix before a pause even if the sampling threshold deferred it.
+      Finalize(outPoints);
+      Reset();
+      m_pendingSegment = true;
+    }
+
     // Jump filtering needs the previous fix's speed to estimate acceleration.
     if (!currInfo.HasSpeed())
       continue;
@@ -92,6 +101,8 @@ void GpsTrackFilter::Process(GpsVectorT const & inPoints, GpsVectorT & outPoints
     if (m_countLastInfo == 0 || (IsGoodPoint(currInfo) && (m_countLastInfo < 2 || IsGoodVector(currInfo))))
     {
       outPoints.emplace_back(currInfo);
+      outPoints.back().m_startsNewSegment = m_pendingSegment;
+      m_pendingSegment = false;
       m_lastAcceptedInfo = currInfo;
     }
 

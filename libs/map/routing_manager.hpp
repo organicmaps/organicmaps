@@ -178,6 +178,11 @@ public:
   bool IsRouteValid() const { return m_routingSession.IsRouteValid(); }
   // Requires routing initialization and a regular routing mode; builds from editable route points.
   void BuildRoute(uint32_t timeoutSec = routing::RouterDelegate::kNoTimeout);
+
+  // A separate worker keeps draft legs independent of voice guidance and the active navigation session.
+  using PlannedLegCallback = std::function<void(std::vector<m2::PointD> const &)>;
+  void PlanDrivingLeg(m2::PointD const & start, m2::PointD const & finish, PlannedLegCallback const & callback);
+  void CancelPlannedLeg();
   bool HaveRoutePlanningOptionsChanged() const;
   void SetUserCurrentPosition(m2::PointD const & position);
   void ResetRoutingSession();
@@ -220,6 +225,9 @@ public:
   // Active navigation and a pending Start return Busy.
   // Requires routing initialization. Accepted previews use the route-building callbacks.
   FollowTrackResult NavigateTrack(kml::TrackId trackId);
+  // Preview the connected section from the first or last recorded endpoint with the vehicle profile.
+  // No map selection is required. An existing route, preview or draft returns Busy.
+  FollowTrackResult NavigateVehicleTrack(kml::TrackId trackId, bool reverse);
   // The following preview edits require a captured session.
   // Return to the captured preview.
   FollowTrackResult ResetFollowedTrackToPlanning();
@@ -508,6 +516,7 @@ private:
 
   std::shared_ptr<routing::NumMwmIds> m_numMwmIDs;
   std::shared_ptr<m4::Tree<routing::NumMwmId>> m_numMwmTree;
+  std::unique_ptr<routing::AsyncRouter> m_plannerRouter;
 
   TransitReadManager * m_transitReadManager = nullptr;
 

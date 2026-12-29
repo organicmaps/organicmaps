@@ -1,92 +1,78 @@
-# Contributing
+# Contributing to DirtRoam
 
-Thank you for your interest in contributing to Organic Maps (OM)!
+DirtRoam is an off-road navigation app for iPhone with CarPlay support in development.
+Use the [DirtRoam repository](https://github.com/SeaWar741/DirtRoam) for changes to this fork.
 
 ## How Can I Contribute?
 
-- [Donate](https://organicmaps.app/donate/)
-- [Submit a bug report or a feature request](#bug-reports-and-feature-requests)
+- [Report a bug or suggest a feature](#bug-reports-and-feature-requests)
+- [Improve translations](#translations)
+- [Design map styles, icons or interfaces](#uiux-map-styling-and-icons)
+- [Contribute code](#code-contributions)
+- [Test and review changes](#day-to-day-activities)
+- [Submit your work](#submitting-your-changes)
+- [Review the inherited contribution terms](#legal-requirements)
 
-There are things to do for everyone:
-- [For translators](#translations)
-- [For UI/UX and graphic designers](#uiux-map-styling-and-icons)
-- [For developers](#code-contributions)
-- [Day-to-day activities](#day-to-day-activities) like user support, testing, issue management, community relations, etc.
-- [Submitting your work](#submitting-your-changes)
-
-If you'd like to help in any other way or if there are any related questions - please [contact us](COMMUNICATION.md).
+See [Communication](COMMUNICATION.md) for where to ask questions.
 
 ### Bug Reports and Feature Requests
 
-[Submit an issue](https://github.com/organicmaps/organicmaps/issues) and describe your feature idea or report a bug.
-Please check if there are no similar issues already submitted by someone else.
+Search [DirtRoam issues](https://github.com/SeaWar741/DirtRoam/issues) first.
+If the issue is new, [open a report](https://github.com/SeaWar741/DirtRoam/issues/new/choose).
 
-When reporting a bug please provide as much information as possible: OS and application versions,
-list of actions leading to a bug, a log file produced by the app.
+For bugs, include the app build or commit, iOS version, device or simulator,
+steps to reproduce and expected result. For a map issue, mention the selected
+layers and whether the region was downloaded. For CarPlay, specify which display
+showed the problem. Remove personal information and private locations from logs,
+screenshots and GPX files before sharing them.
 
-When using Organic Maps app on a device, use the built-in "Report a bug" option:
-on Android it creates a new e-mail with a log file attached. Your issue will be processed much
-faster if you send it to <bugs@organicmaps.app>. Enabling logs in Organic Maps settings on Android
-before sending the bug report also helps us a lot with debugging.
-
-If your idea is very broad or raw then instead of a specific feature request consider [starting a discussion thread](https://github.com/organicmaps/organicmaps/discussions/categories/ideas).
+For feature requests, describe what you were trying to do on the trail and
+which screen or step could work better.
 
 ### Translations
 
-OM is available in 35 languages already, but some of them are incomplete and existing translations need regular updates as the app evolves.
-See [translations instructions](TRANSLATIONS.md) for details.
+Include the language, screen and suggested wording. The [translation guide](TRANSLATIONS.md)
+covers the shared localization tools. Submit DirtRoam wording changes in this repository.
 
 ### UI/UX, map styling and icons
 
-Organic Maps has a strong focus on easy to use UI and smooth user experience. Feel free to join [UI/UX discussions](https://github.com/organicmaps/organicmaps/issues?q=is%3Aopen+is%3Aissue+label%3AUX) in relevant issues. Mockups are very welcome! Check some [existing designs](https://github.com/organicmaps/organicmaps/wiki/Design-Index).
-
-If you're into graphic design then OM needs good, clear and free-to-use icons for hundreds of map features / POIs.
-Check OM's [graphic resources and design guidelines](https://github.com/organicmaps/organicmaps/wiki#design) and existing [requests for icons](https://github.com/organicmaps/organicmaps/issues?q=is%3Aopen+is%3Aissue+label%3AIcons). Post your icons onto relevant issues or take a next step and [integrate them](STYLES.md) yourself.
-
-Check the [map styling instructions](STYLES.md) and work on adding new map features and other open [styles requests](https://github.com/organicmaps/organicmaps/issues?q=is%3Aopen+is%3Aissue+label%3AStyles).
+Share a mockup or a before-and-after screenshot on the relevant issue. Show
+how the change works in light and dark mode where applicable. For icons, include
+their source and license. See the [map styling instructions](STYLES.md) for the
+shared renderer.
 
 ### Code Contributions
 
-Please follow instructions in [INSTALL.md](INSTALL.md) to set up your development environment.
-You will find a list of issues for new contributors [here](https://github.com/organicmaps/organicmaps/labels/Good%20first%20issue) to help you get started with simple tasks. If you want to focus on the most important issues, please check [this label](https://github.com/organicmaps/organicmaps/labels/Frequently%20User%20Reported) or our [Milestones](https://github.com/organicmaps/organicmaps/milestones).
+Start with the [build instructions](INSTALL.md) and the [directory structure](STRUCTURE.md).
+For a change that affects several screens or the shared map engine, describe the
+approach in an issue so others can check the trade-offs before implementation.
 
-**We do not assign issues to first-time contributors.** Any such request notifies our contributors and the development team, and creates unnecessary noise that distracts us from the work. Just make a PR - and it will be reviewed.
+Use [git rebase](https://git-scm.com/book/en/v2/Git-Branching-Rebasing) to update
+your own PR branch and keep the changes easy to review.
 
-Sometimes it's better to discuss and confirm your vision of the fix or implementation before working on an issue. Our main focus is on simplicity and convenience for everyone, not only for geeks.
-
-Use [`git rebase`](https://git-scm.com/book/en/v2/Git-Branching-Rebasing) to update your PR branch and maintain a clear, logical commit history. Avoid merge commits. Graphical Git clients such as [Fork](https://git-fork.com/) also support rebasing.
-
-We strive to help onboard new developers, but cannot guide everyone step by step. Be prepared to work independently, read code and documentation, and test and explain all your changes.
-
-- [Pull Request Guide](PR_GUIDE.md).
-- [How to write a commit message](COMMIT_MESSAGES.md).
-- [Directories structure](STRUCTURE.md)
-- [Code Style Guide](CODE_STYLE_GUIDE.md).
-
-...and more in the [docs folder](./) of the repository.
+- [Pull request guide](PR_GUIDE.md)
+- [How to write a commit message](COMMIT_MESSAGES.md)
+- [Code style guide](CODE_STYLE_GUIDE.md)
+- [More documentation](./)
 
 ### Day-to-day Activities
 
-Please help us:
-- processing users questions and feedback in chats, app stores, email and social media and creating follow-up issues or updating existing ones
-- reproducing and triaging reported bugs
-- testing upcoming features and bug fixes for Android, iOS and desktop versions
-- keeping [github issues](https://github.com/organicmaps/organicmaps/issues) in order (check for duplicates, organize, assign labels, link related issues, etc.)
-- composing nice user-centric release notes and news items
-- [reviewing code](PR_GUIDE.md#doing-good-code-review)
-- etc.
+- Reproduce a bug and add the build, test steps and results to the existing issue.
+- Link related reports and check whether an existing fix covers the same case.
+- Test routes with and without waypoints, elevation data or downloaded maps.
+- [Review code](PR_GUIDE.md#doing-good-code-review) and suggest regression tests.
 
 ## Submitting your changes
 
-All contributions to Organic Maps repositories should be submitted via
-[Github pull requests](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork)
-and signed-off with the [Developers Certificate of Origin](#legal-requirements).
-
-Each pull request is reviewed by OM maintainers to ensure its quality.
-Sometimes the review process even for smallest commits can be
-very thorough.
+Open a [pull request](https://github.com/SeaWar741/DirtRoam/pulls) against
+`SeaWar741/DirtRoam`. Include the issue, a summary of the change, test results
+and any parts you could not verify. GitHub documents how to
+[create a pull request from a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork).
 
 ### Legal Requirements
+
+The following terms and sign-off instructions are reproduced from the
+[Organic Maps contribution guide](https://github.com/organicmaps/organicmaps/blob/master/docs/CONTRIBUTING.md).
 
 When contributing to this project, you must agree that you have authored 100%
 of the content, that you have the necessary rights to the content and that
@@ -110,4 +96,4 @@ disallow pseudonyms or anonymous contributions.
 
 ### Code of Conduct
 
-The OM community abides by the [CNCF code of conduct](CODE_OF_CONDUCT.md).
+See the [community code of conduct](CODE_OF_CONDUCT.md) for guidance on participating in discussions.

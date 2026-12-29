@@ -1,26 +1,22 @@
 # maps_generator
 
-`maps_generator` is the Python CLI for generating `.mwm` maps for the Organic Maps application. This tool functions as the driver for the `generator_tool` C++ executable.
+`maps_generator` is the Python CLI for generating DirtRoam’s offline `.mwm` maps. It drives the `generator_tool` C++ executable in this repository.
 
-**Use the `generator_tool` and application from the same release. The application does not support
-maps built by a generator_tool newer than the app.**
+**Build the app and `generator_tool` from the same revision. Older clients cannot read maps from newer generators reliably.**
 
 ## What are maps?
 
 Maps are `.mwm` binary files with special meta-information for rendering, searching, routing, and other use cases.
-Files from [data/borders](https://github.com/organicmaps/organicmaps/tree/master/data/borders) define map boundaries for each individual file. The world is segmented into separate files by these boundaries, with the intent of having manageably small files to download. These files are referred to as *maps* or *countries*. A country is referring to one of these files, not necessarily a geographic country. Also note that there are two special countries called *World* and *WorldCoasts*. These are small simplified maps of the world and coastlines (sea and ocean watercover) used when other maps have not yet been downloaded.
+Files from [data/borders](../../../data/borders/) define map boundaries for each individual file. The world is segmented into separate files by these boundaries, with the intent of having manageably small files to download. These files are referred to as *maps* or *countries*. A country is referring to one of these files, not necessarily a geographic country. Also note that there are two special countries called *World* and *WorldCoasts*. These are small simplified maps of the world and coastlines (sea and ocean watercover) used when other maps have not yet been downloaded.
 
 ## Setup
 
 You must have Python version >= 3.11 and complete the following steps:
 
-1. Switch to the branch of your app's version (see the note of #maps_generator section). E.g.:
-
-```sh
-git checkout 2023.06.04-13-android
-```
-
-The app version can be found in the "About" section of Organic Maps app.
+1. Use the same source revision for DirtRoam and the generator. For local development,
+   build both from the same checkout. Record its commit with `git rev-parse HEAD`.
+   To reproduce an older upstream build, check out its matching tag, for example
+   `git checkout 2023.06.04-13-android` for that Organic Maps Android release.
 
 2. Build the `generator_tool` binary (run from the root of the repo):
 
@@ -42,7 +38,7 @@ cd tools/python/maps_generator
 pip3 install -r requirements.txt
 ```
 
-5. Create a [configuration file with defaults](https://github.com/organicmaps/organicmaps/blob/master/tools/python/maps_generator/var/etc/map_generator.ini.default):
+5. Create a [configuration file with defaults](var/etc/map_generator.ini.default):
 
 ```sh
 cp var/etc/map_generator.ini.default var/etc/map_generator.ini
@@ -50,12 +46,12 @@ cp var/etc/map_generator.ini.default var/etc/map_generator.ini
 
 6. Read through and edit the configuration file.
 
-Ensure that `OMIM_PATH` is set correctly.
-The default `PLANET_URL` setting makes the generator to download an OpenStreetMap dump file for the North Macedonia from [Geofabrik](http://download.geofabrik.de/index.html). Change `PLANET_URL` and `PLANET_MD5_URL` to get a region you want.
+Set `OMIM_PATH` to the absolute path of your DirtRoam checkout and `BUILD_PATH` to the directory containing `generator_tool`.
+The default `PLANET_URL` downloads the North Macedonia OpenStreetMap extract from [Geofabrik](https://download.geofabrik.de/index.html). Change `PLANET_URL` and `PLANET_MD5_URL` to get a region you want.
 
 ## Basic Usage
 
-Make sure you are in the `tools/python` repo directory for starting the generator.
+From the repository root, switch to the Python tools directory before starting the generator.
 
 ```sh
 cd tools/python
@@ -75,7 +71,7 @@ To see other possible command-line options:
 python -m maps_generator -h
 ```
 
-If you are not from the Organic Maps team, then you do not need the `--production` option.
+For a basic local build, omit `--production`. The default uses only OpenStreetMap data and excludes additional inputs such as SRTM elevation data.
 
 ## Troubleshooting
 
@@ -172,7 +168,7 @@ In this example we skipped generation of the World\* files because they are ones
 
 ### Subways layer
 
-You can manually generate a subway layer file to use in the `SUBWAY_URL` ini setting. See [instructions](https://github.com/organicmaps/organicmaps/tree/master/docs/SUBWAY_GENERATION.md).
+You can manually generate a subway layer file to use in the `SUBWAY_URL` ini setting. See [instructions](../../../docs/SUBWAY_GENERATION.md).
 
 ### Borders
 

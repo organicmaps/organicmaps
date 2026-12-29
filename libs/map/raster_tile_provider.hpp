@@ -8,6 +8,7 @@
 
 #include "geometry/rect2d.hpp"
 
+#include <chrono>
 #include <functional>
 #include <list>
 #include <mutex>
@@ -39,6 +40,12 @@ public:
     double m_maxLon = 180.0;
     // Upper bound on the on-disk tile cache. Once exceeded, least-recently-used tiles are evicted.
     uint64_t m_maxCacheBytes = 100ull * 1024 * 1024;  // 100 MB
+    std::string m_userAgent;
+    // Keep GPU image identities distinct across providers, independently of the directory on disk.
+    std::string m_imageUidPrefix;
+    // Optional one-way fallback for unsupported zooms and failed reads. Must outlive this provider.
+    RasterTileProvider * m_fallback = nullptr;
+    std::chrono::seconds m_cacheLifetime{};  // Zero keeps the custom XYZ source's existing LRU-only policy.
   };
 
   // Delivers decoded RGBA8 pixels for an OM tile. Invoked on a background thread.
@@ -55,6 +62,13 @@ public:
       std::function<TCancelFn(std::string const & url, platform::HttpClient::CompletionHandler handler)>;
 
   RasterTileProvider(Params params, TReadyFn onReady, TDownloadFn downloadFn = {});
+
+  static Params DirtRoamOnlineParams();
+  static Params DirtRoamTopoParams(RasterTileProvider & osm);
+  // Recolor only the decoded display buffer. The returned renderer key never affects the raw XYZ cache.
+  static std::string PrepareDirtRoamImage(std::string const & uid, bool night, std::vector<uint8_t> & rgba);
+  // Stop outstanding transfers on leaving the online preview, without dropping its disk cache.
+  void SetRequestsEnabled(bool enabled);
 
   // Called on the render thread for every newly visible tile. Schedules cache reads on the File
   // thread and starts asynchronous downloads on a cache miss.
@@ -96,7 +110,9 @@ private:
   bool IsActive(df::TileKey const & tileKey, uint64_t requestId) const;
   // Removes a specific request instance. An older completion must not remove a replacement request
   // for the same coordinate.
-  bool DropActive(df::TileKey const & tileKey, uint64_t requestId);
+  // When mode is set, hand off a failed request to the fallback before releasing the request lock.
+  // Returns true only if this provider should deliver the result itself.
+  bool DropActive(df::TileKey const & tileKey, uint64_t requestId, dp::BackgroundMode const * failedMode = nullptr);
   void AttachCancel(df::TileKey const & tileKey, uint64_t requestId, TCancelFn cancelFn);
 
   // Scans the cache dir (posted to the File thread from the constructor, ahead of any cache read)
@@ -121,6 +137,7 @@ private:
   std::string m_cacheDir;
 
   mutable std::mutex m_activeMutex;
+  bool m_requestsEnabled = true;
   struct ActiveRequest
   {
     uint64_t m_id = 0;

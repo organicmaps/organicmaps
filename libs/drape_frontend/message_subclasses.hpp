@@ -485,16 +485,24 @@ public:
   {
     SwitchNextMode,
     LoseLocation,
-    StopFollowing
+    StopFollowing,
+    SetFollowOrientation
   };
 
   explicit ChangeMyPositionModeMessage(EChangeType changeType) : m_changeType(changeType) {}
+  ChangeMyPositionModeMessage(FollowOrientation orientation, bool recenter)
+    : m_changeType(SetFollowOrientation), m_orientation(orientation), m_recenter(recenter)
+  {}
 
   EChangeType GetChangeType() const { return m_changeType; }
+  FollowOrientation GetOrientation() const { return m_orientation; }
+  bool ShouldRecenter() const { return m_recenter; }
   Type GetType() const override { return Type::ChangeMyPositionMode; }
 
 private:
   EChangeType const m_changeType;
+  FollowOrientation const m_orientation = FollowOrientation::Automatic;
+  bool const m_recenter = false;
 };
 
 class CompassInfoMessage : public Message

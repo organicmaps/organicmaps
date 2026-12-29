@@ -67,7 +67,12 @@ NS_SWIFT_NAME(FrameworkHelper)
 + (void)showRouteTransit:(uint32_t)relId;
 + (NSString *)activeTransitRouteRef;
 + (void)switchMyPositionMode;
++ (void)setCarPlayNorthUp:(BOOL)northUp recenter:(BOOL)recenter NS_SWIFT_NAME(setCarPlayNorthUp(_:recenter:));
++ (void)clearCarPlayOrientation;
 + (void)stopLocationFollow;
+/// Returns NO when navigation, power saving or an unavailable renderer prevents the change.
++ (BOOL)setExploration3D:(BOOL)enabled NS_SWIFT_NAME(setExploration3D(_:));
++ (BOOL)isExploration3D NS_SWIFT_NAME(isExploration3D());
 + (NSArray<NSString *> *)obtainLastSearchQueries;
 + (void)rotateMap:(double)azimuth animated:(BOOL)isAnimated;
 + (void)updatePositionArrowOffset:(BOOL)useDefault offset:(int)offsetY;

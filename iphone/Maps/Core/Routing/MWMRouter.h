@@ -2,8 +2,12 @@
 #import "MWMRouterType.h"
 
 #import <CoreApi/MWMTypes.h>
+#import <CoreLocation/CoreLocation.h>
 
 @class RouteElevationPreviewData;
+@class ElevationProfileData;
+@class UIBezierPath;
+@class TrackInfo;
 
 typedef NS_ENUM(NSInteger, MWMRoadType) {
   MWMRoadTypeToll,
@@ -88,6 +92,23 @@ NS_ASSUME_NONNULL_BEGIN
 /// Captures the selected point and previews the remaining connected track section.
 /// Refusals preserve the current session; accepted builds report through normal routing events.
 + (MWMFollowTrackResult)navigateTrack:(MWMTrackID)trackId;
++ (nullable TrackInfo *)trackStatistics:(MWMTrackID)trackId NS_SWIFT_NAME(trackStatistics(_:));
++ (nullable ElevationProfileData *)trackElevation:(MWMTrackID)trackId NS_SWIFT_NAME(trackElevation(_:));
+/// A snapshot of each saved segment. Negative vertical accuracy means no elevation was recorded.
++ (NSArray<NSArray<CLLocation *> *> *)dirtRouteLines:(MWMTrackID)trackId NS_SWIFT_NAME(dirtRouteLines(_:));
+/// Project a waypoint into the same local coordinates as trackOutline, including on loops.
++ (CGPoint)trackOutlinePoint:(MWMTrackID)trackId size:(CGSize)size coordinate:(CLLocationCoordinate2D)coordinate
+    NS_SWIFT_NAME(trackOutlinePoint(_:size:coordinate:));
+/// Project the original segments into a small, north-up route preview without selecting the track.
++ (nullable UIBezierPath *)trackOutline:(MWMTrackID)trackId size:(CGSize)size NS_SWIFT_NAME(trackOutline(_:size:));
+/// Frame a saved track on the map without opening the standard Place Page over the route card.
++ (BOOL)showTrackOverview:(MWMTrackID)trackId NS_SWIFT_NAME(showTrackOverview(_:));
+/// A route point for a road approach only. The GPX itself is never road-routed.
++ (nullable MWMRoutePoint *)trackEndpoint:(MWMTrackID)trackId reverse:(BOOL)reverse
+    NS_SWIFT_NAME(trackEndpoint(_:reverse:));
++ (MWMFollowTrackResult)navigateVehicleTrack:(MWMTrackID)trackId reverse:(BOOL)reverse
+    NS_SWIFT_NAME(navigateVehicleTrack(_:reverse:));
++ (void)reviewRoutingDisclaimer;
 /// Rebuilds from a finite distance along the full track, preserving profile and viewport.
 /// Keeps the chosen direction unless only the opposite side of the entry has geometry.
 /// Refusals leave the preview and selection unchanged.

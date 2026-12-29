@@ -380,10 +380,17 @@ class PlacePageInfoViewController: UIViewController {
                               longPressHandler: TapHandler? = nil,
                               accessoryImageTapHandler: TapHandler? = nil) -> InfoItemView {
     let view = InfoItemView()
+    view.usesTrailStyle = UIDevice.current.userInterfaceIdiom == .phone
     addToStack(view)
     view.setTitle(info, style: style, tapHandler: tapHandler, longPressHandler: longPressHandler)
     view.setIcon(image: icon?.withRenderingMode(.alwaysTemplate), tapHandler: tapIconHandler)
     view.setAccessory(image: accessoryImage, tapHandler: accessoryImageTapHandler)
+    if view.usesTrailStyle {
+      // Make taps on the leading symbol follow the same action as the row.
+      view.iconButton.isAccessibilityElement = tapIconHandler != nil
+      view.iconButton.isUserInteractionEnabled = tapIconHandler != nil
+      if tapHandler != nil { view.textLabel.accessibilityTraits.insert(.button) }
+    }
     return view
   }
 

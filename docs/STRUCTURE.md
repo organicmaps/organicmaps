@@ -1,12 +1,12 @@
-# Directories Structure
+# DirtRoam directory structure
 
 ## Platforms
-- `android/` - Android UI.
 
-- `iphone/` - iOS UI.
-- `xcode/` - XCode workspace.
-
-- `qt/` - desktop application.
+- [`iphone/Maps/UI/Map/`](../iphone/Maps/UI/Map/) contains the iPhone map, route planner, waypoints and recorder. Start with `DirtRoamMap.swift`.
+- [`iphone/Maps/Core/CarPlay/`](../iphone/Maps/Core/CarPlay/) handles the CarPlay scene, routes, waypoints and templates.
+- [`iphone/Maps/UI/CarPlay/`](../iphone/Maps/UI/CarPlay/) contains the CarPlay map and dashboard views.
+- `xcode/omim.xcworkspace` is the Xcode workspace. See [Building DirtRoam](INSTALL.md#ios-app).
+- `android/` and `qt/` contain the Android and desktop clients included in the fork.
 
 ## Data
 
@@ -30,7 +30,7 @@ There are some other files not mentioned here.
 
 ### Map features / classificator
 
-- `mapcss-mapping.csv` - mapping between OSM tags and OM types.
+- `mapcss-mapping.csv` - mapping between OSM tags and map feature types.
 - `replaced_tags.txt` - merging similar OSM tags.
 - `mixed_tags.txt` - pedestrian streets of high popularity.
 
@@ -38,7 +38,7 @@ There are some other files not mentioned here.
 - `config.xsd` - XML schema for `editor.config`.
 
 Automatically generated:
-- `classificator.txt` - hierarchical list of all OM types.
+- `classificator.txt` - hierarchical list of all map feature types.
 - `types.txt`
 
 ### Styles and icons
@@ -55,7 +55,7 @@ Automatically [generated](STYLES.md#technical-details):
 
 ### Strings and translations
 
-[Translation files](TRANSLATIONS.md#translation-files):
+[Translation files](TRANSLATIONS.md#components):
 - `strings/`
 - `categories.txt`,`categories_cuisines.txt`,`categories_brands.txt`,`countries_names.txt`
 
@@ -64,7 +64,7 @@ Misc strings:
 - `synonyms.txt` - country and region names abbreviations and short names.
 - `languages.txt` - native language names.
 
-Automatically [generated](TRANSLATIONS.md#technical-details):
+Automatically [generated](TRANSLATIONS.md#regenerate-ios-resources):
 - `countries-strings/` - country and map region names JSON localization files.
 - `sound-strings/` - Text-To-Speech JSON localization files.
 

@@ -72,10 +72,14 @@ private final class RectShadowView: UIView {
   @IBOutlet private var scrollView: PlacePageScrollView!
   @IBOutlet private var scrollViewTopConstraint: NSLayoutConstraint!
   @IBOutlet private var stackView: UIStackView!
+  @IBOutlet private var fillViewportHeight: NSLayoutConstraint!
+  @IBOutlet private var actionBarHeight: NSLayoutConstraint!
   @IBOutlet private var actionBarContainerView: UIView!
   @IBOutlet private var panGesture: UIPanGestureRecognizer!
 
   private let headerStackView = UIStackView()
+  private lazy var fitInlineContent = stackView.heightAnchor.constraint(equalToConstant: 0)
+    .withPriority(UILayoutPriority(249))
   private let backgroundView = UIView()
   private var beginDragging = false
   private var previousTraitCollection: UITraitCollection?
@@ -276,7 +280,24 @@ private final class RectShadowView: UIView {
     // Keep only an active drag: its release re-targets with the new steps.
     // isDragging alone stays true while decelerating.
     beginDragging = scrollView.isTracking && scrollView.isDragging
-    addActionBar(layout.actionBar)
+    let actions = layout.actionBar
+    let inline = actions.usesDirtRoamActions
+    // The floating card must fit its content. Otherwise the viewport equality stretches
+    // a flexible action (usually the offline download) to fill the entire screen.
+    fillViewportHeight.isActive = !inline
+    fitInlineContent.isActive = inline
+    actionBarHeight.constant = inline ? 0 : 50
+    if inline {
+      // Let the actions travel with the card so they can't cover details or the keyboard.
+      addChild(actions)
+      headerStackView.addArrangedSubview(actions.view)
+      actions.didMove(toParent: self)
+      actionBarContainerView.styleName = TrailStyle.native
+      actionBarContainerView.backgroundColor = TrailStyle.bg
+    } else {
+      actionBarContainerView.styleName = "Background"
+      addActionBar(actions)
+    }
   }
 
   private func fillHeader(with viewControllers: [UIViewController]) {
@@ -315,10 +336,14 @@ private final class RectShadowView: UIView {
     stackView.arrangedSubviews.forEach { $0.removeFromSuperview() }
   }
 
+  private func reachableOffset(for stop: PlacePageState) -> CGFloat {
+    min(stop.offset, scrollView.contentSize.height - scrollView.height)
+  }
+
   private func findNearestStop(_ offset: CGFloat) -> PlacePageState {
     var result = scrollSteps[0]
     for ppState in scrollSteps.suffix(from: 1) {
-      if abs(result.offset - offset) > abs(ppState.offset - offset) {
+      if abs(reachableOffset(for: result) - offset) > abs(reachableOffset(for: ppState) - offset) {
         result = ppState
       }
     }
@@ -400,9 +425,11 @@ private final class RectShadowView: UIView {
     scrollTo(CGPoint(x: 0, y: offset), animated: false, forced: true)
   }
 
-  /// The preview shows a part of the next section, or the opening anchor, to show that there is more.
+  /// Keep the whole action row visible on the phone. Other layouts use an opening anchor.
   private func openingOffset() -> CGFloat {
-    var offset = isPreviewPlus ? scrollSteps[2].offset : scrollSteps[1].offset + Constants.additionalPreviewOffset
+    guard scrollSteps.count > 1 else { return 0 }
+    if layout.actionBar.usesDirtRoamActions { return scrollSteps[1].offset }
+    var offset = isPreviewPlus && scrollSteps.count > 2 ? scrollSteps[2].offset : scrollSteps[1].offset + Constants.additionalPreviewOffset
     if let anchor = layout.openingAnchor {
       // As with the preview, a part of the next section shows that there is more, but not past the full place page.
       let anchorOffset = scrollView.convert(anchor.bounds, from: anchor).maxY - scrollView.height
@@ -565,7 +592,7 @@ extension PlacePageViewController: UIScrollViewDelegate {
       interactor?.close()
       return
     }
-    targetContentOffset.pointee = CGPoint(x: 0, y: nextStep.offset)
+    targetContentOffset.pointee = CGPoint(x: 0, y: reachableOffset(for: nextStep))
     userDefinedStep = nextStep
   }
 

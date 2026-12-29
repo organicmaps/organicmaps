@@ -1,6 +1,6 @@
 # Data Directory Agent Instructions
 
-This directory contains map data, styles, configurations, and translations for Organic Maps.
+This directory contains map data, styles, configurations, and translations for DirtRoam.
 Many files here are **auto-generated** -- do NOT edit them by hand.
 
 ## Auto-generated files (do NOT edit manually)
@@ -35,7 +35,7 @@ ru:Супермаркет|продуктовый магазин
 ```
 
 ## mapcss-mapping.csv format
-Maps OSM tags to OM classificator types. Semicolon-delimited columns:
+Maps OSM tags to DirtRoam classificator types. Semicolon-delimited columns:
 `type_name;[MapCSS_selector];deprecated_flag;title_tags;type_id;replacement`
 
 Example: `highway|bus_stop;[highway=bus_stop];;name;int_name;22;`
@@ -76,7 +76,7 @@ After editing, run `tools/unix/generate_drules.sh` and commit generated files se
 - `minsk-pass.mwm` -- small test map
 
 ## Adding a new map feature / search category
-1. Add to `mapcss-mapping.csv` (OSM tag -> OM type mapping, prefer replacing a `deprecated` line)
+1. Add to `mapcss-mapping.csv` (OSM tag -> DirtRoam type mapping, prefer replacing a `deprecated` line)
 2. Add icon and styling rules (see [docs/STYLES.md](../docs/STYLES.md))
 3. Add to `editor.config` if it should be editable
 4. Add type translation to `strings/types_strings.txt`

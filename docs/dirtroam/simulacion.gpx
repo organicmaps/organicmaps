@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="DirtRoam">
+  <metadata>
+    <name>DirtRoam · Prueba sintética</name>
+    <desc>Solo para simulador. No representa un camino real.</desc>
+  </metadata>
+  <trk>
+    <name>Prueba de desnivel · Simulador</name>
+    <trkseg>
+      <trkpt lat="19.3000" lon="-99.2000"><ele>2300</ele></trkpt>
+      <trkpt lat="19.3007" lon="-99.1998"><ele>2310</ele></trkpt>
+      <trkpt lat="19.3013" lon="-99.1995"><ele>2320</ele></trkpt>
+      <trkpt lat="19.3020" lon="-99.1998"><ele>2330</ele></trkpt>
+      <trkpt lat="19.3027" lon="-99.1993"><ele>2340</ele></trkpt>
+      <trkpt lat="19.3035" lon="-99.1991"><ele>2350</ele></trkpt>
+      <trkpt lat="19.3040" lon="-99.1987"><ele>2345</ele></trkpt>
+      <trkpt lat="19.3045" lon="-99.1983"><ele>2335</ele></trkpt>
+      <trkpt lat="19.3050" lon="-99.1980"><ele>2325</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

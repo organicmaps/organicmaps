@@ -51,8 +51,30 @@ final class TrackRecordingManager: NSObject {
 #endif
     return TrackRecordingManager(trackRecorder: trackRecorder,
                                  locationService: locationManager,
-                                 activityManager: activityManager)
+                                 activityManager: activityManager,
+                                 defaults: .standard)
   }()
+
+  /// The tracker stays enabled while paused. Its last accepted points, navigation and map GPS
+  /// all survive closing the sheet, a background transition or relaunch.
+  private struct Session: Codable {
+    var elapsed: TimeInterval = 0
+    var started: Date? = Date()
+    var nextSegment = false
+
+    var activeTime: TimeInterval {
+      elapsed + max(0, -(started?.timeIntervalSinceNow ?? 0))
+    }
+  }
+
+  private static let sessionKey = "DirtRoam.recordingSession"
+  private let defaults: UserDefaults?
+  private var session: Session? {
+    didSet {
+      let data = session.flatMap { try? JSONEncoder().encode($0) }
+      defaults?.set(data, forKey: Self.sessionKey)
+    }
+  }
 
   private let trackRecorder: TrackRecorder.Type
   private var locationService: LocationService.Type
@@ -70,7 +92,12 @@ final class TrackRecordingManager: NSObject {
 
   init(trackRecorder: TrackRecorder.Type,
        locationService: LocationService.Type,
-       activityManager: TrackRecordingActivityManager?) {
+       activityManager: TrackRecordingActivityManager?,
+       defaults: UserDefaults? = nil) {
+    self.defaults = defaults
+    if let data = defaults?.data(forKey: Self.sessionKey) {
+      session = try? JSONDecoder().decode(Session.self, from: data)
+    }
     self.trackRecorder = trackRecorder
     self.locationService = locationService
     self.activityManager = activityManager
@@ -85,7 +112,7 @@ final class TrackRecordingManager: NSObject {
       try checkIsLocationEnabled()
       switch recordingState {
       case .inactive:
-        break
+        session = nil
       case .active:
         subscribeOnTrackRecordingProgressUpdates()
       }
@@ -98,6 +125,44 @@ final class TrackRecordingManager: NSObject {
     recordingState == .active
   }
 
+  var isPaused: Bool { session != nil && session?.started == nil }
+
+  var elapsedText: String {
+    guard let session else { return trackRecordingInfo.duration }
+    let seconds = Int(session.activeTime)
+    return String(format: "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+  }
+
+  func togglePause() {
+    guard isActive() else { return }
+    var current = session ?? Session()
+    if isPaused {
+      current.started = Date()
+      current.nextSegment = true
+      try? activityManager?.start(with: trackRecordingInfo)
+    } else {
+      current.elapsed = current.activeTime
+      current.started = nil
+      activityManager?.stop()
+    }
+    session = current
+    notifyObservers()
+  }
+
+  // Core Location can deliver an entire batch after resuming. Exclude fixes taken during the pause.
+  @objc(shouldRecordLocationAt:)
+  func shouldRecordLocation(at timestamp: Date) -> Bool {
+    guard let session else { return true }
+    guard let started = session.started else { return false }
+    return timestamp >= started
+  }
+
+  func consumeSegmentStart() -> Bool {
+    guard session?.nextSegment == true else { return false }
+    session?.nextSegment = false
+    return true
+  }
+
   func start() {
     start(completion: nil)
   }
@@ -108,6 +173,7 @@ final class TrackRecordingManager: NSObject {
       case .inactive:
         try checkIsLocationEnabled()
         subscribeOnTrackRecordingProgressUpdates()
+        session = Session()
         trackRecorder.startTrackRecording()
         notifyObservers()
         do {
@@ -128,6 +194,7 @@ final class TrackRecordingManager: NSObject {
 
   func stopAndSave(withName name: String = "", completion: ((StopTrackRecordingResult) -> Void)? = nil) {
     unsubscribeFromTrackRecordingProgressUpdates()
+    session = nil
     trackRecordingInfo = .empty()
     activityManager?.stop()
     let saved = trackRecorder.saveTrackRecording(withName: name)
@@ -145,6 +212,7 @@ final class TrackRecordingManager: NSObject {
   func discard() {
     unsubscribeFromTrackRecordingProgressUpdates()
     trackRecorder.discardTrackRecording()
+    session = nil
     trackRecordingInfo = .empty()
     activityManager?.stop()
     notifyObservers()
@@ -170,7 +238,7 @@ final class TrackRecordingManager: NSObject {
       guard let self else { return }
       self.trackRecordingInfo = info
       self.notifyObservers()
-      self.activityManager?.update(info)
+      if !self.isPaused { self.activityManager?.update(info) }
     }
   }
 

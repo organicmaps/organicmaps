@@ -22,6 +22,7 @@ final class InfoItemView: UIView {
   let iconButton = UIButton()
   let textLabel = UILabel()
   let accessoryButton = UIButton()
+  var usesTrailStyle = false
 
   var infoLabelTapHandler: TapHandler?
   var infoLabelLongPressHandler: TapHandler?
@@ -59,6 +60,8 @@ final class InfoItemView: UIView {
     contentStackView.spacing = Constants.stackSpacing
     contentStackView.alignment = .center
     contentStackView.distribution = .fill
+    // The containing sheet already reserves the home indicator. This stack only uses horizontal margins.
+    contentStackView.insetsLayoutMarginsFromSafeArea = false
     contentStackView.isLayoutMarginsRelativeArrangement = true
   }
 
@@ -126,19 +129,29 @@ final class InfoItemView: UIView {
   // MARK: - Public methods
 
   func setTitle(_ title: String, style: Style = .regular, tapHandler: TapHandler? = nil, longPressHandler: TapHandler? = nil) {
-    switch style {
-    case .regular:
+    if usesTrailStyle {
+      textLabel.styleName = TrailStyle.native
       textLabel.text = title
-      textLabel.setFontStyleAndApply(.regular16, color: .blackPrimary)
-      iconButton.setStyleAndApply(.black)
-    case .link:
-      textLabel.text = title
-      textLabel.setFontStyleAndApply(.regular16, color: .linkBlue)
-      iconButton.setStyleAndApply(.blue)
-    case .header:
-      textLabel.text = title.uppercased()
-      textLabel.setFontStyleAndApply(.regular14, color: .blackSecondary)
-      iconButton.setStyleAndApply(.black)
+      textLabel.font = .preferredFont(forTextStyle: .callout)
+      textLabel.textColor = TrailStyle.ink
+      textLabel.adjustsFontForContentSizeCategory = true
+      iconButton.styleName = TrailStyle.native
+      iconButton.tintColor = style == .link ? TrailStyle.orange : .secondaryLabel
+    } else {
+      switch style {
+      case .regular:
+        textLabel.text = title
+        textLabel.setFontStyleAndApply(.regular16, color: .blackPrimary)
+        iconButton.setStyleAndApply(.black)
+      case .link:
+        textLabel.text = title
+        textLabel.setFontStyleAndApply(.regular16, color: .linkBlue)
+        iconButton.setStyleAndApply(.blue)
+      case .header:
+        textLabel.text = title.uppercased()
+        textLabel.setFontStyleAndApply(.regular14, color: .blackSecondary)
+        iconButton.setStyleAndApply(.black)
+      }
     }
     if let tapHandler {
       infoLabelTapHandler = tapHandler
@@ -187,6 +200,11 @@ final class InfoItemView: UIView {
   func setAccessoryMenu(_ menu: UIMenu) {
     accessoryButton.menu = menu
     accessoryButton.showsMenuAsPrimaryAction = true
-    accessoryButton.setStyleAndApply(.blue)
+    if usesTrailStyle {
+      accessoryButton.styleName = TrailStyle.native
+      accessoryButton.tintColor = TrailStyle.accent
+    } else {
+      accessoryButton.setStyleAndApply(.blue)
+    }
   }
 }

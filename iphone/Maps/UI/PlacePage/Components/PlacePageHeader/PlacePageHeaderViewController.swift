@@ -15,7 +15,7 @@ final class PlacePageHeaderViewController: UIViewController {
     static let educationalTrackSelectorPopupTimeout = 0.3
   }
 
-  @IBOutlet private var headerView: PlacePageHeaderView!
+  @IBOutlet private var headerView: UIView!
   @IBOutlet private var headerTopConstraint: NSLayoutConstraint!
   @IBOutlet private var titleTextView: UITextView!
   @IBOutlet private var clearTitleTextButton: CircleImageButton!
@@ -33,6 +33,13 @@ final class PlacePageHeaderViewController: UIViewController {
   private weak var trackCandidatesSelectorViewController: PopoverListSelectorViewController?
 
   var presenter: PlacePageHeaderPresenterProtocol?
+  var usesDirtRoamCard = false
+  private var isDirtRoamCard: Bool { usesDirtRoamCard && UIDevice.current.userInterfaceIdiom == .phone }
+  private var titleFont: UIFont {
+    guard isDirtRoamCard else { return Constants.titleFont }
+    return UIFontMetrics(forTextStyle: .title2).scaledFont(for: .systemFont(ofSize: 22, weight: .bold))
+  }
+
   var isEditingTitle: Bool = false {
     didSet {
       didStartEditingTitle?(isEditingTitle)
@@ -64,7 +71,7 @@ final class PlacePageHeaderViewController: UIViewController {
     cancelButton.addTarget(self, action: #selector(didTapCancelButton), for: .touchUpInside)
     cancelButton.isHidden = true
 
-    titleTextView.font = Constants.titleFont
+    titleTextView.font = titleFont
     titleTextView.adjustsFontForContentSizeCategory = true
     titleTextView.isEditable = presenter?.canEditTitle ?? false
     titleTextView.isScrollEnabled = false
@@ -84,9 +91,24 @@ final class PlacePageHeaderViewController: UIViewController {
     subtitleLabel.numberOfLines = 0
     subtitleLabel.adjustsFontForContentSizeCategory = true
 
+    if isDirtRoamCard { configureDirtRoamCard() }
     if presenter?.objectType == .track, presenter?.canShare == true {
       configureTrackSharingMenu()
     }
+  }
+
+  private func configureDirtRoamCard() {
+    // Keep the sheet's rounded header and transparent wrapper. The presenter
+    // controls the shadow independently for its flexible and fixed instances.
+    titleTextView.styleName = TrailStyle.native
+    titleTextView.tintColor = TrailStyle.accent
+    subtitleLabel.styleName = TrailStyle.native
+    subtitleLabel.textColor = .secondaryLabel
+    cancelButton.styleName = TrailStyle.native
+    cancelButton.setTitleColor(TrailStyle.accent, for: .normal)
+    closeButton.accessibilityLabel = DRL("dirtroam_r_close")
+    shareButton.accessibilityLabel = DRL("dirtroam_r_share")
+    clearTitleTextButton.accessibilityLabel = DRL("dirtroam_m_clear_title")
   }
 
   override func viewWillLayoutSubviews() {
@@ -113,7 +135,11 @@ final class PlacePageHeaderViewController: UIViewController {
     super.traitCollectionDidChange(previousTraitCollection)
     // Popovers with adaptivePresentationStyle == .none should keep the same appearance as the presenting view.
     trackCandidatesSelectorViewController?.overrideUserInterfaceStyle = traitCollection.userInterfaceStyle
-    if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+    if isDirtRoamCard && isEditingTitle {
+      titleTextView.font = titleFont
+      titleTextView.textColor = TrailStyle.ink
+    } else if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory ||
+        (isDirtRoamCard && traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection)) {
       updateTitleEditingStyle()
     }
   }
@@ -186,17 +212,20 @@ extension PlacePageHeaderViewController: PlacePageHeaderViewProtocol {
   }
 
   private func updateTitleEditingStyle() {
+    let font = titleFont
     let titleAttributes: [NSAttributedString.Key: Any] = [
-      .font: Constants.titleFont,
-      .foregroundColor: UIColor.blackPrimaryText,
+      .font: font,
+      .foregroundColor: isDirtRoamCard ? TrailStyle.ink : UIColor.blackPrimaryText,
     ]
     let editImage = NSTextAttachment()
-    editImage.image = UIImage(resource: .ic24PxEdit)
-    let editImageHeight = Constants.titleFont.pointSize * 0.7
+    editImage.image = isDirtRoamCard
+      ? UIImage(systemName: "pencil")?.withTintColor(TrailStyle.accent, renderingMode: .alwaysOriginal)
+      : UIImage(resource: .ic24PxEdit)
+    let editImageHeight = font.pointSize * 0.7
     let editImageRect = CGRect(x: 0, y: -(editImageHeight / 4), width: editImageHeight, height: editImageHeight)
     editImage.bounds = editImageRect
     let editString = NSMutableAttributedString(attachment: editImage)
-    editString.addAttributes([.foregroundColor: UIColor.linkBlue],
+    editString.addAttributes([.foregroundColor: isDirtRoamCard ? TrailStyle.accent : UIColor.linkBlue],
                              range: NSRange(location: 0, length: editString.length))
 
     let titleString = NSMutableAttributedString(string: titleText ?? "", attributes: titleAttributes)
@@ -294,7 +323,10 @@ extension PlacePageHeaderViewController: UITextViewDelegate {
     let cleanedText = textView.text
       .trimmingCharacters(in: .whitespacesAndNewlines)
       .replacingOccurrences(of: "\\R", with: "", options: .regularExpression)
-    guard cleanedText != titleText else { return }
+    guard cleanedText != titleText else {
+      if isDirtRoamCard { updateTitleEditingStyle() }
+      return
+    }
     if cleanedText.isEmpty {
       resetTitleEditing()
     } else {

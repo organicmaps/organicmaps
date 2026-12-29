@@ -8,6 +8,8 @@
 
 + (instancetype)dialogForController:(MapViewController *)controller;
 
+- (void)updateTrailInsets;
+- (void)setCarDisplayActive:(BOOL)active;
 - (void)processViewportCountryEvent:(storage::CountryId const &)countryId;
 
 @end

@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <ctime>
 #include <string_view>
 #include <vector>
 
@@ -73,8 +74,11 @@ bool FlipAndPack(stbi_uc * data, int w, int h, std::vector<uint8_t> & rgba, uint
 }
 
 // Cache-hit path: decode a cached tile (PNG/JPEG) straight from disk (false if absent/unreadable).
-bool DecodeFileToRGBA(std::string const & path, std::vector<uint8_t> & rgba, uint32_t & width, uint32_t & height)
+bool DecodeFileToRGBA(std::string const & path, std::chrono::seconds lifetime, std::vector<uint8_t> & rgba,
+                      uint32_t & width, uint32_t & height)
 {
+  if (lifetime.count() && Platform::GetFileModificationTime(path) <= std::time(nullptr) - lifetime.count())
+    return false;
   int w = 0, h = 0, comp = 0;
   stbi_uc * data = stbi_load(path.c_str(), &w, &h, &comp, 4 /* desired RGBA channels */);
   return FlipAndPack(data, w, h, rgba, width, height);
@@ -113,6 +117,95 @@ bool WriteTileCache(std::string const & cachePath, char const * bytes, size_t si
   return true;
 }
 }  // namespace
+
+RasterTileProvider::Params RasterTileProvider::DirtRoamOnlineParams()
+{
+  Params params;
+  params.m_urlTemplate = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  params.m_userAgent = "DirtRoam/0.1 (+https://github.com/SeaWar741/DirtRoam)";
+  params.m_cacheSubdir = "dirtroam_osm_tiles";
+  params.m_imageUidPrefix = "dirtroam/osm/";
+  params.m_maxCacheBytes = 512ull * 1024 * 1024;
+  params.m_cacheLifetime = std::chrono::days(8);
+  params.m_minZoom = 9;  // World.mwm covers smaller scales. Drape's source zoom is draw zoom - 1.
+  return params;
+}
+
+RasterTileProvider::Params RasterTileProvider::DirtRoamTopoParams(RasterTileProvider & osm)
+{
+  auto params = DirtRoamOnlineParams();
+  params.m_urlTemplate = "https://a.tile.opentopomap.org/{z}/{x}/{y}.png";
+  params.m_cacheSubdir = "dirtroam_topo_tiles";
+  params.m_imageUidPrefix = "dirtroam/topo/";
+  params.m_maxZoom = 17;
+  params.m_maxCacheBytes = 256ull * 1024 * 1024;
+  params.m_fallback = &osm;
+  return params;
+}
+
+std::string RasterTileProvider::PrepareDirtRoamImage(std::string const & uid, bool night, std::vector<uint8_t> & rgba)
+{
+  if (!night || uid.empty())
+    return uid;
+
+  // OSM Standard is already rasterized. Keep its anti-aliased lettering, bright roads and
+  // colored surfaces distinct instead of inverting the blue water and green vegetation.
+  for (size_t i = 0; i + 3 < rgba.size(); i += 4)
+  {
+    auto * pixel = rgba.data() + i;
+    if (pixel[3] == 0)
+      continue;
+    int const r = pixel[0], g = pixel[1], b = pixel[2];
+    int const light = (54 * r + 183 * g + 19 * b) >> 8;
+    if (r >= 228 && r - b >= 43 && g <= r + 5 && g >= 125)
+    {
+      // Warm arterial fills, subdued enough to leave the orange route in the foreground.
+      pixel[0] = 164;
+      pixel[1] = 117 + (g - 125) / 4;
+      pixel[2] = 96 + (g - 125) / 4;
+    }
+    else if (light >= 155 && b - r >= 18 && b >= g && g > r)
+    {
+      int const depth = std::min(64, b - r);
+      pixel[0] = 24;
+      pixel[1] = 58 + depth / 2;
+      pixel[2] = 71 + depth;
+    }
+    else if (light >= 155 && g - r >= 8 && g - b >= 10)
+    {
+      int const density = std::min(48, g - b);
+      pixel[0] = 37 + density / 5;
+      pixel[1] = 48 + density / 3;
+      pixel[2] = 51 + density / 4;
+    }
+    else
+    {
+      // Neutral graphite base, cool streets and near-white labels.
+      int const shade = std::clamp(239 - light, 0, 64);
+      int const ink = std::clamp(175 - light, 0, 96);
+      int const road = std::max(0, std::min({r, g, b}) - 243);
+      pixel[0] = 30 + 3 * shade / 4 + 7 * ink / 4 + 25 * road / 4;
+      pixel[1] = 33 + 3 * shade / 4 + 7 * ink / 4 + 25 * road / 4;
+      pixel[2] = 39 + 3 * shade / 4 + 7 * ink / 4 + 25 * road / 4;
+    }
+  }
+  // An old upload can arrive after a style change. Don't let drape deduplicate it against its new colors.
+  return uid + "/night";
+}
+
+void RasterTileProvider::SetRequestsEnabled(bool enabled)
+{
+  decltype(m_active) cancelled;
+  {
+    std::lock_guard lock(m_activeMutex);
+    m_requestsEnabled = enabled;
+    if (!enabled)
+      cancelled.swap(m_active);
+  }
+  for (auto & [key, request] : cancelled)
+    if (request.m_cancelFn)
+      request.m_cancelFn();
+}
 
 RasterTileProvider::RasterTileProvider(Params params, TReadyFn onReady, TDownloadFn downloadFn)
   : m_params(std::move(params))
@@ -188,6 +281,14 @@ RasterTileProvider::SourceTile RasterTileProvider::ToSourceTile(df::TileKey cons
 
 bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::BackgroundMode mode)
 {
+  // Keep the requested topographic layer at close zooms. ToSourceTile crops the last available
+  // parent image. A failed download or decode still falls back to OSM at the original zoom.
+  int const webZoom = static_cast<int>(tileKey.m_zoomLevel) - 1;
+  if (m_params.m_fallback && webZoom < m_params.m_minZoom)
+  {
+    std::lock_guard lock(m_activeMutex);
+    return m_requestsEnabled && m_params.m_fallback->RequestTile(tileKey, mode);
+  }
   SourceTile const src = ToSourceTile(tileKey, m_params.m_minZoom, m_params.m_maxZoom);
   if (!src.IsValid())
     return false;
@@ -208,7 +309,7 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
   {
     std::lock_guard lock(m_activeMutex);
     urlTemplate = m_params.m_urlTemplate;  // may be changed live by Reconfigure
-    if (urlTemplate.empty())
+    if (!m_requestsEnabled || urlTemplate.empty())
       return false;  // not configured
 
     auto const activeKey = CoordinateKey(tileKey);
@@ -239,11 +340,12 @@ bool RasterTileProvider::RequestTile(df::TileKey const & tileKey, dp::Background
     std::vector<uint8_t> rgba;
     uint32_t width = 0, height = 0;
     auto const fileName = src.GetFileName();
-    if (DecodeFileToRGBA(m_cacheDir + fileName, rgba, width, height))  // cache hit
+    auto const path = m_cacheDir + fileName;
+    if (DecodeFileToRGBA(path, m_params.m_cacheLifetime, rgba, width, height))
     {
       TouchCacheEntry(fileName);
       if (DropActive(tileKey, requestId))
-        m_onReady(tileKey, mode, src.GetUid(), width, height, src.m_rect, std::move(rgba));
+        m_onReady(tileKey, mode, m_params.m_imageUidPrefix + src.GetUid(), width, height, src.m_rect, std::move(rgba));
       return;
     }
 
@@ -266,25 +368,33 @@ void RasterTileProvider::StartDownload(df::TileKey const & tileKey, dp::Backgrou
   platform::HttpClient::CompletionHandler handler =
       [this, tileKey, mode, src, requestId](platform::HttpClient::Result result)
   {
-    if (!result.m_success || result.m_errorCode != 200)
-    {
-      if (!DropActive(tileKey, requestId))
-        return;
-      LOG(LWARNING, ("Failed to download", src.GetUid(), "code", result.m_errorCode));
-      // An empty uid reports a failed read to the renderer.
-      m_onReady(tileKey, mode, {} /* imageUid */, 0, 0, {}, {});
-      return;
-    }
-
     auto const & body = result.m_serverResponse;
     std::vector<uint8_t> rgba;
     uint32_t width = 0, height = 0;
-    if (body.empty() || !DecodeMemoryToRGBA(body.data(), body.size(), rgba, width, height))
+    if (!result.m_success || result.m_errorCode != 200 || body.empty() ||
+        !DecodeMemoryToRGBA(body.data(), body.size(), rgba, width, height))
     {
-      if (!DropActive(tileKey, requestId))
+      // A close-up may not be available. Prefer a fresh topographic parent from disk to switching
+      // individual squares to the street map. Never make extra network requests for ancestors.
+      if (m_params.m_fallback && IsActive(tileKey, requestId))
+      {
+        int const minZoom = std::max(m_params.m_minZoom, src.m_z - 2);
+        for (int z = src.m_z - 1; z >= minZoom; --z)
+        {
+          auto const parent = ToSourceTile(tileKey, m_params.m_minZoom, z);
+          auto const name = parent.GetFileName();
+          if (!DecodeFileToRGBA(m_cacheDir + name, m_params.m_cacheLifetime, rgba, width, height))
+            continue;
+          TouchCacheEntry(name);
+          if (DropActive(tileKey, requestId))
+            m_onReady(tileKey, mode, m_params.m_imageUidPrefix + parent.GetUid(), width, height, parent.m_rect,
+                      std::move(rgba));
+          return;
+        }
+      }
+      if (!DropActive(tileKey, requestId, &mode))
         return;
-      LOG(LWARNING, ("Failed to decode", src.GetUid()));
-      // Same terminal-failure report as the download path above.
+      LOG(LWARNING, ("Failed to load tile", src.GetUid(), "code", result.m_errorCode));
       m_onReady(tileKey, mode, {} /* imageUid */, 0, 0, {}, {});
       return;
     }
@@ -295,7 +405,7 @@ void RasterTileProvider::StartDownload(df::TileKey const & tileKey, dp::Backgrou
 
     // Deliver only if the request was not cancelled while it was in flight.
     if (DropActive(tileKey, requestId))
-      m_onReady(tileKey, mode, src.GetUid(), width, height, src.m_rect, std::move(rgba));
+      m_onReady(tileKey, mode, m_params.m_imageUidPrefix + src.GetUid(), width, height, src.m_rect, std::move(rgba));
   };
 
   TCancelFn cancelFn;
@@ -306,6 +416,8 @@ void RasterTileProvider::StartDownload(df::TileKey const & tileKey, dp::Backgrou
   else
   {
     platform::HttpClient request(url);
+    if (!m_params.m_userAgent.empty())
+      request.SetRawHeader("User-Agent", m_params.m_userAgent);
     request.SetTimeout(kRequestTimeoutSec);
     request.SetFollowRedirects(true);
     auto handle = request.RunHttpRequestAsync(std::move(handler));
@@ -314,17 +426,21 @@ void RasterTileProvider::StartDownload(df::TileKey const & tileKey, dp::Backgrou
   AttachCancel(tileKey, requestId, std::move(cancelFn));
 }
 
-void RasterTileProvider::CancelTile(df::TileKey const & tileKey, dp::BackgroundMode /* mode */)
+void RasterTileProvider::CancelTile(df::TileKey const & tileKey, dp::BackgroundMode mode)
 {
   TCancelFn cancelFn;
   {
     std::lock_guard lock(m_activeMutex);
     auto const it = m_active.find(CoordinateKey(tileKey));
-    if (it == m_active.end() || it->second.m_clientGeneration != tileKey.m_generation)
-      return;
-    cancelFn = std::move(it->second.m_cancelFn);
-    m_active.erase(it);
+    if (it != m_active.end() && it->second.m_clientGeneration == tileKey.m_generation)
+    {
+      cancelFn = std::move(it->second.m_cancelFn);
+      m_active.erase(it);
+    }
   }
+  // A failed read may already have moved to OSM. Cancel by renderer generation in both providers.
+  if (m_params.m_fallback)
+    m_params.m_fallback->CancelTile(tileKey, mode);
   if (cancelFn)
     cancelFn();
 }
@@ -466,14 +582,16 @@ bool RasterTileProvider::IsActive(df::TileKey const & tileKey, uint64_t requestI
   return it != m_active.end() && it->second.m_id == requestId;
 }
 
-bool RasterTileProvider::DropActive(df::TileKey const & tileKey, uint64_t requestId)
+bool RasterTileProvider::DropActive(df::TileKey const & tileKey, uint64_t requestId,
+                                    dp::BackgroundMode const * failedMode)
 {
   std::lock_guard lock(m_activeMutex);
   auto const it = m_active.find(CoordinateKey(tileKey));
   if (it == m_active.end() || it->second.m_id != requestId)
     return false;
   m_active.erase(it);
-  return true;
+  // Keep cancellation serialized with the one-way handoff. RequestTile only queues work on the File thread.
+  return !failedMode || !m_params.m_fallback || !m_params.m_fallback->RequestTile(tileKey, *failedMode);
 }
 
 void RasterTileProvider::AttachCancel(df::TileKey const & tileKey, uint64_t requestId, TCancelFn cancelFn)

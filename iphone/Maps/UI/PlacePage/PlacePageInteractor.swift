@@ -12,6 +12,7 @@ class PlacePageInteractor: NSObject {
   private let trackRecordingManager = TrackRecordingManager.shared
   private var placePageData: PlacePageData
   private weak var trackDeletionConfirmationDialog: UIAlertController?
+  private var pendingOrigin: Timer?
 
   init(data: PlacePageData) {
     placePageData = data
@@ -21,6 +22,7 @@ class PlacePageInteractor: NSObject {
   }
 
   deinit {
+    cancelOriginWait()
     removeFromBookmarksManagerObserverList()
   }
 
@@ -83,6 +85,7 @@ class PlacePageInteractor: NSObject {
 
 extension PlacePageInteractor: PlacePageInteractorProtocol {
   func didClose() {
+    cancelOriginWait()
     removeFromBookmarksManagerObserverList()
     unsubscribeFromTrackActivePointUpdates()
     presenter = nil
@@ -93,6 +96,7 @@ extension PlacePageInteractor: PlacePageInteractorProtocol {
   }
 
   func close() {
+    cancelOriginWait()
     presenter?.close()
   }
 }
@@ -239,7 +243,61 @@ extension PlacePageInteractor: PlacePageEditBookmarkOrTrackViewControllerDelegat
 // MARK: - ActionBarViewControllerDelegate
 
 extension PlacePageInteractor: ActionBarViewControllerDelegate {
-  func actionBar(_: ActionBarViewController, didPressButton type: ActionBarButtonType) {
+  @objc private func cancelOriginWait() {
+    guard let pendingOrigin else { return }
+    pendingOrigin.invalidate()
+    self.pendingOrigin = nil
+    NotificationCenter.default.removeObserver(self, name: UIApplication.willResignActiveNotification, object: nil)
+  }
+
+  private func prepareDrive(from actionBar: ActionBarViewController) {
+    LocationManager.enableLocationAlert()
+    guard !LocationManager.isLocationProhibited() else { LocationManager.checkLocationStatus(); return }
+    if !LocationManager.isStarted() { LocationManager.start() }
+    guard let map = MapViewController.shared() else { return }
+    let destination = placePageData.locationCoordinate
+    let name = placePageData.previewData.title ?? DRL("dirtroam_m_map_point")
+    func hasRecentOrigin() -> Bool {
+      guard let fix = LocationManager.lastLocation() else { return false }
+      return CLLocationCoordinate2DIsValid(fix.coordinate) && fix.horizontalAccuracy >= 0 &&
+        abs(fix.timestamp.timeIntervalSinceNow) <= 30
+    }
+    if hasRecentOrigin() {
+      map.driveToDirtPoint(destination, title: name)
+      return
+    }
+
+    // Registering a location observer replays the cached fix through the recorder.
+    // Read the shared origin instead, and only while this destination is still visible.
+    Toast.show(withText: DRL("dirtroam_m_locating"))
+    let deadline = ProcessInfo.processInfo.systemUptime + 10
+    let timer = Timer(timeInterval: 0.4, repeats: true) { [weak self, weak actionBar, weak map] timer in
+      guard let self else { timer.invalidate(); return }
+      guard let map, let actionBar, let page = actionBar.parent as? PlacePageViewController,
+            page.interactor === self, page.viewIfLoaded?.isUserInteractionEnabled == true,
+            actionBar.viewIfLoaded?.window != nil, actionBar.usesPlannerShortcuts,
+            map.navigationController?.topViewController === map, map.presentedViewController == nil,
+            !map.controlsView.isHidden, !map.placePageContainer.isHidden, !LocationManager.isLocationProhibited(),
+            UIApplication.shared.applicationState == .active else {
+        self.cancelOriginWait()
+        return
+      }
+      if ProcessInfo.processInfo.systemUptime >= deadline {
+        self.cancelOriginWait()
+        Toast.show(withText: DRL("dirtroam_m_locating_failed"))
+      } else if hasRecentOrigin() {
+        self.cancelOriginWait()
+        map.driveToDirtPoint(destination, title: name)
+      }
+    }
+    pendingOrigin = timer
+    NotificationCenter.default.addObserver(self, selector: #selector(cancelOriginWait),
+                                           name: UIApplication.willResignActiveNotification, object: nil)
+    RunLoop.main.add(timer, forMode: .common)
+  }
+
+  func actionBar(_ actionBar: ActionBarViewController, didPressButton type: ActionBarButtonType) {
+    cancelOriginWait()
     switch type {
     case .bookmark:
       if placePageData.bookmarkData != nil {
@@ -262,11 +320,19 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
     case .routeAddStop, .routeAddDestination, .routeReplaceStop:
       MWMPlacePageManagerHelper.routeAddStop(placePageData)
     case .routeFrom:
-      MWMPlacePageManagerHelper.route(from: placePageData)
+      if actionBar.usesPlannerShortcuts {
+        DirtRoamPlanner.start(at: placePageData.locationCoordinate, measure: false)
+      } else {
+        MWMPlacePageManagerHelper.route(from: placePageData)
+      }
     case .routeRemoveStop:
       MWMPlacePageManagerHelper.routeRemoveStop(placePageData)
     case .routeTo:
-      MWMPlacePageManagerHelper.route(to: placePageData)
+      if actionBar.usesPlannerShortcuts {
+        prepareDrive(from: actionBar)
+      } else {
+        MWMPlacePageManagerHelper.route(to: placePageData)
+      }
     case .routeAlongTrack:
       guard let trackId = placePageData.trackData?.trackId else {
         assertionFailure("Track place page without trackData")
@@ -391,7 +457,7 @@ extension PlacePageInteractor: ElevationProfileViewControllerDelegate {
 
 extension PlacePageInteractor: PlacePageHeaderViewControllerDelegate {
   func previewDidPressClose() {
-    presenter?.close()
+    close()
   }
 
   func previewDidPressExpand() {
@@ -415,7 +481,7 @@ extension PlacePageInteractor: PlacePageHeaderViewControllerDelegate {
       switch status {
       case .success:
         guard let url else { fatalError("Invalid sharing url") }
-        let title = self.placePageData.previewData.title ?? "OrganicMaps"
+        let title = self.placePageData.previewData.title ?? "DirtRoam"
         let shareViewController = ActivityViewController.share(for: url, message: L("share_bookmarks_email_body"),
                                                                displayName: title) { [weak self] _, _, _, _ in
           self?.bookmarksManager.finishSharing()

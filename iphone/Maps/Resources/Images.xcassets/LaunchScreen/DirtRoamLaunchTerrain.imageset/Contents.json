@@ -1,0 +1,21 @@
+{
+  "images": [
+    {
+      "idiom": "universal",
+      "filename": "Pine.jpg"
+    },
+    {
+      "idiom": "universal",
+      "filename": "PineWide.jpg",
+      "height-class": "compact"
+    },
+    {
+      "idiom": "ipad",
+      "filename": "PinePad.jpg"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

@@ -1,6 +1,10 @@
-# Organic Maps Android SDK
+# Android SDK in the DirtRoam repository
 
-The SDK embeds the Organic Maps renderer, offline search, downloads, bookmarks,
+DirtRoam retains this SDK from Organic Maps. The package namespace,
+Maven coordinates and Java class names below match the inherited module.
+The iPhone and CarPlay app uses a [separate build](../../docs/INSTALL.md#ios-app).
+
+The SDK embeds the shared map renderer, offline search, downloads, bookmarks,
 and routing in an Android application. Android 5.0 (API 21) is the minimum runtime.
 Use the compile SDK from `propCompileSdkVersion` in [gradle.properties](../gradle.properties)
 and the build JDK configured in the [SDK workflow](../../.github/workflows/android-sdk.yaml).
@@ -211,27 +215,26 @@ such as the one above so local checks are distinguishable from releases.
 
 ## SDK release consumer checks
 
-The SDK is a side product of the main Organic Maps application. Application and
-SDK code are authoritative; API stability is not guaranteed, and external
-consumers must adapt when the SDK changes.
+The upstream SDK follows the Organic Maps Android application. Application and
+SDK code define the API. External consumers must adapt when it changes.
 
-External consumer applications, their tests, and compatibility CI belong in the
+Upstream consumer applications, tests and compatibility CI live in the
 [Android SDK examples](https://github.com/organicmaps/sdk-android) repository.
 This repository's PR CI checks SDK documentation. The
 [SDK release workflow](../../.github/workflows/android-sdk.yaml) checks artifact
 packaging. Consumer compatibility does not gate changes to the main application
 or SDK.
 
-For every SDK release, once its artifacts are available on Maven Central, run the
-`Android SDK Samples` workflow in `sdk-android` with the published version:
+For reference, upstream maintainers use the following command after an SDK
+release reaches Maven Central. It triggers a workflow in the external examples
+repository. For a local DirtRoam check, use the source integration instructions below.
 
 ```sh
 gh workflow run android-check.yaml --repo organicmaps/sdk-android -f 'sdk_version=<published-version>'
 ```
 
 This builds and lints the examples, including their minified release APKs, and
-runs their instrumentation tests against that version. Update consumers in
-`sdk-android` when SDK changes require it, then rerun the check. Exercise minified
+runs their instrumentation tests against that version. Exercise minified
 release APKs on a device when checking JNI, R8, or resource-shrinking behavior.
 
 For optional source integration checks, follow the examples' README and pass the

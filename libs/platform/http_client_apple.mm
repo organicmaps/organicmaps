@@ -419,8 +419,12 @@ HttpClient::RequestHandle HttpClient::RunHttpRequestAsync(CompletionHandler hand
   double const timeoutSec = m_timeoutSec;
 
   NSURL * url = [NSURL URLWithString:@(urlRequested.c_str())];
+  // Let the system honor the tile service's caching headers alongside the persistent raster cache.
+  NSURLRequestCachePolicy const policy = [url.host.lowercaseString isEqualToString:@"tile.openstreetmap.org"]
+                                             ? NSURLRequestUseProtocolCachePolicy
+                                             : NSURLRequestReloadIgnoringLocalCacheData;
   NSMutableURLRequest * request = [NSMutableURLRequest requestWithURL:url
-                                                          cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
+                                                          cachePolicy:policy
                                                       timeoutInterval:timeoutSec];
   // We handle cookies manually.
   request.HTTPShouldHandleCookies = NO;

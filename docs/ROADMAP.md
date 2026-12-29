@@ -1,8 +1,17 @@
-# Roadmap
+# DirtRoam roadmap
 
-The Organic Maps project uses [Github Discussions](https://github.com/organicmaps/organicmaps/discussions/categories/ideas) to define its roadmap. ROADMAP.md files are common in open source projects but we find they quickly become out of date. We opt for an issues and milestone approach that our maintainers and community can keep up-to-date as work is added and completed.
+The current focus is the iPhone experience for off-road trips. The [iPhone and CarPlay test guide](dirtroam/README.md) describes what can be tested today.
 
-## Milestones
+## Next validation steps
 
-Milestones define when an issue, pull request, and/or roadmap item is to be completed. Issues are the what, milestones are the when. Development is complex therefore roadmap items can move between milestones depending on the remaining development and testing required to release a change.
-[View active milestones](https://github.com/organicmaps/organicmaps/milestones).
+- Check route previews against GPX files with missing elevation, multiple segments and closely spaced waypoints.
+- Compare recorded tracks, GPS altitude and vehicle calibration on a physical iPhone.
+- Validate the CarPlay templates, track direction, waypoint controls and reconnection with an authorized device.
+- Review release identifiers, signing, service configuration and data attribution before distribution.
+
+## Ideas to explore
+
+- Retracing a recorded route from the current position.
+- Opening a shared trail link directly when a GPX file is available.
+
+Track work in the [DirtRoam repository](https://github.com/SeaWar741/DirtRoam). These priorities have no assigned release dates.

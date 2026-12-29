@@ -91,6 +91,11 @@ final class PlacePagePreviewViewController: UIViewController {
     } else {
       addressContainerView.isHidden = true
     }
+    if UIDevice.current.userInterfaceIdiom == .phone {
+      placePageDirectionView?.label.styleName = TrailStyle.native
+      placePageDirectionView?.label.textColor = TrailStyle.accent
+      placePageDirectionView?.label.font = .monospacedDigitSystemFont(ofSize: 14, weight: .semibold)
+    }
     placePageDirectionView?.imageView.changeColoringToOpposite()
   }
 

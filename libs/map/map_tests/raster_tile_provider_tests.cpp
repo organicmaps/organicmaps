@@ -13,9 +13,12 @@
 #include "base/file_name_utils.hpp"
 #include "base/math.hpp"
 
+#include "3party/stb_image/stb_image_write.h"
+
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -89,6 +92,15 @@ public:
     std::unique_lock lock(m_mutex);
     return m_cv.wait_for(lock, 5s,
                          [this, index] { return index < m_requests.size() && m_requests[index]->m_cancelled; });
+  }
+
+  std::vector<std::string> RequestedUrls()
+  {
+    std::lock_guard lock(m_mutex);
+    std::vector<std::string> urls;
+    for (auto const & request : m_requests)
+      urls.push_back(request->m_url);
+    return urls;
   }
 
   void Complete(size_t index, platform::HttpClient::Result result)
@@ -261,6 +273,190 @@ UNIT_TEST(RasterTileProvider_ToSourceTile_AntimeridianWrap)
   TEST_EQUAL(src0.m_x, src1.m_x, ());
   TEST_EQUAL(src0.m_y, src1.m_y, ());
   TEST(src0.m_x >= 0 && src0.m_x < n, (src0.m_x, n));
+}
+
+UNIT_TEST(RasterTileProvider_DirtRoamNightPalette)
+{
+  std::vector<uint8_t> const original = {
+      242, 239, 233, 255,  // land
+      255, 255, 255, 255,  // street
+      51,  51,  51,  255,  // text
+      170, 211, 223, 255,  // water
+      173, 209, 158, 255,  // forest
+      249, 178, 156, 128,  // primary road
+      255, 255, 255, 0,    // fully transparent
+  };
+  auto day = original;
+  std::string const uid = "14/5000/6000";
+  TEST_EQUAL(RTP::PrepareDirtRoamImage(uid, false, day), uid, ());
+  TEST_EQUAL(day, original, ());
+
+  auto night = original;
+  TEST_NOT_EQUAL(RTP::PrepareDirtRoamImage(uid, true, night), uid, ());
+  TEST_EQUAL(night.size(), original.size(), ());
+  for (size_t i = 3; i < night.size(); i += 4)
+    TEST_EQUAL(night[i], original[i], ());
+  TEST_LESS(std::abs(int(night[1]) - int(night[0])), 6, ("Neutral land"));
+  TEST_GREATER(night[2], night[1], ("Cool graphite"));
+  TEST_GREATER(night[14], night[13], ("Blue water"));
+  TEST_GREATER(night[17], night[1], ("Forest against land"));
+  TEST_LESS(std::abs(int(night[17]) - int(night[18])), 6, ("Muted forest"));
+  TEST_GREATER(night[20], night[21], ("Warm arterial"));
+  TEST_EQUAL(night[24], original[24], ("Transparent pixel"));
+
+  auto luminance = [&](size_t i)
+  {
+    auto linear = [](double value)
+    {
+      value /= 255;
+      return value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * linear(night[i]) + 0.7152 * linear(night[i + 1]) + 0.0722 * linear(night[i + 2]) + 0.05;
+  };
+  TEST_GREATER(luminance(4) / luminance(0), 3.0, ("Street against land"));
+  TEST_GREATER(luminance(8) / luminance(4), 4.5, ("Text against street"));
+  TEST_GREATER(luminance(8) / luminance(12), 4.5, ("Text against water"));
+
+  std::vector<uint8_t> missing;
+  TEST(RTP::PrepareDirtRoamImage({}, true, missing).empty(), ("Keep failed reads unbound"));
+}
+
+UNIT_TEST(RasterTileProvider_DirtRoamPreviewAvoidsDuplicateTransfersAndStopsOnDisable)
+{
+  auto params = RTP::DirtRoamOnlineParams();
+  TEST_NOT_EQUAL(params.m_cacheSubdir, RTP::Params{}.m_cacheSubdir, ());
+  TEST(params.m_cacheLifetime > std::chrono::days(7), ());
+  TEST_EQUAL(params.m_userAgent, "DirtRoam/0.1 (+https://github.com/SeaWar741/DirtRoam)", ());
+  params.m_cacheSubdir = "dirtroam_preview_test";
+  platform::tests_support::ScopedDirCleanup cleanup(base::JoinPath(GetPlatform().WritableDir(), params.m_cacheSubdir));
+  ControlledDownloader downloader;
+  ReadyRecorder ready;
+  std::optional<RTP> providerStorage;
+  Platform::ThreadRunner runner;
+  auto & provider = providerStorage.emplace(params, ready.GetReadyFn(), downloader.GetDownloadFn());
+  dp::BackgroundMode constexpr mode = dp::BackgroundMode::Satellite;
+  df::TileKey const key(0, 0, 10);
+  TEST(!provider.RequestTile(df::TileKey(0, 0, 9), mode), ("Use the bundled World map at low zoom"));
+  TEST(provider.RequestTile(key, mode), ());
+  TEST(downloader.WaitForRequests(1), ());
+  TEST(provider.RequestTile(key, mode), ());
+  provider.SetRequestsEnabled(false);
+  TEST(downloader.WaitCancelled(0), ());
+  TEST(!provider.RequestTile(key, mode), ());
+  TEST_EQUAL(downloader.RequestedUrls(), std::vector<std::string>{"https://tile.openstreetmap.org/9/256/255.png"}, ());
+
+  provider.SetRequestsEnabled(true);
+  TEST(provider.RequestTile(key, mode), ());
+  TEST(downloader.WaitForRequests(2), ());
+  downloader.Complete(0, FailedDownload());
+  TEST_EQUAL(ready.Count(), size_t{0}, ());
+  downloader.Complete(1, FailedDownload());
+  TEST_EQUAL(ready.Count(key), size_t{1}, ());
+}
+
+UNIT_TEST(RasterTileProvider_DirtRoamTopoFallsBackWithinTheSameGeneration)
+{
+  auto osmParams = RTP::DirtRoamOnlineParams();
+  auto const baseCache = osmParams.m_cacheSubdir;
+  osmParams.m_cacheSubdir = "dirtroam_test_standard";
+  platform::tests_support::ScopedDirCleanup osmCleanup(base::JoinPath(GetPlatform().WritableDir(), osmParams.m_cacheSubdir));
+  platform::tests_support::ScopedDirCleanup topoCleanup(base::JoinPath(GetPlatform().WritableDir(), "dirtroam_test_topo"));
+  ControlledDownloader downloader;
+  ReadyRecorder ready;
+  std::optional<RTP> osmStorage, topoStorage;
+  Platform::ThreadRunner runner;
+  auto & osm = osmStorage.emplace(osmParams, ready.GetReadyFn(), downloader.GetDownloadFn());
+  auto topoParams = RTP::DirtRoamTopoParams(osm);
+  TEST_NOT_EQUAL(topoParams.m_cacheSubdir, baseCache, ());
+  TEST_NOT_EQUAL(topoParams.m_imageUidPrefix, osmParams.m_imageUidPrefix, ());
+  TEST_EQUAL(topoParams.m_minZoom, 9, ());
+  TEST_EQUAL(topoParams.m_maxZoom, 17, ());
+  topoParams.m_cacheSubdir = "dirtroam_test_topo";
+  auto & topo = topoStorage.emplace(topoParams, ready.GetReadyFn(), downloader.GetDownloadFn());
+  auto constexpr mode = dp::BackgroundMode::Satellite;
+  df::TileKey const tile(0, 0, 18);
+  df::TileKey const first(tile, 1, 0);
+  df::TileKey const second(tile, 2, 0);
+  TEST(!topo.RequestTile(df::TileKey(0, 0, 9), mode), ("World covers lower zooms"));
+  TEST(topo.RequestTile(first, mode), ());
+  TEST(downloader.WaitForRequests(1), ());
+  downloader.Complete(0, FailedDownload());
+  TEST(downloader.WaitForRequests(2), ());
+  TEST_EQUAL(ready.Count(), size_t{0}, ("Topo failure cannot finish the renderer request yet"));
+  topo.CancelTile(first, mode);
+  TEST(downloader.WaitCancelled(1), ());
+  TEST(topo.RequestTile(second, mode), ());
+  TEST(downloader.WaitForRequests(3), ());
+  downloader.Complete(1, FailedDownload());
+  TEST_EQUAL(ready.Count(), size_t{0}, ("Old OSM completion must not finish the new topo request"));
+  platform::HttpClient::Result broken;
+  broken.m_success = true;
+  broken.m_errorCode = 200;
+  broken.m_serverResponse = "invalid PNG";
+  downloader.Complete(2, std::move(broken));
+  TEST(downloader.WaitForRequests(4), ());
+  topo.CancelTile(first, mode);
+  downloader.Complete(3, FailedDownload());
+  TEST_EQUAL(ready.Count(second), size_t{1}, ("The fallback owns the final failure"));
+
+  // XYZ 18 reuses the corresponding quarter of XYZ 17. UV rows start at the southern edge.
+  df::TileKey const closeUp(0, 0, 19);
+  auto const southWest = RTP::ToSourceTile(closeUp, topoParams.m_minZoom, topoParams.m_maxZoom);
+  auto const northEast = RTP::ToSourceTile(df::TileKey(1, 1, 19), topoParams.m_minZoom, topoParams.m_maxZoom);
+  TEST_EQUAL(southWest.GetUid(), "17/65536/65535", ());
+  TEST_EQUAL(northEast.GetUid(), southWest.GetUid(), ());
+  TEST_EQUAL(southWest.m_rect, m2::RectF(0.0f, 0.0f, 0.5f, 0.5f), ());
+  TEST_EQUAL(northEast.m_rect, m2::RectF(0.5f, 0.5f, 1.0f, 1.0f), ());
+
+  TEST(topo.RequestTile(closeUp, mode), ());
+  TEST(downloader.WaitForRequests(5), ());
+  downloader.Complete(4, FailedDownload());
+  TEST(downloader.WaitForRequests(6), ());
+  TEST_EQUAL(ready.Count(closeUp), size_t{0}, ("A failed topo parent hands off to OSM at the original zoom"));
+  topo.CancelTile(closeUp, mode);
+  TEST(downloader.WaitCancelled(5), ());
+  std::string const topoUrl = "https://a.tile.opentopomap.org/17/65536/65535.png";
+  std::string const osmUrl = "https://tile.openstreetmap.org/17/65536/65535.png";
+  std::vector<std::string> const expected{topoUrl, osmUrl, topoUrl, osmUrl, topoUrl,
+                                          "https://tile.openstreetmap.org/18/131072/131071.png"};
+  TEST_EQUAL(downloader.RequestedUrls(), expected, ());
+  topo.SetRequestsEnabled(false);
+  TEST(!topo.RequestTile(closeUp, mode), ());
+}
+
+UNIT_TEST(RasterTileProvider_DirtRoamTopoUsesCachedParentBeforeOSM)
+{
+  auto osmParams = RTP::DirtRoamOnlineParams();
+  osmParams.m_cacheSubdir = "dirtroam_osm_parent_test";
+  std::string const topoDir = "dirtroam_topo_parent_test";
+  auto const path = base::JoinPath(GetPlatform().WritableDir(), topoDir);
+  platform::tests_support::ScopedDirCleanup osmCleanup(base::JoinPath(GetPlatform().WritableDir(), osmParams.m_cacheSubdir));
+  platform::tests_support::ScopedDirCleanup topoCleanup(path);
+  // Only the XYZ 16 parent is cached. The XYZ 17 child is the north-east quadrant.
+  auto const png = base::JoinPath(path, "16_32768_32767.tile");
+  std::vector<uint8_t> const pixels(256 * 256, 128);
+  TEST(stbi_write_png(png.c_str(), 256, 256, 1, pixels.data(), 256), ());
+
+  ControlledDownloader downloader;
+  std::promise<std::pair<std::string, m2::RectF>> delivery;
+  auto result = delivery.get_future();
+  auto const onReady = [&delivery](df::TileKey const &, dp::BackgroundMode, std::string const & uid, uint32_t,
+                                   uint32_t, m2::RectF const & rect, std::vector<uint8_t> &&)
+  { delivery.set_value({uid, rect}); };
+  std::optional<RTP> osmStorage, topoStorage;
+  Platform::ThreadRunner runner;
+  auto & osm = osmStorage.emplace(osmParams, onReady, downloader.GetDownloadFn());
+  auto topoParams = RTP::DirtRoamTopoParams(osm);
+  topoParams.m_cacheSubdir = topoDir;
+  auto & topo = topoStorage.emplace(topoParams, onReady, downloader.GetDownloadFn());
+  TEST(topo.RequestTile(df::TileKey(1, 1, 18), dp::BackgroundMode::Satellite), ());
+  TEST(downloader.WaitForRequests(1), ());
+  downloader.Complete(0, FailedDownload());
+  TEST(result.wait_for(5s) == std::future_status::ready, ());
+  auto const [uid, rect] = result.get();
+  TEST_EQUAL(uid, topoParams.m_imageUidPrefix + "16/32768/32767", ());
+  TEST_EQUAL(rect, m2::RectF(0.5f, 0.5f, 1.0f, 1.0f), ());
+  TEST_EQUAL(downloader.RequestedUrls().size(), size_t{1}, ("No additional download when the parent is cached"));
 }
 
 UNIT_TEST(RasterTileProvider_CancelStopsTransportAndSuppressesLateCompletion)

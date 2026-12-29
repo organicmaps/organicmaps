@@ -70,6 +70,8 @@ NS_SWIFT_NAME(MapOverlayManager)
 + (void)setTrafficEnabled:(BOOL)enable;
 + (void)setTransitEnabled:(BOOL)enable;
 + (void)setIsoLinesEnabled:(BOOL)enable;
+/// Temporarily show terrain while the vehicle track is displayed in CarPlay.
++ (void)setCarPlayTrackTerrainActive:(BOOL)active;
 + (void)setOutdoorEnabled:(BOOL)enable;
 + (void)setHikingEnabled:(BOOL)enable;
 + (void)setCyclingEnabled:(BOOL)enable;

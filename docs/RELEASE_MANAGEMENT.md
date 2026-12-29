@@ -1,4 +1,15 @@
-# Release Management
+# DirtRoam release preparation
+
+For local builds, use the [iPhone and CarPlay instructions](INSTALL.md#ios-app).
+The workflows below describe the inherited store tooling.
+The iOS Release configuration still uses upstream identifiers and services.
+Check the `app_identifier` in [`xcode/fastlane/Deliverfile`](../xcode/fastlane/Deliverfile) before running Fastlane.
+The Android artifact names in these examples match the existing workflows.
+
+Before using any store workflow for DirtRoam, check the app and extension IDs,
+signing team, entitlements, store listing, screenshots, service endpoints and workflow destinations.
+Use credentials and repositories controlled by the DirtRoam maintainer.
+Keep API keys out of source control. Local metadata checks can run without uploading a build.
 
 ## Apple App Store
 
@@ -18,22 +29,20 @@ Local check:
 
 ### Downloading screenshots from the App Store
 
-Get xcode/keys/appstore.json - App Store API Key.
+The Fastlane wrapper reads the App Store API key from `xcode/keys/appstore.json`.
 
-Get screenshots/ - a repository with screenshots.
+It expects the screenshots checkout at `screenshots/` in the repository root.
 
 Download metadata:
 
 ```bash
-cd xcode
-./fastlane download_metadata
+./xcode/fastlane.sh download_metadata
 ```
 
 Download screenshots:
 
 ```bash
-cd xcode
-./fastlane download_screenshots
+./xcode/fastlane.sh download_screenshots
 ```
 
 ## Google Play
@@ -61,7 +70,7 @@ If only the Wear OS upload fails, upload the watch artifact of the run manually 
 
 ### Decoding logs and stack traces from Google Play builds
 
-Google Play and Google beta builds are optimized by R8 to reduce the shipped code and to meet the Play Console [optimization targets](https://support.google.com/googleplay/android-developer/answer/18852573), which apply to apps with more than 10 MB of DEX code. Organic Maps class names and most method names stay readable, but source file names, line numbers, lambda and third-party names can be decoded only with the `mapping.txt` of the exact build. Other flavors (web, F-Droid, Huawei) are not optimized and need no mapping.
+Google Play and Google beta builds are optimized by R8 to reduce the shipped code and to meet the Play Console [optimization targets](https://support.google.com/googleplay/android-developer/answer/18852573), which apply to apps with more than 10 MB of DEX code. Class names in the inherited Android package and most method names stay readable, but source file names, line numbers, lambda and third-party names can be decoded only with the `mapping.txt` of the exact build. Other flavors (web, F-Droid, Huawei) are not optimized and need no mapping.
 
 Crashes and ANRs in Google Play Console are decoded automatically because the mapping is bundled into the aab. To decode logs attached by users:
 
@@ -91,9 +100,9 @@ Checking locally:
 
 ### Downloading metadata and screenshots from Google Play
 
-Get `android/google-play.json` - Google Play API Key.
+The script reads the Google Play API key from `android/google-play.json`.
 
-Get `screenshots/` - a repository with screenshots.
+It expects the screenshots checkout at `screenshots/` in the repository root.
 
 Download metadata:
 

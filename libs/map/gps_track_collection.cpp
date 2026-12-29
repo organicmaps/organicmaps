@@ -16,7 +16,8 @@ std::pair<size_t, size_t> GpsTrackCollection::Add(std::vector<TItem> const & ite
     {
       auto const & last = m_items.back();
       if (last.m_timestamp > item.m_timestamp ||
-          kml::IsSameTrackPoint(mercator::FromLatLon(last.GetLatLon()), mercator::FromLatLon(item.GetLatLon())))
+          (!item.m_startsNewSegment &&
+           kml::IsSameTrackPoint(mercator::FromLatLon(last.GetLatLon()), mercator::FromLatLon(item.GetLatLon()))))
         continue;
     }
     m_items.emplace_back(item);

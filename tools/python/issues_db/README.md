@@ -1,8 +1,10 @@
-# Issues database
+# Upstream issue history
 
-Local JSONL mirror of issues from `organicmaps/organicmaps`. Used for triage —
-detecting duplicates, finding already-closed reports, or browsing historical
-context without hitting the GitHub API every time.
+For reports about DirtRoam, use [SeaWar741/DirtRoam issues](https://github.com/SeaWar741/DirtRoam/issues).
+
+The `REPO` constant in [`fetch_issues.py`](fetch_issues.py) points to `organicmaps/organicmaps`.
+The local JSONL mirror covers that upstream issue tracker. Use it to check for
+duplicates and research past engine bugs without querying GitHub on every search.
 
 ## Layout
 

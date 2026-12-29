@@ -57,6 +57,44 @@ final class TrackRecordingManagerTests: XCTestCase {
     XCTAssertTrue(trackRecordingManager.recordingState == .active)
   }
 
+  func testPauseIgnoresDelayedGPSAndBeginsOneNewSegmentOnResume() {
+    trackRecordingManager.start()
+    trackRecordingManager.togglePause()
+    let duringPause = Date()
+    XCTAssertTrue(trackRecordingManager.isPaused)
+    XCTAssertTrue(trackRecordingManager.isActive())
+    XCTAssertFalse(trackRecordingManager.shouldRecordLocation(at: duringPause))
+    XCTAssertFalse(mockTrackRecorder.discardTrackRecordingCalled)
+    XCTAssertFalse(mockTrackRecorder.saveTrackRecordingCalled)
+
+    trackRecordingManager.togglePause()
+    XCTAssertFalse(trackRecordingManager.isPaused)
+    XCTAssertFalse(trackRecordingManager.shouldRecordLocation(at: duringPause))
+    XCTAssertTrue(trackRecordingManager.shouldRecordLocation(at: Date()))
+    XCTAssertTrue(trackRecordingManager.consumeSegmentStart())
+    XCTAssertFalse(trackRecordingManager.consumeSegmentStart())
+  }
+
+  func testPausedSessionSurvivesRelaunchAndDoesNotLeakIntoNextRecording() {
+    let key = UUID().uuidString
+    let defaults = UserDefaults(suiteName: key)!
+    defer { defaults.removePersistentDomain(forName: key) }
+    func manager() -> TrackRecordingManager {
+      TrackRecordingManager(trackRecorder: mockTrackRecorder, locationService: mockLocationService,
+                            activityManager: mockActivityManager, defaults: defaults)
+    }
+    var recording = manager()
+    recording.start()
+    recording.togglePause()
+    recording = manager()
+    recording.setup()
+    XCTAssertTrue(recording.isPaused)
+    recording.discard()
+    recording.start()
+    XCTAssertFalse(recording.isPaused)
+    XCTAssertFalse(recording.consumeSegmentStart())
+  }
+
   func test_GivenStartRecording_WhenLocationDisabled_ThenShouldFail() {
     mockLocationService.locationIsProhibited = true
     let expectation = expectation(description: "Location is prohibited")

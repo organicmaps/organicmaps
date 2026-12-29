@@ -71,6 +71,9 @@ public:
   double m_bearing = -1.0;              //!< positive degrees from the true North
   double m_speed = -1.0;                //!< metres per second
 
+  /// Only set on a track recording fix. Never join it to the preceding segment.
+  bool m_startsNewSegment = false;
+
   bool IsValid() const { return m_source != EUndefined; }
   bool HasBearing() const { return m_bearing >= 0.0; }
   bool HasSpeed() const { return m_speed >= 0.0; }

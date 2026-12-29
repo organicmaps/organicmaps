@@ -224,6 +224,7 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
   if (TrackRecordingManager.shared.isActive)
     [self setTrackRecordingButtonVisible:NO];
   [self.navigationManager onRouteStart];
+  self.sideButtonsHidden = NO;
   self.promoButton.hidden = YES;
 }
 
@@ -231,6 +232,7 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
 {
   self.sideButtons.zoomHidden = self.zoomHidden;
   [self.navigationManager onRouteStop];
+  self.sideButtonsHidden = NO;
   self.disableStandbyOnRouteFollowing = NO;
   self.trafficButtonHidden = NO;
   // Must run after `onRouteStop` has flipped the dashboard state from Navigation to Closed,
@@ -313,14 +315,17 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)setSideButtonsHidden:(BOOL)sideButtonsHidden
 {
   _sideButtonsHidden = sideButtonsHidden;
-  self.sideButtons.hidden = self.hidden || sideButtonsHidden;
+  BOOL const trail = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone &&
+                     self.navigationManager.state == MWMNavigationDashboardStateClosed;
+  self.sideButtons.hidden = self.hidden || sideButtonsHidden || trail;
 }
 
 - (void)setTrafficButtonHidden:(BOOL)trafficButtonHidden
 {
   BOOL const isNavigation = self.navigationManager.state == MWMNavigationDashboardStateNavigation;
   _trafficButtonHidden = isNavigation || trafficButtonHidden;
-  self.trafficButton.hidden = self.hidden || _trafficButtonHidden;
+  self.trafficButton.hidden = self.hidden || _trafficButtonHidden ||
+                              UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone;
 }
 
 - (void)setTrackRecordingButtonVisible:(BOOL)visible
@@ -382,6 +387,7 @@ NSString * const kMapToCategorySelectorSegue = @"MapToCategorySelectorSegue";
   case MWMBottomMenuStateInactive:
   case MWMBottomMenuStateHidden:
     _tabBarController.isHidden = menuState == MWMBottomMenuStateHidden;
+    [ownerController refreshDirtRoam];
     if (_pendingMenuURL != nil && [DeepLinkHandler.shared.url isEqual:_pendingMenuURL])
       (void)[DeepLinkHandler.shared getInAppFeatureHighlightData];
     _pendingMenuURL = nil;

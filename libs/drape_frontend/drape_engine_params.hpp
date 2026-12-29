@@ -6,6 +6,14 @@
 
 namespace df
 {
+// An external display may override the camera independently of the phone's saved location mode.
+enum class FollowOrientation
+{
+  Automatic,
+  HeadingUp,
+  NorthUp
+};
+
 // Declaration for custom Arrow3D object.
 struct Arrow3dCustomDecl
 {

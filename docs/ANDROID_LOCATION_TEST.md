@@ -1,7 +1,7 @@
 # Android Location Test Cases
 
-This document describes manual testing flows to validate location
-implementation on Android.
+These manual checks cover the Android client retained in the DirtRoam repository.
+For the iPhone and CarPlay flows, see the [DirtRoam test guide](dirtroam/README.md) (Spanish).
 
 0. Initial start
 
@@ -72,7 +72,7 @@ This test-case should work with the same behavior regardless of
 - Tap on location button - "To continue, turn on device..." dialog
   should re-appear again.
 
-5. OM location dialog (negative case)
+5. In-app location dialog (negative case)
 
 - Use non-Google flavor or disable Google Play Location in the app settings;
 - Disable Wi-Fi, disable Cellular Data, disable Location;
