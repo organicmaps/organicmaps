@@ -327,11 +327,13 @@ public class MapButtonsController extends Fragment
   {
     if (mToggleMapLayerButton == null)
       return;
-    final boolean buttonSelected = TrafficManager.INSTANCE.isEnabled() || IsolinesManager.isEnabled()
-                                || SubwayManager.isEnabled() || Framework.nativeIsOutdoorsLayerEnabled()
-                                || Framework.nativeIsHikingLayerEnabled() || Framework.nativeIsCyclingLayerEnabled()
+    final boolean isSubwayEnabled = SubwayManager.isEnabled();
+    final boolean isIsolinesOrOutdoorEnabled = IsolinesManager.isEnabled() || Framework.nativeIsOutdoorsLayerEnabled()
+                                            || Framework.nativeIsHikingLayerEnabled()
+                                            || Framework.nativeIsCyclingLayerEnabled();
+    final boolean buttonSelected = TrafficManager.INSTANCE.isEnabled() || isSubwayEnabled || isIsolinesOrOutdoorEnabled
                                 || Framework.nativeIsBackgroundTilesEnabled();
-    mToggleMapLayerButton.setHasActiveLayers(buttonSelected);
+    mToggleMapLayerButton.updateState(buttonSelected, isSubwayEnabled, isIsolinesOrOutdoorEnabled);
   }
 
   private boolean isBehindPlacePage(View v)
