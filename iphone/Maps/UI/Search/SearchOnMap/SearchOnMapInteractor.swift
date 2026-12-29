@@ -4,6 +4,7 @@ final class SearchOnMapInteractor: NSObject {
   private let routePointSelector: RoutePointSelecting?
   private weak var mapViewController: MapViewController?
   private var isUpdatesDisabled = false
+  private var submitWhenReady = false
   private var isPlaceSelected = false
   private var isHiddenForPlacePage = false
 
@@ -49,13 +50,15 @@ final class SearchOnMapInteractor: NSObject {
       return .setIsTyping(false)
 
     case .didStartTyping:
+      submitWhenReady = false
       return .setIsTyping(true)
 
     case .didType(let searchText):
-      return processTypedText(searchText)
+      return search(searchText, response: .startSearching)
 
     case .clearButtonDidTap:
-      return processClearButtonDidTap()
+      clearSearch()
+      return .clearSearch
 
     case .currentLocationButtonDidTap:
       guard routePointSelector?.selectCurrentLocation() == true else { return .none }
@@ -114,30 +117,28 @@ final class SearchOnMapInteractor: NSObject {
     }
   }
 
-  private func processClearButtonDidTap() -> SearchOnMap.Response {
+  private func clearSearch() {
+    submitWhenReady = false
     isUpdatesDisabled = true
     searchManager.clear()
-    return .clearSearch
   }
 
   private func processSearchButtonDidTap(_ query: SearchQuery) -> SearchOnMap.Response {
     searchManager.save(query)
-    // During navigation the map follows the current position, so the viewport is not overridden;
-    // the results are still drawn as marks on the map. While a route point is being picked the search
-    // screen stays visible, so the viewport must still be refitted to the results.
+    // A hidden sheet switches to viewport-only search, which cannot deliver bookmarks.
+    submitWhenReady = presenter.isWaitingForResults
+    return submitWhenReady ? .setSearchScreenCompact : showOnMap()
+  }
+
+  private func showOnMap() -> SearchOnMap.Response {
+    // Navigation keeps following the user. Route point picking still fits the results.
     if !presenter.shouldHideForRouting {
       searchManager.updateViewportWithResults()
     }
     return .showOnTheMap
   }
 
-  private func processTypedText(_ query: SearchQuery) -> SearchOnMap.Response {
-    isUpdatesDisabled = false
-    return search(query, response: .startSearching)
-  }
-
   private func processSelectedText(_ query: SearchQuery) -> SearchOnMap.Response {
-    isUpdatesDisabled = false
     if query.source != .history {
       searchManager.save(query)
     }
@@ -164,10 +165,11 @@ final class SearchOnMapInteractor: NSObject {
     }
   }
 
-  /// A debug command starts no search, so nothing would report its completion:
-  /// the response is shown and the search completes at once.
   private func search(_ query: SearchQuery, response: SearchOnMap.Response) -> SearchOnMap.Response {
+    isUpdatesDisabled = false
+    submitWhenReady = presenter.shouldHideForRouting && query.source == .history
     guard !searchManager.searchQuery(query) else { return response }
+    // Debug commands start no search and have no completion callback.
     presenter.process(response)
     onSearchCompleted()
     return .none
@@ -194,8 +196,7 @@ final class SearchOnMapInteractor: NSObject {
   }
 
   private func prepareToCloseSearch() {
-    isUpdatesDisabled = true
-    searchManager.clear()
+    clearSearch()
     routePointSelector?.cancel()
   }
 
@@ -230,15 +231,21 @@ extension SearchOnMapInteractor: LocationModeListener {
 
 extension SearchOnMapInteractor: MWMSearchObserver {
   func onSearchCompleted() {
-    guard !isUpdatesDisabled, searchManager.searchMode() != .viewport else { return }
-    let results = searchManager.getResults()
-    presenter.process(.showResults(SearchOnMap.SearchResults(results), isSearchCompleted: true))
+    showResults(completed: true)
   }
 
   func onSearchResultsUpdated() {
+    showResults(completed: false)
+  }
+
+  private func showResults(completed: Bool) {
     guard !isUpdatesDisabled, searchManager.searchMode() != .viewport else { return }
     let results = searchManager.getResults()
-    guard !results.isEmpty else { return }
-    presenter.process(.showResults(SearchOnMap.SearchResults(results), isSearchCompleted: false))
+    guard completed || !results.isEmpty else { return }
+    presenter.process(.showResults(SearchOnMap.SearchResults(results), isSearchCompleted: completed))
+    if submitWhenReady, completed || results.contains(where: { $0.itemType == .regular }) {
+      submitWhenReady = false
+      presenter.process(showOnMap())
+    }
   }
 }

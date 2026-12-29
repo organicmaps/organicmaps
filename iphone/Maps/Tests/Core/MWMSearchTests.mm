@@ -23,6 +23,25 @@
   [super tearDown];
 }
 
+- (void)testBookmarkPreview
+{
+  m2::PointD const point(0.5, 0.75);
+  search::Results results;
+  results.AddResultNoChecks(search::Result("Suggestion", "Suggestion "));
+  results.InsertBookmarks(0, {search::Result(42, point, "Home", "Family")});
+  [[MWMSearch manager] publishEverywhereResults:std::move(results)];
+
+  NSArray<SearchResult *> * rows = [MWMSearch getResults];
+  XCTAssertEqualObjects([rows valueForKey:@"index"], (@[@0, @1]));
+  XCTAssertTrue(rows.firstObject.isBookmark);
+  XCTAssertEqualObjects(rows.firstObject.addressText, @"Family");
+  XCTAssertFalse(rows.lastObject.isBookmark);
+  MWMCarPlaySearchResultObject * car = [[MWMCarPlaySearchResultObject alloc] initForRow:0];
+  XCTAssertEqualObjects(car.address, @"Family");
+  XCTAssertEqualObjects(car.title, @"Home");
+  XCTAssertTrue(CGPointEqualToPoint(car.mercatorPoint, CGPointMake(point.x, point.y)));
+}
+
 - (void)testSuggestionAfterPostcodePin
 {
   m2::PointD const point(-0.1278, 60.123456789);

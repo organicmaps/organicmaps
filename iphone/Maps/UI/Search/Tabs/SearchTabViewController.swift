@@ -97,7 +97,7 @@ extension SearchTabViewController: SearchCategoriesViewControllerDelegate {
 extension SearchTabViewController: SearchHistoryViewControllerDelegate {
   func searchHistoryViewController(_: SearchHistoryViewController,
                                    didSelect query: String) {
-    let query = SearchQuery(query.trimmingCharacters(in: .whitespacesAndNewlines) + " ", source: .history)
-    delegate?.searchTabController(self, didSearch: query)
+    // A trailing space turns the last prefix into a complete word.
+    delegate?.searchTabController(self, didSearch: SearchQuery(query, source: .history))
   }
 }

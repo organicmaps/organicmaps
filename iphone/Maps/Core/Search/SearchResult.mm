@@ -116,7 +116,10 @@
     }
     _highlightRanges = [ranges copy];
 
-    if (result.GetResultType() == search::Result::Type::Feature)
+    _isBookmark = result.GetResultType() == search::Result::Type::Bookmark;
+    if (_isBookmark)
+      _iconImageName = @"ic_bm_none";
+    else if (result.GetResultType() == search::Result::Type::Feature)
     {
       auto const bookmarkImage = GetBookmarkMatchInfo(result.GetFeatureType()).m_icon;
       _iconImageName =
