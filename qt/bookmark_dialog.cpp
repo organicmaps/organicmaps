@@ -203,17 +203,17 @@ void BookmarkDialog::OnExportClick(FileType exportedFileType)
   m_framework.GetBookmarkManager().PrepareFileForSharing(
       {categoryId}, [self = QPointer<BookmarkDialog>(this), name](BookmarkManager::SharingResult const & result)
   {
-    auto const success = result.m_code == BookmarkManager::SharingResult::Code::Success &&
-                         SaveExportedFile(QString::fromStdString(result.m_sharingPath), name);
+    bool const prepared = result.m_code == BookmarkManager::SharingResult::Code::Success;
+    bool const success = prepared && SaveExportedFile(QString::fromStdString(result.m_sharingPath), name);
+    if (!prepared)
+      LOG(LWARNING,
+          ("Bookmark export failed during preparation:", static_cast<int>(result.m_code), result.m_errorString));
     if (!self)
       return;
 
     QMessageBox ask(self.data());
     ask.setIcon(success ? QMessageBox::Information : QMessageBox::Critical);
-    ask.setText(success ? Tr("bookmarks_exported")
-                        : Tr("bookmarks_export_error")
-                              .arg(result.m_errorString.empty() ? Tr("cannot_save_selected_file")
-                                                                : QString::fromStdString(result.m_errorString)));
+    ask.setText(success ? Tr("bookmarks_exported") : Tr("bookmarks_export_error"));
     ask.addButton(Tr("ok"), QMessageBox::NoRole);
     ask.exec();
   }, exportedFileType);
