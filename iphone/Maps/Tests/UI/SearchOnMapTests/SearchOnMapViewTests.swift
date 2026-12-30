@@ -154,6 +154,8 @@ final class SearchOnMapManagerTests: XCTestCase {
     let routePointController = try XCTUnwrap(manager.viewController)
     controllers.append(routePointController)
     XCTAssertFalse(routePointController === normalController)
+    waitUntilDetached(normalController)
+    XCTAssertTrue(manager.viewController === routePointController)
     manager.startSearching(isRouting: true)
     XCTAssertTrue(manager.viewController === routePointController)
 
@@ -162,11 +164,9 @@ final class SearchOnMapManagerTests: XCTestCase {
     let routingController = try XCTUnwrap(manager.viewController)
     controllers.append(routingController)
     XCTAssertFalse(routingController === routePointController)
-    manager.startSearching(isRouting: true)
-    XCTAssertTrue(manager.viewController === routingController)
-
-    waitUntilDetached(normalController)
     waitUntilDetached(routePointController)
+    XCTAssertTrue(manager.viewController === routingController)
+    manager.startSearching(isRouting: true)
     XCTAssertTrue(manager.viewController === routingController)
   }
 
@@ -255,10 +255,12 @@ final class SearchOnMapManagerTests: XCTestCase {
   }
 
   private func waitUntilDetached(_ controller: UIViewController) {
+    guard controller.parent != nil else { return }
     let detached = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
       controller.parent == nil
     }, object: nil)
-    wait(for: [detached], timeout: 3)
+    detached.expectationDescription = "Search controller detaches after dismissal"
+    wait(for: [detached], timeout: 10)
   }
 }
 

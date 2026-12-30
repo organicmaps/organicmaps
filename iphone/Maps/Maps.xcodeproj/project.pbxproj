@@ -877,6 +877,7 @@
 		47AEF83F2231249E00D20538 /* categories_brands.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = categories_brands.txt; path = ../../data/categories_brands.txt; sourceTree = SOURCE_ROOT; };
 		4A300ED31C6DCFD400140018 /* countries-strings */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "countries-strings"; path = "../../data/countries-strings"; sourceTree = "<group>"; };
 		4B4153B42BF9695500EE4B02 /* MWMTextToSpeechTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMTextToSpeechTests.mm; sourceTree = "<group>"; };
+		6A2F0C95FC4F49F286CC63AC /* TestSpeechVoiceInventory.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TestSpeechVoiceInventory.h; sourceTree = "<group>"; };
 		4B7E9A102F9A000100000005 /* ExpandableTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpandableTextView.swift; sourceTree = "<group>"; };
 		4B7E9A102F9A000100000006 /* PlacePageUserDescriptionWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacePageUserDescriptionWebView.swift; sourceTree = "<group>"; };
 		59AD00D34DB2B35248B0A4DE /* TTSVoicePreviewPlayerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TTSVoicePreviewPlayerTests.swift; sourceTree = "<group>"; };
@@ -982,7 +983,7 @@
 		DB05F1BC1BF340DE002C974C /* drules_default.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = drules_default.bin; path = ../../data/drules_default.bin; sourceTree = "<group>"; };
 		DB05F1BD1BF340DE002C974C /* drules_outdoors.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = drules_outdoors.bin; path = ../../data/drules_outdoors.bin; sourceTree = "<group>"; };
 		DB05F1BE1BF340DE002C974C /* drules_vehicle.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = drules_vehicle.bin; path = ../../data/drules_vehicle.bin; sourceTree = "<group>"; };
-		ED097E762BB80C320006ED01 /* OMapsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OMapsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		ED097E762BB80C320006ED01 /* OrganicMapsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OrganicMapsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		ED0B1C302BC2951F00FB8EDD /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		ED0C360E2FE3EC2C00CAF853 /* UserDescriptionHTMLDocumentBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDescriptionHTMLDocumentBuilder.swift; sourceTree = "<group>"; };
 		ED0E8FBE2FC4752400A4C91D /* UILabel+OneLineScaling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UILabel+OneLineScaling.swift"; sourceTree = "<group>"; };
@@ -1972,7 +1973,7 @@
 			isa = PBXGroup;
 			children = (
 				6741AA5D1BF340DE002C974C /* Organic Maps (Debug).app */,
-				ED097E762BB80C320006ED01 /* OMapsTests.xctest */,
+				ED097E762BB80C320006ED01 /* OrganicMapsTests.xctest */,
 				ED46DDCC2D098A0B007CACD6 /* OMapsWidgetExtension.appex */,
 			);
 			name = Products;
@@ -2079,6 +2080,7 @@
 			isa = PBXGroup;
 			children = (
 				4B4153B42BF9695500EE4B02 /* MWMTextToSpeechTests.mm */,
+				6A2F0C95FC4F49F286CC63AC /* TestSpeechVoiceInventory.h */,
 				59AD00D34DB2B35248B0A4DE /* TTSVoicePreviewPlayerTests.swift */,
 			);
 			path = TextToSpeech;
@@ -4320,9 +4322,9 @@
 			productReference = 6741AA5D1BF340DE002C974C /* Organic Maps (Debug).app */;
 			productType = "com.apple.product-type.application";
 		};
-		ED097E752BB80C320006ED01 /* OMapsTests */ = {
+		ED097E752BB80C320006ED01 /* OrganicMapsTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = ED097E802BB80C330006ED01 /* Build configuration list for PBXNativeTarget "OMapsTests" */;
+			buildConfigurationList = ED097E802BB80C330006ED01 /* Build configuration list for PBXNativeTarget "OrganicMapsTests" */;
 			buildPhases = (
 				ED097E722BB80C320006ED01 /* Sources */,
 				ED097E732BB80C320006ED01 /* Frameworks */,
@@ -4333,9 +4335,9 @@
 			dependencies = (
 				ED097E7B2BB80C320006ED01 /* PBXTargetDependency */,
 			);
-			name = OMapsTests;
-			productName = OMapsTests;
-			productReference = ED097E762BB80C320006ED01 /* OMapsTests.xctest */;
+			name = OrganicMapsTests;
+			productName = OrganicMapsTests;
+			productReference = ED097E762BB80C320006ED01 /* OrganicMapsTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		ED46DDCB2D098A0B007CACD6 /* OMapsWidgetExtension */ = {
@@ -4460,7 +4462,7 @@
 			projectRoot = "";
 			targets = (
 				6741A93D1BF340DE002C974C /* OMaps */,
-				ED097E752BB80C320006ED01 /* OMapsTests */,
+				ED097E752BB80C320006ED01 /* OrganicMapsTests */,
 				ED46DDCB2D098A0B007CACD6 /* OMapsWidgetExtension */,
 			);
 		};
@@ -5523,6 +5525,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				PRODUCT_BUNDLE_IDENTIFIER = app.organicmaps.tests;
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_OBJC_BRIDGING_HEADER = Tests/Core/TextToSpeech/TestSpeechVoiceInventory.h;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Organic Maps (Debug).app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Organic Maps (Debug)";
 			};
 			name = Debug;
@@ -5537,6 +5540,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				PRODUCT_BUNDLE_IDENTIFIER = app.organicmaps.tests;
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_OBJC_BRIDGING_HEADER = Tests/Core/TextToSpeech/TestSpeechVoiceInventory.h;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Organic Maps (Debug).app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Organic Maps (Debug)";
 			};
 			name = Release;
@@ -5715,7 +5719,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		ED097E802BB80C330006ED01 /* Build configuration list for PBXNativeTarget "OMapsTests" */ = {
+		ED097E802BB80C330006ED01 /* Build configuration list for PBXNativeTarget "OrganicMapsTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				ED097E7C2BB80C330006ED01 /* Debug */,

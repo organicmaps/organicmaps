@@ -207,18 +207,30 @@
   [self startNavigation];
   MapViewController * map = MapViewController.sharedController;
   id<BookmarksCoordinatorTesting> bookmarks = (id)map.bookmarksCoordinator;
+  UINavigationController * navigation = map.navigationController;
+  auto waitForStackSize = [&](NSUInteger count)
+  {
+    auto settled = [NSPredicate predicateWithBlock:^BOOL(id, NSDictionary *) {
+      return navigation.transitionCoordinator == nil && navigation.viewControllers.count == count;
+    }];
+    auto expectation = [[XCTNSPredicateExpectation alloc] initWithPredicate:settled object:nil];
+    expectation.expectationDescription = [NSString stringWithFormat:@"Navigation stack has %lu controllers", count];
+    [self waitForExpectations:@[expectation] timeout:5];
+  };
+
   // Selecting a bookmark hides the category and its list while the place page is open.
-  [map.navigationController setViewControllers:@[map, [MWMViewController new], [MWMViewController new]] animated:NO];
+  waitForStackSize(1);
+  [navigation setViewControllers:@[map, [MWMViewController new], [MWMViewController new]] animated:NO];
   [bookmarks hideWithCategoryId:1];
-  XCTAssertEqual(map.navigationController.topViewController, map);
+  waitForStackSize(1);
+  XCTAssertEqual(navigation.topViewController, map);
 
   [self waitForRouteReadyAfter:^{ [self addStopAt:CGPointMake(1.5, 1.5) title:@"Bookmark"]; }];
-  [UIView performWithoutAnimation:^{
-    [bookmarks open];
-    XCTAssertEqual(map.navigationController.viewControllers.count, 2U,
-                   @"Expected only the map and bookmark categories");
-    [bookmarks close];
-  }];
+  [bookmarks open];
+  waitForStackSize(2);
+  XCTAssertEqual(navigation.viewControllers.count, 2U, @"Expected only the map and bookmark categories");
+  [bookmarks close];
+  waitForStackSize(1);
 }
 
 - (void)testStoppingWhileAddingAStopLeavesTheNextRouteInPreview
