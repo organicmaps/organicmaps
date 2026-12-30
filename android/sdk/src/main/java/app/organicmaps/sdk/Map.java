@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Rect;
 import android.view.MotionEvent;
 import android.view.Surface;
-import android.view.SurfaceHolder;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import app.organicmaps.sdk.display.DisplayType;
@@ -77,6 +76,9 @@ public final class Map
   private int mHeight;
   private int mWidth;
   private boolean mRequireResize;
+  private boolean mPaused;
+  @Nullable
+  private Runnable mResizeRetry;
   private boolean mSurfaceCreated;
   private boolean mSurfaceAttached;
   private boolean mLaunchByDeepLink;
@@ -174,6 +176,7 @@ public final class Map
     Assert.debug(mLocationHelper != null, "LocationHelper must be initialized before calling onSurfaceCreated");
 
     Logger.d(TAG, "mSurfaceCreated = " + mSurfaceCreated);
+    cancelResizeRetry();
     if (nativeIsEngineCreated())
     {
       if (sCurrentDpi != surfaceDpi)
@@ -192,7 +195,7 @@ public final class Map
       mSurfaceCreated = true;
       mSurfaceAttached = true;
       mRequireResize = true;
-      nativeResumeSurfaceRendering();
+      onResume();
       return;
     }
 
@@ -214,13 +217,14 @@ public final class Map
 
     mSurfaceCreated = true;
     mSurfaceAttached = true;
-    nativeResumeSurfaceRendering();
+    onResume();
     if (mMapRenderingListener != null)
       mMapRenderingListener.onRenderingCreated();
   }
 
   /**
    * Updates surface dimensions and widget placement. Forward the matching {@code SurfaceHolder} event.
+   * A failed resize is retried once on the UI thread while the same surface is active.
    * @param context context used to resolve widget dimensions
    * @param surface current surface
    * @param surfaceFrame current bounds in pixels
@@ -233,17 +237,45 @@ public final class Map
     if (!mSurfaceAttached || (!mRequireResize && isSurfaceCreating))
       return;
 
-    if (!nativeSurfaceChanged(surface, surfaceFrame.width(), surfaceFrame.height()))
-    {
-      mRequireResize = true;
+    cancelResizeRetry();
+    // SurfaceHolder owns the frame and may mutate it after the callback.
+    final int width = surfaceFrame.width();
+    final int height = surfaceFrame.height();
+    if (resizeSurface(context, surface, width, height))
       return;
-    }
 
-    mRequireResize = false;
-    setupWidgets(context, surfaceFrame.width(), surfaceFrame.height());
+    mResizeRetry = () ->
+    {
+      mResizeRetry = null;
+      if (!surface.isValid() || resizeSurface(context, surface, width, height))
+        return;
+      if (mCallbackUnsupported != null)
+        mCallbackUnsupported.report();
+    };
+    if (!mPaused)
+      UiThread.runLater(mResizeRetry);
+  }
+
+  private boolean resizeSurface(Context context, Surface surface, int width, int height)
+  {
+    mRequireResize = !nativeSurfaceChanged(surface, width, height);
+    if (mRequireResize)
+      return false;
+
+    setupWidgets(context, width, height);
     nativeApplyWidgets();
     if (mMapRenderingListener != null)
       mMapRenderingListener.onRenderingRestored();
+    return true;
+  }
+
+  private void cancelResizeRetry()
+  {
+    if (mResizeRetry != null)
+    {
+      UiThread.cancelDelayedTasks(mResizeRetry);
+      mResizeRetry = null;
+    }
   }
 
   /**
@@ -255,6 +287,7 @@ public final class Map
     if (!mSurfaceCreated || !mSurfaceAttached)
       return;
 
+    cancelResizeRetry();
     nativeDetachSurface(!activityIsChangingConfigurations);
     mSurfaceCreated = !nativeDestroySurfaceOnDetach();
     mSurfaceAttached = false;
@@ -306,21 +339,21 @@ public final class Map
 
   public void onPause()
   {
-    // Pause/Resume can be called without surface creation/destroy.
+    mPaused = true;
+    if (mResizeRetry != null)
+      UiThread.cancelDelayedTasks(mResizeRetry);
     if (mSurfaceAttached)
       nativePauseSurfaceRendering();
   }
 
-  // A resize can lose its surface without another change callback before resume.
-  void retrySurfaceResize(Context context, SurfaceHolder holder)
-  {
-    if (mSurfaceAttached && mRequireResize && holder.getSurface().isValid())
-      onSurfaceChanged(context, holder.getSurface(), holder.getSurfaceFrame(), holder.isCreating());
-  }
-
   public void onResume()
   {
-    // Pause/Resume can be called without surface creation/destroy.
+    if (mPaused)
+    {
+      mPaused = false;
+      if (mResizeRetry != null)
+        mResizeRetry.run();
+    }
     if (mSurfaceAttached)
       nativeResumeSurfaceRendering();
   }
