@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "notnight")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class TransitStepViewTest {
+class TransitPreviewBadgeTest {
     private val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.MwmTheme)
     private val badge = View.inflate(context, R.layout.routing_transit_step_view, null) as TransitStepView
 
