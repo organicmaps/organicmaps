@@ -84,15 +84,15 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>zero</key>
-			<string>%d сцежак</string>
+			<string>%d трэкаў</string>
 			<key>one</key>
-			<string>%d сцежка</string>
+			<string>%d трэк</string>
 			<key>few</key>
-			<string>%d сцежкі</string>
+			<string>%d трэкі</string>
 			<key>many</key>
-			<string>%d сцежак</string>
+			<string>%d трэкаў</string>
 			<key>other</key>
-			<string>%d маршрутаў</string>
+			<string>%d трэкаў</string>
 		</dict>
 	</dict>
 

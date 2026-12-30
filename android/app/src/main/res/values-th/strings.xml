@@ -73,7 +73,7 @@
     <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
     <string name="bookmarks">บุ๊กมาร์ก</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
-    <string name="bookmarks_and_tracks">บุ๊กมาร์กและการติดตาม</string>
+    <string name="bookmarks_and_tracks">บุ๊กมาร์กและเส้นทาง</string>
     <!-- Add bookmark dialog - bookmark name -->
     <string name="name">ชื่อ</string>
     <!-- Editor title above street and house number, duplicates [type.building.address] in types_strings.txt -->
@@ -188,7 +188,7 @@
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">คุณแน่ใจหรือไม่ว่าต้องการออกจากระบบบัญชี OpenStreetMap ของคุณ?</string>
     <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">การติดตาม</string>
+    <string name="tracks_title">เส้นทาง</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">พื้นที่</string>
     <!-- Placeholder for an imported polygon area without a name. -->
@@ -350,9 +350,9 @@
     <string name="search_not_found_query">ดาวน์โหลดภูมิภาคที่คุณกำลังค้นหาหรือลองเพิ่มชื่อเมือง/หมู่บ้านใกล้เคียง</string>
     <string name="search_history_title">ประวัติการค้นหา</string>
     <!-- Tracks are recorded or imported GPS paths. -->
-    <string name="bookmarks_backup_title">สำรองข้อมูลบุ๊กมาร์กและแทร็ก</string>
+    <string name="bookmarks_backup_title">สำรองข้อมูลบุ๊กมาร์กและเส้นทาง</string>
     <!-- Tracks are recorded or imported GPS paths. -->
-    <string name="bookmarks_backup_description">บุ๊กมาร์กและแทร็กสามารถรวมอยู่ในการสำรองข้อมูลระบบ Android ได้ เมื่อเปิดใช้การสำรองข้อมูลในอุปกรณ์นี้และมีขนาดไม่เกินขีดจำกัด</string>
+    <string name="bookmarks_backup_description">บุ๊กมาร์กและเส้นทางสามารถรวมอยู่ในการสำรองข้อมูลระบบ Android ได้ เมื่อเปิดใช้การสำรองข้อมูลในอุปกรณ์นี้และมีขนาดไม่เกินขีดจำกัด</string>
     <string name="search_history_text">เข้าถึงคำถามที่ใช้ในการค้นหาเมื่อเร็ว ๆ นี้ได้อย่างรวดเร็ว</string>
     <string name="clear_search">ล้างการค้นหาประวัติ</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -565,7 +565,7 @@
     </plurals>
     <string name="bookmarks_create_new_group">สร้างรายการใหม่</string>
     <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">นำเข้าบุ๊กมาร์กและแทร็ก</string>
+    <string name="bookmarks_import">นำเข้าบุ๊กมาร์กและเส้นทาง</string>
     <string name="bookmarks_error_message_share_general">ไม่สามารถแชร์ได้เนื่องจากเกิดข้อผิดพลาดในแอปพลิเคชัน</string>
     <string name="bookmarks_error_title_share_empty">ข้อผิดพลาดในการแชร์</string>
     <string name="bookmarks_error_message_share_empty">ไม่สามารถแชร์รายการที่ว่างเปล่าได้</string>
@@ -588,8 +588,8 @@
         <item quantity="other">%d พื้นที่</item>
     </plurals>
     <plurals name="tracks">
-        <item quantity="one">%d ติดตาม</item>
-        <item quantity="other">%d ติดตามต่าง ๆ</item>
+        <item quantity="one">%d เส้นทาง</item>
+        <item quantity="other">%d เส้นทาง</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">ความเป็นส่วนตัว</string>
@@ -610,7 +610,7 @@
     <!-- Button to change the color of all bookmarks in the current list -->
     <string name="change_all_bookmarks_color">เปลี่ยนสีที่คั่นหน้าทั้งหมด</string>
     <!-- Button to change the color of all tracks in the current list -->
-    <string name="change_all_tracks_color">เปลี่ยนสีแทร็กทั้งหมด</string>
+    <string name="change_all_tracks_color">เปลี่ยนสีเส้นทางทั้งหมด</string>
     <string name="category_desc_more">…เพิ่มเติม</string>
     <!-- Menu title for exporting a file in the default KMZ format -->
     <string name="export_file">ส่งออก KMZ</string>
@@ -820,7 +820,7 @@
     <string name="browser_not_available">เว็บเบราว์เซอร์ไม่พร้อมใช้งาน</string>
     <string name="volume">ระดับเสียง</string>
     <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">ส่งออกบุ๊กมาร์กและแทร็กทั้งหมด</string>
+    <string name="bookmarks_export">ส่งออกบุ๊กมาร์กและเส้นทางทั้งหมด</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">การตั้งค่าการสังเคราะห์เสียงพูดของระบบ</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->
@@ -864,7 +864,7 @@
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">ตามระบบ</string>
     <!-- Title of the bottom sheet when sharing the track -->
-    <string name="share_track">แชร์ติดตาม</string>
+    <string name="share_track">แชร์เส้นทาง</string>
     <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
     <string name="delete_item_dialog_title">ลบ %s?</string>
     <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
@@ -900,7 +900,7 @@
     <!-- Toast message shown when bookmark colors are changed in category settings -->
     <string name="toast_bookmarks_color_changed">สีที่คั่นหน้าเปลี่ยนแล้ว</string>
     <!-- Toast message shown when track colors are changed in category settings -->
-    <string name="toast_tracks_color_changed">สีแทร็กเปลี่ยนแล้ว</string>
+    <string name="toast_tracks_color_changed">สีเส้นทางเปลี่ยนแล้ว</string>
     <!-- Tab label for the spectrum color picker mode -->
     <string name="color_picker_spectrum">สเปกตรัม</string>
     <!-- Tab label for the RGB sliders color picker mode -->

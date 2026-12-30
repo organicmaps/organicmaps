@@ -679,7 +679,7 @@
 "bookmarks_create_new_group" = "Unda orodha mpya";
 
 /* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Ingiza alamisho na nyimbo";
+"bookmarks_import" = "Ingiza alamisho na njia";
 "bookmarks_error_message_share_general" = "Haiwezekani kushiriki kutokana na hitilafu ya programu";
 "bookmarks_error_title_share_empty" = "Hitilafu ya kushiriki";
 "bookmarks_error_message_share_empty" = "Haiwezekani kushiriki orodha tupu";
@@ -1030,7 +1030,7 @@
 "button_layer_outdoor" = "Nje";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Hamisha Alamisho na Nyimbo zote";
+"bookmarks_export" = "Hamisha alamisho na njia zote";
 "drive_through" = "Kuendesha-kupitia";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
@@ -1077,7 +1077,7 @@
 "placepage_delete_track_button" = "Futa Njia";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "Je, una uhakika unataka kufuta wimbo huu?";
+"placepage_delete_track_confirmation_alert_message" = "Je, una uhakika unataka kufuta njia hii?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "Ungependa kufuta rekodi hii ya njia?";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Washa Usawazishaji wa iCloud";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "Usawazishaji wa iCloud ni kipengele cha majaribio kinachoendelezwa. Hakikisha kuwa umefanya nakala rudufu ya alamisho na nyimbo zako zote.";
+"enable_icloud_synchronization_message" = "Usawazishaji wa iCloud ni kipengele cha majaribio kinachoendelezwa. Hakikisha kuwa umefanya nakala rudufu ya alamisho na njia zako zote.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud Imezimwa";

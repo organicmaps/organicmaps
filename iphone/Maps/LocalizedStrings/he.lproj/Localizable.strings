@@ -1030,7 +1030,7 @@
 "button_layer_outdoor" = "טיול רגלי";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "ייצא את כל הסימניות והרצועות";
+"bookmarks_export" = "ייצא את כל הסימניות והמסלולים";
 "drive_through" = "דרייב ת'רו";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
@@ -1077,7 +1077,7 @@
 "placepage_delete_track_button" = "מחק מסלול";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "האם אתה בטוח שברצונך למחוק את הרצועה הזו?";
+"placepage_delete_track_confirmation_alert_message" = "האם אתה בטוח שברצונך למחוק את המסלול הזה?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "למחוק את הקלטת המסלול הזו?";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "הפעל סנכרון iCloud";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "סנכרון iCloud הוא תכונה ניסיונית בפיתוח. ודא שעשית גיבוי של כל הסימניות והרצועות שלך.";
+"enable_icloud_synchronization_message" = "סנכרון iCloud הוא תכונה ניסיונית בפיתוח. ודא שעשית גיבוי של כל הסימניות והמסלולים שלך.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud מושבת";

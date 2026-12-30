@@ -66,7 +66,7 @@
 <message id="bookmarks_and_tracks">
 <extracomment>&quot;Bookmarks and Tracks&quot; dialog title. Also used in iPhone home screen quick actions.</extracomment>
 <source>Bookmarks and Tracks</source>
-<translation>Мітки та маршрути</translation>
+<translation>Мітки та треки</translation>
 </message>
 <message id="name">
 <extracomment>Add bookmark dialog - bookmark name</extracomment>

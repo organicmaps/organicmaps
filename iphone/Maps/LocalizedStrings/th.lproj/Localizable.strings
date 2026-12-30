@@ -55,7 +55,7 @@
 "bookmarks" = "บุ๊กมาร์ก";
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
-"bookmarks_and_tracks" = "บุ๊กมาร์กและการติดตาม";
+"bookmarks_and_tracks" = "บุ๊กมาร์กและเส้นทาง";
 
 /* Add bookmark dialog - bookmark name */
 "name" = "ชื่อ";
@@ -202,7 +202,7 @@
 "done" = "เสร็จแล้ว";
 
 /* Title for tracks category in bookmarks manager */
-"tracks_title" = "การติดตาม";
+"tracks_title" = "เส้นทาง";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
 "areas_title" = "พื้นที่";
@@ -679,7 +679,7 @@
 "bookmarks_create_new_group" = "สร้างรายการใหม่";
 
 /* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "นำเข้าบุ๊กมาร์กและแทร็ก";
+"bookmarks_import" = "นำเข้าบุ๊กมาร์กและเส้นทาง";
 "bookmarks_error_message_share_general" = "ไม่สามารถแชร์ได้เนื่องจากเกิดข้อผิดพลาดในแอปพลิเคชัน";
 "bookmarks_error_title_share_empty" = "ข้อผิดพลาดในการแชร์";
 "bookmarks_error_message_share_empty" = "ไม่สามารถแชร์รายการที่ว่างเปล่าได้";
@@ -710,7 +710,7 @@
 "change_all_bookmarks_color" = "เปลี่ยนสีที่คั่นหน้าทั้งหมด";
 
 /* Button to change the color of all tracks in the current list */
-"change_all_tracks_color" = "เปลี่ยนสีแทร็กทั้งหมด";
+"change_all_tracks_color" = "เปลี่ยนสีเส้นทางทั้งหมด";
 
 /* Menu title for exporting a file in the default KMZ format */
 "export_file" = "ส่งออก KMZ";
@@ -1030,7 +1030,7 @@
 "button_layer_outdoor" = "การเดินป่า";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "ส่งออกบุ๊กมาร์กและแทร็กทั้งหมด";
+"bookmarks_export" = "ส่งออกบุ๊กมาร์กและเส้นทางทั้งหมด";
 "drive_through" = "ขับรถผ่าน";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
@@ -1074,10 +1074,10 @@
 "whats_new_auto_update_button_later" = "อัปเดตด้วยตนเองภายหลัง";
 
 /* Delete track button on track edit screen */
-"placepage_delete_track_button" = "ลบเพลง";
+"placepage_delete_track_button" = "ลบเส้นทาง";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "คุณแน่ใจหรือไม่ว่าต้องการลบแทร็กนี้";
+"placepage_delete_track_confirmation_alert_message" = "คุณแน่ใจหรือไม่ว่าต้องการลบเส้นทางนี้";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "ลบการบันทึกเส้นทางนี้หรือไม่";
@@ -1086,7 +1086,7 @@
 "continue_track_recording" = "บันทึกต่อ";
 
 /* Placeholder for track name input on track edit screen */
-"placepage_track_name_hint" = "ชื่อเพลง";
+"placepage_track_name_hint" = "ชื่อเส้นทาง";
 
 /* move track or bookmark from the list button text */
 "move" = "ย้าย";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "เปิดใช้งานการซิงโครไนซ์ iCloud";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "การซิงโครไนซ์ iCloud เป็นคุณสมบัติทดลองที่อยู่ระหว่างการพัฒนา ตรวจสอบให้แน่ใจว่าคุณได้สำรองข้อมูลบุ๊กมาร์กและแทร็กทั้งหมดของคุณแล้ว";
+"enable_icloud_synchronization_message" = "การซิงโครไนซ์ iCloud เป็นคุณสมบัติทดลองที่อยู่ระหว่างการพัฒนา ตรวจสอบให้แน่ใจว่าคุณได้สำรองข้อมูลบุ๊กมาร์กและเส้นทางทั้งหมดของคุณแล้ว";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud ถูกปิดใช้งาน";
@@ -1223,7 +1223,7 @@
 "toast_bookmarks_color_changed" = "สีที่คั่นหน้าเปลี่ยนแล้ว";
 
 /* Toast message shown when track colors are changed in category settings */
-"toast_tracks_color_changed" = "สีแทร็กเปลี่ยนแล้ว";
+"toast_tracks_color_changed" = "สีเส้นทางเปลี่ยนแล้ว";
 
 /* Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair */
 "choose_on_map" = "เลือกบนแผนที่";

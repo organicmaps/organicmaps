@@ -679,7 +679,7 @@
 "bookmarks_create_new_group" = "Creează o listă nouă";
 
 /* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Importați marcaje și piese";
+"bookmarks_import" = "Importați marcaje și trasee";
 "bookmarks_error_message_share_general" = "Nu poate fi trimis din cauza unei erori a aplicației";
 "bookmarks_error_title_share_empty" = "Eroare de trimitere";
 "bookmarks_error_message_share_empty" = "Nu poate fi trimisă o listă goală";
@@ -1030,7 +1030,7 @@
 "button_layer_outdoor" = "Drumeție";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Exportați toate marcajele și piesele";
+"bookmarks_export" = "Exportați toate marcajele și traseele";
 "drive_through" = "Servire în mașină";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
@@ -1077,7 +1077,7 @@
 "placepage_delete_track_button" = "Elimină traseul";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "Sunteți sigur că doriți să ștergeți această pistă?";
+"placepage_delete_track_confirmation_alert_message" = "Sunteți sigur că doriți să ștergeți acest traseu?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "Ștergeți această înregistrare a traseului?";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Activați Sincronizarea iCloud";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "Sincronizarea iCloud este o funcție experimentală aflată în curs de dezvoltare. Asigurați-vă că ați făcut o copie de rezervă a tuturor marcajelor și pieselor dvs.";
+"enable_icloud_synchronization_message" = "Sincronizarea iCloud este o funcție experimentală aflată în curs de dezvoltare. Asigurați-vă că ați făcut o copie de rezervă a tuturor marcajelor și traseelor dvs.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud este dezactivat";

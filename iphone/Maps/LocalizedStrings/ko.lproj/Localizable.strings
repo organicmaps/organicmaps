@@ -1055,7 +1055,7 @@
 "stop_track_recording" = "트랙 기록 중지";
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
-"track_recording_toast_nothing_to_save" = "경로가 비어 있음 - 저장할 항목이 없음";
+"track_recording_toast_nothing_to_save" = "트랙이 비어 있음 - 저장할 항목이 없음";
 
 /* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
 "edit_area" = "구역 편집";
@@ -1098,10 +1098,10 @@
 "change_color" = "색상 변경";
 
 /* Text for the hiding track. */
-"hide_track" = "경로 숨기기";
+"hide_track" = "트랙 숨기기";
 
 /* Text for the showing track. */
-"show_track" = "경로 표시";
+"show_track" = "트랙 표시";
 
 /* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
 "hide_area" = "구역 숨기기";

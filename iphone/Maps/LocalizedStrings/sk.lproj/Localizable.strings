@@ -1074,10 +1074,10 @@
 "whats_new_auto_update_button_later" = "Manuálne aktualizovať neskôr";
 
 /* Delete track button on track edit screen */
-"placepage_delete_track_button" = "Zmazať záznam trasy";
+"placepage_delete_track_button" = "Zmazať trasu";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "Ste si istí, že chcete túto skladbu odstrániť?";
+"placepage_delete_track_confirmation_alert_message" = "Ste si istí, že chcete túto trasu odstrániť?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "Zmazať tento záznam trasy?";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Povolenie synchronizácie iCloud";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "Synchronizácia s iCloudom je experimentálna funkcia, ktorá je vo vývoji. Uistite sa, že ste si vytvorili zálohu všetkých svojich záložiek a skladieb.";
+"enable_icloud_synchronization_message" = "Synchronizácia s iCloudom je experimentálna funkcia, ktorá je vo vývoji. Uistite sa, že ste si vytvorili zálohu všetkých svojich záložiek a stôp.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "Služba iCloud je vypnutá";

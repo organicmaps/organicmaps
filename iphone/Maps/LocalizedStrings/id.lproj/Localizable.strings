@@ -55,7 +55,7 @@
 "bookmarks" = "Penanda";
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
-"bookmarks_and_tracks" = "Penanda dan jalur";
+"bookmarks_and_tracks" = "Penanda dan trek";
 
 /* Add bookmark dialog - bookmark name */
 "name" = "Nama";
@@ -202,7 +202,7 @@
 "done" = "Selesai";
 
 /* Title for tracks category in bookmarks manager */
-"tracks_title" = "Jalur";
+"tracks_title" = "Trek";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
 "areas_title" = "Area";
@@ -1049,13 +1049,13 @@
 "outdoor_seating" = "Tempat duduk di luar ruangan";
 
 /* Prompt to start recording a track. */
-"start_track_recording" = "Merekam jalur";
+"start_track_recording" = "Merekam trek";
 
 /* Prompt for stopping a track recording. */
-"stop_track_recording" = "Hentikan perekaman jalur";
+"stop_track_recording" = "Hentikan perekaman trek";
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
-"track_recording_toast_nothing_to_save" = "Jalur kosong - tidak ada yang bisa disimpan";
+"track_recording_toast_nothing_to_save" = "Trek kosong - tidak ada yang bisa disimpan";
 
 /* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
 "edit_area" = "Edit Area";
@@ -1080,7 +1080,7 @@
 "placepage_delete_track_confirmation_alert_message" = "Apakah Anda yakin ingin menghapus trek ini?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "Hapus rekaman jalur ini?";
+"placepage_delete_track_recording_confirmation_alert_title" = "Hapus rekaman trek ini?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
 "continue_track_recording" = "Lanjutkan merekam";
@@ -1098,10 +1098,10 @@
 "change_color" = "Mengubah warna";
 
 /* Text for the hiding track. */
-"hide_track" = "Sembunyikan jalur";
+"hide_track" = "Sembunyikan trek";
 
 /* Text for the showing track. */
-"show_track" = "Tampilkan jalur";
+"show_track" = "Tampilkan trek";
 
 /* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
 "hide_area" = "Sembunyikan area";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Mengaktifkan Sinkronisasi iCloud";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "Sinkronisasi iCloud adalah fitur eksperimental yang sedang dikembangkan. Pastikan Anda telah membuat cadangan semua penanda dan lagu Anda.";
+"enable_icloud_synchronization_message" = "Sinkronisasi iCloud adalah fitur eksperimental yang sedang dikembangkan. Pastikan Anda telah membuat cadangan semua penanda dan trek Anda.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud Dinonaktifkan";

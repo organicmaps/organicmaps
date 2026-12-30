@@ -590,9 +590,9 @@
         <item quantity="other">%d περιοχές</item>
     </plurals>
     <plurals name="tracks">
-        <item quantity="zero">%d ίχνη</item>
-        <item quantity="one">%d ίχνος</item>
-        <item quantity="other">%d ίχνη</item>
+        <item quantity="zero">%d διαδρομές</item>
+        <item quantity="one">%d διαδρομή</item>
+        <item quantity="other">%d διαδρομές</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">Απόρρητο</string>
@@ -877,7 +877,7 @@
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Ακολούθησε το σύστημα</string>
     <!-- Title of the bottom sheet when sharing the track -->
-    <string name="share_track">Κοινοποίηση ίχνους</string>
+    <string name="share_track">Κοινοποίηση διαδρομής</string>
     <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
     <string name="delete_item_dialog_title">Διαγραφή %s;</string>
     <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
@@ -984,9 +984,9 @@
     <!-- Destination when following a track forwards to the end of a section before a gap. -->
     <string name="navigate_track_section_finish">Τέλος τμήματος</string>
     <!-- Track start point label. -->
-    <string name="navigate_track_start">Αρχή ίχνους</string>
+    <string name="navigate_track_start">Αρχή διαδρομής</string>
     <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Τέλος ίχνους</string>
+    <string name="navigate_track_finish">Τέλος διαδρομής</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
-    <string name="track_no_remaining_geometry">Δεν απομένει ίχνος προς αυτή την κατεύθυνση. Επιλέξτε άλλο σημείο.</string>
+    <string name="track_no_remaining_geometry">Δεν απομένει διαδρομή προς αυτή την κατεύθυνση. Επιλέξτε άλλο σημείο.</string>
 </resources>

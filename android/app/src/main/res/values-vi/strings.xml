@@ -565,7 +565,7 @@
     </plurals>
     <string name="bookmarks_create_new_group">Tạo danh sách mới</string>
     <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Nhập dấu trang và bản nhạc</string>
+    <string name="bookmarks_import">Nhập dấu trang và dấu vết</string>
     <string name="bookmarks_error_message_share_general">Không thể chia sẻ do lỗi ứng dụng</string>
     <string name="bookmarks_error_title_share_empty">Lỗi chia sẻ</string>
     <string name="bookmarks_error_message_share_empty">Không thể chia sẻ một danh sách trống</string>
@@ -587,8 +587,8 @@
         <item quantity="other">%d khu vực</item>
     </plurals>
     <plurals name="tracks">
-        <item quantity="one">%d chặng đường</item>
-        <item quantity="other">%d các chặng đường</item>
+        <item quantity="one">%d dấu vết</item>
+        <item quantity="other">%d dấu vết</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">Sự riêng tư</string>
@@ -609,7 +609,7 @@
     <!-- Button to change the color of all bookmarks in the current list -->
     <string name="change_all_bookmarks_color">Thay đổi màu của tất cả dấu trang</string>
     <!-- Button to change the color of all tracks in the current list -->
-    <string name="change_all_tracks_color">Thay đổi màu cho tất cả các tuyến đường</string>
+    <string name="change_all_tracks_color">Thay đổi màu cho tất cả dấu vết</string>
     <string name="category_desc_more">…thêm</string>
     <!-- Menu title for exporting a file in the default KMZ format -->
     <string name="export_file">Xuất KMZ</string>
@@ -819,7 +819,7 @@
     <string name="browser_not_available">Trình duyệt web không khả dụng</string>
     <string name="volume">Âm lượng</string>
     <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Xuất tất cả Dấu trang và Bản nhạc</string>
+    <string name="bookmarks_export">Xuất tất cả dấu trang và dấu vết</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Cài đặt tổng hợp giọng nói của hệ thống</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->
@@ -846,24 +846,24 @@
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Để tránh việc ghi lại hành trình bị gián đoạn khi màn hình tắt, hãy loại trừ Organic Maps khỏi tính năng tối ưu hóa pin. Trên thiết bị Samsung, hãy thêm ứng dụng vào danh sách “Ứng dụng không bao giờ ngủ”.</string>
     <!-- Prompt to start recording a track. -->
-    <string name="start_track_recording">Ghi âm đường đi</string>
+    <string name="start_track_recording">Ghi hành trình</string>
     <!-- Prompt for stopping a track recording. -->
-    <string name="stop_track_recording">Dừng ghi âm đường đi</string>
+    <string name="stop_track_recording">Dừng ghi hành trình</string>
     <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
     <string name="track_recording_title">Ghi lại hành trình</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
-    <string name="track_recording_toast_nothing_to_save">Tuyến đường trống - không có gì để lưu</string>
+    <string name="track_recording_toast_nothing_to_save">Dấu vết trống - không có gì để lưu</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
     <string name="error_no_file_manager_app">Không thể hiển thị hộp thoại chọn thư mục vì không có ứng dụng phù hợp nào được cài đặt trên thiết bị của bạn. Vui lòng cài đặt ứng dụng quản lý tệp và thử lại</string>
     <string name="choose_color">Chọn màu</string>
-    <string name="edit_track">Chỉnh sửa tuyến đường</string>
+    <string name="edit_track">Chỉnh sửa dấu vết</string>
     <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
     <string name="edit_area">Chỉnh sửa khu vực</string>
     <string name="uri_open_location_failed">Không có ứng dụng nào được cài đặt có thể mở vị trí</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Theo hệ thống</string>
     <!-- Title of the bottom sheet when sharing the track -->
-    <string name="share_track">Chia sẻ lộ trình</string>
+    <string name="share_track">Chia sẻ dấu vết</string>
     <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
     <string name="delete_item_dialog_title">Xóa %s?</string>
     <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
@@ -879,9 +879,9 @@
     <!-- Text for the editing the Track's color button. -->
     <string name="change_color">Thay đổi màu sắc</string>
     <!-- Text for the hiding track. -->
-    <string name="hide_track">Ẩn tuyến đường</string>
+    <string name="hide_track">Ẩn dấu vết</string>
     <!-- Text for the showing track. -->
-    <string name="show_track">Hiển thị tuyến đường</string>
+    <string name="show_track">Hiển thị dấu vết</string>
     <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="hide_area">Ẩn khu vực</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
@@ -899,7 +899,7 @@
     <!-- Toast message shown when bookmark colors are changed in category settings -->
     <string name="toast_bookmarks_color_changed">Màu dấu trang đã thay đổi</string>
     <!-- Toast message shown when track colors are changed in category settings -->
-    <string name="toast_tracks_color_changed">Màu tuyến đường đã thay đổi</string>
+    <string name="toast_tracks_color_changed">Màu dấu vết đã thay đổi</string>
     <!-- Tab label for the spectrum color picker mode -->
     <string name="color_picker_spectrum">Quang phổ</string>
     <!-- Tab label for the RGB sliders color picker mode -->
@@ -967,9 +967,9 @@
     <!-- Destination when following a track forwards to the end of a section before a gap. -->
     <string name="navigate_track_section_finish">Điểm cuối đoạn đường</string>
     <!-- Track start point label. -->
-    <string name="navigate_track_start">Điểm đầu hành trình</string>
+    <string name="navigate_track_start">Điểm đầu dấu vết</string>
     <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Điểm cuối hành trình</string>
+    <string name="navigate_track_finish">Điểm cuối dấu vết</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
-    <string name="track_no_remaining_geometry">Không còn hành trình theo hướng này. Hãy chọn điểm khác.</string>
+    <string name="track_no_remaining_geometry">Không còn dấu vết theo hướng này. Hãy chọn điểm khác.</string>
 </resources>

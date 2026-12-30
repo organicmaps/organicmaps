@@ -78,13 +78,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>zero</key>
-			<string>%d puteva</string>
+			<string>%d staza</string>
 			<key>one</key>
-			<string>%d put</string>
+			<string>%d staza</string>
 			<key>few</key>
-			<string>%d puta</string>
+			<string>%d staze</string>
 			<key>other</key>
-			<string>%d puteva</string>
+			<string>%d staza</string>
 		</dict>
 	</dict>
 

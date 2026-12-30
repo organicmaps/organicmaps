@@ -55,7 +55,7 @@
 "bookmarks" = "Boekmerke";
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
-"bookmarks_and_tracks" = "Boekmerke en paaie";
+"bookmarks_and_tracks" = "Boekmerke en trajekte";
 
 /* Add bookmark dialog - bookmark name */
 "name" = "Naam";
@@ -202,7 +202,7 @@
 "done" = "Gereed";
 
 /* Title for tracks category in bookmarks manager */
-"tracks_title" = "Paaie";
+"tracks_title" = "Trajekte";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
 "areas_title" = "Gebiede";
@@ -679,7 +679,7 @@
 "bookmarks_create_new_group" = "Skep ’n nuwe lys";
 
 /* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Voer leidrade en snitte in";
+"bookmarks_import" = "Voer boekmerke en trajekte in";
 "bookmarks_error_message_share_general" = "Kan nie deel nie weens ’n toepassingfout";
 "bookmarks_error_title_share_empty" = "Deelfout";
 "bookmarks_error_message_share_empty" = "Kan nie ’n leë lys deel nie";
@@ -710,7 +710,7 @@
 "change_all_bookmarks_color" = "Verander die kleur van alle boekmerke";
 
 /* Button to change the color of all tracks in the current list */
-"change_all_tracks_color" = "Verander die kleur van alle spore";
+"change_all_tracks_color" = "Verander die kleur van alle trajekte";
 
 /* Menu title for exporting a file in the default KMZ format */
 "export_file" = "Voer KMZ uit";
@@ -1030,7 +1030,7 @@
 "button_layer_outdoor" = "Stap";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Voer alle boekmerke en snitte uit";
+"bookmarks_export" = "Voer alle boekmerke en trajekte uit";
 "drive_through" = "Deur-ry";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
@@ -1049,13 +1049,13 @@
 "outdoor_seating" = "Buitelug sitplek";
 
 /* Prompt to start recording a track. */
-"start_track_recording" = "Registreer roete";
+"start_track_recording" = "Neem trajek op";
 
 /* Prompt for stopping a track recording. */
-"stop_track_recording" = "Stop roete-opname";
+"stop_track_recording" = "Stop trajekopname";
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
-"track_recording_toast_nothing_to_save" = "Roete is leeg - niks om te red nie";
+"track_recording_toast_nothing_to_save" = "Trajek is leeg - niks om te stoor nie";
 
 /* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
 "edit_area" = "Wysig gebied";
@@ -1077,10 +1077,10 @@
 "placepage_delete_track_button" = "Skrap trajek";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "Is jy seker jy wil hierdie snit uitvee?";
+"placepage_delete_track_confirmation_alert_message" = "Is jy seker jy wil hierdie trajek uitvee?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "Hierdie roete-opname skrap?";
+"placepage_delete_track_recording_confirmation_alert_title" = "Hierdie trajekopname skrap?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
 "continue_track_recording" = "Gaan voort met opname";
@@ -1098,10 +1098,10 @@
 "change_color" = "Verander kleur";
 
 /* Text for the hiding track. */
-"hide_track" = "Versteek roete";
+"hide_track" = "Versteek trajek";
 
 /* Text for the showing track. */
-"show_track" = "Wys roete";
+"show_track" = "Wys trajek";
 
 /* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
 "hide_area" = "Versteek gebied";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Aktiveer iCloud-sinchronisasie";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "iCloud-sinchronisasie is 'n eksperimentele kenmerk wat ontwikkel word. Maak seker dat jy 'n rugsteun van al jou boekmerke en snitte gemaak het.";
+"enable_icloud_synchronization_message" = "iCloud-sinchronisasie is 'n eksperimentele kenmerk wat ontwikkel word. Maak seker dat jy 'n rugsteun van al jou boekmerke en trajekte gemaak het.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud is gedeaktiveer";
@@ -1223,7 +1223,7 @@
 "toast_bookmarks_color_changed" = "Boekmerkkleur is verander";
 
 /* Toast message shown when track colors are changed in category settings */
-"toast_tracks_color_changed" = "Spoorkleur is verander";
+"toast_tracks_color_changed" = "Trajekkleur is verander";
 
 /* Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair */
 "choose_on_map" = "Kies op die kaart";
@@ -1274,10 +1274,10 @@
 "navigate_track_section_finish" = "Einde van die roetesegment";
 
 /* Track start point label. */
-"navigate_track_start" = "Spoorbegin";
+"navigate_track_start" = "Trajekbegin";
 
 /* Track finish point label. */
-"navigate_track_finish" = "Spooreinde";
+"navigate_track_finish" = "Trajekeinde";
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
-"track_no_remaining_geometry" = "Daar is geen spoor meer in hierdie rigting nie. Kies 'n ander punt.";
+"track_no_remaining_geometry" = "Daar is geen trajek meer in hierdie rigting nie. Kies 'n ander punt.";

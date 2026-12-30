@@ -202,7 +202,7 @@
 "done" = "Гатова";
 
 /* Title for tracks category in bookmarks manager */
-"tracks_title" = "Маршруты";
+"tracks_title" = "Трэкі";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
 "areas_title" = "Зоны";
@@ -679,7 +679,7 @@
 "bookmarks_create_new_group" = "Стварыць новы спіс";
 
 /* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Імпартаваць закладкі і маршруты";
+"bookmarks_import" = "Імпартаваць закладкі і трэкі";
 "bookmarks_error_message_share_general" = "Немагчыма абагуліць з-за памылкі праграмы";
 "bookmarks_error_title_share_empty" = "Памылка пры спробе абагульвання";
 "bookmarks_error_message_share_empty" = "Нельга абагуліць пусты спіс";
@@ -1030,7 +1030,7 @@
 "button_layer_outdoor" = "Актыўны адпачынак";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Экспартаваць усе закладкі і маршруты";
+"bookmarks_export" = "Экспартаваць усе закладкі і трэкі";
 "drive_through" = "З акенцам для кіроўцаў";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
@@ -1049,13 +1049,13 @@
 "outdoor_seating" = "Месцы на адкрытым паветры";
 
 /* Prompt to start recording a track. */
-"start_track_recording" = "Запіс маршруту";
+"start_track_recording" = "Запісаць трэк";
 
 /* Prompt for stopping a track recording. */
-"stop_track_recording" = "Спыніць запіс маршруту";
+"stop_track_recording" = "Спыніць запіс трэка";
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
-"track_recording_toast_nothing_to_save" = "Маршрут пусты - няма чаго захоўваць";
+"track_recording_toast_nothing_to_save" = "Трэк пусты - няма чаго захоўваць";
 
 /* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
 "edit_area" = "Рэдагаваць зону";
@@ -1077,10 +1077,10 @@
 "placepage_delete_track_button" = "Выдаліць трэк";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "Вы ўпэўнены, што хочаце выдаліць гэты маршрут?";
+"placepage_delete_track_confirmation_alert_message" = "Вы ўпэўнены, што хочаце выдаліць гэты трэк?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "Выдаліць гэты запіс маршруту?";
+"placepage_delete_track_recording_confirmation_alert_title" = "Выдаліць гэты запіс трэка?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
 "continue_track_recording" = "Працягнуць запіс";

@@ -62,9 +62,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d 추적</string>
+			<string>트랙 %d개</string>
 			<key>other</key>
-			<string>%d 추적</string>
+			<string>트랙 %d개</string>
 		</dict>
 	</dict>
 

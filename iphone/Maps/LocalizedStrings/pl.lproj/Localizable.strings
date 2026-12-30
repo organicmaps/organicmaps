@@ -1030,7 +1030,7 @@
 "button_layer_outdoor" = "Aktywność outdoorowa";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Eksportuj wszystkie zakładki i ścieżki";
+"bookmarks_export" = "Eksportuj wszystkie zakładki i trasy";
 "drive_through" = "Przejazd";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
@@ -1077,7 +1077,7 @@
 "placepage_delete_track_button" = "Usuń trasę";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "Czy na pewno chcesz usunąć ten ślad?";
+"placepage_delete_track_confirmation_alert_message" = "Czy na pewno chcesz usunąć tę trasę?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "Usunąć to nagranie trasy?";
@@ -1086,7 +1086,7 @@
 "continue_track_recording" = "Kontynuuj nagrywanie";
 
 /* Placeholder for track name input on track edit screen */
-"placepage_track_name_hint" = "Nazwa śladu";
+"placepage_track_name_hint" = "Nazwa trasy";
 
 /* move track or bookmark from the list button text */
 "move" = "Przenieś";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Włącz synchronizację iCloud";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "Synchronizacja iCloud jest eksperymentalną funkcją w fazie rozwoju. Upewnij się, że wykonałeś kopię zapasową wszystkich zakładek i utworów.";
+"enable_icloud_synchronization_message" = "Synchronizacja iCloud jest eksperymentalną funkcją w fazie rozwoju. Upewnij się, że wykonałeś kopię zapasową wszystkich zakładek i tras.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud jest wyłączony";
@@ -1274,10 +1274,10 @@
 "navigate_track_section_finish" = "Koniec odcinka";
 
 /* Track start point label. */
-"navigate_track_start" = "Początek śladu";
+"navigate_track_start" = "Początek trasy";
 
 /* Track finish point label. */
-"navigate_track_finish" = "Koniec śladu";
+"navigate_track_finish" = "Koniec trasy";
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
-"track_no_remaining_geometry" = "W tym kierunku nie ma już śladu. Wybierz inny punkt.";
+"track_no_remaining_geometry" = "W tym kierunku nie ma już trasy. Wybierz inny punkt.";

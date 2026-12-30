@@ -1077,7 +1077,7 @@
 "placepage_delete_track_button" = "حذف مسیر";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "آیا مطمئن هستید که می خواهید این آهنگ را حذف کنید؟";
+"placepage_delete_track_confirmation_alert_message" = "آیا مطمئن هستید که می‌خواهید این مسیر را حذف کنید؟";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "این مسیر ضبط‌شده حذف شود؟";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "همگام سازی iCloud را فعال کنید";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "همگام سازی iCloud یک ویژگی آزمایشی در دست توسعه است. مطمئن شوید که از تمام نشانکu200cها و آهنگu200cهای خود یک نسخه پشتیبان تهیه کردهu200cاید.";
+"enable_icloud_synchronization_message" = "همگام‌سازی iCloud یک ویژگی آزمایشی در حال توسعه است. مطمئن شوید که از تمام نشانک‌ها و مسیرهای خود نسخه پشتیبان تهیه کرده‌اید.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud غیرفعال است";

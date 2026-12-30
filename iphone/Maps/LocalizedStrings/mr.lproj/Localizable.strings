@@ -1055,7 +1055,7 @@
 "stop_track_recording" = "ट्रॅक रेकॉर्डिंग थांबवा";
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
-"track_recording_toast_nothing_to_save" = "मार्ग रिकामा आहे - साठवण्यासाठी काहीही नाही";
+"track_recording_toast_nothing_to_save" = "ट्रॅक रिकामा आहे - साठवण्यासाठी काहीही नाही";
 
 /* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
 "edit_area" = "क्षेत्र संपादित करा";
@@ -1098,10 +1098,10 @@
 "change_color" = "रंग बदला";
 
 /* Text for the hiding track. */
-"hide_track" = "मार्ग लपवा";
+"hide_track" = "ट्रॅक लपवा";
 
 /* Text for the showing track. */
-"show_track" = "मार्ग दाखवा";
+"show_track" = "ट्रॅक दाखवा";
 
 /* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
 "hide_area" = "क्षेत्र लपवा";

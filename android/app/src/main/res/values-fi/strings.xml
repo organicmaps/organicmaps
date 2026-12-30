@@ -830,7 +830,7 @@
     <string name="browser_not_available">Verkkoselain ei ole käytettävissä</string>
     <string name="volume">Äänenvoimakkuus</string>
     <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Vie kaikki kirjanmerkit ja kappaleet</string>
+    <string name="bookmarks_export">Vie kaikki kirjanmerkit ja reitit</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Puhesynteesijärjestelmän asetukset</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

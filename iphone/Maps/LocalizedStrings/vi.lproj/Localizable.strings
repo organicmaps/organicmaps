@@ -679,7 +679,7 @@
 "bookmarks_create_new_group" = "Tạo danh sách mới";
 
 /* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Nhập dấu trang và bản nhạc";
+"bookmarks_import" = "Nhập dấu trang và dấu vết";
 "bookmarks_error_message_share_general" = "Không thể chia sẻ do lỗi ứng dụng";
 "bookmarks_error_title_share_empty" = "Lỗi chia sẻ";
 "bookmarks_error_message_share_empty" = "Không thể chia sẻ một danh sách trống";
@@ -710,7 +710,7 @@
 "change_all_bookmarks_color" = "Thay đổi màu của tất cả dấu trang";
 
 /* Button to change the color of all tracks in the current list */
-"change_all_tracks_color" = "Thay đổi màu cho tất cả các tuyến đường";
+"change_all_tracks_color" = "Thay đổi màu cho tất cả dấu vết";
 
 /* Menu title for exporting a file in the default KMZ format */
 "export_file" = "Xuất KMZ";
@@ -1030,7 +1030,7 @@
 "button_layer_outdoor" = "Đi bộ đường dài";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Xuất tất cả Dấu trang và Bản nhạc";
+"bookmarks_export" = "Xuất tất cả dấu trang và dấu vết";
 "drive_through" = "Lái xe qua";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
@@ -1049,13 +1049,13 @@
 "outdoor_seating" = "Chỗ ngồi ngoài trời";
 
 /* Prompt to start recording a track. */
-"start_track_recording" = "Ghi âm đường đi";
+"start_track_recording" = "Ghi hành trình";
 
 /* Prompt for stopping a track recording. */
-"stop_track_recording" = "Dừng ghi âm đường đi";
+"stop_track_recording" = "Dừng ghi hành trình";
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
-"track_recording_toast_nothing_to_save" = "Tuyến đường trống - không có gì để lưu";
+"track_recording_toast_nothing_to_save" = "Dấu vết trống - không có gì để lưu";
 
 /* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
 "edit_area" = "Chỉnh sửa khu vực";
@@ -1074,10 +1074,10 @@
 "whats_new_auto_update_button_later" = "Cập nhật thủ công sau";
 
 /* Delete track button on track edit screen */
-"placepage_delete_track_button" = "Xóa lộ trình";
+"placepage_delete_track_button" = "Xóa dấu vết";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "Bạn có chắc chắn muốn xóa bản nhạc này không?";
+"placepage_delete_track_confirmation_alert_message" = "Bạn có chắc chắn muốn xóa dấu vết này không?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "Xóa bản ghi hành trình này?";
@@ -1086,7 +1086,7 @@
 "continue_track_recording" = "Tiếp tục ghi hành trình";
 
 /* Placeholder for track name input on track edit screen */
-"placepage_track_name_hint" = "Tên bài hát";
+"placepage_track_name_hint" = "Tên dấu vết";
 
 /* move track or bookmark from the list button text */
 "move" = "Di chuyển";
@@ -1098,10 +1098,10 @@
 "change_color" = "Thay đổi màu sắc";
 
 /* Text for the hiding track. */
-"hide_track" = "Ẩn tuyến đường";
+"hide_track" = "Ẩn dấu vết";
 
 /* Text for the showing track. */
-"show_track" = "Hiển thị tuyến đường";
+"show_track" = "Hiển thị dấu vết";
 
 /* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
 "hide_area" = "Ẩn khu vực";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Kích hoạt đồng bộ hóa iCloud";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "Đồng bộ hóa iCloud là một tính năng thử nghiệm đang được phát triển. Đảm bảo rằng bạn đã tạo bản sao lưu tất cả dấu trang và bản nhạc của mình.";
+"enable_icloud_synchronization_message" = "Đồng bộ hóa iCloud là một tính năng thử nghiệm đang được phát triển. Đảm bảo rằng bạn đã tạo bản sao lưu tất cả dấu trang và dấu vết của mình.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud bị vô hiệu hóa";
@@ -1223,7 +1223,7 @@
 "toast_bookmarks_color_changed" = "Màu dấu trang đã thay đổi";
 
 /* Toast message shown when track colors are changed in category settings */
-"toast_tracks_color_changed" = "Màu tuyến đường đã thay đổi";
+"toast_tracks_color_changed" = "Màu dấu vết đã thay đổi";
 
 /* Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair */
 "choose_on_map" = "Chọn trên bản đồ";
@@ -1274,10 +1274,10 @@
 "navigate_track_section_finish" = "Điểm cuối đoạn đường";
 
 /* Track start point label. */
-"navigate_track_start" = "Điểm đầu hành trình";
+"navigate_track_start" = "Điểm đầu dấu vết";
 
 /* Track finish point label. */
-"navigate_track_finish" = "Điểm cuối hành trình";
+"navigate_track_finish" = "Điểm cuối dấu vết";
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
-"track_no_remaining_geometry" = "Không còn hành trình theo hướng này. Hãy chọn điểm khác.";
+"track_no_remaining_geometry" = "Không còn dấu vết theo hướng này. Hãy chọn điểm khác.";

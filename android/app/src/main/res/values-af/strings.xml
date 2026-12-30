@@ -73,7 +73,7 @@
     <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
     <string name="bookmarks">Boekmerke</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
-    <string name="bookmarks_and_tracks">Boekmerke en paaie</string>
+    <string name="bookmarks_and_tracks">Boekmerke en trajekte</string>
     <!-- Add bookmark dialog - bookmark name -->
     <string name="name">Naam</string>
     <!-- Editor title above street and house number, duplicates [type.building.address] in types_strings.txt -->
@@ -188,7 +188,7 @@
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Is jy seker jy wil by jou OpenStreetMap-rekening afmeld?</string>
     <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Paaie</string>
+    <string name="tracks_title">Trajekte</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Gebiede</string>
     <!-- Placeholder for an imported polygon area without a name. -->
@@ -350,9 +350,9 @@
     <string name="search_not_found_query">Laai die streek af waar jy soek of probeer om \'n nabygeleë dorp/dorpnaam by te voeg.</string>
     <string name="search_history_title">Soekgeskiedenis</string>
     <!-- Tracks are recorded or imported GPS paths. -->
-    <string name="bookmarks_backup_title">Rugsteun van boekmerke en paaie</string>
+    <string name="bookmarks_backup_title">Rugsteun van boekmerke en trajekte</string>
     <!-- Tracks are recorded or imported GPS paths. -->
-    <string name="bookmarks_backup_description">Boekmerke en paaie kan by Android-stelselrugsteune ingesluit word wanneer rugsteun op hierdie toestel geaktiveer is en hulle binne die groottelimiet daarvan pas.</string>
+    <string name="bookmarks_backup_description">Boekmerke en trajekte kan by Android-stelselrugsteune ingesluit word wanneer rugsteun op hierdie toestel geaktiveer is en hulle binne die groottelimiet daarvan pas.</string>
     <string name="search_history_text">Bekyk al u onlangse soektogte.</string>
     <string name="clear_search">Wis soekgeskiedenis</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -521,7 +521,7 @@
     <string name="editor_share_to_all_dialog_message_2">OpenStraatMap-redigeerders sal die verandeirnge nagaan en u kontak indien hulle vrae het.</string>
     <string name="navigation_stop_button">Stop</string>
     <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
-    <string name="track_recording">Opname van die spoor</string>
+    <string name="track_recording">Opname van die trajek</string>
     <!-- For the first routing -->
     <string name="accept">Aanvaar</string>
     <!-- For the first routing -->
@@ -565,7 +565,7 @@
     </plurals>
     <string name="bookmarks_create_new_group">Skep ’n nuwe lys</string>
     <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Voer leidrade en snitte in</string>
+    <string name="bookmarks_import">Voer boekmerke en trajekte in</string>
     <string name="bookmarks_error_message_share_general">Kan nie deel nie weens ’n toepassingfout</string>
     <string name="bookmarks_error_title_share_empty">Deelfout</string>
     <string name="bookmarks_error_message_share_empty">Kan nie ’n leë lys deel nie</string>
@@ -588,7 +588,8 @@
         <item quantity="other">%d gebiede</item>
     </plurals>
     <plurals name="tracks">
-        <item quantity="other">%d tracks?</item>
+        <item quantity="one">%d trajek</item>
+        <item quantity="other">%d trajekte</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">Privaatheid</string>
@@ -609,7 +610,7 @@
     <!-- Button to change the color of all bookmarks in the current list -->
     <string name="change_all_bookmarks_color">Verander die kleur van alle boekmerke</string>
     <!-- Button to change the color of all tracks in the current list -->
-    <string name="change_all_tracks_color">Verander die kleur van alle spore</string>
+    <string name="change_all_tracks_color">Verander die kleur van alle trajekte</string>
     <string name="category_desc_more">…nog</string>
     <!-- Menu title for exporting a file in the default KMZ format -->
     <string name="export_file">Voer KMZ uit</string>
@@ -821,7 +822,7 @@
     <string name="browser_not_available">Webblaaier is nie beskikbaar nie</string>
     <string name="volume">Volume</string>
     <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Voer alle boekmerke en snitte uit</string>
+    <string name="bookmarks_export">Voer alle boekmerke en trajekte uit</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Stelsel spraak sintese instellings</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->
@@ -844,28 +845,28 @@
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Vir die mees akkurate navigasie, beveel ons aan dat u kragbesparingsmodus in die foon se batteryinstellings deaktiveer.</string>
     <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
-    <string name="background_recording_warning_title">Spooropname kan stop</string>
+    <string name="background_recording_warning_title">Trajekopname kan stop</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
-    <string name="background_recording_warning_message">Om te verhoed dat die spooropname stop wanneer die skerm af is, sluit Organic Maps asseblief van batteryoptimalisering uit. Voeg die toepassing op Samsung-toestelle by die lys “Toepassings wat nooit slaap nie”.</string>
+    <string name="background_recording_warning_message">Om te verhoed dat die trajekopname stop wanneer die skerm af is, sluit Organic Maps asseblief van batteryoptimalisering uit. Voeg die toepassing op Samsung-toestelle by die lys “Toepassings wat nooit slaap nie”.</string>
     <!-- Prompt to start recording a track. -->
-    <string name="start_track_recording">Registreer roete</string>
+    <string name="start_track_recording">Neem trajek op</string>
     <!-- Prompt for stopping a track recording. -->
-    <string name="stop_track_recording">Stop roete-opname</string>
+    <string name="stop_track_recording">Stop trajekopname</string>
     <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
-    <string name="track_recording_title">Spooropname</string>
+    <string name="track_recording_title">Trajekopname</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
-    <string name="track_recording_toast_nothing_to_save">Roete is leeg - niks om te red nie</string>
+    <string name="track_recording_toast_nothing_to_save">Trajek is leeg - niks om te stoor nie</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
     <string name="error_no_file_manager_app">Kan nie vouerkeusedialoog vertoon nie, want geen geskikte toepassing is op jou toestel geïnstalleer nie. Installeer asseblief \'n lêerbestuurder-toepassing en probeer weer</string>
     <string name="choose_color">Kies Kleur</string>
-    <string name="edit_track">Wysig Roete</string>
+    <string name="edit_track">Wysig trajek</string>
     <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
     <string name="edit_area">Wysig gebied</string>
     <string name="uri_open_location_failed">Geen toepassing geïnstalleer wat die ligging kan oopmaak nie</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Volg die stelsel</string>
     <!-- Title of the bottom sheet when sharing the track -->
-    <string name="share_track">Deel spoor</string>
+    <string name="share_track">Deel trajek</string>
     <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
     <string name="delete_item_dialog_title">Verwyder %s?</string>
     <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
@@ -882,9 +883,9 @@
     <!-- Text for the editing the Track's color button. -->
     <string name="change_color">Verander kleur</string>
     <!-- Text for the hiding track. -->
-    <string name="hide_track">Versteek roete</string>
+    <string name="hide_track">Versteek trajek</string>
     <!-- Text for the showing track. -->
-    <string name="show_track">Wys roete</string>
+    <string name="show_track">Wys trajek</string>
     <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="hide_area">Versteek gebied</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
@@ -902,7 +903,7 @@
     <!-- Toast message shown when bookmark colors are changed in category settings -->
     <string name="toast_bookmarks_color_changed">Boekmerkkleur is verander</string>
     <!-- Toast message shown when track colors are changed in category settings -->
-    <string name="toast_tracks_color_changed">Spoorkleur is verander</string>
+    <string name="toast_tracks_color_changed">Trajekkleur is verander</string>
     <!-- Tab label for the spectrum color picker mode -->
     <string name="color_picker_spectrum">Spektrum</string>
     <!-- Tab label for the RGB sliders color picker mode -->
@@ -971,9 +972,9 @@
     <!-- Destination when following a track forwards to the end of a section before a gap. -->
     <string name="navigate_track_section_finish">Einde van die roetesegment</string>
     <!-- Track start point label. -->
-    <string name="navigate_track_start">Spoorbegin</string>
+    <string name="navigate_track_start">Trajekbegin</string>
     <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Spooreinde</string>
+    <string name="navigate_track_finish">Trajekeinde</string>
     <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
-    <string name="track_no_remaining_geometry">Daar is geen spoor meer in hierdie rigting nie. Kies \'n ander punt.</string>
+    <string name="track_no_remaining_geometry">Daar is geen trajek meer in hierdie rigting nie. Kies \'n ander punt.</string>
 </resources>

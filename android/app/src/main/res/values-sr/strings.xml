@@ -878,7 +878,7 @@
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Прати систем</string>
     <!-- Title of the bottom sheet when sharing the track -->
-    <string name="share_track">Подели стазу</string>
+    <string name="share_track">Подели путању</string>
     <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
     <string name="delete_item_dialog_title">Избриши %s?</string>
     <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->

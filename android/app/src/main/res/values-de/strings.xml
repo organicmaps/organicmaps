@@ -521,7 +521,7 @@
     <string name="editor_share_to_all_dialog_message_2">Freiwillige von OpenStreetMap werden die Änderungen prüfen und sich bei Fragen mit dir in Verbindung setzen.</string>
     <string name="navigation_stop_button">Beenden</string>
     <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
-    <string name="track_recording">Aufnahme der Strecke</string>
+    <string name="track_recording">Track wird aufgenommen</string>
     <!-- For the first routing -->
     <string name="accept">Annehmen</string>
     <!-- For the first routing -->

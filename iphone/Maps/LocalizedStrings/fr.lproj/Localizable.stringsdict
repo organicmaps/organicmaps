@@ -74,13 +74,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>zero</key>
-			<string>%d voie</string>
+			<string>%d tracé</string>
 			<key>one</key>
-			<string>%d voie</string>
+			<string>%d tracé</string>
 			<key>many</key>
-			<string>%d voies</string>
+			<string>%d tracés</string>
 			<key>other</key>
-			<string>%d voies</string>
+			<string>%d tracés</string>
 		</dict>
 	</dict>
 

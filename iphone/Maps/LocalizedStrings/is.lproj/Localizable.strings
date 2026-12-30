@@ -1074,7 +1074,7 @@
 "whats_new_auto_update_button_later" = "Uppfæra handvirkt síðar";
 
 /* Delete track button on track edit screen */
-"placepage_delete_track_button" = "Eyða ferliDelete Track";
+"placepage_delete_track_button" = "Eyða ferli";
 
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Ertu viss um að þú viljir eyða þessum ferli?";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Virkja samstillingu við iCloud";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "Samstilling við iCloud synchronization er eiginleiki á tilraunastigi. Gakktu úr skugga um að þú hafir gert öryggisafrit af öllum bókamerkjum þínum og ferlum.";
+"enable_icloud_synchronization_message" = "Samstilling við iCloud er eiginleiki á tilraunastigi. Gakktu úr skugga um að þú hafir gert öryggisafrit af öllum bókamerkjum þínum og ferlum.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud er óvirkt";

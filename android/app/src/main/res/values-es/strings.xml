@@ -596,7 +596,7 @@
     </plurals>
     <plurals name="tracks">
         <item quantity="zero">%d trayectos</item>
-        <item quantity="one">%d trayectos</item>
+        <item quantity="one">%d trayecto</item>
         <item quantity="many">%d de trayectos</item>
         <item quantity="other">%d trayectos</item>
     </plurals>
@@ -870,7 +870,7 @@
     <!-- Prompt for stopping a track recording. -->
     <string name="stop_track_recording">Detener grabación de trayecto</string>
     <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
-    <string name="track_recording_title">Grabación de pista</string>
+    <string name="track_recording_title">Grabación de trayecto</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
     <string name="track_recording_toast_nothing_to_save">El trayecto está vacío; no hay nada que guardar</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
@@ -883,7 +883,7 @@
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Seguir el sistema</string>
     <!-- Title of the bottom sheet when sharing the track -->
-    <string name="share_track">Compartir recorrido</string>
+    <string name="share_track">Compartir trayecto</string>
     <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
     <string name="delete_item_dialog_title">¿Borrar %s?</string>
     <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->

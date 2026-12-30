@@ -593,8 +593,9 @@
         <item quantity="other">%d oblastí</item>
     </plurals>
     <plurals name="tracks">
-        <item quantity="one">%d sledovanie</item>
-        <item quantity="other">%d sledovania</item>
+        <item quantity="one">%d stopa</item>
+        <item quantity="few">%d stopy</item>
+        <item quantity="other">%d stôp</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">Súkromie</string>
@@ -869,7 +870,7 @@
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Podľa systému</string>
     <!-- Title of the bottom sheet when sharing the track -->
-    <string name="share_track">Zdieľať trať</string>
+    <string name="share_track">Zdieľať trasu</string>
     <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
     <string name="delete_item_dialog_title">Vymazať %s?</string>
     <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->

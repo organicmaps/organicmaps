@@ -66,7 +66,7 @@
 <message id="bookmarks_and_tracks">
 <extracomment>&quot;Bookmarks and Tracks&quot; dialog title. Also used in iPhone home screen quick actions.</extracomment>
 <source>Bookmarks and Tracks</source>
-<translation>Penanda dan jalur</translation>
+<translation>Penanda dan trek</translation>
 </message>
 <message id="name">
 <extracomment>Add bookmark dialog - bookmark name</extracomment>
@@ -236,7 +236,7 @@
 <message id="tracks_title">
 <extracomment>Title for tracks category in bookmarks manager</extracomment>
 <source>Tracks</source>
-<translation>Jalur</translation>
+<translation>Trek</translation>
 </message>
 <message id="areas_title">
 <extracomment>Title for the section of imported polygon areas (zones or regions) in a bookmark list</extracomment>

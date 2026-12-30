@@ -118,7 +118,7 @@
     <!-- Destination when following a track forwards to the end of a section before a gap. -->
     <string name="navigate_track_section_finish">Τέλος τμήματος</string>
     <!-- Track start point label. -->
-    <string name="navigate_track_start">Αρχή ίχνους</string>
+    <string name="navigate_track_start">Αρχή διαδρομής</string>
     <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Τέλος ίχνους</string>
+    <string name="navigate_track_finish">Τέλος διαδρομής</string>
 </resources>

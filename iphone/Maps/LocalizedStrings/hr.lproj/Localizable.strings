@@ -55,7 +55,7 @@
 "bookmarks" = "Zabilješke";
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
-"bookmarks_and_tracks" = "Zabilješke i putevi";
+"bookmarks_and_tracks" = "Zabilješke i staze";
 
 /* Add bookmark dialog - bookmark name */
 "name" = "Naziv";
@@ -202,7 +202,7 @@
 "done" = "Gotovo";
 
 /* Title for tracks category in bookmarks manager */
-"tracks_title" = "Putevi";
+"tracks_title" = "Staze";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
 "areas_title" = "Područja";
@@ -679,7 +679,7 @@
 "bookmarks_create_new_group" = "Stvori novi popis";
 
 /* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Uvezi zabilješke i puteve";
+"bookmarks_import" = "Uvezi zabilješke i staze";
 "bookmarks_error_message_share_general" = "Nije moguće dijeliti zbog greške aplikacije";
 "bookmarks_error_title_share_empty" = "Greška prilikom dijeljenja";
 "bookmarks_error_message_share_empty" = "Prazan popis se ne može dijeliti";
@@ -710,7 +710,7 @@
 "change_all_bookmarks_color" = "Promijeni boju svih oznaka";
 
 /* Button to change the color of all tracks in the current list */
-"change_all_tracks_color" = "Promijeni boju svih tragova";
+"change_all_tracks_color" = "Promijeni boju svih staza";
 
 /* Menu title for exporting a file in the default KMZ format */
 "export_file" = "Izvezi KMZ";
@@ -1030,7 +1030,7 @@
 "button_layer_outdoor" = "Na otvorenom";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Izvezi sve zabilješke i puteve";
+"bookmarks_export" = "Izvezi sve zabilješke i staze";
 "drive_through" = "Prolaz za automobile";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
@@ -1086,7 +1086,7 @@
 "continue_track_recording" = "Nastavi snimanje";
 
 /* Placeholder for track name input on track edit screen */
-"placepage_track_name_hint" = "Naziv pjesme";
+"placepage_track_name_hint" = "Naziv staze";
 
 /* move track or bookmark from the list button text */
 "move" = "Pomakni";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Omogući sinkronizaciju s iCloudom";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "Sinkronizacija iClouda je eksperimentalna funkcija u razvoju. Spremi sigurnosnu kopiju svih svojih zabilješki i puteva.";
+"enable_icloud_synchronization_message" = "Sinkronizacija iClouda je eksperimentalna funkcija u razvoju. Spremi sigurnosnu kopiju svih svojih zabilješki i staza.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud je onemogućen";
@@ -1223,7 +1223,7 @@
 "toast_bookmarks_color_changed" = "Boja oznaka je promijenjena";
 
 /* Toast message shown when track colors are changed in category settings */
-"toast_tracks_color_changed" = "Boja tragova je promijenjena";
+"toast_tracks_color_changed" = "Boja staza je promijenjena";
 
 /* Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair */
 "choose_on_map" = "Odaberi na karti";
