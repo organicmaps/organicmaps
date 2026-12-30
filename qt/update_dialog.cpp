@@ -39,14 +39,6 @@ enum
   KNumberOfColumns
 };
 
-#define COLOR_NOTDOWNLOADED  Qt::black
-#define COLOR_ONDISK         Qt::darkGreen
-#define COLOR_INPROGRESS     Qt::blue
-#define COLOR_DOWNLOADFAILED Qt::red
-#define COLOR_INQUEUE        Qt::gray
-#define COLOR_OUTOFDATE      Qt::magenta
-#define COLOR_MIXED          Qt::yellow
-
 namespace
 {
 size_t const kInvalidPos = numeric_limits<int32_t>::max();
@@ -141,17 +133,14 @@ void UpdateDialog::OnItemClick(QTreeWidgetItem * item, int column)
 
   Storage & st = GetStorage();
 
-  NodeAttrs attrs;
-  st.GetNodeAttrs(countryId, attrs);
-
-  CountriesVec children;
-  st.GetChildren(countryId, children);
+  NodeStatuses statuses;
+  st.GetNodeStatuses(countryId, statuses);
 
   // For group process only click on the column #.
-  if (!children.empty() && column != KColumnIndexStatus)
+  if (statuses.m_groupNode && column != KColumnIndexStatus)
     return;
 
-  switch (attrs.m_status)
+  switch (statuses.m_status)
   {
   case NodeStatus::OnDiskOutOfDate:
   {
@@ -201,15 +190,12 @@ void UpdateDialog::OnItemClick(QTreeWidgetItem * item, int column)
   break;
 
   case NodeStatus::NotDownloaded:
-  case NodeStatus::Error:
   case NodeStatus::Partly: st.DownloadNode(countryId); break;
+  case NodeStatus::Error: st.RetryDownloadNode(countryId); break;
 
   case NodeStatus::InQueue:
   case NodeStatus::Downloading: st.CancelDownloadNode(countryId); break;
-
-  case NodeStatus::Applying:
-    // Do nothing.
-    break;
+  case NodeStatus::Applying: break;
 
   default: ASSERT(false, ("We shouldn't be here")); break;
   }
@@ -356,13 +342,6 @@ void UpdateDialog::FillTreeImpl(QTreeWidgetItem * parent, CountryId const & coun
   }
 }
 
-/// Changes row's text color
-void SetRowColor(QTreeWidgetItem & item, QColor const & color)
-{
-  for (int column = 0; column < item.columnCount(); ++column)
-    item.setForeground(column, color);
-}
-
 void UpdateDialog::UpdateRowWithCountryInfo(CountryId const & countryId)
 {
   auto const items = GetTreeItemsByCountryId(countryId);
@@ -374,57 +353,38 @@ void UpdateDialog::UpdateRowWithCountryInfo(QTreeWidgetItem * item, CountryId co
 {
   Storage const & st = GetStorage();
 
-  QColor rowColor;
   QString statusString;
-  LocalAndRemoteSize size(0, 0);
-
-  CountriesVec children;
-  st.GetChildren(countryId, children);
 
   NodeAttrs attrs;
   st.GetNodeAttrs(countryId, attrs);
 
-  size.first = attrs.m_downloadingProgress.m_bytesDownloaded;
-  size.second = attrs.m_mwmSize;
+  auto const & progress = attrs.m_downloadingProgress;
+  bool const active = attrs.m_status == NodeStatus::InQueue || attrs.m_status == NodeStatus::Downloading ||
+                      attrs.m_status == NodeStatus::Applying;
+  auto const downloaded = active ? progress.m_bytesDownloaded : attrs.m_localMwmSize;
+  auto const total = active ? progress.m_bytesTotal : attrs.m_mwmSize;
 
   switch (attrs.m_status)
   {
   case NodeStatus::NotDownloaded:
-    ASSERT(size.second > 0, (countryId));
+    ASSERT(total > 0, (countryId));
     statusString = Tr("click_to_download");
-    rowColor = COLOR_NOTDOWNLOADED;
     break;
 
   case NodeStatus::OnDisk:
-  case NodeStatus::Partly:
-    statusString = Tr("installed_click_to_delete");
-    rowColor = COLOR_ONDISK;
-    break;
+  case NodeStatus::Partly: statusString = Tr("installed_click_to_delete"); break;
 
-  case NodeStatus::OnDiskOutOfDate:
-    statusString = Tr("out_of_date_click_to_update_or_delete");
-    rowColor = COLOR_OUTOFDATE;
-    break;
+  case NodeStatus::OnDiskOutOfDate: statusString = Tr("out_of_date_click_to_update_or_delete"); break;
 
-  case NodeStatus::Error:
-    statusString = Tr("country_status_download_failed");
-    rowColor = COLOR_DOWNLOADFAILED;
-    break;
+  case NodeStatus::Error: statusString = Tr("country_status_download_failed"); break;
 
-  case NodeStatus::Downloading:
-    statusString = Tr("downloading");
-    rowColor = COLOR_INPROGRESS;
-    break;
+  case NodeStatus::Downloading: statusString = Tr("downloading"); break;
 
   case NodeStatus::Applying:
     statusString = Tr("downloader_applying").arg(QString::fromStdString(attrs.m_nodeLocalName));
-    rowColor = COLOR_INPROGRESS;
     break;
 
-  case NodeStatus::InQueue:
-    statusString = Tr("downloader_queued");
-    rowColor = COLOR_INQUEUE;
-    break;
+  case NodeStatus::InQueue: statusString = Tr("downloader_queued"); break;
 
   default: ASSERT(false, ("We shouldn't be here")); break;
   }
@@ -432,19 +392,13 @@ void UpdateDialog::UpdateRowWithCountryInfo(QTreeWidgetItem * item, CountryId co
   if (!statusString.isEmpty())
     item->setText(KColumnIndexStatus, statusString);
 
-  if (size.second > 0)
+  if (total > 0)
   {
     item->setText(KColumnIndexSize,
                   Tr("downloader_of")
-                      .arg(m_dataSizeLocale.formattedDataSize(size.first, 0, QLocale::DataSizeTraditionalFormat),
-                           m_dataSizeLocale.formattedDataSize(size.second, 0, QLocale::DataSizeTraditionalFormat)));
-
-    item->setData(KColumnIndexSize, Qt::UserRole, QVariant(static_cast<qint64>(size.second)));
+                      .arg(m_dataSizeLocale.formattedDataSize(downloaded, 0, QLocale::DataSizeTraditionalFormat),
+                           m_dataSizeLocale.formattedDataSize(total, 0, QLocale::DataSizeTraditionalFormat)));
   }
-
-  // Commented out because it looks terrible on black backgrounds.
-  //  if (!statusString.isEmpty())
-  //    SetRowColor(*item, rowColor);
 }
 
 QString UpdateDialog::GetNodeName(CountryId const & countryId)

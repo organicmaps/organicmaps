@@ -6,6 +6,7 @@ omim_add_test(update_dialog_tests
 target_link_libraries(update_dialog_tests
   PRIVATE
     qt_common
+    platform_tests_support
     map
     gflags::gflags
     location_service
