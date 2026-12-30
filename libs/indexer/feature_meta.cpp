@@ -266,13 +266,8 @@ void RegionData::LoadTimeZone()
 
 void RegionData::MergeFrom(RegionData const & rhs)
 {
-  for (int i = 0; i < RD_COUNT; ++i)
-  {
-    auto const k = static_cast<RegionData::Type>(i);
-    if (Get(k).empty())
-      if (auto v = rhs.Get(k); !v.empty())
-        MetadataBase::Set(k, std::string(v));
-  }
+  // Insert only missing fields so that child overrides win.
+  m_metadata.insert(rhs.m_metadata.begin(), rhs.m_metadata.end());
 }
 
 // Warning: exact osm tag keys should be returned for valid enum values.
