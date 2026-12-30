@@ -62,6 +62,16 @@ uint8_t CategorizeHungarianAcronymsAndNumbers(std::string const & hungarianStrin
  */
 uint8_t CategorizeHungarianLastWordVowels(std::string const & hungarianString);
 
+/**
+ * @brief Rewrites a road reference like "N-620a" as "ene 620 a" for Spanish TTS.
+ *
+ * Spanish voices read "620a" as an ordinal and "N-" as the syllable "ne". Single letters and short
+ * uppercase prefixes are spelled with their Spanish letter names, digits are kept as separate
+ * numbers, Roman numerals after the prefix (N-VI) become numbers and any other character becomes a word
+ * separator. Longer words are kept as they are.
+ */
+std::string SpanishRoadRefForTts(std::string const & ref);
+
 }  // namespace sound
 }  // namespace turns
 }  // namespace routing
