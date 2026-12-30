@@ -1,9 +1,10 @@
-• Start auf Karte oder Höhenprofil wählen und gespeicherten Track in beide Richtungen verfolgen
-• Bessere Adresssuche in den USA und Kanada. Weltweit schnellere Suche
-• OpenStreetMap-Daten vom 2. Dezember
-• Treppen zu Fuß und mit dem Rad meiden, unbefestigte Wege auch beim Radfahren
-• Schwierige Wanderwege sind markiert und lassen sich meiden
-• Bessere Trackaufzeichnung und GPS-Wiederherstellung
-• Android Auto korrigiert
-• Schnellere, flüssigere Kartenanimationen
+• Folge Wander- und Radrouten auf der Karte
+• Folge Tracks beim Fahren mit Android Auto
+• Meide unbefestigte Wege zu Fuß, per Rad oder Auto
+• Bearbeite und sortiere importierte Gebiete, Lesezeichen und Tracks
+• OSM-Daten vom 22. Dezember
+• Finde Luftschutzräume auf der Karte
+• Die Karte bewegt sich schneller zu deinem Standort
+• Fehler bei der Routenberechnung und lange Umwege bei Sackgassen und nicht verbundenen Straßen behoben
+• Korrekturen und Verbesserungen
 Mehr auf omaps.org/de/news

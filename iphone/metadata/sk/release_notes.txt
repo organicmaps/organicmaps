@@ -1,39 +1,36 @@
-## Stopy a záložky
-• NOVINKA! Sledujte uloženú trasu. Ťuknite na „Navigovať“ a vyberte si východiskový bod na mape alebo v výškovom grafe
-• Zmeňte smer v plánovači a pozrite si prevýšenie a klesanie pre nasledujúci úsek
-• Kliknutím na zobrazenú turistickú alebo cyklistickú trasu na mape ju môžete sledovať bez toho, aby ste ju najprv museli uložiť
-• Šípky smeru sa zobrazujú iba na vybranej trase alebo chodníku
-• Potiahnite prstom po grafe nadmorskej výšky, aby ste mali vybraný bod stále na dohľad na mape, a to aj pri dlhých trasách a cestách
-• Opravené problémy so zaznamenanými trasami
-• Importované trasy si zachovávajú použiteľné úseky aj v prípade, že časové údaje sú neúplné
-• Keď si pridáte do záložiek miesto otvorené z geografického odkazu, záložka si zachová vlastný názov z odkazu
+• NOVINKA! Podpora pre iPhone Duo
 
 ## Plánovanie trasy a navigácia
-• NOVINKA! Pešie trasy označujú náročné chodníky a cesty, ktoré sú ťažko viditeľné. Ťuknutím na varovanie zistíte, aká je dĺžka daného úseku, alebo zapnite funkciu „Vyhnúť sa náročným chodníkom“
-• Pri chôdzi alebo jazde na bicykli zapnite možnosť „Vyhnúť sa schodom“. Na bicykli sa môžete vyhnúť aj nespevneným cestám
-• Graf nadmorskej výšky zostáva viditeľný, kým aplikácia prepočítava pešiu alebo cyklistickú trasu
-• Trasy uložené vo formáte KML alebo zdieľané vo formáte KMZ si zachovávajú nastavenia trasovania použité na ich výpočet
-• Opravená chyba, ktorá spôsobovala pád aplikácie pri prepnutí na CarPlay, keď bola mapa úplne zväčšená
-• Navigácia sa ukončí, ak vymažete trasu, ktorú sledujete, alebo zoznam záložiek, ktorý ju obsahuje
-• Opravené výpočty trasy, keď trasa začína alebo končí uprostred cesty s podmieneným rýchlostným obmedzením
-• Odstránili sme zbytočnú výzvu na aktualizáciu vrstevnicových čiar počas jazdy
+• NOVINKA! Pešie trasy sa môžu vyhnúť štrkovým chodníkom aj iným nespevneným cestám. Možnosť „Vyhnúť sa nespevneným cestám“ môžete zapnúť zvlášť pre chôdzu, jazdu na bicykli a jazdu autom
+• Hlasové navádzanie sa automaticky obnoví po pridaní alebo odstránení zastávky
+• Opravené chyby výpočtu trás a dlhé obchádzky pri slepých uliciach a nespojených cestách
 
-## Mapa, vyhľadávanie a stiahnutia
-• Údaje OpenStreetMap k 2. decembru
-• Vylepšené vyhľadávanie adries v USA a Kanade. Vyhľadávanie je rýchlejšie všade
-• Rýchlejšie animácie máp
-• Opravené posúvanie mapy v blízkosti pólov a pri potiahnutí prstom bezprostredne po geste zúženia prstov
-• Keď vyberiete trasu v regióne, ktorý ste si nestiahli, tlačidlo vám umožní stiahnuť mapu
-• Ak sa sťahovanie nedá obnoviť, aplikácia vysvetlí dôvod a v prípade potreby ponúkne možnosť zapnúť mobilné dáta
-• Opravili sme zlyhanie, ku ktorému mohlo dôjsť pri aktualizácii alebo vymazávaní mapy
-• Ak server prestane reagovať počas sťahovania mapy, aplikácia skôr vyskúša ďalší server
-• Vylepšené názvy pre gondoly, sedačkové lanovky a iné lanovky v perzštine, arabčine, ruštine a ukrajinčine
+## GPS stopy, záložky a oblasti
+• NOVINKA! Ťuknutím na importovanú oblasť (mnohouholník) v zozname záložiek ju zobrazíte na mape. Môžete ju premenovať, zmeniť jej farbu, skryť, presunúť do iného zoznamu alebo odstrániť
+• Potiahnutím prsta po výškovom profile vyberte miesto, kde sa chcete napojiť na stopu. Zvýraznený úsek a smerová šípka sa pohybujú spolu s prstom
+• Zoraďte uložené oblasti podľa názvu alebo dátumu. Zoradené zoznamy sa automaticky aktualizujú, keď premenujete záložku, stopu alebo oblasť
+• Keď počas navigácie uložíte zaznamenanú stopu, mapa naďalej sleduje vašu trasu a pokyny zostanú viditeľné
+• Odstránili sme upozornenie, ktoré sa zobrazovalo pri návrate do aplikácie počas nahrávania stopy
+• Ak počas nahrávania stopy ťuknete na „Zmazať“, v okne s potvrdením môžete vybrať „Pokračovať v nahrávaní“
+• Opravili sme chyby pri importe súborov KML z Google Earth Pro a iných aplikácií. Zoznamy mohli byť prázdne a mohli chýbať záložky, farby stôp alebo údaje o hrúbke čiar
+• Opravili sme chybu, pre ktorú mohli po reštarte aplikácie zmiznúť importované zoznamy záložiek
+• Opravili sme pád aplikácie a náhle posuny pri presúvaní zväčšeného výškového profilu počas zmeny rozloženia obrazovky
 
-## Miesta a úpravy
-• Týždenné otváracie hodiny teraz začínajú dnešným dňom a zobrazujú samostatné časové intervaly pre miesta, ktoré sú počas obeda zatvorené
-• Mapa teraz zobrazuje názvy garážových komplexov
-• Po úprave záložky zostane v podrobnostiach o mieste viditeľný jeho názov
-• Pole „Podlaha“ teraz vysvetľuje, že prízemie je 0
-• Opravené pády aplikácie pri pridávaní miesta, ktoré vyžaduje stiahnutie mapy, a pri otváraní menu po zatvorení vrstiev
+## Mapy, vyhľadávanie a preklady
+• Údaje OpenStreetMap k 22. decembru
+• Mapa sa teraz rýchlejšie presúva na vašu polohu
+• Opravili sme kontrolu voľného miesta na aktualizácie máp a opakované pokusy o stiahnutie
+• Opravili sme chybu pri odosielaní úprav do OpenStreetMap, keď komentár k súboru zmien obsahoval znak „&“ alebo úvodzovky
+• Vyhľadávajte horské chaty a útulne v srbčine pomocou cyriliky alebo latinky. Funkcie „Zobraziť trasu“ a „Skryť trasu“ sú teraz preložené do srbčiny
+• Vylepšené bieloruské preklady máp, otváracích hodín a cyklistických trás
+• Nájdite na mape protiletecké kryty
+• Aktualizované ukrajinské preklady
+
+## Používateľské rozhranie
+• Tlačidlá na zmenu mierky a zobrazenie polohy už nezakrývajú kompas ani tlačidlo nahrávania stopy
+• Výsledky vyhľadávania a podrobnosti o miestach sa na iPade zobrazujú vedľa seba, ak je okno dostatočne široké
+• Na návrhy vyhľadávania sa ľahšie ťuká. Sú zarovnané s výsledkami pod nimi aj pri väčšom písme
+• Pri každom neúspešnom stiahnutí mapy sa zobrazí jedno upozornenie pre príslušnú oblasť
+• Keď v zozname máp ťuknete na „Zopakovať“, aplikácia vás v prípade potreby požiada o povolenie používať mobilné dáta
 
 Podrobné poznámky k vydaniu nájdete na stránke organicmaps.app/news

@@ -1,9 +1,10 @@
-• Saglabāts ceļš: izvēlieties sākuma punktu kartē vai augstuma profilā. Turpiniet ceļu jebkurā virzienā.
-• Ātrāka meklēšana, precīzāki adrešu rezultāti ASV un Kanādā
-• OSM dati: 2. decembris
-• Izvairieties no kāpņu kāpšanas kājām vai ar velosipēdu, kā arī no neasfaltētiem ceļiem, braucot ar velosipēdu
-• Grūti ceļi pastaigās: brīdinājumi un iespēja tos apiet
-• Uzlabota pēdojumu reģistrēšana un GPS atjaunošana
-• „Android Auto“ labojumi
-• Ātrākas, plūdenākas kartes animācijas
+• Sekojiet pārgājienu un velomaršrutiem kartē
+• Braucot sekojiet GPS pēdojumiem ar Android Auto
+• Izvairieties no zemes ceļiem kājām, ar velo vai auto
+• Rediģējiet un kārtojiet importētās zonas, grāmatzīmes un pēdojumus
+• OSM dati uz 22. decembri
+• Atrodiet bumbu patvertnes kartē
+• Karte ātrāk pārvietojas uz jūsu atrašanās vietu
+• Novērstas maršrutu aprēķina kļūdas un gari apkārtceļi pie strupceļiem un nesavienotiem ceļiem
+• Kļūdu labojumi un uzlabojumi
 Plašāk: omaps.org/news

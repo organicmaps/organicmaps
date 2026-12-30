@@ -1,9 +1,10 @@
-• Pick a starting point on the map or elevation chart and follow a saved track in either direction
-• Improved address search in the US and Canada. Search is faster everywhere
-• OpenStreetMap data as of 2 December
-• Avoid stairs when walking or cycling. Cyclists can also avoid unpaved roads
-• Walking routes mark difficult trails so you can choose to avoid them
-• Improved track recording and GPS recovery
-• Android Auto fixes
-• Faster, smoother map animations
-More at omaps.org/news
+• Follow hiking and cycling routes from the map
+• Follow tracks on Android Auto while driving
+• Avoid unpaved roads on walking, cycling, or driving routes
+• Edit and sort imported areas alongside bookmarks and tracks
+• OSM data as of 22 December
+• Find bomb shelters on the map
+• Fixed slow animations to the current position
+• Fixed routing failures and long detours near dead ends and disconnected roads
+• Bug fixes and improvements
+More details at omaps.org/news

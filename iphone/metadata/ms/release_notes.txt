@@ -1,39 +1,36 @@
-## Jejak dan penanda buku
-• BAHARU! Ikuti jejak yang disimpan. Ketik “Navigasi (Navigate)” dan pilih titik mula pada peta atau profil ketinggian
-• Tukar arah dalam perancang dan lihat kenaikan serta penurunan ketinggian bagi bahagian yang akan datang
-• Ketuk laluan mendaki atau berbasikal yang telah dipetakan untuk mengikutinya tanpa menyimpannya terlebih dahulu
-• Anak panah arah hanya dipaparkan pada jejak atau denai yang dipilih
-• Seret di sepanjang carta ketinggian untuk mengekalkan titik terpilih dalam pandangan pada peta, walaupun pada jejak dan laluan panjang
-• Masalah dengan jejak yang direkod telah diselesaikan
-• Bahagian jejak yang masih boleh digunakan dikekalkan semasa import walaupun cap masanya tidak lengkap
-• Apabila anda menyimpan tempat yang dibuka melalui pautan geo sebagai penanda buku, nama yang diberikan dalam pautan itu dikekalkan
+• BARU! Sokongan untuk iPhone Duo
 
 ## Perancangan laluan dan navigasi
-• BARU! Laluan berjalan menandakan laluan sukar dan jejak yang sukar dilihat. Ketik amaran untuk melihat panjang bahagian itu, atau hidupkan "Elakkan denai sukar (Avoid difficult trails)"
-• Hidupkan "Elakkan tangga (Avoid stairs)" apabila berjalan kaki atau berbasikal. Penunggang basikal juga boleh mengelakkan jalan yang tidak berturap
-• Graf ketinggian kekal kelihatan semasa aplikasi mengira semula laluan berjalan kaki atau berbasikal
-• Laluan yang disimpan sebagai KML atau dikongsi sebagai KMZ mengekalkan tetapan yang digunakan semasa mengira laluan
-• Masalah aplikasi terhenti ketika beralih ke CarPlay pada zum maksimum telah dibaiki
-• Panduan akan berakhir jika anda memadam trek yang anda ikuti atau senarai penanda buku yang mengandungkannya
-• Memperbaiki pengiraan laluan apabila laluan bermula atau berakhir di bahagian tengah jalan dengan had laju bersyarat
-• Menghilangkan permintaan yang tidak perlu untuk mengemas kini garis kontur semasa memandu
+• BARU! Laluan berjalan kaki kini boleh mengelakkan laluan berbatu dan jalan lain yang tidak berturap. Hidupkan “Elakkan jalan tidak berturap” secara berasingan untuk berjalan kaki, berbasikal dan memandu
+• Panduan suara akan disambung semula secara automatik selepas anda menambah atau mengeluarkan hentian
+• Masalah pengiraan laluan dan lencongan terlalu jauh berhampiran jalan buntu dan jalan terputus telah dibetulkan
 
-## Peta, carian & muat turun
-• Data OpenStreetMap setakat 2 Disember
-• Pencarian alamat dipertingkatkan di AS dan Kanada. Carian kini lebih pantas di mana-mana
-• Animasi peta lebih pantas
-• Masalah tatal peta berhampiran kutub dan semasa menyapu skrin sejurus selepas isyarat mencubit telah diperbaiki
-• Apabila anda memilih jejak di kawasan yang belum anda muat turun, butang membolehkan anda memuat turun peta
-• Jika muat turun tidak dapat disambung semula, aplikasi akan menerangkan sebabnya dan menawarkan untuk mengaktifkan data mudah alih apabila diperlukan
-• Masalah aplikasi terhenti ketika mengemas kini atau memadam peta telah dibaiki
-• Jika pelayan berhenti bertindak balas semasa memuat turun peta, aplikasi akan mencuba pelayan seterusnya lebih awal
-• Istilah untuk gondola, lif kerusi dan lif lain telah diperbaik dalam bahasa Parsi, Arab, Rusia dan Ukraine
+## Jejak GPS, penanda buku dan kawasan
+• BARU! Ketik kawasan yang diimport (poligon) dalam senarai penanda buku untuk melihatnya di peta. Anda boleh menamakannya semula, menukar warnanya, menyembunyikannya, memindahkannya ke senarai lain, atau memadamkannya
+• Seret jari pada carta ketinggian untuk memilih tempat mula mengikuti jejak. Bahagian yang diserlahkan dan anak panah arah bergerak mengikut jari anda
+• Susun kawasan yang disimpan mengikut nama atau tarikh. Senarai yang disusun dikemas kini secara automatik apabila anda menamakan semula penanda buku, jejak atau kawasan
+• Apabila anda menyimpan rakaman jejak semasa navigasi, peta terus mengikuti laluan anda dan arahan kekal kelihatan
+• Amaran yang muncul apabila anda kembali ke aplikasi semasa merakam jejak telah dibuang
+• Jika anda mengetik “Padam” semasa merakam jejak, anda boleh memilih “Teruskan Merakam” dalam dialog pengesahan
+• Masalah mengimport fail KML daripada Google Earth Pro dan aplikasi lain telah diperbaiki, termasuk senarai kosong, penanda buku hilang, serta warna jejak atau ketebalan garisan yang hilang
+• Pepijat yang boleh menyebabkan senarai penanda buku yang diimport hilang selepas aplikasi dimulakan semula telah dibetulkan
+• Masalah aplikasi terhenti dan paparan melompat apabila susun atur skrin berubah semasa anda menyeret carta ketinggian yang dibesarkan telah dibetulkan
 
-## Tempat & penyuntingan
-• Waktu operasi mingguan kini bermula dengan hari ini. Dua tempoh berasingan ditunjukkan bagi tempat yang ditutup sewaktu makan tengah hari
-• Peta kini memaparkan nama kompleks garaj
-• Nama tempat kekal kelihatan dalam butiran tempat selepas anda menyunting penanda buku
-• Medan "Tingkat (Floor)" kini menerangkan bahawa tingkat bawah adalah 0
-• Diperbaiki kegagalan aplikasi semasa menambah tempat yang memerlukan muat turun peta dan semasa membuka menu selepas menutup Lapisan
+## Peta, carian dan terjemahan
+• Data OpenStreetMap setakat 22 Disember
+• Peta kini bergerak lebih pantas ke lokasi anda
+• Semakan ruang storan semasa mengemas kini peta dan mencuba semula muat turun telah dibetulkan
+• Masalah memuat naik suntingan OpenStreetMap yang mengandungi tanda ampersand atau tanda petik dalam komen set perubahan telah diperbaiki
+• Cari pondok gunung dan tempat perlindungan dalam bahasa Serbia menggunakan abjad Kiril atau Latin. “Paparkan jejak” dan “Sembunyikan jejak” kini tersedia dalam bahasa Serbia
+• Penambahbaikan terjemahan bahasa Belarus untuk peta, waktu operasi, dan berbasikal
+• Cari tempat berlindung daripada bom di peta
+• Terjemahan bahasa Ukraine telah dikemas kini
+
+## Antara muka pengguna
+• Masalah butang zum dan lokasi menutupi kompas atau butang rakaman jejak telah dibetulkan
+• Hasil carian dan butiran tempat muncul bersebelahan pada iPad apabila tetingkap cukup lebar
+• Cadangan carian lebih mudah ditekan dan disejajarkan dengan keputusan di bawah, walaupun dengan teks yang lebih besar
+• Setiap muat turun peta yang gagal memaparkan satu amaran untuk kawasan yang terjejas
+• Apabila anda mengetik “Cuba Semula” dalam senarai peta, aplikasi akan meminta kebenaran untuk menggunakan data mudah alih jika perlu
 
 Nota keluaran terperinci di organicmaps.app/news

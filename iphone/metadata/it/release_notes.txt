@@ -1,39 +1,36 @@
-## Tracce e preferiti
-• NOVITÀ! Segui una traccia salvata. Tocca “Naviga” e scegli il tuo punto di partenza sulla mappa o sul grafico di altitudine
-• Inverti la direzione nel pianificatore e visualizza il dislivello in salita e in discesa per il tratto successivo
-• Tocca un percorso escursionistico o ciclabile visualizzato sulla mappa per seguirlo senza salvarlo prima
-• Le frecce di direzione compaiono solo sulla traccia o sul sentiero selezionato
-• Trascinare lungo il grafico altimetrico per mantenere visibile sulla mappa il punto selezionato, anche su tracciati e percorsi lunghi
-• Risolti i problemi relativi alle tracce registrate
-• Le tracce importate mantengono le sezioni utilizzabili anche quando i timestamp sono incompleti
-• Quando si aggiunge ai preferiti un luogo aperto da un link geografico, il segnalibro mantiene il nome personalizzato del link
+• NOVITÀ! Supporto per iPhone Duo
 
-## Percorsi e navigazione
-• NOVITÀ! Gli itinerari a piedi segnalano sentieri difficili e percorsi poco visibili. Tocca un avviso per vedere quanto è lunga la sezione, oppure attiva “Evita i sentieri difficili”
-• Attiva “Evita le scale” quando cammini o vai in bicicletta. I ciclisti possono anche evitare le strade non asfaltate
-• Il grafico altimetrico rimane visibile mentre l’app ricalcola un percorso a piedi o in bicicletta
-• I percorsi salvati in formato KML o condivisi come KMZ mantengono le preferenze di percorso utilizzate per calcolarli
-• Risolto un crash che si verificava passando a CarPlay con la mappa ingrandita al massimo
-• La guida termina se si elimina la traccia che si sta seguendo o l’elenco dei segnalibri che la contiene
-• Corretto il calcolo degli itinerari quando un itinerario inizia o termina a metà di una strada con un limite di velocità condizionale
-• Rimosso un messaggio superfluo che invitava ad aggiornare le curve di livello durante la guida
+## Calcolo del percorso e navigazione
+• NOVITÀ! I percorsi a piedi possono evitare i sentieri di ghiaia e le altre strade non asfaltate. Attiva l’opzione “Evita le strade non asfaltate” separatamente per gli spostamenti a piedi, in bicicletta e in auto
+• La guida vocale riprende automaticamente quando aggiungi o rimuovi una tappa
+• Sono stati corretti gli errori di calcolo dei percorsi e le deviazioni eccessive in prossimità di vicoli ciechi e strade interrotte
 
-## Mappa, ricerca e download
-• Dati OpenStreetMap aggiornati al 2 dicembre
-• Ricerca degli indirizzi migliorata negli Stati Uniti e in Canada. La ricerca è più veloce ovunque
-• Animazioni delle mappe più veloci
-• Corretto lo scorrimento della mappa in prossimità dei poli e quando si scorre immediatamente dopo un gesto di pizzicamento
-• Quando selezioni una traccia in una regione che non hai scaricato, un pulsante ti permette di scaricare la mappa
-• Se un download non può essere riavviato, l’app ne spiega il motivo e propone di attivare i dati mobili quando necessario
-• Risolto un crash che poteva verificarsi durante l’aggiornamento o l’eliminazione di una mappa
-• Se un server smette di rispondere durante il download di una mappa, l’app prova il server successivo prima
-• Nomi migliorati per funivie, seggiovie e altri impianti di risalita in persiano, arabo, russo e ucraino
+## Tracce, preferiti e aree
+• NOVITÀ! Tocca un’area importata (poligono) in un elenco di preferiti per visualizzarla sulla mappa. Puoi rinominarla, cambiarne il colore, nasconderla, spostarla in un altro elenco o eliminarla
+• Scorri con il dito sul profilo altimetrico per scegliere da dove iniziare a seguire una traccia. Il tratto evidenziato e la freccia di direzione si spostano insieme al dito
+• Ordina le aree salvate per nome o data. Gli elenchi ordinati si aggiornano automaticamente quando rinomini un preferito, una traccia o un’area
+• Quando salvi una traccia registrata durante la navigazione, la mappa continua a seguire il percorso e le indicazioni rimangono visibili
+• Rimosso l’avviso che appariva quando tornavi all’app durante la registrazione di una traccia
+• Se tocchi “Elimina” durante la registrazione di una traccia, puoi scegliere “Continua a registrare” nella finestra di dialogo di conferma
+• Risolti alcuni problemi di importazione dei file KML da Google Earth Pro e altre app, tra cui elenchi vuoti, preferiti mancanti e perdita dei colori delle tracce o dello spessore delle linee
+• Corretto un errore che poteva far scomparire gli elenchi di preferiti importati dopo il riavvio dell’app
+• Risolti un arresto anomalo e alcuni salti improvvisi che si verificavano trascinando il profilo altimetrico ingrandito mentre cambiava la disposizione degli elementi sullo schermo
 
-## Luoghi e modifica
-• Gli orari di apertura settimanali ora partono da oggi e mostrano intervalli di tempo separati per i luoghi che chiudono a pranzo
-• La mappa ora mostra i nomi dei complessi di garage
-• Il nome del luogo resta visibile nella sua scheda dopo la modifica di un preferito
-• Il campo “Piano” ora specifica che il piano terra corrisponde a 0
-• Risolti i crash che si verificavano durante l’aggiunta di un luogo che richiedeva il download della mappa e all’apertura del menu dopo la chiusura di “Livelli”
+## Mappe, ricerca e traduzioni
+• Dati OpenStreetMap aggiornati al 22 dicembre
+• La mappa ora si sposta più velocemente verso la tua posizione
+• Corretto il controllo dello spazio disponibile durante gli aggiornamenti delle mappe e i nuovi tentativi di download
+• Risolto un problema durante il caricamento delle modifiche su OpenStreetMap quando il commento al gruppo di modifiche conteneva il simbolo «&» o virgolette
+• Cerca rifugi e capanne di montagna in serbo utilizzando l’alfabeto cirillico o latino. Le opzioni “Mostra traccia” e “Nascondi traccia” sono ora tradotte in serbo
+• Migliorate le traduzioni in bielorusso per mappe, orari di apertura e ciclismo
+• Trova i rifugi antiaerei sulla mappa
+• Traduzioni in ucraino aggiornate
+
+## Interfaccia utente
+• È stato risolto un problema per cui i pulsanti di zoom e di localizzazione potevano coprire la bussola o il pulsante di registrazione della traccia
+• I risultati della ricerca e i dettagli dei luoghi vengono visualizzati affiancati sull’iPad quando la finestra è sufficientemente ampia
+• I suggerimenti di ricerca sono più facili da selezionare e si allineano con i risultati sottostanti, anche con caratteri più grandi
+• Se il download di una mappa non riesce, viene mostrato un solo avviso per la regione interessata
+• Quando tocchi “Riprova” nell’elenco delle mappe, l’app chiede il permesso di usare i dati mobili, se necessario
 
 Note di rilascio complete su organicmaps.app/it/news

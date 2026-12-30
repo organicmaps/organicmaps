@@ -1,9 +1,10 @@
-• Válassz kezdőpontot a térképen vagy a magasságprofilon, és kövesd a mentett nyomvonalat bármelyik irányban
-• Jobb címkeresés az Egyesült Államokban és Kanadában. Gyorsabb keresés mindenhol
-• OSM: december 2.
-• Gyalog és kerékpárral kerülhetők a lépcsők, kerékpárral a burkolatlan utak is
-• A gyalogos útvonalak jelzik a nehéz ösvényeket, így elkerülheted őket
-• Jobb útvonal-rögzítés és GPS-helyreállítás
-• Android Auto-javítások
-• Gyorsabb, simább térképanimációk
+• Kövesse a térkép túra- és kerékpárútvonalait
+• Kövesse a nyomvonalakat vezetéskor az Android Auto segítségével
+• Kerülje a földutakat gyalog, kerékpárral és autóval
+• Szerkessze és rendezze az importált területeket, könyvjelzőket és nyomvonalakat
+• December 22-i OSM-adatok
+• Keressen óvóhelyeket a térképen
+• A térkép gyorsabban mutatja, hol jár
+• Javítottuk a tervezési hibákat és a hosszú kerülőket zsákutcák és megszakadó utak közelében
+• Javítások és fejlesztések
 Továbbiak: omaps.org/hu/news

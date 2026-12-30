@@ -1,39 +1,36 @@
-## İzler ve yer imleri
-• YENİ! Kaydedilmiş bir izi takip edin. “Navigasyon”e dokunun ve harita veya yükseklik grafiği üzerinde başlangıç noktanızı seçin
-• Planlayıcıda yönü tersine çevirin ve önünüzdeki bölüm için yükseklik kazancını ve kaybını görün
-• Haritada gösterilen bir yürüyüş veya bisiklet rotasına dokunarak, önce kaydetmeden rotayı takip edebilirsiniz
-• Yön okları yalnızca seçilen iz veya patikada görünür
-• Uzun izler ve rotalarda bile seçilen noktayı haritada görünür tutmak için yükseklik grafiği üzerinde sürükleyin
-• Kaydedilmiş izlerle ilgili sorunlar giderildi
-• İçe aktarılan izler, zaman damgaları eksik olsa bile kullanılabilir bölümlerini korur
-• Bir coğrafi bağlantıdan açılan bir yeri yer imlerine eklediğinizde, yer imi bağlantıdaki özel adı korur
+• YENİ! iPhone Duo desteği
 
-## Rota Oluşturma ve Navigasyon
-• YENİ! Yürüyüş rotaları, zorlu parkurları ve görülmesi zor yolları işaretler. Bir uyarıya dokunarak bölümün uzunluğunu görebilir veya “Zorlu patikalardan kaçın” özelliğini etkinleştirebilirsiniz
-• Yürürken veya bisiklet sürerken “Merdivenlerden kaçın” seçeneğini etkinleştirin. Bisikletçiler ayrıca asfaltlanmamış yollardan da kaçınabilirler
-• Uygulama bir yürüyüş veya bisiklet rotasını yeniden hesaplarken yükseklik grafiği görünür kalır
-• KML olarak kaydedilen veya KMZ olarak paylaşılan rotalar, hesaplanırken kullanılan rota tercihlerini korur
-• Harita tamamen yakınlaştırılmışken CarPlay’e geçildiğinde meydana gelen çökme sorunu giderildi
-• Takip ettiğiniz izi veya bu izi içeren yer imi listesini silerseniz rehberlik sona erer
-• Koşullu hız sınırı olan bir yolun ortasında başlayan veya biten rotaların hesaplamaları düzeltildi
-• Sürüş sırasında kontur çizgilerini güncellemeye yönelik gereksiz bir uyarı kaldırıldı
+## Rota belirleme ve navigasyon
+• YENİ! Yürüyüş rotalarında çakıllı patikalardan ve diğer asfaltsız yollardan kaçınabilirsiniz. “Asfaltsız yollardan kaçın” seçeneğini yürüyüş, bisiklet ve araç rotaları için ayrı ayrı açın
+• Bir durak ekledikten veya kaldırdıktan sonra sesli rehberlik otomatik olarak devam eder
+• Çıkmaz sokakların ve birbirine bağlanmayan yolların yakınında rota hesaplama hataları ve gereksiz uzun dolambaçlar giderildi
 
-## Harita, arama ve indirmeler
-• Aralık ayı itibarıyla OpenStreetMap verileri
-• ABD ve Kanada’da adres araması iyileştirildi. Arama her yerde daha hızlıdır
-• Daha hızlı harita animasyonları
-• Kutupların yakınında ve sıkıştırma hareketinden hemen sonra kaydırma yapıldığında harita kaydırma sorunu düzeltildi
-• İndirmediğiniz bir bölgedeki bir izi seçtiğinizde, bir düğme aracılığıyla haritayı indirebilirsiniz
-• İndirme işlemi yeniden başlatılamazsa, uygulama bunun nedenini açıklar ve gerektiğinde mobil veriyi etkinleştirmeyi önerir
-• Haritayı güncellerken veya silerken meydana gelebilen bir çökme sorunu giderildi
-• Harita indirilirken bir sunucu yanıt vermemeye başlarsa, uygulama bir sonraki sunucuyu daha erken dener
-• Farsça, Arapça, Rusça ve Ukraynaca dillerinde gondol, telesiyej ve diğer teleferiklerin isimleri iyileştirildi
+## GPS izleri, yer imleri ve alanlar
+• YENİ! Haritada görmek için yer imleri listesindeki içe aktarılmış bir alana (çokgene) dokunun. Alanı yeniden adlandırabilir, rengini değiştirebilir, gizleyebilir, başka bir listeye taşıyabilir veya silebilirsiniz
+• İzi hangi noktadan takip etmeye başlayacağınızı seçmek için parmağınızı yükseklik grafiği üzerinde kaydırın. Vurgulanan bölüm ve yön oku parmağınızla birlikte hareket eder
+• Kaydedilmiş alanları ada veya tarihe göre sıralayın. Bir yer imini, izi veya alanı yeniden adlandırdığınızda sıralanmış listeler otomatik olarak yenilenir
+• Navigasyon sırasında kaydettiğiniz izi sakladığınızda harita rotanızı takip etmeye devam eder ve yol tarifleri ekranda kalır
+• İz kaydı sırasında uygulamaya döndüğünüzde görünen uyarı kaldırıldı
+• İz kaydederken “Sil” düğmesine dokunursanız onay penceresinde “Kayda devam et” seçeneğini kullanabilirsiniz
+• Google Earth Pro ve diğer uygulamalardan KML dosyaları içe aktarılırken listelerin boş görünmesine, yer imlerinin, iz renklerinin veya çizgi kalınlıklarının kaybolmasına yol açan sorunlar giderildi
+• Uygulama yeniden başlatıldığında içe aktarılan yer imi listelerinin kaybolmasına yol açabilen hata düzeltildi
+• Yakınlaştırılmış yükseklik grafiğini sürüklerken ekran düzeni değiştiğinde yaşanan çökme ve ani sıçramalar giderildi
 
-## Yerler ve düzenleme
-• Haftalık çalışma saatleri artık bugünden başlıyor ve öğle arasında kapanan mekanlar için ayrı zaman aralıkları gösteriliyor
-• Harita artık otopark komplekslerinin adlarını gösteriyor
-• Bir yer imini düzenledikten sonra yerin adı ayrıntılar bölümünde görünür kalır
-• “Kat” alanı artık zemin katın 0 olduğunu açıklamaktadır
-• Harita indirilmesi gereken bir yer eklenirken ve Katmanlar kapatıldıktan sonra menü açıldığında meydana gelen çökmeler düzeltildi
+## Haritalar, arama ve çeviriler
+• 22 Aralık itibarıyla OpenStreetMap verileri
+• Harita artık konumunuza daha hızlı gidiyor
+• Haritaları güncellerken ve başarısız indirmeleri yeniden denerken yapılan boş alan denetimi düzeltildi
+• Değişiklik kümesi yorumunda “&” simgesi veya tırnak işareti olduğunda düzenlemelerin OpenStreetMap’e yüklenmesini engelleyen sorun giderildi
+• Dağ kulübelerini ve barınakları Kiril veya Latin harfleriyle Sırpça arayın. “İzi göster” ve “İzi gizle” seçenekleri artık Sırpçaya da çevrildi
+• Haritalar, çalışma saatleri ve bisiklet sürme ile ilgili Belarusça çeviriler iyileştirildi
+• Haritada bomba sığınaklarını bulun
+• Ukraynaca çeviriler güncellendi
+
+## Kullanıcı arayüzü
+• Yakınlaştırma ve konum düğmeleri artık pusulayı veya iz kayıt düğmesini kapatmıyor
+• Pencere yeterince geniş olduğunda, iPad'de arama sonuçları ve yer ayrıntıları yan yana görüntülenir
+• Arama önerilerine dokunmak daha kolay. Yazı boyutu büyütüldüğünde bile öneriler alttaki sonuçlarla hizalı görünüyor
+• Harita indirilemediğinde ilgili bölge için tek bir uyarı gösterilir
+• Haritalar listesinde “Yeniden Dene” seçeneğine dokunduğunuzda uygulama gerekirse hücresel veri kullanımı için izin ister
 
 Ayrıntılı sürüm notlarını organicmaps.app/tr/news adresinde inceleyin

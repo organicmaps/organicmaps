@@ -1,9 +1,10 @@
-• Suonda in fastiz memorisà en omaduas direcziuns d’in punct sin la charta u il profil d’autezza anora
-• Tschertga pli svelta dapertut, meglra tschertga d’adressas en ils SUA ed il Canada
-• Datas OSM dals 2 da december
-• Evitescha stgalas a pe ed en velo, e vias betg asfaltadas en velo
-• Sendas difficilas èn marcadas sin rutas a pe e sa laschan evitar
-• Registraziun da fastizs e recepziun GPS meglieradas
-• Correcturas per Android Auto
-• Animaziuns pli sveltas e fluidas
+• Suonda rutas da viandar e da velo sin la charta
+• Suonda fastizs cun Android Auto durant il viadi
+• Evitescha vias betg asfaltadas a pe, en velo u cun l’auto
+• Modifitgescha ed ordinescha surfatschas importadas, segnapaginas e fastizs
+• Datas OSM dals 22 da december
+• Chatta refugis cunter bumbas sin la charta
+• La charta mussa pli spert tia posiziun
+• Correctura da sbagls da calculaziun e sviadas lungas sper vias tschorvas ed interruttas
+• Correcturas e meglieraziuns
 Dapli sin omaps.org/news

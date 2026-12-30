@@ -1,9 +1,10 @@
-• Pilih titik awal di peta atau profil elevasi dan ikuti trek tersimpan ke arah mana pun
-• Pencarian lebih cepat, hasil alamat yang lebih baik di AS dan Kanada
-• Data OSM: 2 Desember
-• Hindari tangga saat berjalan atau bersepeda, serta jalan tak beraspal saat bersepeda
-• Jalur yang sulit saat berjalan kaki: peringatan dan opsi untuk menghindarinya
-• Perekaman jalur yang lebih baik dan pemulihan GPS
-• Perbaikan Android Auto
-• Animasi peta lebih cepat dan lancar
+• Ikuti rute pendakian dan bersepeda di peta
+• Ikuti jalur GPS saat menyetir dengan Android Auto
+• Hindari jalan tak beraspal saat berjalan kaki, bersepeda, atau berkendara
+• Edit dan urutkan area impor, penanda, dan jalur
+• Data OSM per 22 Desember
+• Cari tempat berlindung dari bom di peta
+• Peta lebih cepat kembali ke lokasi Anda
+• Memperbaiki rute yang gagal dihitung atau memutar jauh di dekat jalan buntu dan jalan terputus
+• Perbaikan bug dan penyempurnaan
 Selengkapnya di omaps.org/id/news

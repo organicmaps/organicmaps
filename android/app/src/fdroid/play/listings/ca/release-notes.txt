@@ -1,9 +1,10 @@
-• Trieu l’inici al mapa o al perfil d’altitud i seguiu un recorregut desat en qualsevol sentit
-• Cerca més ràpida arreu i millor cerca d’adreces als EUA i al Canadà
-• Dades d’OSM del 2 de desembre
-• Eviteu escales a peu o en bici i camins sense pavimentar en bici
-• Les rutes a peu indiquen els senders difícils perquè els pugueu evitar
-• Millores en l’enregistrament de recorreguts i la recuperació del GPS
-• Correccions a Android Auto
-• Animacions més ràpides i fluides
+• Segueix rutes de senderisme i ciclisme al mapa
+• Segueix recorreguts amb Android Auto al volant
+• Evita vies sense pavimentar a peu, en bici o en cotxe
+• Edita i ordena àrees importades, marcadors i recorreguts
+• Dades d’OSM del 22 de desembre
+• Troba refugis antiaeris al mapa
+• El mapa se centra més de pressa en la teva posició
+• S’han corregit errors de càlcul de rutes i grans desviaments prop de carrers sense sortida i vies desconnectades
+• Correccions i millores
 Més a omaps.org/ca/news

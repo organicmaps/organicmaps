@@ -1,9 +1,10 @@
-• Shranjena pot: izberite začetek na zemljevidu ali višinskem profilu. Sledite v katero koli smer.
-• Hitrejše iskanje, boljši rezultati iskanja naslovov v ZDA in Kanadi
-• Podatki OSM: 2. december
-• Izogibajte se stopnicam peš ali s kolesom ter neasfaltiranim cestam s kolesom
-• Pohodniške poti označujejo zahtevne poti, da se jim lahko izognete
-• Boljše snemanje poti in obnovitev GPS-signala
-• Popravki za Android Auto
-• Hitrejše in bolj tekoče animacije zemljevida
+• Sledite pohodniškim in kolesarskim potem na zemljevidu
+• Med vožnjo sledite sledem GPS z Android Auto
+• Izognite se makadamu peš, s kolesom ali avtom
+• Uredite in razvrstite uvožena območja, zaznamke in sledi
+• Podatki OSM z dne 22. decembra
+• Na zemljevidu poiščite zaklonišča pred bombami
+• Zemljevid se hitreje pomakne na vašo lokacijo
+• Odpravljene napake pri izračunu poti in dolgi obvozi pri slepih ulicah in nepovezanih cestah
+• Popravki in izboljšave
 Več na omaps.org/news

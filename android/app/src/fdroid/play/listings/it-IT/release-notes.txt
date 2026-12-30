@@ -1,9 +1,10 @@
-• Scegli la partenza sulla mappa o sul profilo altimetrico e segui la traccia salvata nei due sensi
-• Ricerca più veloce ovunque e indirizzi più facili da trovare in USA e Canada
-• Dati OSM del 2 dicembre
-• Evita le scale a piedi o in bici e le strade sterrate in bici
-• I percorsi a piedi segnalano i sentieri difficili per poterli evitare
-• Migliorate la registrazione delle tracce e la ripresa del GPS
-• Correzioni per Android Auto
-• Animazioni più rapide e fluide
+• Segui itinerari escursionistici e ciclabili sulla mappa
+• Segui le tracce con Android Auto alla guida
+• Evita le strade non asfaltate a piedi, in bici o in auto
+• Modifica e ordina aree importate, preferiti e tracce
+• Dati OSM del 22 dicembre
+• Trova i rifugi antiaerei sulla mappa
+• La mappa torna più rapidamente alla tua posizione
+• Corretti errori di calcolo dei percorsi e lunghe deviazioni vicino a vicoli ciechi e strade isolate
+• Correzioni e migliorie
 Altro su omaps.org/it/news

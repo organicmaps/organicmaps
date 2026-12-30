@@ -1,9 +1,10 @@
-• Chọn điểm đầu trên bản đồ hoặc biểu đồ độ cao và đi theo vệt đã lưu theo cả hai chiều
-• Tìm kiếm nhanh hơn, kết quả địa chỉ chính xác hơn tại Mỹ và Canada
-• Dữ liệu OSM: 2 tháng 12
-• Tránh cầu thang khi đi bộ hoặc đạp xe, và tránh đường chưa trải nhựa khi đạp xe
-• Các con đường khó đi khi đi bộ: cảnh báo và tùy chọn để tránh chúng
-• Ghi lại dấu vết và khôi phục GPS tốt hơn
-• Các bản sửa lỗi cho Android Auto
-• Hiệu ứng chuyển động bản đồ nhanh hơn, mượt mà hơn
+• Đi theo tuyến đi bộ đường dài và đạp xe trên bản đồ
+• Đi theo vệt GPS khi lái xe với Android Auto
+• Tránh đường chưa trải nhựa khi đi bộ, đạp xe hoặc lái xe
+• Sửa và sắp xếp khu vực đã nhập cùng với điểm đánh dấu và vệt GPS
+• Dữ liệu OSM đến ngày 22 tháng 12
+• Tìm hầm tránh bom trên bản đồ
+• Bản đồ trở về vị trí của bạn nhanh hơn
+• Sửa lỗi không tìm được đường hoặc phải đi vòng quá xa gần ngõ cụt và đường bị đứt đoạn
+• Sửa lỗi và cải tiến
 Xem thêm tại omaps.org/news

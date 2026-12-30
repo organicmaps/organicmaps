@@ -1,9 +1,10 @@
-• Vyberte si na mapě nebo výškovém grafu místo, kde se připojíte k uložené stopě. Sledujte ji v libovolném směru
-• Vylepšené vyhledávání adres v USA a Kanadě. Rychlejší vyhledávání kdekoli
-• Data OpenStreetMap k 2. prosinci
-• Vyhýbejte se schodům při chůzi i na kole a nezpevněným cestám na kole
-• Pěší trasy označují náročné stezky, abyste se jim mohli vyhnout
-• Vylepšené zaznamenávání tras a obnovení GPS
-• Opravy pro Android Auto
-• Rychlejší a plynulejší animace mapy
+• Sledujte turistické a cyklistické trasy z mapy
+• Při jízdě sledujte GPS stopy v Android Auto
+• Vyhněte se nezpevněným cestám pěšky, na kole i autem
+• Upravujte a řaďte importované oblasti spolu se záložkami a stopami
+• Data OSM k 22. prosinci
+• Najděte na mapě protiletecké kryty
+• Mapa se k vaší poloze přesune rychleji
+• Opraveny chyby výpočtu tras a dlouhé objížďky u slepých ulic a nenavazujících cest
+• Opravy chyb a vylepšení
 Více na omaps.org/cs/news

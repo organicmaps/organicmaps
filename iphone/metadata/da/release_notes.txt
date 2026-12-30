@@ -1,39 +1,36 @@
-## Spor og bogmærker
-• NYT! Følg en gemt spor. Tryk på »Naviger« og vælg dit startpunkt på kortet eller højdeprofilen
-• Vend retningen i planlæggeren og se stigningen og faldet for det kommende afsnit
-• Tryk på en vandre- eller cykelrute på kortet for at følge den uden først at gemme den
-• Retningspile vises kun på det valgte spor eller den valgte sti
-• Træk langs højdeprofilen for at holde det valgte punkt synligt på kortet, selv på lange spor og ruter
-• Løste problemer med optagede spor
-• Importerede spor bevarer brugbare afsnit, selv når tidsstemplerne er ufuldstændige
-• Når du bogmærker et sted, der er åbnet via et geolink, bevarer bogmærket det brugerdefinerede navn fra linket
+• NYT! Understøttelse af iPhone Duo
 
 ## Ruteplanlægning og navigation
-• NYT! Vandruter markerer vanskelige stier og veje, der er svære at se. Tryk på en advarsel for at se, hvor lang strækningen er, eller aktiver »Undgå krævende stier«
-• Aktivér »Undgå trapper«, når du går eller cykler. Cyklister kan også undgå uasfalterede veje
-• Højdekurven forbliver synlig, mens appen genberegner en vandre- eller cykelrute
-• Ruter, der er gemt som KML eller delt som KMZ, bevarer de ruteindstillinger, der blev brugt til at beregne dem
-• Rettet et nedbrud, når der skiftes til CarPlay, mens kortet er zoomet helt ind
-• Navigationen slutter, hvis du sletter det spor, du følger, eller den bogmærkeliste, det ligger i
-• Ruteberegninger er rettet, når en rute starter eller slutter midt på en vej med en betinget hastighedsbegrænsning
-• Fjernet en unødvendig opfordring til at opdatere højdekurver under kørsel
+• NYT! På gåruter kan du nu undgå grusstier og andre uasfalterede veje. Slå »Undgå ikke-asfalterede veje« til særskilt for gang, cykling og bilkørsel
+• Stemmevejledningen genoptages automatisk, når du tilføjer eller fjerner et stop
+• Rettet fejl i ruteberegningen og lange omveje ved blinde veje og veje uden forbindelse til vejnettet
 
-## Kort, søgning og downloads
-• OpenStreetMap-data pr. 2. december
-• Forbedret adressesøgning i USA og Canada. Søgningen er hurtigere overalt
-• Hurtigere kortanimationer
-• Rettelse af kortrulning nær polerne og ved at stryge umiddelbart efter en knibebevægelse
-• Når du vælger en spor i et område, du ikke har downloadet, kan du via en knap downloade kortet
-• Hvis en download ikke kan genstartes, forklarer appen hvorfor og tilbyder at aktivere mobildata, når det er nødvendigt
-• Rettet et nedbrud, der kunne opstå ved opdatering eller sletning af et kort
-• Hvis en server holder op med at svare under en kortdownload, prøver appen den næste server hurtigere
-• Forbedrede navne på gondoler, stolelifte og andre lifte på persisk, arabisk, russisk og ukrainsk
+## GPS-spor, bogmærker og områder
+• NYT! Tryk på et importeret område (en polygon) i en bogmærkeliste for at se det på kortet. Du kan omdøbe området, ændre farven, skjule det, flytte det til en anden liste eller slette det
+• Træk fingeren langs højdeprofilen for at vælge, hvor du vil begynde at følge et spor. Det fremhævede afsnit og retningspilen flytter sig, mens du trækker
+• Sortér gemte områder efter navn eller dato. Sorterede lister opdateres automatisk, når du omdøber et bogmærke, et spor eller et område
+• Når du gemmer en sporoptagelse under navigation, følger kortet fortsat din rute, og vejvisningen forbliver synlig
+• Fjernet den besked, der blev vist, når du vendte tilbage til appen under en sporoptagelse
+• Hvis du trykker på »Slet«, mens du optager et spor, kan du vælge »Fortsæt optagelsen« i bekræftelsesdialogen
+• Rettet problemer ved import af KML-filer fra Google Earth Pro og andre apps. Lister kunne være tomme, og bogmærker, sporfarver eller linjebredder kunne gå tabt
+• Rettet en fejl, der kunne få importerede bogmærkelister til at forsvinde efter en genstart af appen
+• Rettet et nedbrud og pludselige spring, der kunne opstå, hvis du trak i en forstørret højdeprofil, mens skærmens layout ændrede sig
 
-## Steder og redigering
-• De ugentlige åbningstider starter nu med i dag og viser separate tidsintervaller for steder, der lukker til frokost
-• Kortet viser nu navne på garageanlæg
-• Stedsdetaljer: Titlen forbliver synlig, efter du har redigeret et bogmærke
-• Feltet »Etage« forklarer nu, at stueetagen er 0
-• Nedbrud ved tilføjelse af et sted, der kræver kortdownload, og ved åbning af menuen efter lukning af Lag er nu rettet
+## Kort, søgning og oversættelser
+• OpenStreetMap-data pr. 22. december
+• Kortet bevæger sig nu hurtigere hen til din position
+• Rettet kontrollen af ledig plads ved kortopdateringer og nye forsøg på at hente kort
+• Rettet en fejl ved upload af ændringer til OpenStreetMap, når kommentaren til ændringssættet indeholdt et &-tegn eller anførselstegn
+• Søg efter bjerghytter og nødhytter på serbisk ved hjælp af kyrillisk eller latinsk skrift. »Vis spor« og »Skjul spor« er nu oversat til serbisk
+• Forbedrede hviderussiske oversættelser af tekster om kort, åbningstider og cykling
+• Find beskyttelsesrum på kortet
+• Opdaterede ukrainske oversættelser
+
+## Brugergrænseflade
+• Knapperne til zoom og position kunne dække kompasset eller knappen til sporoptagelse. Det er nu rettet
+• Søgeresultater og stedoplysninger vises side om side på iPad, når vinduet er bredt nok
+• Søgeforslag er nemmere at trykke på og flugter med resultaterne nedenunder, selv med større tekst
+• Hvis et kort ikke kan hentes, vises der kun én advarsel for det berørte område
+• Når du trykker på »Prøv igen« i kortlisten, beder appen om tilladelse til at bruge mobildata, hvis det er nødvendigt
 
 Se de detaljerede udgivelsesnoter på organicmaps.app/news

@@ -1,9 +1,10 @@
-• Žemėlapyje ar aukščio profilyje rinkitės pradžią ir sekite įrašytą pėdsaką bet kuria kryptimi
-• Geresnė adresų paieška JAV ir Kanadoje. Spartesnė paieška visur
-• OSM duomenys: gruodžio 2 d.
-• Pėsčiomis ir dviračiu venkite laiptų, o dviračiu – ir negrįstų kelių
-• Sudėtingi takai pažymėti pėsčiųjų maršrutuose, tad jų galima išvengti
-• Geresnis takų įrašymas ir GPS atkūrimas
-• „Android Auto“ pataisymai
-• Greitesnės, sklandesnės žemėlapio animacijos
+• Sekite žygių ir dviračių maršrutus žemėlapyje
+• Vairuodami su „Android Auto“ sekite GPS trasas
+• Venkite negrįstų kelių pėsčiomis, dviračiu ir automobiliu
+• Keiskite ir rūšiuokite importuotas zonas, žymes ir trasas
+• Gruodžio 22 d. OSM duomenys
+• Žemėlapyje raskite slėptuves nuo bombų
+• Žemėlapis greičiau persikelia į jūsų vietą
+• Ištaisytos maršrutų skaičiavimo klaidos ir ilgos apylankos prie akligatvių ir nesusijungiančių kelių
+• Pataisymai ir patobulinimai
 Daugiau: omaps.org/lt/news

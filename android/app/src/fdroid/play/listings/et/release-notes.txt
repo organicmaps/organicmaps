@@ -1,9 +1,10 @@
-• Vali alguspunkt kaardil või kõrgusprofiilil ja järgi salvestatud rada kummaski suunas
-• Parem aadressiotsing USAs ja Kanadas. Kiirem otsing kõikjal
-• OpenStreetMapi andmed 2. detsembri seisuga
-• Väldi treppe jalgsi ja rattaga ning sillutamata teid rattaga
-• Rasked rajad on jalgsimarsruudil märgitud ja neid saab vältida
-• Parem raja salvestamine ja GPS-ühenduse taastamine
-• Android Auto parandused
-• Kiiremad ja sujuvamad kaardianimatsioonid
+• Järgi kaardil matka- ja rattamarsruute
+• Järgi sõidu ajal GPS-radu Android Auto abil
+• Väldi sillutamata teid jalgsi, rattaga või autoga liikudes
+• Muuda ja sordi imporditud piirkondi koos järjehoidjate ja radadega
+• OSM-i andmed 22. detsembri seisuga
+• Leia kaardilt pommivarjendid
+• Kaart liigub nüüd kiiremini sinu asukohta
+• Parandatud marsruudi arvutamise vead ja pikad ümbersõidud ummikteede ja ühenduseta teede lähedal
+• Veaparandused ja täiustused
 Loe lähemalt omaps.org/et/news

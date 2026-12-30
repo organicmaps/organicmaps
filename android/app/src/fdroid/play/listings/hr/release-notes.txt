@@ -1,9 +1,10 @@
-• Odaberite gdje ćete se na karti ili visinskom profilu priključiti na spremljenu stazu. Pratite je u bilo kojem smjeru.
-• Bolja pretraga adresa u SAD-u i Kanadi. Brža pretraga svugdje
-• Podaci OpenStreetMap od 2. prosinca
-• Izbjegnite stepenice pješice ili biciklom, a biciklom i neasfaltirane ceste
-• Pješačke rute označavaju teške staze kako biste ih mogli izbjeći
-• Poboljšano snimanje staza i GPS obnova
-• Popravci za Android Auto
-• Brže i glađe animacije karte
+• Pratite pješačke i biciklističke rute na karti
+• U vožnji pratite GPS tragove uz Android Auto
+• Izbjegnite neasfaltirane ceste pješice, biciklom ili autom
+• Uredite i sortirajte uvezena područja, zabilješke i tragove
+• Podaci OSM-a od 22. prosinca
+• Pronađite skloništa od bombi na karti
+• Karta se brže pomiče do vaše lokacije
+• Ispravljene pogreške u izračunu ruta i dugi obilasci kod slijepih ulica i nepovezanih cesta
+• Ispravci pogrešaka i poboljšanja
 Više na omaps.org/news

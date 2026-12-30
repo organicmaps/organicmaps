@@ -1,9 +1,10 @@
-• Na mape alebo výškovom profile vyberte začiatok a sledujte uloženú stopu v oboch smeroch
-• Rýchlejšie vyhľadávanie, lepšie výsledky adries v USA a Kanade
-• Údaje OSM: 2. december
-• Pri chôdzi a bicyklovaní sa môžete vyhnúť schodom, na bicykli aj nespevneným cestám
-• Náročné trasy na prechádzkach: varovania a možnosť ich obísť
-• Lepšie zaznamenávanie trás a obnovenie GPS
-• Opravy pre Android Auto
-• Rýchlejšie a plynulejšie animácie máp
+• Sledujte turistické a cyklistické trasy z mapy
+• Pri jazde sledujte GPS stopy cez Android Auto
+• Vyhnite sa nespevneným cestám pešo, na bicykli aj autom
+• Upravujte a trieďte importované oblasti spolu so záložkami a stopami
+• Údaje OSM k 22. decembru
+• Nájdite na mape protiletecké kryty
+• Mapa sa presunie na vašu polohu rýchlejšie
+• Opravené chyby výpočtu trás a dlhé obchádzky pri slepých uliciach a nespojených cestách
+• Opravy chýb a vylepšenia
 Viac na omaps.org/news

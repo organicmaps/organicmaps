@@ -1,9 +1,10 @@
-• Sigue un trayecto guardado en ambos sentidos desde un punto del mapa o del perfil de altitud
-• Mejor búsqueda de direcciones en EE. UU. y Canadá. Más rapidez en todo el mundo
-• Datos de OSM del 2 de diciembre
-• Evita escaleras a pie o en bici y vías sin pavimentar en bici
-• Las rutas a pie señalan los senderos difíciles para que puedas evitarlos
-• Mejor grabación de trayectos y recuperación del GPS
-• Correcciones en Android Auto
-• Animaciones más rápidas y fluidas
+• Sigue rutas de senderismo y ciclismo en el mapa
+• Sigue trayectos con Android Auto al conducir
+• Evita vías sin asfaltar a pie, en bici o en coche
+• Edita y ordena áreas importadas, marcadores y trayectos
+• Datos de OSM del 22 de diciembre
+• Busca refugios antiaéreos en el mapa
+• El mapa se centra más rápido en tu ubicación
+• Corregidos errores de cálculo de rutas y rodeos largos cerca de calles sin salida y vías desconectadas
+• Correcciones y mejoras
 Más en omaps.org/es/news

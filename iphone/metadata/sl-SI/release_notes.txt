@@ -1,39 +1,36 @@
-## Sledi in zaznamki
-• NOVO! Sledite shranjeni poti. Tapnite »Navigiraj« in izberite izhodišče na zemljevidu ali višinskem profilu
-• V načrtovalniku obrnite smer in si oglejte višinski vzpon in spust za prihajajoči odsek
-• Tapnite pohodniško ali kolesarsko pot na zemljevidu, da ji sledite, ne da bi jo najprej shranili
-• Smerne puščice se prikažejo le na izbrani poti ali pohodniški poti
-• Povlecite po grafu nadmorske višine, da izbrana točka ostane vidna na zemljevidu, tudi na dolgih poteh in trasah
-• Odpravljene težave z zabeleženimi sledmi
-• Uvožene sledi ohranijo uporabne odseke, tudi če so časovni žigi nepopolni
-• Ko dodate v zaznamke mesto, ki ste ga odprli prek geografske povezave, zaznamek ohrani ime po meri iz povezave
+• NOVO! Podpora za iPhone Duo
 
 ## Načrtovanje poti in navigacija
-• NOVO! Pohodniške poti označujejo zahtevne poti in steze, ki jih je težko opaziti. Tapnite opozorilo, da vidite, kako dolg je odsek, ali vklopite »Izogibaj se zahtevnim potem«
-• Vklopite »Izogibaj se stopnicam«, ko hodite ali kolesarite. Kolesarji se lahko izognejo tudi neasfaltiranim cestam
-• Graf višine ostane viden, medtem ko aplikacija ponovno izračuna peš ali kolesarsko pot
-• Poti, shranjene v formatu KML ali deljene v formatu KMZ, ohranijo nastavitve načrtovanja poti, ki so bile uporabljene za njihov izračun
-• Popravljena je bila napaka, ki je povzročala sesutje aplikacije ob preklopu na CarPlay, ko je bil zemljevid popolnoma povečan
-• Navigacija se konča, če izbrišete pot, ki ji sledite, ali seznam zaznamkov, ki jo vsebuje
-• Popravljeni izračuni poti, kadar se pot začne ali konča na delu ceste s pogojno omejitvijo hitrosti
-• Odstranjeno je bilo nepotrebno pozivno sporočilo za posodobitev višinskih krivulj med vožnjo
+• NOVO! Pri načrtovanju pešpoti se lahko izognete makadamskim potem in drugim neasfaltiranim cestam. Možnost »Izogibaj se makadamu« lahko vklopite posebej za hojo, kolesarjenje in vožnjo z avtom
+• Glasovno vodenje se samodejno nadaljuje, ko dodate ali odstranite postanek
+• Odpravili smo napake pri izračunu poti in dolge obvoze v bližini slepih ulic in nepovezanih cest
 
-## Zemljevid, iskanje in prenosi
-• Podatki OpenStreetMap stanja decembra 2
-• Izboljšano iskanje naslovov v ZDA in Kanadi. Iskanje je povsod hitrejše
-• Hitrejše animacije zemljevida
-• Popravljeno pomikanje po zemljevidu v bližini polov in ob drsenju takoj po gesti stiskanja
-• Ko izberete pot v regiji, ki je niste prenesli, lahko s pomočjo gumba prenesete zemljevid
-• Če prenosa ni mogoče ponovno zagnati, aplikacija pojasni razlog in po potrebi ponudi možnost vklopa mobilnih podatkov
-• Odpravljena je bila napaka, ki je lahko povzročila sesutje aplikacije med posodabljanjem ali brisanjem zemljevida
-• Če strežnik med prenosom zemljevida preneha odgovarjati, aplikacija hitreje poskusi z naslednjim strežnikom
-• Izboljšana imena za gondole, sedežnice in druge žičnice v perzijščini, arabščini, ruščini in ukrajinščini
+## Sledi GPS, zaznamki in območja
+• NOVO! Tapnite uvoženo območje (poligon) na seznamu zaznamkov, da ga prikažete na zemljevidu. Lahko ga preimenujete, spremenite njegovo barvo, skrijete, premaknete na drug seznam ali izbrišete
+• S prstom povlecite po višinskem profilu in izberite, kje se želite priključiti sledi. Označeni odsek in smerna puščica se premikata skupaj s prstom
+• Shranjena območja razvrstite po imenu ali datumu. Razvrščeni seznami se samodejno osvežijo, ko preimenujete zaznamek, sled ali območje
+• Ko med navigacijo shranite posneto sled, zemljevid še naprej sledi vaši poti, navodila pa ostanejo vidna
+• Odstranili smo opozorilo, ki se je prikazalo ob vrnitvi v aplikacijo med snemanjem sledi
+• Če med snemanjem sledi tapnete »Izbriši«, lahko v potrditvenem oknu izberete »Nadaljuj snemanje«
+• Odpravili smo težave pri uvozu datotek KML iz programa Google Earth Pro in drugih aplikacij. Seznami so bili lahko prazni, manjkali pa so lahko tudi zaznamki, barve sledi ali podatki o debelini črt
+• Odpravili smo napako, zaradi katere so lahko uvoženi seznami zaznamkov po ponovnem zagonu aplikacije izginili
+• Odpravili smo sesutje aplikacije in nenadne preskoke pri vlečenju povečanega višinskega profila med spreminjanjem razporeditve na zaslonu
 
-## Kraji in urejanje
-• Tedenski delovni čas se zdaj začne z današnjim dnem in prikazuje ločena časovna obdobja za lokacije, ki so zaprte med kosilom
-• Zemljevid zdaj prikazuje imena garažnih kompleksov
-• Ime kraja ostane vidno v podrobnostih tudi po urejanju zaznamka
-• Polje »Nadstropje« zdaj pojasnjuje, da je pritličje 0
-• Odpravljene so bile napake pri dodajanju kraja, za katerega je potrebno prenesti zemljevid, ter pri odpiranju menija po zaprtju plasti
+## Zemljevidi, iskanje in prevodi
+• Podatki OpenStreetMap na dan 22. decembra
+• Zemljevid se zdaj hitreje pomika k vaši lokaciji
+• Popravili smo preverjanje prostega prostora ob posodabljanju zemljevidov in ponovnih poskusih prenosa
+• Odpravili smo napako pri pošiljanju sprememb v OpenStreetMap, ko je komentar k naboru sprememb vseboval znak »&« ali narekovaje
+• Poiščite planinske koče in zavetišča v srbščini s cirilico ali latinico. Ukaza »Prikaži sled« in »Skrij sled« sta zdaj prevedena v srbščino
+• Izboljšali smo beloruske prevode za zemljevide, odpiralne čase in kolesarjenje
+• Na zemljevidu poiščite zaklonišča pred bombami
+• Posodobljeni ukrajinski prevodi
+
+## Uporabniški vmesnik
+• Gumbi za povečavo in lokacijo ne prekrivajo več kompasa ali gumba za snemanje sledi
+• Rezultati iskanja in podrobnosti o krajih se na iPadu prikazujejo drug ob drugem, če je okno dovolj široko
+• Predloge za iskanje je lažje izbrati z dotikom. Tudi pri večji pisavi so poravnani z rezultati pod njimi
+• Pri vsakem neuspešnem prenosu zemljevida se prikaže eno samo opozorilo za zadevno regijo
+• Ko na seznamu zemljevidov tapnete »Poskusi znova«, vas aplikacija po potrebi prosi za dovoljenje za uporabo mobilnih podatkov
 
 Podrobne opombe k izdaji si oglejte na organicmaps.app/news

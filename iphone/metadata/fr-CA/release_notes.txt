@@ -1,39 +1,36 @@
-## Parcours et signets
-• NOUVEAU! Suivez un parcours enregistré. Touchez « Naviguer », puis choisissez votre point de départ sur la carte ou le profil d’altitude
-• Inversez le sens du parcours dans le planificateur et consultez le dénivelé en montée et en descente pour la section à venir
-• Appuyez sur un itinéraire de randonnée ou de vélo affiché sur la carte pour le suivre sans avoir à l’enregistrer au préalable
-• Les flèches de direction n’apparaissent que sur le tracé ou le sentier sélectionné
-• Faites glisser votre doigt le long du graphique d’altitude pour garder le point sélectionné à l’écran sur la carte, même sur les longs itinéraires et parcours
-• Correction de problèmes liés aux tracés enregistrés
-• Les tracés importés conservent les sections utilisables même lorsque les horodatages sont incomplets
-• Lorsque vous ajoutez un lieu à vos signets à partir d’un lien géolocalisé, le signet conserve le nom personnalisé du lien
+• NOUVEAU! Prise en charge de l’iPhone Duo
 
-## Itinéraires et navigation
-• NOUVEAU! Les itinéraires de marche indiquent les sentiers difficiles et les chemins peu visibles. Appuyez sur un avertissement pour voir la longueur du tronçon, ou activez « Éviter les sentiers difficiles »
-• Activez « Éviter les escaliers » lorsque vous marchez ou faites du vélo. Les cyclistes peuvent également éviter les routes non pavées
-• Le profil d’altitude reste visible pendant que l’application recalcule un itinéraire à pied ou à vélo
-• Les itinéraires sauvegardés au format KML ou partagés au format KMZ conservent les préférences d’itinéraire utilisées pour les calculer
-• Correction d’un plantage lors du passage à CarPlay alors que la carte était entièrement agrandie
-• Le guidage prend fin si vous supprimez le tracé que vous suivez ou la liste de signets qui le contient
-• Correction des calculs d’itinéraire lorsqu’un itinéraire commence ou se termine à mi-chemin sur une route comportant une limite de vitesse conditionnelle
-• Suppression d’une demande inutile de mise à jour des courbes de niveau pendant la conduite
+## Calcul d’itinéraires et navigation
+• NOUVEAU! Les itinéraires à pied peuvent éviter les chemins de gravier et les autres routes non pavées. Activez « Éviter les routes non pavées » séparément pour les trajets à pied, à vélo et en auto
+• Le guidage vocal reprend automatiquement après l’ajout ou la suppression d’une étape
+• Correction d’erreurs de calcul d’itinéraire et de longs détours près des impasses et des routes isolées
 
-## Carte, recherche et téléchargements
-• Données OpenStreetMap en date du 2 décembre
-• Recherche d’adresse améliorée aux États-Unis et au Canada. La recherche est plus rapide partout
-• Animations cartographiques plus rapides
-• Correction du défilement de la carte près des pôles et lors d’un balayage effectué immédiatement après un geste de pincement
-• Lorsque vous sélectionnez un tracé dans une région que vous n’avez pas téléchargée, un bouton vous permet de télécharger la carte
-• Si un téléchargement ne peut pas redémarrer, l’application en explique la raison et propose d’activer les données mobiles au besoin
-• Correction d’un plantage pouvant survenir lors de la mise à jour ou de la suppression d’une carte
-• Si un serveur cesse de répondre pendant le téléchargement d’une carte, l’application tente de se connecter au serveur suivant plus rapidement
-• Noms améliorés pour les télécabines, les télésièges et autres remontées mécaniques en persan, en arabe, en russe et en ukrainien
+## Tracés, signets et zones
+• NOUVEAU! Dans une liste de signets, touchez une zone importée (polygone) pour l’afficher sur la carte. Vous pouvez la renommer, changer sa couleur, la masquer, la déplacer vers une autre liste ou la supprimer
+• Faites glisser le doigt sur le profil d’altitude pour choisir où rejoindre un tracé. Le tronçon en surbrillance et la flèche de direction suivent votre geste
+• Triez les zones enregistrées par nom ou par date. Les listes triées s’actualisent automatiquement lorsque vous renommez un signet, un tracé ou une zone
+• Lorsque vous sauvegardez un tracé en cours d’enregistrement pendant la navigation, la carte continue de suivre votre itinéraire et les indications restent visibles
+• Suppression de l’alerte qui s’affichait au retour dans l’application pendant l’enregistrement d’un tracé
+• Si vous touchez « Supprimer » pendant l’enregistrement d’un tracé, vous pouvez choisir « Continuer l'enregistrement » dans la fenêtre de confirmation
+• Correction de problèmes lors de l’importation de fichiers KML depuis Google Earth Pro et d’autres applications. Les listes pouvaient être vides, des signets pouvaient manquer et les tracés pouvaient perdre leur couleur ou leur épaisseur
+• Correction d’une erreur pouvant faire disparaître les listes de signets importées au redémarrage de l’application
+• Correction d’un plantage et de sauts brusques qui pouvaient se produire si la disposition de l’écran changeait pendant le déplacement du profil d’altitude agrandi
 
-## Lieux et modification
-• Les heures d’ouverture hebdomadaires commencent désormais par la journée d’aujourd’hui et indiquent des plages horaires distinctes pour les établissements qui ferment pour le dîner
-• La carte affiche désormais les noms des complexes de garages
-• Détails du lieu : le titre reste affiché après la modification d’un signet
-• Le champ « Étage » précise désormais que le rez-de-chaussée correspond au niveau 0
-• Correction des plantages survenant lors de l’ajout d’un lieu nécessitant le téléchargement d’une carte et lors de l’ouverture du menu après la fermeture des couches
+## Cartes, recherche et traductions
+• Données OpenStreetMap au 22 décembre
+• La carte se recentre plus vite sur votre position
+• Correction du calcul de l’espace disponible lors des mises à jour de cartes et des nouvelles tentatives de téléchargement
+• Correction d’un problème lors de l’envoi de modifications à OpenStreetMap quand le commentaire du groupe de modifications contenait une esperluette (&) ou des guillemets
+• Recherchez des refuges de montagne et des abris en serbe avec l’alphabet cyrillique ou latin. « Afficher le tracé » et « Cacher le tracé » sont désormais traduits en serbe
+• Amélioration des traductions en biélorusse pour les cartes, les horaires d’ouverture et le cyclisme
+• Repérez les abris antiaériens sur la carte
+• Mise à jour des traductions en ukrainien
+
+## Interface utilisateur
+• Les boutons de zoom et de localisation ne masquent plus la boussole ni le bouton d’enregistrement de tracé
+• Sur iPad, les résultats de recherche et les détails des lieux s’affichent côte à côte quand la fenêtre est assez large
+• Les suggestions de recherche sont plus faciles à sélectionner et s’alignent sur les résultats en dessous, même avec une police plus grande
+• Chaque échec de téléchargement de carte génère une seule alerte pour la région concernée
+• Quand vous touchez « Réessayer » dans la liste des cartes, l’application vous demande au besoin la permission d’utiliser les données cellulaires
 
 Notes de mise à jour complètes à l’adresse organicmaps.app/fr/news

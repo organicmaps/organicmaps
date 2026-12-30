@@ -1,9 +1,10 @@
-• Valitse alku kartalta tai korkeusprofiilista ja seuraa tallennettua jälkeä kumpaan suuntaan tahansa
-• Parempi osoitehaku Yhdysvalloissa ja Kanadassa. Nopeampi haku kaikkialla
-• OSM-tiedot 2. joulukuuta
-• Vältä portaita kävellen ja pyörällä sekä päällystämättömiä teitä pyörällä
-• Vaikeat polut näkyvät kävelyreitillä, joten voit välttää niitä
-• Parempi jäljen tallennus ja GPS-yhteyden palautus
-• Android Auto -korjauksia
-• Nopeammat ja sulavammat kartta-animaatiot
+• Seuraa vaellus- ja pyöräilyreittejä kartalla
+• Seuraa GPS-reittejä ajon aikana Android Autolla
+• Vältä päällystämättömiä teitä kävellen, pyörällä tai autolla
+• Muokkaa ja lajittele tuotuja alueita, kirjanmerkkejä ja reittejä
+• OSM-tiedot 22. joulukuuta
+• Etsi pommisuojia kartalta
+• Kartta siirtyy nyt nopeammin sijaintiisi
+• Korjattu reitinlaskennan virheitä ja pitkiä kiertoteitä umpikujien ja katkenneiden teiden lähellä
+• Korjauksia ja parannuksia
 Lue lisää: omaps.org/news
