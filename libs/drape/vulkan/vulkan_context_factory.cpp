@@ -116,6 +116,7 @@ VulkanContextFactory::VulkanContextFactory(uint32_t appVersionCode, int sdkVersi
     instanceCreateInfo.pNext = &validationFeatures;
   }
 
+  // Failed Vulkan creation calls leave output handles undefined. Only publish handles that can be destroyed.
   VkInstance instance;
   auto statusCode = vkCreateInstance(&instanceCreateInfo, nullptr, &instance);
   if (statusCode != VK_SUCCESS)

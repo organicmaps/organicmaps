@@ -45,21 +45,26 @@ public:
 
     VkXlibSurfaceCreateInfoKHR const createInfo = {
         .sType = VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR,
+        .pNext = nullptr,
+        .flags = 0,
         .dpy = display,
         .window = window,
     };
     auto status = createSurface(m_vulkanInstance, &createInfo, nullptr, &m_surface);
     if (status != VK_SUCCESS)
     {
-      LOG_ERROR_VK_CALL(vkCreateXlibSurfaceKHR, status);
+      LOG(LWARNING, ("vkCreateXlibSurfaceKHR failed", dp::vulkan::GetVulkanResultString(status)));
       return false;
     }
 
     VkBool32 supportsPresent;
     status = vkGetPhysicalDeviceSurfaceSupportKHR(m_gpu, m_drawContext->GetRenderingQueueFamilyIndex(), m_surface,
                                                   &supportsPresent);
-    if (status != VK_SUCCESS || !supportsPresent || !QuerySurfaceSize())
+    bool const canPresent = status == VK_SUCCESS && supportsPresent;
+    if (!canPresent || !QuerySurfaceSize())
     {
+      LOG(LWARNING, ("Unusable Vulkan surface. Presentation query:", dp::vulkan::GetVulkanResultString(status),
+                     "present:", canPresent));
       vkDestroySurfaceKHR(m_vulkanInstance, m_surface, nullptr);
       return false;
     }

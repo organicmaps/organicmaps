@@ -1,6 +1,7 @@
 #include "android_vulkan_context_factory.hpp"
 
 #include "base/assert.hpp"
+#include "base/logging.hpp"
 
 #include <android/native_window_jni.h>
 
@@ -17,7 +18,7 @@ void AndroidVulkanContextFactory::SetSurface(JNIEnv * env, jobject jsurface)
   auto * window = jsurface ? ANativeWindow_fromSurface(env, jsurface) : nullptr;
   if (!window)
   {
-    LOG_ERROR_VK("Can't get native window from Java surface.");
+    LOG(LWARNING, ("Can't get native window from Java surface."));
     return;
   }
 
@@ -31,18 +32,20 @@ void AndroidVulkanContextFactory::SetSurface(JNIEnv * env, jobject jsurface)
   ANativeWindow_release(window);
   if (status != VK_SUCCESS)
   {
-    LOG_ERROR_VK_CALL(vkCreateAndroidSurfaceKHR, status);
+    LOG(LWARNING, ("vkCreateAndroidSurfaceKHR failed", dp::vulkan::GetVulkanResultString(status)));
     return;
   }
 
   m_surface = surface;
+  m_surfaceWidth = m_surfaceHeight = 0;
   VkBool32 supportsPresent;
   status = vkGetPhysicalDeviceSurfaceSupportKHR(m_gpu, m_drawContext->GetRenderingQueueFamilyIndex(), m_surface,
                                                 &supportsPresent);
-  if (status != VK_SUCCESS || !supportsPresent || !QuerySurfaceSize() || m_surfaceWidth <= 0 || m_surfaceHeight <= 0)
+  bool const canPresent = status == VK_SUCCESS && supportsPresent;
+  if (!canPresent || !QuerySurfaceSize() || m_surfaceWidth <= 0 || m_surfaceHeight <= 0)
   {
-    if (status != VK_SUCCESS)
-      LOG_ERROR_VK_CALL(vkGetPhysicalDeviceSurfaceSupportKHR, status);
+    LOG(LWARNING, ("Unusable Vulkan surface. Presentation query:", dp::vulkan::GetVulkanResultString(status),
+                   "present:", canPresent, "size:", m_surfaceWidth, m_surfaceHeight));
     vkDestroySurfaceKHR(m_vulkanInstance, m_surface, nullptr);
     m_surface = VK_NULL_HANDLE;
     return;
