@@ -990,27 +990,6 @@ void ApplyLineFeatureAdditional::ProcessAdditionalLineRules(drule::PathTextRule 
 
       m_params.m_insertShape(std::move(shape));
       ++textIndex;
-
-      /// @todo It is not correct to draw overlay text for GetMetaline(f),
-      /// because metalines were merged by street names, which is not always equal to overlay text (PT).
-      /*
-      if (!m_relsInfo.m_text.empty())
-      {
-        PathTextViewParams p = params;
-        p.m_depth += 10;
-        p.m_mainText = m_params.m_relsInfo.m_text;
-        p.m_auxText.clear();
-        p.m_textFont.m_color = m_params.m_relsInfo.GetTextColor();
-
-        double const offset = p.m_textFont.m_size / m_params.m_currentScaleGtoP;
-        auto shape = make_unique_dp<PathTextShape>(spline.Equidistant(offset), p, m_params.m_tileKey, textIndex);
-        if (shape->CalculateLayout(texMng))
-        {
-          m_params.m_insertShape(std::move(shape));
-          ++textIndex;
-        }
-      }
-      */
     }
   }
   else if (m_shieldRule)

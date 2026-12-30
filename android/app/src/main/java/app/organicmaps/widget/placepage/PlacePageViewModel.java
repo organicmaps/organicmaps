@@ -10,7 +10,6 @@ public class PlacePageViewModel extends ViewModel
 {
   private final MutableLiveData<List<PlacePageButtons.ButtonType>> mCurrentButtons = new MutableLiveData<>();
   private final MutableLiveData<MapObject> mMapObject = new MutableLiveData<>();
-  private final MutableLiveData<Integer> mPlacePageWidth = new MutableLiveData<>();
   private final MutableLiveData<Integer> mPlacePageDistanceToTop = new MutableLiveData<>();
 
   public LiveData<List<PlacePageButtons.ButtonType>> getCurrentButtons()
@@ -31,16 +30,6 @@ public class PlacePageViewModel extends ViewModel
   public void setMapObject(MapObject mapObject)
   {
     mMapObject.setValue(mapObject);
-  }
-
-  public LiveData<Integer> getPlacePageWidth()
-  {
-    return mPlacePageWidth;
-  }
-
-  public void setPlacePageWidth(int width)
-  {
-    mPlacePageWidth.setValue(width);
   }
 
   public LiveData<Integer> getPlacePageDistanceToTop()

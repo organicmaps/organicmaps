@@ -334,16 +334,6 @@ public class MapButtonsController extends Fragment
     mToggleMapLayerButton.setHasActiveLayers(buttonSelected);
   }
 
-  private boolean isBehindPlacePage(View v)
-  {
-    if (mPlacePageViewModel == null)
-      return false;
-    final Integer placePageWidth = mPlacePageViewModel.getPlacePageWidth().getValue();
-    if (placePageWidth != null)
-      return !(mContentWidth / 2 > (placePageWidth.floatValue() / 2.0) + v.getWidth());
-    return true;
-  }
-
   private boolean isBehindSearchSheet(View v)
   {
     if (mSearchPageViewModel == null)
