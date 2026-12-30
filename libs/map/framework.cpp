@@ -298,18 +298,21 @@ void Framework::OnUserPositionChanged(m2::PointD const & position, bool hasPosit
 
 void Framework::OnViewportChanged(ScreenBase const & screen)
 {
-  // Drape engine may spuriously call OnViewportChanged. Filter out the calls that
-  // change the viewport from the drape engine's point of view but leave it almost
-  // the same from the point of view of the framework and all its subsystems such as search api.
-  // Additional filtering may be done by each subsystem.
-  auto const isSameViewport =
+  // Drape can report spurious updates. For exposed-area search, a rotation can change
+  // its viewport without changing the full map bounds.
+  auto const viewport = GetSearchViewport(screen);
+  auto const sameMap =
       m2::IsEqual(screen.ClipRect(), m_currentModelView.ClipRect(), kMwmPointAccuracy, kMwmPointAccuracy);
-  if (isSameViewport)
+  if (sameMap && (!m_searchInVisibleViewport ||
+                  (screen.PixelRectIn3d() == m_currentModelView.PixelRectIn3d() &&
+                   m2::IsEqual(viewport, GetSearchViewport(m_currentModelView), kMwmPointAccuracy, kMwmPointAccuracy))))
+  {
     return;
+  }
 
   m_currentModelView = screen;
-
-  GetSearchAPI().OnViewportChanged(GetCurrentViewport());
+  if (IsSearchViewportReady())
+    GetSearchAPI().OnViewportChanged(viewport);
 
   GetBookmarkManager().UpdateViewport(m_currentModelView);
   m_trafficManager.UpdateViewport(m_currentModelView);
@@ -322,7 +325,8 @@ void Framework::OnViewportChanged(ScreenBase const & screen)
 }
 
 Framework::Framework(FrameworkParams const & params, bool loadMaps)
-  : m_enabledDiffs(params.m_enableDiffs)
+  : m_searchInVisibleViewport(params.m_searchInVisibleViewport)
+  , m_enabledDiffs(params.m_enableDiffs)
   , m_isRenderingEnabled(true)
   , m_transitManager(m_featuresFetcher.GetDataSource(),
                      [this](FeatureCallback const & fn, std::vector<FeatureID> const & features)
@@ -1332,21 +1336,60 @@ void Framework::SetTerrainLight(double azimuthDeg, double altitudeDeg, double sh
     m_drapeEngine->SetTerrainLight(azimuthDeg, altitudeDeg, shadowGamma);
 }
 
-void Framework::SetVisibleViewport(m2::RectD const & rect)
+m2::RectD Framework::GetSearchViewport(ScreenBase const & screen) const
+{
+  if (!m_searchInVisibleViewport)
+    return screen.ClipRect();
+
+  auto viewport = m_visibleViewport;
+  auto const & surface = screen.PixelRectIn3d();
+  if (!viewport.Intersect(surface) || viewport.IsEmptyInterior() || viewport == surface)
+    return screen.ClipRect();
+
+  m2::RectD bounds;
+  for (auto const & corner : {viewport.LeftTop(), viewport.RightTop(), viewport.LeftBottom(), viewport.RightBottom()})
+    bounds.Add(screen.PtoG(screen.P3dtoP(corner)));
+  return bounds;
+}
+
+bool Framework::IsSearchViewportReady() const
+{
+  if (!m_searchInVisibleViewport || m_drapeEngine == nullptr)
+    return true;
+
+  // A resize is applied asynchronously. Project the exposed pixels using a screen of that size.
+  auto const & size = m_drapeEngine->GetViewport();
+  auto const & surface = m_currentModelView.PixelRectIn3d();
+  return surface.SizeX() == size.GetWidth() && surface.SizeY() == size.GetHeight();
+}
+
+bool Framework::SetDrapeVisibleViewport(m2::RectD const & rect)
 {
   if (m_drapeEngine == nullptr)
-    return;
+    return false;
 
   double constexpr kEps = 0.5;
   if (m2::IsEqual(m_visibleViewport, rect, kEps, kEps))
-    return;
+    return false;
 
   double constexpr kMinSize = 100.0;
   if (rect.SizeX() < kMinSize || rect.SizeY() < kMinSize)
-    return;
+    return false;
 
   m_visibleViewport = rect;
   m_drapeEngine->SetVisibleViewport(rect);
+  return true;
+}
+
+void Framework::SetVisibleViewport(m2::RectD const & rect)
+{
+  // Dock changes can alter the search area without moving the camera. The first renderer
+  // update initializes search with the rendered view before any dock-only refresh.
+  if (SetDrapeVisibleViewport(rect) && m_searchInVisibleViewport && IsSearchViewportReady() &&
+      GetSearchAPI().IsViewportInitialized())
+  {
+    GetSearchAPI().OnViewportChanged(GetSearchViewport(m_currentModelView));
+  }
 }
 
 void Framework::ShowRect(m2::RectD const & rect, bool animation, bool useVisibleViewport)
@@ -1388,7 +1431,7 @@ void Framework::OnSize(int w, int h)
   /// @todo Expected that DrapeEngine::Resize does all the work, but nope ..
   /// - Strange, but seems like iOS works fine without it.
   /// - Test Android screen orientation and position mark in map and navigation modes.
-  SetVisibleViewport(m2::RectD(0, 0, w, h));
+  SetDrapeVisibleViewport(m2::RectD(0, 0, w, h));
 }
 
 namespace

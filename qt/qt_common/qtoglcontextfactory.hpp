@@ -16,7 +16,7 @@ namespace common
 class QtOGLContextFactory : public dp::GraphicsContextFactory
 {
 public:
-  QtOGLContextFactory(QOpenGLContext * rootContext);
+  QtOGLContextFactory(QOpenGLContext * rootContext, QSize const & size);
   ~QtOGLContextFactory() override;
 
   void PrepareToShutdown();
@@ -41,6 +41,7 @@ private:
 
   QOpenGLContext * m_rootContext;
   std::function<void()> m_onPresent;
+  QSize const m_initialSize;
   std::unique_ptr<QtRenderOGLContext> m_drawContext;
   std::unique_ptr<QOffscreenSurface> m_drawSurface;
   std::unique_ptr<QtUploadOGLContext> m_uploadContext;

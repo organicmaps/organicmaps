@@ -94,6 +94,7 @@ struct FrameworkParams
 {
   bool m_enableDiffs = true;
   size_t m_numSearchAPIThreads = 1;
+  bool m_searchInVisibleViewport = false;
 
   FrameworkParams() = default;
   FrameworkParams(bool enableDiffs) : m_enableDiffs(enableDiffs) {}
@@ -162,6 +163,7 @@ protected:
 
   ScreenBase m_currentModelView;
   m2::RectD m_visibleViewport;
+  bool const m_searchInVisibleViewport;
 
   using TViewportChangedFn = df::DrapeEngine::ModelViewChangedHandler;
   TViewportChangedFn m_viewportChangedFn;
@@ -237,6 +239,9 @@ protected:
   void ClearAllCaches();
 
   void OnViewportChanged(ScreenBase const & screen);
+  m2::RectD GetSearchViewport(ScreenBase const & screen) const;
+  bool IsSearchViewportReady() const;
+  bool SetDrapeVisibleViewport(m2::RectD const & rect);
 
   void InitTransliteration();
 

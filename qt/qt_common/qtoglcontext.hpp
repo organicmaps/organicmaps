@@ -19,7 +19,7 @@ namespace common
 class QtRenderOGLContext : public dp::OGLContext
 {
 public:
-  QtRenderOGLContext(QOpenGLContext * rootContext, QOffscreenSurface * surface);
+  QtRenderOGLContext(QOpenGLContext * rootContext, QOffscreenSurface * surface, QSize const & size);
 
   void Present() override;
   void MakeCurrent() override;
