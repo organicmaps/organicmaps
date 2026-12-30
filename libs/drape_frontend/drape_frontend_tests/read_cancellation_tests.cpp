@@ -9,6 +9,8 @@
 #include "drape_frontend/tile_info.hpp"
 #include "drape_frontend/visual_params.hpp"
 
+#include "indexer/data_source.hpp"
+
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -216,13 +218,14 @@ UNIT_TEST(ReadCancellation_IndexCancellationPreservesLifecycle)
     df::TileInfo tile(make_unique_dp<df::EngineContext>(MakeContext(df::TileKey(1, 2, 15), commutator)));
     bool indexRead = false;
     bool featuresRead = false;
+    FrozenDataSource dataSource;
     df::MapDataProvider model(
         [&](auto const & callback, auto const &, int)
     {
       indexRead = true;
       callback(FeatureID{});
       tile.Cancel();
-    }, [&](auto const &, auto const &) { featuresRead = true; }, [](std::string_view) { return true; },
+    }, [&](auto const &, auto const &) { featuresRead = true; }, dataSource, [](std::string_view) { return true; },
         [](auto const &, int) {}, [](auto const &, auto) { return false; }, [](auto const &, auto) {},
         [](auto const &) { return false; }, [](auto const &...) {});
     if (cancelBeforeIndex)
@@ -241,8 +244,8 @@ public:
   ReadCoverageFixture()
     : m_receiver(m_commutator)
     , m_model([this](auto const &, auto const &, int) { NotifyRead(); }, [](auto const &, auto const &) {},
-              [](std::string_view) { return true; }, [](auto const &, int) {}, [](auto const &, auto) { return false; },
-              [](auto const &, auto) {}, [](auto const &) { return false; }, [](auto const &...) {})
+              m_dataSource, [](std::string_view) { return true; }, [](auto const &, int) {}, [](auto const &, auto)
+  { return false; }, [](auto const &, auto) {}, [](auto const &) { return false; }, [](auto const &...) {})
     , m_metalines(make_ref(&m_commutator), m_model)
     , m_reader(make_ref(&m_commutator), m_model, false, false, false, dp::BackgroundMode::Default, 0.5f)
   {
@@ -301,6 +304,7 @@ public:
   size_t m_indexReads = 0;
   df::ThreadsCommutator m_commutator;
   ReadReceiver m_receiver;
+  FrozenDataSource m_dataSource;
   df::MapDataProvider m_model;
   df::MetalineManager m_metalines;
   df::ReadManager m_reader;
