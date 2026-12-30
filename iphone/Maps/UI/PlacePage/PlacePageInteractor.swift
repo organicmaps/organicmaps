@@ -411,14 +411,12 @@ extension PlacePageInteractor: PlacePageHeaderViewControllerDelegate {
       fatalError("Track data should not be nil during the track export")
     }
     let title = placePageData.previewData.title
-    bookmarksManager.shareTrack(trackId, fileType: type) { [weak self] status, url in
+    bookmarksManager.shareTrack(trackId, fileType: type) { [weak self] status, file in
       guard let self else { return }
       switch status {
       case .success:
-        guard let url else { fatalError("Invalid sharing url") }
-        let shareViewController = ActivityViewController.share(for: url, type: .track, displayName: title) { [weak self] _, _, _, _ in
-          self?.bookmarksManager.finishSharing()
-        }
+        guard let file else { fatalError("Missing export file") }
+        let shareViewController = ActivityViewController.share(for: file, displayName: title)
         self.presenter?.showActivity(shareViewController, from: sourceView)
       case .emptyCategory:
         preconditionFailure("A single track cannot be an empty bookmark list")

@@ -221,6 +221,38 @@
   XCTAssertTrue(bm.GetArea(area.areaId)->m_description.empty());
 }
 
+- (void)testAbandonedTrackShareRemovesOnlyItsOwnFile
+{
+  auto * manager = MWMBookmarksManager.sharedManager;
+  auto const trackId = [manager categoryWithId:m_sourceId].tracks.firstObject.trackId;
+  XCTestExpectation * shared = [self expectationWithDescription:@"Exported the same track twice"];
+  shared.expectedFulfillmentCount = 2;
+  __block MWMBookmarkExport * active;
+  __block NSString * abandonedPath;
+  [manager shareTrack:trackId
+             fileType:MWMFileTypeGpx
+           completion:^(MWMBookmarksShareStatus status, MWMBookmarkExport * file) {
+             XCTAssertEqual(status, MWMBookmarksShareStatusSuccess);
+             active = file;
+             [shared fulfill];
+           }];
+  [manager shareTrack:trackId
+             fileType:MWMFileTypeGpx
+           completion:^(MWMBookmarksShareStatus status, MWMBookmarkExport * file) {
+             XCTAssertEqual(status, MWMBookmarksShareStatusSuccess);
+             abandonedPath = file.fileURL.path;
+             XCTAssertTrue([NSFileManager.defaultManager fileExistsAtPath:abandonedPath]);
+             [shared fulfill];
+           }];
+  [self waitForExpectations:@[shared] timeout:5];
+  NSString * path = active.fileURL.path;
+  XCTAssertEqualObjects(path.lastPathComponent, abandonedPath.lastPathComponent);
+  XCTAssertFalse([NSFileManager.defaultManager fileExistsAtPath:abandonedPath.stringByDeletingLastPathComponent]);
+  XCTAssertTrue([NSFileManager.defaultManager fileExistsAtPath:path]);
+  active = nil;
+  XCTAssertFalse([NSFileManager.defaultManager fileExistsAtPath:path.stringByDeletingLastPathComponent]);
+}
+
 - (void)testBatchRecolorMoveAndDeleteUsesSeparateItemTypes
 {
   auto * manager = MWMBookmarksManager.sharedManager;
@@ -254,19 +286,20 @@
   XCTAssertEqual([manager areaWithId:siblingId].groupId, m_sourceId);
 
   XCTestExpectation * shared = [self expectationWithDescription:@"Exported the mixed list as GeoJSON"];
-  __block NSURL * exportURL;
+  __block MWMBookmarkExport * exportFile;
   [manager shareCategory:m_destinationId
                 fileType:MWMFileTypeGeoJson
-              completion:^(MWMBookmarksShareStatus status, NSURL * url) {
+              completion:^(MWMBookmarksShareStatus status, MWMBookmarkExport * file) {
                 XCTAssertEqual(status, MWMBookmarksShareStatusSuccess);
-                exportURL = url;
+                exportFile = file;
                 [shared fulfill];
               }];
   [self waitForExpectations:@[shared] timeout:5];
-  XCTAssertNotNil(exportURL);
-  if (exportURL)
+  XCTAssertNotNil(exportFile);
+  if (exportFile)
   {
-    auto reimported = LoadKmlFile(exportURL.path.UTF8String, FileType::GeoJson);
+    NSString * path = exportFile.fileURL.path;
+    auto reimported = LoadKmlFile(path.UTF8String, FileType::GeoJson);
     XCTAssertTrue(reimported != nullptr && reimported->m_areasData.size() == 1);
     if (reimported && reimported->m_areasData.size() == 1)
     {
@@ -277,7 +310,8 @@
       XCTAssertTrue(kml::GetDefaultStr(exportedArea.m_name) == kml::GetStringForExport(savedArea.m_name));
       XCTAssertTrue(kml::GetDefaultStr(exportedArea.m_description) == kml::GetStringForExport(savedArea.m_description));
     }
-    [manager finishSharing];
+    exportFile = nil;
+    XCTAssertFalse([NSFileManager.defaultManager fileExistsAtPath:path]);
   }
 
   [manager deleteBookmarks:markIds tracks:trackIds areas:areaIds];

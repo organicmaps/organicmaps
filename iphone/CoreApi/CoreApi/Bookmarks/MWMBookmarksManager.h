@@ -48,7 +48,17 @@ typedef void (^PingCompletionBlock)(BOOL success);
 typedef void (^ElevationPointChangedBlock)(double distance);
 typedef void (^SearchBookmarksCompletionBlock)(NSArray<MWMBookmark *> * bookmarks);
 typedef void (^SortBookmarksCompletionBlock)(NSArray<MWMBookmarksSection *> * _Nullable sortedSections);
-typedef void (^SharingResultCompletionHandler)(MWMBookmarksShareStatus status, NSURL * _Nullable urlToALocalFile);
+
+/// The export owns its temporary file until the last share item releases it.
+NS_SWIFT_NAME(BookmarkExport)
+@interface MWMBookmarkExport : NSObject
+@property(nonatomic, readonly) NSURL * fileURL;
+@property(nonatomic, readonly) BOOL isTrack;
+- (instancetype)init NS_UNAVAILABLE;
+@end
+
+/// The file is present only on success.
+typedef void (^SharingResultCompletionHandler)(MWMBookmarksShareStatus status, MWMBookmarkExport * _Nullable file);
 
 @protocol RecentlyDeletedCategoriesManager <NSObject>
 - (uint64_t)recentlyDeletedCategoriesCount;
@@ -138,39 +148,13 @@ NS_SWIFT_NAME(BookmarksManager)
 
 - (MWMTrackIDCollection)trackIdsForCategory:(MWMMarkGroupID)categoryId;
 
-/**
- Shares a specific category with the given group ID.
-
- @param groupId The identifier for the category to be shared.
- @param fileType KML/KMB/GPX/GeoJSON
- @param completion A block that handles the result of the share operation and takes two parameters:
-                   - status: The status of the share operation, of type `MWMBookmarksShareStatus`.
-                   - urlToALocalFile: The local file URL containing the shared data. This parameter is guaranteed to be
- non-nil only if `status` is `MWMBookmarksShareStatusSuccess`. In other cases, it will be nil.
-*/
 - (void)shareCategory:(MWMMarkGroupID)groupId
              fileType:(MWMFileType)fileType
            completion:(SharingResultCompletionHandler)completion;
-/**
- Shares all categories.
-
- @param completion A block that handles the result of the share operation and takes two parameters:
-                   - status: The status of the share operation, of type `MWMBookmarksShareStatus`.
-                   - urlToALocalFile: The local file URL containing the shared data. This parameter is guaranteed to be
- non-nil only if `status` is `MWMBookmarksShareStatusSuccess`.  In other cases, it will be nil.
-*/
 - (void)shareAllCategoriesWithCompletion:(SharingResultCompletionHandler)completion;
-
-/**
-    Shares a specific track with the given track ID.
-
- @param trackId The identifier for the track to be shared.
- @param fileType Text/Binary/GPX
- */
 - (void)shareTrack:(MWMTrackID)trackId
           fileType:(MWMFileType)fileType
         completion:(SharingResultCompletionHandler)completion;
-- (void)finishSharing;
 
 - (void)setNotificationsEnabled:(BOOL)enabled;
 - (BOOL)areNotificationsEnabled;

@@ -65,8 +65,8 @@ final class RootSettingsPresenter {
     viewController?.display(alert)
   }
 
-  func presentBookmarkBackupShare(url: URL) {
-    viewController?.displayBookmarkBackupShare(url: url)
+  func presentBookmarkBackupShare(_ file: BookmarkExport) {
+    viewController?.displayBookmarkBackupShare(file)
   }
 
   func presentBookmarkBackupEmptyError() {

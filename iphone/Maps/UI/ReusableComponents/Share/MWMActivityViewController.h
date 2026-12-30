@@ -1,9 +1,6 @@
-NS_ASSUME_NONNULL_BEGIN
+@class MWMBookmarkExport;
 
-typedef NS_ENUM(NSInteger, MWMFileShareType) {
-  MWMFileShareTypeTrack,
-  MWMFileShareTypeBookmarks
-} NS_SWIFT_NAME(FileShareType);
+NS_ASSUME_NONNULL_BEGIN
 
 NS_SWIFT_NAME(ActivityViewController)
 @interface MWMActivityViewController : UIActivityViewController
@@ -14,10 +11,7 @@ NS_SWIFT_NAME(ActivityViewController)
 
 + (instancetype)shareControllerForCurrentPlacePage;
 
-+ (instancetype)shareControllerForURL:(NSURL *)url
-                                 type:(MWMFileShareType)type
-                          displayName:(nullable NSString *)displayName
-                    completionHandler:(nullable UIActivityViewControllerCompletionWithItemsHandler)completionHandler;
++ (instancetype)shareControllerForBookmarkExport:(MWMBookmarkExport *)file displayName:(nullable NSString *)displayName;
 
 - (void)presentInParentViewController:(UIViewController *)parentVC anchorView:(nullable UIView *)anchorView;
 

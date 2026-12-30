@@ -491,12 +491,8 @@ extension BookmarksListViewController: IBookmarksListView {
     sortToolbarItem.isEnabled = enable
   }
 
-  func share(_ url: URL, displayName: String, completion: @escaping () -> Void) {
-    let shareController = ActivityViewController.share(for: url,
-                                                       type: .bookmarks,
-                                                       displayName: displayName) { _, _, _, _ in
-      completion()
-    }
+  func share(_ file: BookmarkExport, displayName: String) {
+    let shareController = ActivityViewController.share(for: file, displayName: displayName)
     shareController.present(inParentViewController: self, anchorView: toolBar)
   }
 

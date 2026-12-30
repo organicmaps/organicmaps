@@ -32,6 +32,8 @@
 #include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
+#include "std/target_os.hpp"
+
 #include <algorithm>
 #include <chrono>
 #include <limits>
@@ -129,10 +131,11 @@ void WriteIndexFile(Writer & fileWriter, BookmarkManager::KMLDataCollection cons
   fileWriter.Write(content.data(), content.size());
 }
 
-BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataCollection const & collection)
+BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataCollection const & collection,
+                                                   std::string const & directory)
 {
   auto const kmzFileName = "OrganicMapsBackup_" + std::to_string(base::GenerateYYMMDD(time(nullptr)));
-  auto kmzFilePath = base::JoinPath(GetPlatform().TmpDir(), kmzFileName + std::string{kKmzExtension});
+  auto kmzFilePath = base::JoinPath(directory, kmzFileName + std::string{kKmzExtension});
   auto const filesDir = "files/";
   std::vector<std::string> filesInArchive;
   std::vector<std::string> pathsForArchive;
@@ -154,14 +157,14 @@ BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataColle
     auto const stem = fileName;
     for (size_t counter = 1; !reservedNames.insert(strings::MakeLowerCase(fileName)).second; ++counter)
       fileName = stem + std::to_string(counter);
-    auto const kmlPath = base::JoinPath(GetPlatform().TmpDir(), fileName + std::string{kKmlExtension});
+    auto const kmlPath = base::JoinPath(directory, fileName + std::string{kKmlExtension});
     if (!SaveKmlFileSafe(*kmlToExport.second, kmlPath, FileType::Kml))
       return {BookmarkManager::SharingResult::Code::FileError, "Could not save the list."};
     pathsForArchive.push_back(kmlPath);
     filesInArchive.push_back(filesDir + fileName + std::string{kKmlExtension});
   }
 
-  auto const indexFilePath = base::JoinPath(GetPlatform().TmpDir(), "doc.kml");
+  auto const indexFilePath = base::JoinPath(directory, "doc.kml");
   try
   {
     FileWriter writer(indexFilePath);
@@ -180,10 +183,10 @@ BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataColle
 }
 
 BookmarkManager::SharingResult GetFileForSharing(BookmarkManager::KMLDataCollection const & collection,
-                                                 FileType fileType)
+                                                 FileType fileType, std::string const & directory)
 {
   if (collection.size() > 1)
-    return ExportMultipleFiles(collection);
+    return ExportMultipleFiles(collection, directory);
 
   using Code = BookmarkManager::SharingResult::Code;
   std::string_view mimeType;
@@ -201,7 +204,7 @@ BookmarkManager::SharingResult GetFileForSharing(BookmarkManager::KMLDataCollect
   name.erase(0, name.find_first_not_of(" ."));
   if (name.empty())
     name = file.first.empty() ? platform::GetLocalizedString("track_title") : kDefaultBookmarksFileName;
-  auto path = base::JoinPath(GetPlatform().TmpDir(), name + std::string(GetFileTypeExtension(fileType)));
+  auto path = base::JoinPath(directory, name + std::string(GetFileTypeExtension(fileType)));
   if (!SaveKmlFileSafe(*file.second, path, fileType))
     return {Code::FileError, "Could not save the file."};
 
@@ -209,7 +212,7 @@ BookmarkManager::SharingResult GetFileForSharing(BookmarkManager::KMLDataCollect
     return {std::move(path), mimeType};
 
   SCOPE_GUARD(removeKml, [&] { base::DeleteFileX(path); });
-  auto kmz = base::JoinPath(GetPlatform().TmpDir(), name + std::string(kKmzExtension));
+  auto kmz = base::JoinPath(directory, name + std::string(kKmzExtension));
   if (!CreateZipFromFiles({path}, kmz))
     return {Code::ArchiveError, "Could not create archive."};
   return {std::move(kmz), mimeType};
@@ -3056,7 +3059,23 @@ void BookmarkManager::SaveBookmarks(kml::GroupIdCollection const & groupIdCollec
 void BookmarkManager::ShareFiles(KMLDataCollectionPtr collection, SharingHandler && handler, FileType fileType)
 {
   auto task = [collection = std::move(collection), handler = std::move(handler), fileType]
-  { handler(GetFileForSharing(*collection, fileType)); };
+  {
+#if defined(OMIM_OS_IPHONE)
+    // iOS removes each export and its directory on release. Isolate concurrent shares with the same filename.
+    auto const directory = GetPlatform().TmpPathForFile();
+    if (Platform::MkDir(directory) != Platform::ERR_OK)
+    {
+      handler({SharingResult::Code::FileError, "Could not create the export directory."});
+      return;
+    }
+    auto const result = GetFileForSharing(*collection, fileType, directory);
+    if (result.m_code != SharingResult::Code::Success)
+      VERIFY(Platform::RmDir(directory) == Platform::ERR_OK, (directory));
+    handler(result);
+#else
+    handler(GetFileForSharing(*collection, fileType, GetPlatform().TmpDir()));
+#endif
+  };
   if (m_testModeEnabled)
     task();
   else

@@ -74,16 +74,13 @@ final class BMCViewController: MWMViewController {
   }
 
   private func sharingResultHandler(anchorView: UIView?, displayName: String?) -> SharingResultCompletionHandler {
-    { [weak self] status, url in
+    { [weak self] status, file in
       UIApplication.shared.hideLoadingOverlay {
         guard let self else { return }
         switch status {
         case .success:
-          guard let url else { fatalError("Invalid sharing url") }
-          let shareController = ActivityViewController.share(for: url, type: .bookmarks,
-                                                             displayName: displayName) { [weak self] _, _, _, _ in
-            self?.viewModel?.finishShareCategory()
-          }
+          guard let file else { fatalError("Missing export file") }
+          let shareController = ActivityViewController.share(for: file, displayName: displayName)
           shareController.present(inParentViewController: self, anchorView: anchorView)
         case .emptyCategory:
           MWMAlertViewController.activeAlert().presentInfoAlert(L("bookmarks_error_title_share_empty"),

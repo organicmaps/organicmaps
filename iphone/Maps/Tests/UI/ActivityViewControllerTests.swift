@@ -11,28 +11,43 @@ final class ActivityViewControllerTests: XCTestCase {
     }
   }
 
-  @MainActor
-  func testTrackSharesOnlyTheFileWithTheTrackNameAsSubject() throws {
-    let cases: [(String, String?, String)] = [("ABC.gpx", "A/B/C", "A/B/C"), ("Tracé.geojson", nil, "Tracé")]
-    for (filename, name, subject) in cases {
-      let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
-      let sheet = ShareSheet.share(for: url, type: .track, displayName: name, completionHandler: nil)
+  private var group: MWMMarkGroupID!
 
-      XCTAssertEqual(sheet.items.count, 1)
-      let file = try XCTUnwrap(sheet.items.first as? UIActivityItemSource)
-      XCTAssertEqual(file.activityViewController(sheet, itemForActivityType: .airDrop) as? URL, url)
-      XCTAssertEqual(file.activityViewController?(sheet, subjectForActivityType: .mail), subject)
-    }
+  override func setUpWithError() throws {
+    try super.setUpWithError()
+    group = try importCategory(placemark: "<name>A/B/C</name><LineString><coordinates>19,0 19.001,0</coordinates></LineString>")
   }
 
   @MainActor
-  func testBackupKeepsItsMessageAndFilenameSubject() throws {
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("Bookmarks.kmz")
-    let sheet = ShareSheet.share(for: url, type: .bookmarks, displayName: nil, completionHandler: nil)
+  func testTrackSharesOnlyTheFileWithTheTrackNameAsSubject() async throws {
+    let manager = BookmarksManager.shared()
+    let trackId = try XCTUnwrap(manager.trackIds(forCategory: group).first).uint64Value
+    var (_, export) = await manager.shareTrack(trackId, fileType: .gpx)
+    let sheet = try ShareSheet.share(for: XCTUnwrap(export), displayName: "A/B/C")
+    export = nil
+
+    XCTAssertEqual(sheet.items.count, 1)
+    let file = try XCTUnwrap(sheet.items.first as? UIActivityItemSource)
+    let url = try XCTUnwrap(file.activityViewController(sheet, itemForActivityType: .airDrop) as? URL)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+    XCTAssertEqual(url.lastPathComponent, "ABC.gpx")
+    XCTAssertEqual(file.activityViewController?(sheet, subjectForActivityType: .mail), "A/B/C")
+  }
+
+  @MainActor
+  func testBackupKeepsItsMessageAndFilenameSubject() async throws {
+    let (_, export) = await BookmarksManager.shared().shareAllCategories()
+    let backup = try XCTUnwrap(export)
+    let sheet = ShareSheet.share(for: backup, displayName: nil)
 
     XCTAssertEqual(sheet.items.count, 2)
     XCTAssertEqual(sheet.items.last as? String, L("share_bookmarks_email_body"))
-    let file = try XCTUnwrap(sheet.items.first as? UIActivityItemSource)
-    XCTAssertEqual(file.activityViewController?(sheet, subjectForActivityType: .mail), "Bookmarks")
+    let item = try XCTUnwrap(sheet.items.first as? UIActivityItemSource)
+    let subject = try XCTUnwrap(item.activityViewController?(sheet, subjectForActivityType: .mail))
+    XCTAssertTrue(subject.hasPrefix("OrganicMapsBackup_"))
+    XCTAssertEqual(backup.fileURL.lastPathComponent, "\(subject).kmz")
+
+    let directory = backup.fileURL.deletingLastPathComponent()
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), [backup.fileURL.lastPathComponent])
   }
 }

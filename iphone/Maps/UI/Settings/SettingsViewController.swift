@@ -256,12 +256,10 @@ extension SettingsViewController where Section == RootSettingsSection, Item == R
     navigationController?.pushViewController(SettingsBuilder.build(screen), animated: true)
   }
 
-  func displayBookmarkBackupShare(url: URL) {
-    let shareController = ActivityViewController.share(for: url,
-                                                       type: .bookmarks,
-                                                       displayName: nil) { [weak self] _, completed, _, _ in
-      guard let self else { return }
-      interactor?.handle(.didCompleteBookmarkBackupSharing(completed))
+  func displayBookmarkBackupShare(_ file: BookmarkExport) {
+    let shareController = ActivityViewController.share(for: file, displayName: nil)
+    shareController.completionWithItemsHandler = { [weak self] _, completed, _, _ in
+      self?.interactor?.handle(.didCompleteBookmarkBackupSharing(completed))
     }
     let anchorView = dataSource.indexPath(for: .iCloud).flatMap { tableView.cellForRow(at: $0) } ?? view
     shareController.present(inParentViewController: self, anchorView: anchorView)
