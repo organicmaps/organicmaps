@@ -1110,40 +1110,20 @@ std::vector<LeapsCandidate> TakeCandidates(IndexGraphStarter const & starter, st
   // Check Germany_Italy_Malcesine test when changing this constant.
   static size_t constexpr kMaxRoadsOfCategory = 2;
 
-  class HighwayCategoryChecker
-  {
-    IndexGraphStarter const & m_starter;
-    std::array<size_t, static_cast<size_t>(HighwayCategory::Count)> m_counts{};
-
-  public:
-    HighwayCategoryChecker(IndexGraphStarter const & starter) : m_starter(starter) {}
-
-    bool operator()(Segment const & seg)
-    {
-      return ++m_counts[static_cast<size_t>(m_starter.GetHighwayCategory(seg))] <= kMaxRoadsOfCategory;
-    }
-  };
-
   // Use Feature's index as a key: 0 - end vertex of the first edge; 1 - beg vertex of the last edge.
   std::set<uint32_t> keys[2];
-  HighwayCategoryChecker checkers[2] = {starter, starter};
+  std::array<size_t, static_cast<size_t>(HighwayCategory::Count)> counts[2]{};
 
   std::vector<LeapsCandidate> candidates, others;
   for (auto & r : routes)
   {
     Segment const * be[] = {&r.m_path[1], &r.m_path[r.m_path.size() - 2]};
+    // Both ends are checked always: a border road is counted once in its category at its end.
     bool isCandidate = false;
-    for (uint8_t idx = 0; idx < 2 && !isCandidate; ++idx)
-    {
-      if (keys[idx].insert(be[idx]->GetFeatureId()).second && checkers[idx](*be[idx]))
-      {
-        uint8_t const nextIdx = (idx + 1) % 2;
-        keys[nextIdx].insert(be[nextIdx]->GetFeatureId());
-        checkers[nextIdx](*be[nextIdx]);
-
+    for (uint8_t idx = 0; idx < 2; ++idx)
+      if (keys[idx].insert(be[idx]->GetFeatureId()).second &&
+          ++counts[idx][static_cast<size_t>(starter.GetHighwayCategory(*be[idx]))] <= kMaxRoadsOfCategory)
         isCandidate = true;
-      }
-    }
     (isCandidate ? candidates : others).push_back(std::move(r));
   }
   routes = std::move(others);
