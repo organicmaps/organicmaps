@@ -530,6 +530,46 @@ UNIT_CLASS_TEST(CrossMwmMaps, AvoidTollInMiddle_NextCandidates)
   TestAvoidTollInMiddle(*this, "primary");
 }
 
+// Three one-way roads from West to East. The two better ones by the leaps weights enter East by the same border road,
+// and they have long detours from the start, which the leaps search doesn't know about. Their common border road is
+// counted once, so the 3rd road is the 2nd border road of its category at the finish: a candidate too, and the best.
+UNIT_CLASS_TEST(CrossMwmMaps, CommonBorderRoadIsCountedOnce)
+{
+  auto const border = [](uint64_t id, double lat, double lon)
+  {
+    return Way{id,
+               {{lat, lon - 0.2}, {lat, lon - 0.1}, {lat, lon + 0.1}, {lat, lon + 0.2}},
+               {{"highway", "primary"}, {"oneway", "yes"}}};
+  };
+
+  Way const detour1 = border(1, 1, 2), detour2 = border(2, 0.9, 2), direct1 = border(3, 0.8, 2);
+  Way const common = border(4, 1, 4), direct2 = border(5, 0.8, 4);
+
+  BuildMap("West",
+           {detour1,
+            detour2,
+            direct1,
+            {20, {{1, 0.5}, {1, 1.7}}},
+            {21, {{1, 1.7}, {1.5, 1.75}, {1, 1.8}}},
+            {22, {{1, 1.7}, {0.4, 1.75}, {0.9, 1.8}}},
+            {23, {{1, 1.7}, {0.8, 1.8}}}},
+           {{1, {false}}, {2, {false}}, {3, {false}}});
+  BuildMap("Middle",
+           {detour1,
+            detour2,
+            direct1,
+            common,
+            direct2,
+            {10, {{1, 2.2}, {1, 3.8}}},
+            {11, {{0.9, 2.2}, {1, 3.8}}},
+            {12, {{0.8, 2.2}, {0.8, 3.8}}}},
+           {{1, {true}}, {2, {true}}, {3, {true}}, {4, {false}}, {5, {false}}});
+  BuildMap("East", {common, direct2, {30, {{1, 4.2}, {1, 4.3}, {1, 5.5}}}, {31, {{0.8, 4.2}, {1, 4.3}}}},
+           {{4, {true}}, {5, {true}}});
+
+  TEST_EQUAL(Calculate({1, 0.6}, {1, 5.4}, RouterDelegate(RoutingOptions()), 562'000.0), RouterResultCode::NoError, ());
+}
+
 // Four one-way roads from West to East, which are connected in the end maps only. All of them have toll parts in
 // Middle, so every candidate is rejected there.
 UNIT_CLASS_TEST(CrossMwmMaps, AvoidTollInMiddle_NoRoute)
