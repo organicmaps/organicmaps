@@ -623,16 +623,34 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
 
   // Promote the active alternative (RouteBase) to a followed Route.
   auto route = std::make_shared<Route>(result->GetActive());
-  // A rebuild can finish after a rejoin; an off-track rebuild needs a fresh approach.
-  if (m_isFollowing && m_reachedFollowedTrack && IsTrackRoute() && route->IsTrack())
-    route->CopyTrackMatchingState(*m_route);
+  route->SetRoutingSettings(m_routingSettings);
+  if (m_isFollowing)
+  {
+    if (route->IsTrack())
+    {
+      // A rebuild can finish after a rejoin; an off-track rebuild needs a fresh approach.
+      if (m_reachedFollowedTrack && IsTrackRoute())
+        route->CopyTrackMatchingState(*m_route);
+    }
+    else if (!IsTrackRoute() && IsOnRoute() && m_lastDistance == 0.0)
+    {
+      // An unmatched fix can leave OnRoute set with a stale iterator that would skip a return connector.
+      ASSERT(IsRouteValid(), ());
+      auto const position = mercator::ToLatLon(m_route->GetCurrentIter().m_pt);
+      GpsInfo gps;
+      gps.m_latitude = position.m_lat;
+      gps.m_longitude = position.m_lon;
+      gps.m_horizontalAccuracy = 0.0;
+      // Divergent geometry may refuse the projection and retain the request origin.
+      route->MoveIterator(gps);
+    }
+  }
 
   RemoveRoute();
   SetState(SessionState::RouteNotStarted);
   m_lastCompletionPercent = 0;
 
   m_checkpoints.SetPointFrom(route->GetPoly().Front());
-  route->SetRoutingSettings(m_routingSettings);
   m_route = route;
   // Navigation may have matched a rejoin on the retained route during calculation.
   m_reachedFollowedTrack = m_reachedFollowedTrack && IsTrackRoute();
