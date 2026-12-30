@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 
 namespace df
 {
@@ -31,9 +32,9 @@ double const kMinSpeedThresholdMps = 0.7;  // for the pedestrian mode 2.5 km/h
 double const kGpsBearingLifetimeSec = 3.0;
 
 double const kMaxTimeInBackgroundSec = 60.0 * 60 * 30;  // 30 hours before starting detecting position again
-double const kMaxNotFollowRoutingTimeSec = 20.0;
-double const kMaxUpdateLocationInvervalSec = 30.0;
-double const kMaxBlockAutoZoomTimeSec = 10.0;
+auto constexpr kMaxNotFollowRoutingTime = std::chrono::seconds(20);
+auto constexpr kMaxUpdateLocationInterval = std::chrono::seconds(30);
+auto constexpr kMaxBlockAutoZoomTime = std::chrono::seconds(10);
 
 int const kZoomThreshold = 10;
 int const kMaxScaleZoomLevel = 16;
@@ -109,9 +110,18 @@ double CalculateZoomBySpeed(double speedMpS, bool isPerspectiveAllowed)
   return zoom / vs;
 }
 
-void ResetNotification(uint64_t & notifyId)
+void ScheduleCheck(ref_ptr<DrapeNotifier> const & notifier, uint64_t & id, std::chrono::milliseconds delay, auto check)
 {
-  notifyId = DrapeNotifier::kInvalidId;
+  if (id != DrapeNotifier::kInvalidId)
+    return;
+
+  id = notifier->Notify(ThreadsCommutator::RenderThread, delay, false /* repeating */, [&id, check](uint64_t notifyId)
+  {
+    if (notifyId != id)
+      return;
+    check();
+    id = DrapeNotifier::kInvalidId;
+  });
 }
 
 bool IsModeChangeViewport(location::EMyPositionMode mode)
@@ -138,7 +148,7 @@ MyPositionController::MyPositionController(Params && params, ref_ptr<DrapeNotifi
   , m_autoScale2d(GetScreenScale(kDefaultAutoZoom))
   , m_autoScale3d(m_autoScale2d)
   , m_lastGPSBearingTimer(false)
-  , m_lastLocationTimestamp(0.0)
+  , m_lastLocationObservation(location::Clock::now())
   , m_positionRoutingOffsetY(kPositionRoutingOffsetY * GetVisualScale())
   , m_isDirtyViewport(false)
   , m_isDirtyAutoZoom(false)
@@ -283,7 +293,7 @@ void MyPositionController::ResetRoutingNotFollowTimer(bool blockTimer)
   {
     m_routingNotFollowTimer.Reset();
     m_blockRoutingNotFollowTimer = blockTimer;
-    ResetNotification(m_routingNotFollowNotifyId);
+    m_routingNotFollowNotifyId = DrapeNotifier::kInvalidId;
   }
 }
 
@@ -293,7 +303,7 @@ void MyPositionController::ResetBlockAutoZoomTimer()
   {
     m_needBlockAutoZoom = true;
     m_blockAutoZoomTimer.Reset();
-    ResetNotification(m_blockAutoZoomNotifyId);
+    m_blockAutoZoomNotifyId = DrapeNotifier::kInvalidId;
   }
 }
 
@@ -399,6 +409,18 @@ void MyPositionController::NextMode(ScreenBase const & screen)
 
 void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool isNavigable, ScreenBase const & screen)
 {
+  auto const now = location::Clock::now();
+  bool const fresh = info.IsFresh(now);
+  // Legacy fixes use UTC to identify repeats, but the display still ages them from receipt.
+  bool const newObservation = info.m_timing
+                                ? m_lastUtcTimestamp || info.m_timing->m_observedAt != m_lastLocationObservation
+                                : !m_lastUtcTimestamp || fabs(*m_lastUtcTimestamp - info.m_timestamp) > 1.0E-5;
+  if (newObservation)
+  {
+    m_lastLocationObservation = info.m_timing ? info.m_timing->m_observedAt : now;
+    m_lastUtcTimestamp = info.m_timing ? std::nullopt : std::optional(info.m_timestamp);
+    m_updateLocationNotifyId = DrapeNotifier::kInvalidId;
+  }
   auto const oldPose = GetDrawablePose();
 
   m2::RectD const rect = mercator::MetersToXY(info.m_longitude, info.m_latitude, info.m_horizontalAccuracy);
@@ -408,7 +430,7 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
   m_errorRadius = rect.SizeX() * 0.5;
   m_horizontalAccuracy = info.m_horizontalAccuracy;
 
-  if (info.m_speed > 0.0)
+  if (fresh && info.m_speed > 0.0)
   {
     double const mercatorPerMeter = m_errorRadius / info.m_horizontalAccuracy;
     m_autoScale2d = mercatorPerMeter * CalculateZoomBySpeed(info.m_speed, false /* isPerspectiveAllowed */);
@@ -427,10 +449,11 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
   bool const isMovingFast = info.HasSpeed() && info.m_speed > kMinSpeedThresholdMps;
   bool const glueArrowInRouting = isNavigable && m_isArrowGluedInRouting;
 
-  if ((!m_isCompassAvailable || glueArrowInRouting || isMovingFast) && info.HasBearing())
+  if (fresh && (!m_isCompassAvailable || glueArrowInRouting || isMovingFast) && info.HasBearing())
   {
     SetDirection(math::DegToRad(info.m_bearing));
-    m_lastGPSBearingTimer.Reset();
+    if (newObservation)
+      m_lastGPSBearingTimer.Reset();
   }
 
   if (m_isPositionAssigned && (!AlmostCurrentPosition(oldPose.m_position) || !AlmostCurrentAzimut(oldPose.m_azimuth)))
@@ -439,10 +462,7 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
     m_isDirtyViewport = true;
   }
 
-  // Assume that every new position is fresh enough. We can't make some straightforward filtering here
-  // like comparing system_clock::now().time_since_epoch() and info.m_timestamp, because can't rely
-  // on valid time settings on endpoint device.
-  m_positionIsObsolete = false;
+  m_positionIsObsolete = now - m_lastLocationObservation >= kMaxUpdateLocationInterval;
 
   if (!m_isPositionAssigned)
   {
@@ -509,13 +529,6 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
 
   if (m_listener != nullptr)
     m_listener->PositionChanged(Position(), IsModeHasPosition());
-
-  if (fabs(m_lastLocationTimestamp - info.m_timestamp) > 1.0E-5)
-  {
-    m_lastLocationTimestamp = info.m_timestamp;
-    m_updateLocationTimer.Reset();
-    ResetNotification(m_updateLocationNotifyId);
-  }
 }
 
 void MyPositionController::LoseLocation()
@@ -839,27 +852,13 @@ void MyPositionController::DeactivateRouting()
   }
 }
 
-// This code schedules the execution of checkFunction on FR after timeout. Additionally
-// there is the protection from multiple scheduling.
-#define CHECK_ON_TIMEOUT(id, timeout, checkFunction)                                                               \
-  if (id == DrapeNotifier::kInvalidId)                                                                             \
-  {                                                                                                                \
-    id = m_notifier->Notify(ThreadsCommutator::RenderThread, std::chrono::seconds(static_cast<uint32_t>(timeout)), \
-                            false /* repeating */, [this](uint64_t notifyId)                                       \
-    {                                                                                                              \
-      if (notifyId != id)                                                                                          \
-        return;                                                                                                    \
-      checkFunction();                                                                                             \
-      id = DrapeNotifier::kInvalidId;                                                                              \
-    });                                                                                                            \
-  }
-
 void MyPositionController::CheckNotFollowRouting()
 {
   if (!m_blockRoutingNotFollowTimer && IsInRouting() && m_mode == location::NotFollow)
   {
-    CHECK_ON_TIMEOUT(m_routingNotFollowNotifyId, kMaxNotFollowRoutingTimeSec, CheckNotFollowRouting);
-    if (m_routingNotFollowTimer.ElapsedSeconds() >= kMaxNotFollowRoutingTimeSec)
+    ScheduleCheck(m_notifier, m_routingNotFollowNotifyId, kMaxNotFollowRoutingTime,
+                  [this] { CheckNotFollowRouting(); });
+    if (m_routingNotFollowTimer.TimeElapsed() >= kMaxNotFollowRoutingTime)
     {
       ChangeMode(location::FollowAndRotate);
       UpdateViewport(kDoNotChangeZoom);
@@ -871,8 +870,8 @@ void MyPositionController::CheckBlockAutoZoom()
 {
   if (m_needBlockAutoZoom)
   {
-    CHECK_ON_TIMEOUT(m_blockAutoZoomNotifyId, kMaxBlockAutoZoomTimeSec, CheckBlockAutoZoom);
-    if (m_blockAutoZoomTimer.ElapsedSeconds() >= kMaxBlockAutoZoomTimeSec)
+    ScheduleCheck(m_notifier, m_blockAutoZoomNotifyId, kMaxBlockAutoZoomTime, [this] { CheckBlockAutoZoom(); });
+    if (m_blockAutoZoomTimer.TimeElapsed() >= kMaxBlockAutoZoomTime)
     {
       m_needBlockAutoZoom = false;
       m_isDirtyAutoZoom = true;
@@ -884,14 +883,17 @@ void MyPositionController::CheckUpdateLocation()
 {
   if (!m_positionIsObsolete)
   {
-    CHECK_ON_TIMEOUT(m_updateLocationNotifyId, kMaxUpdateLocationInvervalSec, CheckUpdateLocation);
-    if (m_updateLocationTimer.ElapsedSeconds() >= kMaxUpdateLocationInvervalSec)
+    auto const remaining = kMaxUpdateLocationInterval - (location::Clock::now() - m_lastLocationObservation);
+    if (remaining <= location::Clock::duration::zero())
     {
       m_positionIsObsolete = true;
       m_autoScale2d = m_autoScale3d = kUnknownAutoZoom;
     }
+    else
+    {
+      ScheduleCheck(m_notifier, m_updateLocationNotifyId, std::chrono::ceil<std::chrono::milliseconds>(remaining),
+                    [this] { CheckUpdateLocation(); });
+    }
   }
 }
-
-#undef CHECK_ON_TIMEOUT
 }  // namespace df

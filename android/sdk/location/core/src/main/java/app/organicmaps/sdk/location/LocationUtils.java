@@ -77,22 +77,25 @@ public class LocationUtils
     if (isFromGpsProvider(location))
       return true;
 
-    // Completely ignore locations without lat and lon.
+    // Other providers must report positive horizontal accuracy.
     return location.getAccuracy() > 0.0f;
   }
 
   public static boolean isLocationBetterThanLast(@NonNull Location newLocation, @NonNull Location lastLocation)
   {
-    if (newLocation.getElapsedRealtimeNanos() < lastLocation.getElapsedRealtimeNanos())
-      return false;
-
     // As described in isAccuracySatisfied, GPS may have zero accuracy "for some reasons".
     if (isFromGpsProvider(lastLocation) && lastLocation.getAccuracy() == 0.0f)
       return true;
 
-    double speed = Math.max(DEFAULT_SPEED_MPS, (newLocation.getSpeed() + lastLocation.getSpeed()) / 2.0);
-    double lastAccuracy = lastLocation.getAccuracy() + speed * LocationUtils.getTimeDiff(lastLocation, newLocation);
-    return newLocation.getAccuracy() < lastAccuracy;
+    // Older fixes from another source must also make up for the distance traveled since observation.
+    final double speed = Math.max(DEFAULT_SPEED_MPS, (newLocation.getSpeed() + lastLocation.getSpeed()) / 2.0);
+    return newLocation.getAccuracy() < lastLocation.getAccuracy() + speed * getTimeDiff(lastLocation, newLocation);
+  }
+
+  static boolean isLocationFresh(@NonNull Location location, long nowNanos, long liveUntilNanos)
+  {
+    final long observedAt = location.getElapsedRealtimeNanos();
+    return observedAt > 0 && observedAt <= nowNanos && nowNanos < liveUntilNanos;
   }
 
   public static boolean areLocationServicesTurnedOn(@NonNull Context context)

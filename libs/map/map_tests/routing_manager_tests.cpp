@@ -1815,6 +1815,33 @@ UNIT_TEST(RoutingManager_TrackStartRefreshesGpsWithoutChangingEntry)
   TEST_EQUAL(manager.GetLastUsedRouter(), routing::RouterType::Vehicle, ());
 }
 
+UNIT_TEST(RoutingManager_TrackStartUsesLastKnownPositionBetweenLiveFixes)
+{
+  using namespace std::chrono_literals;
+  AsyncBuildFixture fixture;
+  auto & manager = fixture.m_framework.GetRoutingManager();
+  auto & bookmarks = fixture.m_framework.GetBookmarkManager();
+  auto const start = MeterPoint(0, 0);
+  auto const id = CreateTestTrack(bookmarks, "pedestrian", {}, {{start, 10}, {MeterPoint(1000, 0), 20}});
+  bookmarks.SetTrackSelectionInfo({id, start, 0.0}, false);
+
+  location::GpsInfo fix;
+  fix.m_source = location::EAndroidNative;
+  auto const position = mercator::ToLatLon(MeterPoint(-100, 0));
+  fix.m_latitude = position.m_lat;
+  fix.m_longitude = position.m_lon;
+  fix.m_horizontalAccuracy = 5;
+  auto const observedAt = location::Clock::now() - 6s;
+  fix.m_timing = location::GpsInfo::Timing{observedAt, observedAt + 5s};
+  fixture.m_framework.OnLocationUpdate(fix);
+
+  TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Ok, ());
+  fixture.WaitForBuildResult();
+  manager.FollowRoute();
+  TEST(manager.IsRoutingFollowing(), ());
+  TEST_ALMOST_EQUAL_ABS(*manager.RoutingSession().GetRoute()->GetTrackStartDistanceMeters(), 100.0, 1.0, ());
+}
+
 UNIT_TEST(RoutingManager_TrackStartUsesLiveDistanceForTheApproachPrompt)
 {
   for (bool const expectApproach : {false, true})
@@ -3187,6 +3214,44 @@ UNIT_TEST(RoutingManager_ValidationObserverCanStartANewBuild)
     TEST(manager.IsRouteBuilding(), ());
     gui.RunUntil([&] { return built; });
     TEST(manager.IsRouteBuilt(), ());
+  });
+}
+
+UNIT_TEST(RoutingManager_HistoricalMeasurementDoesNotPassCheckpoint)
+{
+  WithSavedRoute([](RoutingManager & manager, BookmarkManager &, TestGuiThread & gui)
+  {
+    using namespace std::chrono_literals;
+    manager.RoutingSession().SetRouter(std::make_unique<routing::RulerRouter>(), nullptr);
+    manager.AddRoutePoint(MakeRoutePoint(RouteMarkType::Start, 0, 1), false);
+    manager.AddRoutePoint(MakeRoutePoint(RouteMarkType::Finish, 0, 2), false);
+    bool built = false;
+    manager.SetRouteBuildingListener([&](routing::RouterResultCode code, storage::CountriesSet const &)
+    {
+      TEST(code == routing::RouterResultCode::NoError, ());
+      built = true;
+    });
+    manager.BuildRoute();
+    gui.RunUntil([&] { return built; });
+    auto & session = manager.RoutingSession();
+    TEST(session.EnableFollowMode(), ());
+
+    location::GpsInfo info;
+    info.m_source = location::EAndroidNative;
+    info.m_longitude = 2;
+    info.m_latitude = mercator::YToLat(2);
+    info.m_horizontalAccuracy = 1;
+    auto const old = location::Clock::now() - 1h;
+    info.m_timing = location::GpsInfo::Timing{old, old + 5s};
+    manager.OnLocationUpdate(info);
+    TEST(!session.IsFinished(), ());
+    TEST(!manager.GetRoutePoints().back().m_isPassed, ());
+
+    auto const now = location::Clock::now();
+    info.m_timing = location::GpsInfo::Timing{now, now + 5s};
+    manager.OnLocationUpdate(info);
+    TEST(session.IsFinished(), ());
+    TEST(manager.GetRoutePoints().back().m_isPassed, ());
   });
 }
 
