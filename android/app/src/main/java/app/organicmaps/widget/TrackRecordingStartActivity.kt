@@ -37,14 +37,11 @@ class TrackRecordingStartActivity : Activity() {
             return false
         }
 
-        val app = MwmApplication.from(this)
-        if (!app.organicMaps.arePlatformAndCoreInitialized()) {
-            try {
-                app.initOrganicMaps()
-            } catch (e: IOException) {
-                Logger.e(TAG, "Failed to initialize the app", e)
-                return false
-            }
+        try {
+            MwmApplication.from(this).initOrganicMaps()
+        } catch (e: IOException) {
+            Logger.e(TAG, "Failed to initialize the app", e)
+            return false
         }
 
         TrackRecordingService.startForegroundService(this)

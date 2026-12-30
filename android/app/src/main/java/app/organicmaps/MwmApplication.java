@@ -136,6 +136,7 @@ public class MwmApplication extends Application implements Application.ActivityL
     PreferenceManager.setDefaultValues(this, R.xml.prefs_main, false);
     mOrganicMaps = new OrganicMaps(getApplicationContext(), BuildConfig.FLAVOR, BuildConfig.APPLICATION_ID,
                                    BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME);
+    ThemeSwitcher.INSTANCE.initialize(this);
     getMapsReadiness().runWhenReady(() -> {
       ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
       ProcessLifecycleOwner.get().getLifecycle().addObserver(mProcessLifecycleObserver);
@@ -172,7 +173,6 @@ public class MwmApplication extends Application implements Application.ActivityL
 
   public void initOrganicMaps() throws IOException
   {
-    ThemeSwitcher.INSTANCE.initialize(this);
     mOrganicMaps.init();
   }
 

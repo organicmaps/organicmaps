@@ -36,12 +36,10 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
-import org.robolectric.annotation.Implementation;
-import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowActivity;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, application = Application.class, shadows = SplashActivityReadinessTest.Sdk.class)
+@Config(sdk = 34, application = Application.class)
 public class SplashActivityReadinessTest
 {
   private final DisplayManager mDisplay = mock(DisplayManager.class);
@@ -58,9 +56,6 @@ public class SplashActivityReadinessTest
     mConfig = mockStatic(app.organicmaps.sdk.util.Config.class);
     mConfig.when(app.organicmaps.sdk.util.Config::isLocationRequested).thenReturn(true);
     final MwmApplication host = mock(MwmApplication.class);
-    final OrganicMaps sdk = mock(OrganicMaps.class);
-    when(sdk.arePlatformAndCoreInitialized()).thenReturn(true);
-    when(host.getOrganicMaps()).thenReturn(sdk);
     when(host.getMapsReadiness()).thenReturn(mReadiness);
     when(host.getDisplayManager()).thenReturn(mDisplay);
     mApplication.when(() -> MwmApplication.from(any())).thenReturn(host);
@@ -207,13 +202,5 @@ public class SplashActivityReadinessTest
     assertEquals("route", intent.getStringExtra("payload"));
     assertTrue(activity.isFinishing());
     assertNull(shadowOf(activity).getNextStartedActivity());
-  }
-
-  @Implements(OrganicMaps.class)
-  public static class Sdk
-  {
-    @Implementation
-    protected static void __staticInitializer__()
-    {}
   }
 }

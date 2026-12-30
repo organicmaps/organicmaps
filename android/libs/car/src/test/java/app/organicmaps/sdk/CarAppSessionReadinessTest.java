@@ -38,6 +38,7 @@ import app.organicmaps.sdk.car.CarSensorsManager;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.renderer.RendererFactory;
 import app.organicmaps.sdk.display.DisplayManager;
+import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationState;
 import app.organicmaps.sdk.routing.RoutingController;
@@ -60,7 +61,8 @@ import org.robolectric.annotation.Implements;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(shadows = {CarAppSessionReadinessTest.Sdk.class, CarAppSessionReadinessTest.Formatting.class,
-                   CarAppSessionReadinessTest.Position.class, CarAppSessionReadinessTest.NativeFramework.class})
+                   CarAppSessionReadinessTest.Position.class, CarAppSessionReadinessTest.NativeFramework.class,
+                   CarAppSessionReadinessTest.MapStorage.class})
 public class CarAppSessionReadinessTest
 {
   private final MapsReadiness mReadiness = new MapsReadiness();
@@ -516,7 +518,7 @@ public class CarAppSessionReadinessTest
   {
     Session(OrganicMaps sdk, DisplayManager display)
     {
-      super(sdk, display, mock(SessionInfo.class), true);
+      super(sdk, display, SessionInfo.DEFAULT_SESSION_INFO, true);
     }
 
     void finishRequiredSetup()
@@ -535,6 +537,11 @@ public class CarAppSessionReadinessTest
         }
       };
     }
+  }
+
+  @Implements(MapManager.class)
+  public static class MapStorage
+  {
   }
 
   @Implements(OrganicMaps.class)

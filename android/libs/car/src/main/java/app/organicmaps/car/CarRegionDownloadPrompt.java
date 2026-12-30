@@ -54,11 +54,7 @@ final class CarRegionDownloadPrompt
     if (enabled == mObservingViewport)
       return;
     if (enabled)
-    {
-      if (!mOrganicMapsContext.arePlatformAndCoreInitialized())
-        return;
       MapManager.nativeSubscribeOnCountryChanged(this::onCurrentCountryChanged);
-    }
     else
     {
       MapManager.nativeUnsubscribeOnCountryChanged();
