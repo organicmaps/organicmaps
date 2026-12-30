@@ -889,6 +889,10 @@
         <item quantity="one">Ezabatu %d elementu?</item>
         <item quantity="other">Ezabatu %d elementu?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Arrastoaren grabaketa hau ezabatu?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Jarraitu grabatzen</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Mugitu</string>
     <!-- Text for the editing the Track's color button. -->

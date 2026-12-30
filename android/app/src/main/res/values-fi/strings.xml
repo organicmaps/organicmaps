@@ -887,6 +887,10 @@
         <item quantity="one">Poistetaanko %d kohde?</item>
         <item quantity="other">Poistetaanko %d kohdetta?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Poistetaanko tämä reittitallenne?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Jatka tallennusta</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Siirrä</string>
     <!-- Text for the editing the Track's color button. -->

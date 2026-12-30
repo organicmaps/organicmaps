@@ -889,6 +889,10 @@
         <item quantity="one">Radera %d objekt?</item>
         <item quantity="other">Radera %d objekt?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Ta bort den här spårinspelningen?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Fortsätt spela in</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Flytta</string>
     <!-- Text for the editing the Track's color button. -->

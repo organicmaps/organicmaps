@@ -623,6 +623,10 @@
         <item quantity="many">Excluir %d itens?</item>
         <item quantity="other">Excluir %d itens?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Excluir esta gravação de trilha?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Continuar gravando</string>
     <!-- Text for the editing the Track's color button. -->
     <string name="change_color">Mudança de cor</string>
     <!-- Text for the hiding track. -->

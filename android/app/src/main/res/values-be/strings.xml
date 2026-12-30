@@ -906,6 +906,10 @@
         <item quantity="many">Выдаліць %d аб\'ектаў?</item>
         <item quantity="other">Выдаліць %d аб\'ектаў?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Выдаліць гэты запіс маршруту?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Працягнуць запіс</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Перамясціць</string>
     <!-- Text for the editing the Track's color button. -->

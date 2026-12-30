@@ -894,6 +894,10 @@
         <item quantity="one">Kustutada %d üksus?</item>
         <item quantity="other">Kustutada %d üksust?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Kas kustutada see raja salvestus?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Jätka salvestamist</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Teisalda</string>
     <!-- Text for the editing the Track's color button. -->

@@ -426,6 +426,10 @@
         <item quantity="one">¿Desaniciar %d elementu?</item>
         <item quantity="other">¿Desaniciar %d elementos?</item>
     </plurals>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">¿Quies desaniciar esta grabación del trayeutu?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Siguir grabando</string>
     <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="hide_area">Anubrir área</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->

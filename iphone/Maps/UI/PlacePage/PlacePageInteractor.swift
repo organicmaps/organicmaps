@@ -309,7 +309,11 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
         }
       }
     case .deleteTrackRecording:
-      showTrackRecordingDiscardingConfirmationDialog()
+      if trackRecordingManager.canSave() {
+        showTrackRecordingDiscardingConfirmationDialog()
+      } else {
+        discardTrackRecording()
+      }
     @unknown default:
       fatalError()
     }
@@ -355,14 +359,17 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
                                   message: nil,
                                   preferredStyle: .alert)
     let discardAction = UIAlertAction(title: L("delete"), style: .destructive) { [weak self] _ in
-      guard let self = self else { return }
-      self.trackRecordingManager.discard()
-      self.presenter?.close()
+      self?.discardTrackRecording()
     }
     let continueRecordingAction = UIAlertAction(title: L("continue_track_recording"), style: .cancel)
     alert.addAction(discardAction)
     alert.addAction(continueRecordingAction)
     presenter?.showAlert(alert)
+  }
+
+  private func discardTrackRecording() {
+    trackRecordingManager.discard()
+    presenter?.close()
   }
 
   private func showPhoneNumberPicker(_ phones: [PlacePagePhone], handler: @escaping (PlacePagePhone) -> Void) {

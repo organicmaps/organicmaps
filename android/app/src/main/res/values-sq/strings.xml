@@ -867,6 +867,10 @@
     <string name="share_track">Ndaj Gjurmën</string>
     <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
     <string name="delete_item_dialog_title">Fshi %s?</string>
+    <!-- Confirmation alert title when deleting an ongoing track recording. -->
+    <string name="placepage_delete_track_recording_confirmation_alert_title">Të fshihet ky regjistrim i gjurmës?</string>
+    <!-- Button that dismisses the deletion alert and keeps the track recording running. -->
+    <string name="continue_track_recording">Vazhdo regjistrimin</string>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Lëviz</string>
     <!-- Text for the editing the Track's color button. -->

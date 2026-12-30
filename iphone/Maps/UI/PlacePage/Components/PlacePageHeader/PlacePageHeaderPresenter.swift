@@ -32,34 +32,31 @@ class PlacePageHeaderPresenter {
   }
 
   private weak var view: PlacePageHeaderViewProtocol?
-  private let placePagePreviewData: PlacePagePreviewData
-  let objectType: PlacePageObjectType
-  let trackSelectionCandidates: [PlacePageTrackSelectionData]
+  private let data: PlacePageData
   private weak var delegate: PlacePageHeaderViewControllerDelegate?
   private let headerType: HeaderType
 
   init(view: PlacePageHeaderViewProtocol,
-       placePagePreviewData: PlacePagePreviewData,
-       objectType: PlacePageObjectType,
-       trackSelectionCandidates: [PlacePageTrackSelectionData],
+       data: PlacePageData,
        delegate: PlacePageHeaderViewControllerDelegate?,
        headerType: HeaderType) {
     self.view = view
     self.delegate = delegate
-    self.placePagePreviewData = placePagePreviewData
-    self.objectType = objectType
-    self.trackSelectionCandidates = trackSelectionCandidates
+    self.data = data
     self.headerType = headerType
   }
 }
 
 extension PlacePageHeaderPresenter: PlacePageHeaderPresenterProtocol {
+  var objectType: PlacePageObjectType { data.objectType }
+  var trackSelectionCandidates: [PlacePageTrackSelectionData] { data.trackData?.trackSelectionCandidates ?? [] }
   var canEditTitle: Bool { objectType == .bookmark || objectType == .track }
   var canShare: Bool { objectType == .POI || objectType == .bookmark || objectType == .track }
   var canSelectTrackCandidates: Bool { !trackSelectionCandidates.isEmpty }
 
   func configure() {
-    view?.setTitle(placePagePreviewData.title, secondaryTitle: placePagePreviewData.secondaryTitle)
+    let preview = data.previewData
+    view?.setTitle(preview.title, secondaryTitle: preview.secondaryTitle)
     view?.setShadowHidden(headerType == .flexible)
   }
 
