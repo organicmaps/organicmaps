@@ -1425,7 +1425,7 @@ void BookmarkManager::FilterInvalidData(SortedBlocksCollection & sortedBlocks, A
   base::EraseIf(sortedBlocks, [](SortedBlock const & block)
   { return block.m_trackIds.empty() && block.m_markIds.empty() && block.m_areaIds.empty(); });
 
-  base::EraseIf(newAddresses, [this](std::pair<kml::MarkId, search::ReverseGeocoder::RegionAddress> const & item)
+  base::EraseIf(newAddresses, [this](std::pair<kml::MarkId, search::RegionAddress> const & item)
   { return GetBookmark(item.first) == nullptr; });
 }
 
@@ -1458,7 +1458,7 @@ void BookmarkManager::SortByDistance(std::vector<SortBookmarkData> const & bookm
                    [](std::pair<SortBookmarkData const *, double> const & lbm,
                       std::pair<SortBookmarkData const *, double> const & rbm) { return lbm.second < rbm.second; });
 
-  std::map<search::ReverseGeocoder::RegionAddress, size_t> regionBlockIndices;
+  std::map<search::RegionAddress, size_t> regionBlockIndices;
   SortedBlock othersBlock;
   for (auto markItem : sortedMarks)
   {
@@ -1471,8 +1471,7 @@ void BookmarkManager::SortByDistance(std::vector<SortBookmarkData> const & bookm
       continue;
     }
 
-    auto const currentRegion =
-        distance < kNearDistanceInMeters ? search::ReverseGeocoder::RegionAddress() : mark.m_address;
+    auto const currentRegion = distance < kNearDistanceInMeters ? search::RegionAddress() : mark.m_address;
 
     size_t blockIndex;
     auto const it = regionBlockIndices.find(currentRegion);

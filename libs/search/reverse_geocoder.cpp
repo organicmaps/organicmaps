@@ -1,11 +1,7 @@
 #include "search/reverse_geocoder.hpp"
 
-#include "search/city_finder.hpp"
 #include "search/house_to_street_table.hpp"
 #include "search/mwm_context.hpp"
-#include "search/region_info_getter.hpp"
-
-#include "storage/country_info_getter.hpp"
 
 #include "editor/osm_editor.hpp"
 
@@ -277,48 +273,6 @@ void ReverseGeocoder::GetNearbyHNObjects(m2::PointD const & center, double radiu
 }
 
 // static
-ReverseGeocoder::RegionAddress ReverseGeocoder::GetNearbyRegionAddress(m2::PointD const & center,
-                                                                       storage::CountryInfoGetter const & infoGetter,
-                                                                       CityFinder & cityFinder)
-{
-  RegionAddress addr;
-  addr.m_featureId = cityFinder.GetCityFeatureID(center);
-  if (!addr.m_featureId.IsValid() || addr.m_featureId.m_mwmId.GetInfo()->GetType() == MwmInfo::WORLD)
-    addr.m_countryId = infoGetter.GetRegionCountryId(center);
-  return addr;
-}
-
-std::string ReverseGeocoder::GetLocalizedRegionAddress(RegionAddress const & addr,
-                                                       RegionInfoGetter const & nameGetter) const
-{
-  if (!addr.IsValid())
-    return {};
-
-  std::string addrStr;
-  if (addr.m_featureId.IsValid())
-  {
-    m_dataSource.ReadFeature([&addrStr](FeatureType & ft) { addrStr = ft.GetReadableName(); }, addr.m_featureId);
-
-    auto const countryName = addr.GetCountryName();
-    if (!countryName.empty())
-    {
-      RegionInfoGetter::NameBufferT nameParts;
-      nameGetter.GetLocalizedFullName(countryName, nameParts);
-      nameParts.insert(nameParts.begin(), std::move(addrStr));
-      nameParts.erase(std::unique(nameParts.begin(), nameParts.end()), nameParts.end());
-      addrStr = strings::JoinStrings(nameParts, ", ");
-    }
-  }
-  else
-  {
-    ASSERT(storage::IsCountryIdValid(addr.m_countryId), ());
-    addrStr = nameGetter.GetLocalizedFullName(addr.m_countryId);
-  }
-
-  return addrStr;
-}
-
-// static
 ReverseGeocoder::Building ReverseGeocoder::FromFeature(FeatureType & ft, double distMeters)
 {
   return FromFeatureImpl(ft, ft.GetHouseNumber(), distMeters);
@@ -379,35 +333,6 @@ std::string ReverseGeocoder::Address::FormatStreetHN(std::string const & street)
     return Join(m_building.m_name, street);
   else
     return Join(street, m_building.m_name);
-}
-
-bool ReverseGeocoder::RegionAddress::IsValid() const
-{
-  return storage::IsCountryIdValid(m_countryId) || m_featureId.IsValid();
-}
-
-std::string ReverseGeocoder::RegionAddress::GetCountryName() const
-{
-  if (m_featureId.IsValid() && m_featureId.m_mwmId.GetInfo()->GetType() != MwmInfo::WORLD)
-    return m_featureId.m_mwmId.GetInfo()->GetCountryName();
-  return m_countryId;
-}
-
-bool ReverseGeocoder::RegionAddress::operator==(RegionAddress const & rhs) const
-{
-  return m_countryId == rhs.m_countryId && m_featureId == rhs.m_featureId;
-}
-
-bool ReverseGeocoder::RegionAddress::operator!=(RegionAddress const & rhs) const
-{
-  return !(*this == rhs);
-}
-
-bool ReverseGeocoder::RegionAddress::operator<(RegionAddress const & rhs) const
-{
-  if (m_countryId != rhs.m_countryId)
-    return m_countryId < rhs.m_countryId;
-  return m_featureId < rhs.m_featureId;
 }
 
 std::string DebugPrint(ReverseGeocoder::Object const & obj)

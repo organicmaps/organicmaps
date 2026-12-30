@@ -7,6 +7,7 @@ set(SRC
   pre_ranker_test.cpp
   processor_test.cpp
   ranker_test.cpp
+  region_address_getter_tests.cpp
   search_edited_features_test.cpp
   smoke_test.cpp
   tracer_tests.cpp

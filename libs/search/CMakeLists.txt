@@ -21,8 +21,6 @@ set(SRC
   cbv.hpp
   cities_boundaries_table.cpp
   cities_boundaries_table.hpp
-  city_finder.cpp
-  city_finder.hpp
   common.hpp
   cuisine_filter.cpp
   cuisine_filter.hpp
