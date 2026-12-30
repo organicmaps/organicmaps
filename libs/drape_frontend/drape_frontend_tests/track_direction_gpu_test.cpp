@@ -108,7 +108,7 @@ QImage RenderTracks(char const * title, uint32_t width, uint32_t height, std::ve
         path.reserve(points.size());
         for (auto const & point : points)
           path.push_back(center + (point + kPixelOffset) * scale);
-        params->m_splines.emplace_back(std::move(path));
+        params->AddSpline(path);
       };
       addPath(track.m_pathInPixels);
       for (auto const & path : track.m_otherPathsInPixels)
@@ -193,6 +193,23 @@ UNIT_TEST(ShortThinSelectedTrackShowsDirectionGpuTest)
   std::reverse(track.m_pathInPixels.begin(), track.m_pathInPixels.end());
   auto const reverse = RenderTracks("Reversed short selected track", 100, 80, {track}, {.m_zoom = 8});
   TEST(forward.copy(43, 37, 14, 6) != reverse.copy(43, 37, 14, 6), ("Reversing must change the central chevron"));
+}
+
+UNIT_TEST(SelectedNoisyTrackKeepsCenteredArrowGpuTest)
+{
+  using namespace track_direction_gpu_test;
+  TestTrack track{
+      .m_pathInPixels = {{-18, 0}, {-17, 0}}, .m_layers = {{dp::Color::Blue(), 1.0f, 0.0f}}, .m_selected = true};
+  for (int i = 0; i < 20; ++i)
+    track.m_pathInPixels.emplace_back(-17, i % 2 == 0 ? 3 : -3);
+  track.m_pathInPixels.emplace_back(-17, 0);
+  track.m_pathInPixels.emplace_back(18, 0);
+
+  auto const forward = RenderTracks("Simplified noisy selected track", 100, 80, {track}, {.m_zoom = 8});
+  std::reverse(track.m_pathInPixels.begin(), track.m_pathInPixels.end());
+  auto const reverse = RenderTracks("Reversed simplified noisy selected track", 100, 80, {track}, {.m_zoom = 8});
+  TEST(forward.copy(43, 37, 14, 6) != reverse.copy(43, 37, 14, 6),
+       ("Simplification must keep the centered direction arrow"));
 }
 
 UNIT_TEST(TrackDirectionArrowContrastGpuTest)

@@ -26,6 +26,7 @@
 
 #include "geometry/clipping.hpp"
 #include "geometry/mercator.hpp"
+#include "geometry/rect_intersect.hpp"
 #include "geometry/robust_orientation.hpp"
 
 #include "base/logging.hpp"
@@ -37,6 +38,7 @@
 #include <array>
 #include <cmath>
 #include <memory>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -62,16 +64,70 @@ struct nth<1, m2::PointD>
 
 namespace df
 {
+namespace
+{
+void UpdateSourceDistances(std::span<LineSpline> splines)
+{
+  double length = 0.0;
+  for (auto & piece : splines)
+  {
+    piece.m_sourceOffset = length;
+    length += piece.m_spline->GetLength();
+  }
+  for (auto & piece : splines)
+    piece.m_sourceLength = length;
+}
+}  // namespace
+
+float LineSpline::GetArrowOffset(double clippedOffset, double pixelToGlobalScale, float step) const
+{
+  ASSERT_GREATER(pixelToGlobalScale, 0.0, ());
+  ASSERT_GREATER(step, 0.0f, ());
+
+  double const firstOffset = 0.5 * std::min(m_sourceLength / pixelToGlobalScale, static_cast<double>(step));
+  double const sourceOffset = (m_sourceOffset + clippedOffset) / pixelToGlobalScale;
+  if (sourceOffset <= firstOffset)
+    return static_cast<float>(firstOffset - sourceOffset);
+
+  double const phase = std::fmod(sourceOffset - firstOffset, step);
+  double constexpr kEps = 1e-6;
+  return phase < kEps || step - phase < kEps ? 0.0f : static_cast<float>(step - phase);
+}
+
 void UserLineRenderParams::AddSpline(std::vector<m2::PointD> const & points)
 {
   if (points.size() < 2)
     return;
 
+  size_t const firstSpline = m_splines.size();
   auto spline = std::make_unique<m2::Spline>(points.size());
-  for (auto const & point : points)
+  auto previous = mercator::NearestWorldCopy(points.front(), 0.0);
+  spline->AddPoint(previous);
+  for (size_t i = 1; i < points.size(); ++i)
+  {
+    auto point = mercator::NearestWorldCopy(points[i], previous.x);
+    if (!mercator::ValidX(point.x))
+    {
+      // Tile indexing and clipping need both sides of the short crossing in canonical coordinates.
+      auto boundary = point;
+      VERIFY(m2::Intersect(mercator::Bounds::FullRect(), previous, boundary), (previous, point));
+      spline->AddPoint(boundary);
+      if (spline->IsValid())
+        m_splines.push_back({std::move(spline)});
+
+      spline = std::make_unique<m2::Spline>();
+      // Preserve the chosen direction even when the endpoint is exactly half a world away.
+      point.x -= 2.0 * boundary.x;
+      boundary.x = -boundary.x;
+      spline->AddPoint(boundary);
+    }
     spline->AddPoint(point);
+    previous = point;
+  }
   if (spline->IsValid())
-    m_splines.emplace_back(std::move(spline));
+    m_splines.push_back({std::move(spline)});
+
+  UpdateSourceDistances(std::span(m_splines).subspan(firstSpline));
 }
 
 namespace
@@ -119,8 +175,8 @@ void DrawSelectedTrackEndpoints(ref_ptr<dp::GraphicsContext> context, TileKey co
                                 ref_ptr<dp::TextureManager> textures, UserLineRenderParams const & track,
                                 LineLayer const & topLayer, float visualScale, dp::Batcher & batcher)
 {
-  auto const & start = track.m_splines.front()->GetPath().front();
-  auto const & finish = track.m_splines.back()->GetPath().back();
+  auto const & start = track.m_splines.front().m_spline->GetPath().front();
+  auto const & finish = track.m_splines.back().m_spline->GetPath().back();
   auto const tileRect = tileKey.GetWrappedDataRect();
   double constexpr kCombinedDistanceDp = 12.0;
   bool const combined = start.SquaredLength(finish) <=
@@ -166,29 +222,6 @@ void DrawSelectedTrackEndpoints(ref_ptr<dp::GraphicsContext> context, TileKey co
     params.m_depth += kTrackShapeDepthOffset;
     draw(squarePoint);
   }
-}
-
-// Anchor the spacing to the full section across tiles. A short section gets one centered arrow.
-float GetFirstArrowOffset(m2::Spline const & spline, double globalToPixelScale, float step)
-{
-  double length = 0.0;
-  for (size_t i = 0; i + 1 < spline.GetSize() && length < step; ++i)
-    length += spline.GetTangentAndLength(i).second * globalToPixelScale;
-  return 0.5f * std::min(step, static_cast<float>(length));
-}
-
-float GetNextArrowOffset(double sourceOffset, double pixelToGlobalScale, float firstOffset, float step)
-{
-  ASSERT_GREATER(pixelToGlobalScale, 0.0, ());
-  ASSERT_GREATER(step, 0.0f, ());
-
-  double const sourceOffsetInPixels = sourceOffset / pixelToGlobalScale;
-  if (sourceOffsetInPixels <= firstOffset)
-    return static_cast<float>(firstOffset - sourceOffsetInPixels);
-
-  double const phase = std::fmod(sourceOffsetInPixels - firstOffset, step);
-  double constexpr kEps = 1e-6;
-  return phase < kEps || step - phase < kEps ? 0.0f : static_cast<float>(step - phase);
 }
 
 template <typename TCreateVector>
@@ -794,6 +827,23 @@ void CacheUserMarks(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
   });
 }
 
+std::vector<LineSpline> UserLineRenderParams::GetSimplifiedSplines(double minSqrLength) const
+{
+  auto splines = m_splines;
+  size_t first = 0;
+  for (size_t i = 0; i < splines.size(); ++i)
+  {
+    if (i > 0 && m_splines[i].m_sourceOffset == 0.0)
+    {
+      UpdateSourceDistances(std::span(splines).subspan(first, i - first));
+      first = i;
+    }
+    splines[i].m_spline = SimplifySpline(m_splines[i].m_spline, minSqrLength);
+  }
+  UpdateSourceDistances(std::span(splines).subspan(first));
+  return splines;
+}
+
 void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKey, ref_ptr<dp::TextureManager> textures,
                     TracksSource const & source, UserLinesRenderCollection const & renderParams, dp::Batcher & batcher)
 {
@@ -859,10 +909,14 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
     }
     auto const & lineLayers = selected ? selectedLayers : renderInfo.m_layers;
 
-    // Spline is a shared_ptr here, can reassign later.
-    for (auto spline : renderInfo.m_splines)
+    std::vector<LineSpline> simplifiedSplines;
+    if (selected && simplify)
+      simplifiedSplines = renderInfo.GetSimplifiedSplines(minSegmentSqrLength);
+    auto const & splines = selected && simplify ? simplifiedSplines : renderInfo.m_splines;
+    for (auto const & piece : splines)
     {
-      if (simplify)
+      auto spline = piece.m_spline;
+      if (simplify && !selected)
         spline = SimplifySpline(spline, minSegmentSqrLength);
 
       if (spline->GetSize() < 2)
@@ -871,8 +925,6 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
       std::vector<double> sourceOffsets;
       auto const clippedSplines =
           selected ? m2::ClipSplineByRect(tileRect, spline, sourceOffsets) : m2::ClipSplineByRect(tileRect, spline);
-      float const firstOffset =
-          sourceOffsets.empty() ? 0.0f : GetFirstArrowOffset(*spline, arrows.m_baseGtoPScale, arrows.m_step);
       for (size_t clippedIndex = 0; clippedIndex < clippedSplines.size(); ++clippedIndex)
       {
         auto const & clippedSpline = clippedSplines[clippedIndex];
@@ -896,8 +948,7 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
 
         if (selected)
         {
-          arrows.m_offset =
-              GetNextArrowOffset(sourceOffsets[clippedIndex], pixelToGlobalScale, firstOffset, arrows.m_step);
+          arrows.m_offset = piece.GetArrowOffset(sourceOffsets[clippedIndex], pixelToGlobalScale, arrows.m_step);
           PathSymbolShape(clippedSpline, arrows).Draw(context, make_ref(&batcher), textures);
         }
       }

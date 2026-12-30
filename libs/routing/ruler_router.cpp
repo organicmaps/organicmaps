@@ -2,6 +2,8 @@
 #include "routing/route.hpp"
 #include "routing/routing_helpers.hpp"
 
+#include "geometry/mercator.hpp"
+
 namespace routing
 {
 /* Ruler router doesn't read roads graph and uses only checkpoints to build a route.
@@ -40,9 +42,13 @@ RouterResultCode RulerRouter::CalculateRoute(Checkpoints const & checkpoints, m2
                                              bool adjustToPrevRoute, bool /* needAlternatives */,
                                              RouterDelegate const & delegate, RoutesResult & result)
 {
-  auto const & points = checkpoints.GetPoints();
+  auto points = checkpoints.GetPoints();
   size_t const count = points.size();
   ASSERT(count > 0, ());
+
+  // Keep each leg in the nearest world copy so it crosses the antimeridian along the short path.
+  for (size_t i = 1; i < count; ++i)
+    points[i] = mercator::NearestWorldCopy(points[i], points[i - 1].x);
 
   Route route;
 

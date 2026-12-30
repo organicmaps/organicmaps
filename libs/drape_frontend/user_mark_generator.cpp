@@ -130,9 +130,13 @@ void UserMarkGenerator::UpdateIndex(kml::MarkGroupId groupId)
       if (zoomLevel < startZoom)
         continue;
 
-      for (auto const & spline : params.m_splines)
+      for (auto const & piece : params.m_splines)
       {
-        auto const cov = CalcTilesCoverage(spline->GetRect(), zoomLevel, nullptr);
+        auto const & spline = piece.m_spline;
+        // Include lines whose bounds collapse onto a tile boundary.
+        auto rect = spline->GetRect();
+        rect.Inflate(kMwmPointAccuracy, kMwmPointAccuracy);
+        auto const cov = CalcTilesCoverage(rect, zoomLevel, nullptr);
         if (cov.IsOneTile())  // Most likely path
           tiles.emplace(cov.m_minTileX, cov.m_minTileY, zoomLevel);
         else if (cov.GetTilesCount() <= 16)
@@ -149,8 +153,9 @@ void UserMarkGenerator::UpdateIndex(kml::MarkGroupId groupId)
           double const maxLength = mercator::Bounds::kRangeX / (1 << (zoomLevel - 1));
           m2::ForEachSection(*spline, maxLength, [&](m2::PointD const & p1, m2::PointD const & p2)
           {
-            CalcTilesCoverage(m2::RectD(p1, p2), zoomLevel,
-                              [&](int tileX, int tileY) { tiles.emplace(tileX, tileY, zoomLevel); });
+            m2::RectD rect(p1, p2);
+            rect.Inflate(kMwmPointAccuracy, kMwmPointAccuracy);
+            CalcTilesCoverage(rect, zoomLevel, [&](int tileX, int tileY) { tiles.emplace(tileX, tileY, zoomLevel); });
           });
         }
       }
