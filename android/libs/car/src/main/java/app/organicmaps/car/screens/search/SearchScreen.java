@@ -9,6 +9,7 @@ import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
 import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.ItemList;
+import androidx.car.app.model.OnClickListener;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.SearchTemplate;
 import androidx.car.app.model.Template;
@@ -24,8 +25,11 @@ import app.organicmaps.sdk.search.SearchListener;
 import app.organicmaps.sdk.search.SearchRecents;
 import app.organicmaps.sdk.search.SearchResult;
 import app.organicmaps.sdk.util.Language;
+import java.util.ArrayList;
+import java.util.List;
 
-public class SearchScreen extends BaseMapScreen implements SearchTemplate.SearchCallback, SearchListener
+public class SearchScreen
+    extends BaseMapScreen implements SearchTemplate.SearchCallback, SearchListener, SearchResultsScreen
 {
   private final int MAX_RESULTS_SIZE;
 
@@ -33,9 +37,13 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
   private String mQuery = "";
   @NonNull
   private String mLocale;
+  @Nullable
+  private final OnPlaceSelectedListener mOnPlaceSelected;
 
   @Nullable
   private ItemList mResults = null;
+  @NonNull
+  private List<OnClickListener> mResultActions = new ArrayList<>();
 
   private SearchScreen(@NonNull Builder builder)
   {
@@ -44,6 +52,7 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     MAX_RESULTS_SIZE = constraintManager.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST);
 
     mLocale = builder.mLocale;
+    mOnPlaceSelected = builder.mOnPlaceSelected;
     onSearchSubmitted(builder.mQuery);
   }
 
@@ -83,6 +92,7 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     if (mQuery.isEmpty())
     {
       mResults = null;
+      mResultActions = new ArrayList<>();
       invalidate();
       return;
     }
@@ -125,14 +135,46 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     final ItemList.Builder builder = new ItemList.Builder();
     builder.setNoItemsMessage(getCarContext().getString(R.string.search_not_found));
     final int resultsSize = Math.min(results.length, MAX_RESULTS_SIZE);
+    final List<OnClickListener> actions = new ArrayList<>(resultsSize);
     for (int i = 0; i < resultsSize; i++)
-      builder.addItem(createResultItem(results[i], i));
+    {
+      final OnClickListener action = createResultAction(results[i], i);
+      builder.addItem(createResultItem(results[i], action));
+      actions.add(action);
+    }
     mResults = builder.build();
+    mResultActions = actions;
     invalidate();
   }
 
+  @Override
+  public boolean selectResult(int index)
+  {
+    if (index < 0 || index >= mResultActions.size())
+      return false;
+    mResultActions.get(index).onClick();
+    return true;
+  }
+
   @NonNull
-  private Row createResultItem(@NonNull SearchResult result, int resultIndex)
+  private OnClickListener createResultAction(@NonNull SearchResult result, int resultIndex)
+  {
+    if (result.type != SearchResult.TYPE_RESULT)
+      return () -> onSearchSubmitted(result.suggestion);
+
+    return () ->
+    {
+      SearchRecents.add(result.getTitle(getCarContext()), getCarContext());
+      SearchEngine.INSTANCE.cancel();
+      if (mOnPlaceSelected != null)
+        mOnPlaceSelected.onPlaceSelected(SearchUiHelpers.toPlace(getCarContext(), result));
+      else
+        SearchEngine.INSTANCE.selectResult(resultIndex);
+    };
+  }
+
+  @NonNull
+  private Row createResultItem(@NonNull SearchResult result, @NonNull OnClickListener action)
   {
     final Row.Builder builder = new Row.Builder();
     if (result.type == SearchResult.TYPE_RESULT)
@@ -147,11 +189,6 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
         builder.addText(description);
       if (!TextUtils.isEmpty(region))
         builder.addText(region);
-      builder.setOnClickListener(() -> {
-        SearchRecents.add(title, getCarContext());
-        SearchEngine.INSTANCE.cancel();
-        SearchEngine.INSTANCE.selectResult(resultIndex);
-      });
     }
     else
     {
@@ -159,8 +196,8 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
       builder.setTitle(result.suggestion);
       builder.setImage(
           new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_search)).build());
-      builder.setOnClickListener(() -> onSearchSubmitted(result.suggestion));
     }
+    builder.setOnClickListener(action);
     return builder.build();
   }
 
@@ -173,16 +210,20 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     builder.setNoItemsMessage(getCarContext().getString(R.string.search_history_text));
     SearchRecents.refresh();
     final int recentsSize = Math.min(SearchRecents.getSize(), MAX_RESULTS_SIZE);
+    final List<OnClickListener> actions = new ArrayList<>(recentsSize);
     for (int i = 0; i < recentsSize; ++i)
     {
       final Row.Builder itemBuilder = new Row.Builder();
       final String title = SearchRecents.get(i);
+      final OnClickListener action = () -> onSearchSubmitted(title);
       itemBuilder.setTitle(title);
       itemBuilder.setImage(iconRecent);
-      itemBuilder.setOnClickListener(() -> onSearchSubmitted(title));
+      itemBuilder.setOnClickListener(action);
       builder.addItem(itemBuilder.build());
+      actions.add(action);
     }
     mResults = builder.build();
+    mResultActions = actions;
 
     return recentsSize != 0;
   }
@@ -199,6 +240,7 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
                 new SearchOnMapScreen.Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
                     .setQuery(mQuery)
                     .setLocale(mLocale)
+                    .setOnPlaceSelected(mOnPlaceSelected)
                     .build()));
 
     return new ActionStrip.Builder().addAction(builder.build()).build();
@@ -220,6 +262,8 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     private String mQuery = "";
     @NonNull
     private String mLocale;
+    @Nullable
+    private OnPlaceSelectedListener mOnPlaceSelected;
 
     public Builder(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                    @NonNull Renderer surfaceRenderer)
@@ -241,6 +285,14 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     public Builder setLocale(@NonNull String locale)
     {
       mLocale = locale;
+      return this;
+    }
+
+    /// Replaces opening the place of a chosen result.
+    @NonNull
+    public Builder setOnPlaceSelected(@Nullable OnPlaceSelectedListener listener)
+    {
+      mOnPlaceSelected = listener;
       return this;
     }
 

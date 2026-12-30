@@ -10,6 +10,7 @@ import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.Header;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.ListTemplate;
+import androidx.car.app.model.OnClickListener;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
@@ -26,8 +27,10 @@ import app.organicmaps.sdk.search.SearchListener;
 import app.organicmaps.sdk.search.SearchRecents;
 import app.organicmaps.sdk.search.SearchResult;
 import app.organicmaps.sdk.util.Language;
+import java.util.ArrayList;
+import java.util.List;
 
-public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
+public class SearchOnMapScreen extends BaseMapScreen implements SearchListener, SearchResultsScreen
 {
   private final int MAX_RESULTS_SIZE;
 
@@ -36,9 +39,13 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
   @NonNull
   private final String mLocale;
   private final boolean mIsCategory;
+  @Nullable
+  private final OnPlaceSelectedListener mOnPlaceSelected;
 
   @Nullable
   private ItemList mResults = null;
+  @NonNull
+  private List<OnClickListener> mResultActions = new ArrayList<>();
 
   private SearchOnMapScreen(@NonNull Builder builder)
   {
@@ -49,6 +56,7 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     mQuery = builder.mQuery;
     mLocale = builder.mLocale;
     mIsCategory = builder.mIsCategory;
+    mOnPlaceSelected = builder.mOnPlaceSelected;
   }
 
   @NonNull
@@ -83,15 +91,51 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     final ItemList.Builder builder = new ItemList.Builder();
     builder.setNoItemsMessage(getCarContext().getString(R.string.search_not_found));
     final int resultsSize = Math.min(results.length, MAX_RESULTS_SIZE);
+    final List<OnClickListener> actions = new ArrayList<>(resultsSize);
     for (int i = 0; i < resultsSize; i++)
-      builder.addItem(createResultItem(results[i], i));
+    {
+      final OnClickListener action = createResultAction(results[i], i);
+      builder.addItem(createResultItem(results[i], action));
+      actions.add(action);
+    }
     mResults = builder.build();
+    mResultActions = actions;
 
     invalidate();
   }
 
+  @Override
+  public boolean selectResult(int index)
+  {
+    if (index < 0 || index >= mResultActions.size())
+      return false;
+    mResultActions.get(index).onClick();
+    return true;
+  }
+
   @NonNull
-  private Row createResultItem(@NonNull SearchResult result, int resultIndex)
+  private OnClickListener createResultAction(@NonNull SearchResult result, int resultIndex)
+  {
+    if (result.type != SearchResult.TYPE_RESULT)
+      return ()
+                 -> getScreenManager().push(new Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
+                                                .setQuery(result.suggestion)
+                                                .setOnPlaceSelected(mOnPlaceSelected)
+                                                .build());
+
+    return () ->
+    {
+      SearchRecents.add(result.getTitle(getCarContext()), getCarContext());
+      SearchEngine.INSTANCE.cancel();
+      if (mOnPlaceSelected != null)
+        mOnPlaceSelected.onPlaceSelected(SearchUiHelpers.toPlace(getCarContext(), result));
+      else
+        SearchEngine.INSTANCE.showResult(resultIndex);
+    };
+  }
+
+  @NonNull
+  private Row createResultItem(@NonNull SearchResult result, @NonNull OnClickListener action)
   {
     final Row.Builder builder = new Row.Builder();
     if (result.type == SearchResult.TYPE_RESULT)
@@ -110,12 +154,6 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
         // All non-browsable rows must have a distance span attached to either its title or texts
         builder.setBrowsable(true);
       }
-
-      builder.setOnClickListener(() -> {
-        SearchRecents.add(title, getCarContext());
-        SearchEngine.INSTANCE.cancel();
-        SearchEngine.INSTANCE.showResult(resultIndex);
-      });
     }
     else
     {
@@ -123,12 +161,8 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
       builder.setTitle(result.suggestion);
       builder.setImage(
           new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_search)).build());
-      builder.setOnClickListener(
-          ()
-              -> getScreenManager().push(new Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
-                                             .setQuery(result.suggestion)
-                                             .build()));
     }
+    builder.setOnClickListener(action);
     return builder.build();
   }
 
@@ -188,6 +222,8 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     @NonNull
     private String mLocale;
     private boolean mIsCategory;
+    @Nullable
+    private OnPlaceSelectedListener mOnPlaceSelected;
 
     public Builder(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                    @NonNull Renderer surfaceRenderer)
@@ -215,6 +251,14 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     public Builder setLocale(@NonNull String locale)
     {
       mLocale = locale;
+      return this;
+    }
+
+    /// Replaces opening the place of a chosen result.
+    @NonNull
+    public Builder setOnPlaceSelected(@Nullable OnPlaceSelectedListener listener)
+    {
+      mOnPlaceSelected = listener;
       return this;
     }
 

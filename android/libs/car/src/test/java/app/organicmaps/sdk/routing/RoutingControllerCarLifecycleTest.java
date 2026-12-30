@@ -37,6 +37,7 @@ public class RoutingControllerCarLifecycleTest
   public void planningScreenReplaysTheSavedHostsErrorOnlyAfterAttaching() throws ReflectiveOperationException
   {
     final MapObject destination = MapObject.createMapObject(MapObject.POI, "Finish", "", 1, 2);
+    final MapObject start = MapObject.createMapObject(MapObject.MY_POSITION, "", "", 3, 4);
     final RoutingController controller = new RoutingController() {
       @Override
       public boolean isFollowingTrack()
@@ -54,6 +55,12 @@ public class RoutingControllerCarLifecycleTest
       public Router getLastRouterType()
       {
         return PlaceScreen.ROUTER;
+      }
+
+      @Override
+      public MapObject getStartPoint()
+      {
+        return start;
       }
 
       @Override

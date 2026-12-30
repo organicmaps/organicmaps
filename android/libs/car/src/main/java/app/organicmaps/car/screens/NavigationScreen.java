@@ -125,6 +125,12 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       stopNavigation(true);
   }
 
+  /// Ends the trip like the Stop action, e.g. on a voice command, also while another screen covers this one.
+  public void exitNavigation()
+  {
+    stopNavigation(true);
+  }
+
   // The host's Stop can arrive after the phone has taken over routing.
   private void stopNavigation(boolean deleteSavedRoute)
   {

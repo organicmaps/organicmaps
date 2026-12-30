@@ -7,6 +7,11 @@ interface ControlActionHandler {
     fun exitNavigation()
 
     /**
+     * Starts the navigation along the planned route, e.g. after the route overview.
+     */
+    fun resumeNavigation()
+
+    /**
      * Switches the map to follow mode.
      */
     fun changeMapViewToFollowMode()

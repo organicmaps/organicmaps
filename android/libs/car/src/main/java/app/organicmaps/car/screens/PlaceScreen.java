@@ -33,6 +33,7 @@ import app.organicmaps.car.util.Colors;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.routing.ResultCodesHelper;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
@@ -41,14 +42,19 @@ import app.organicmaps.sdk.car.OnBackPressedCallback;
 import app.organicmaps.sdk.car.RoutingHelpers;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
+import app.organicmaps.sdk.location.LocationListener;
+import app.organicmaps.sdk.location.LocationState;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.Config;
+import app.organicmaps.sdk.util.concurrency.UiThread;
 import java.util.Objects;
 
 public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.Callback, RoutingController.Container
 {
+  public static final String MARKER = PlaceScreen.class.getSimpleName();
+
   public static final Router ROUTER = Router.Vehicle;
 
   @Nullable
@@ -64,6 +70,16 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
 
   private boolean mAutoStart;
 
+  // At startup, e.g. for a voice command, the core can get the position after the plan was made.
+  // The renderer posts the task setting the core position after changing the mode, so it runs before ours.
+  @NonNull
+  private final LocationListener mPositionListener = location ->
+  {
+    if (hasCorePosition())
+      UiThread.runLater(this::routeFromMyPosition);
+  };
+  private boolean mWaitsForPosition;
+
   private PlaceScreen(@NonNull Builder builder)
   {
     super(builder.mCarContext, builder.mOrganicMapsContext, builder.mSurfaceRenderer);
@@ -72,6 +88,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     mOnBackPressedCallback = new OnBackPressedCallback(getCarContext(), this);
     mIsDebug = builder.mIsDebug;
     mAutoStart = builder.mAutoStart;
+    setMarker(MARKER);
   }
 
   @NonNull
@@ -125,6 +142,48 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
         mRoutingController.prepare(getLocationHelper().getMyPosition(), mMapObject);
       }
     }
+    if (mRoutingController.isPlanning() && mRoutingController.getStartPoint() == null)
+      waitForPosition();
+  }
+
+  private void waitForPosition()
+  {
+    if (mWaitsForPosition)
+      return;
+    mWaitsForPosition = true;
+    getLocationHelper().addListener(mPositionListener);
+  }
+
+  // Car routes start at the current position.
+  private void routeFromMyPosition()
+  {
+    final MapObject myPosition = getLocationHelper().getMyPosition();
+    if (!mWaitsForPosition || myPosition == null)
+      return;
+    stopWaitingForPosition();
+    if (!mRoutingController.isPlanning())
+      return;
+    if (mRoutingController.getStartPoint() == null)
+      mRoutingController.setStartPoint(myPosition);
+    else if (mRoutingController.isErrorEncountered())
+      mRoutingController.checkAndBuildRoute();
+  }
+
+  // The core gets the position from the renderer, after the location listeners.
+  private static boolean hasCorePosition()
+  {
+    if (!Map.isEngineCreated())
+      return false;
+    final int mode = LocationState.getMode();
+    return mode != LocationState.PENDING_POSITION && mode != LocationState.NOT_FOLLOW_NO_POSITION;
+  }
+
+  private void stopWaitingForPosition()
+  {
+    if (!mWaitsForPosition)
+      return;
+    mWaitsForPosition = false;
+    getLocationHelper().removeListener(mPositionListener);
   }
 
   @Override
@@ -144,6 +203,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   public void onDestroy(@NonNull LifecycleOwner owner)
   {
     super.onDestroy(owner);
+    stopWaitingForPosition();
     if (mRoutingController.isPlanning())
       mRoutingController.onSaveState(this);
     mRoutingController.detach(this);
@@ -329,7 +389,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   }
 
   @VisibleForTesting
-  boolean isAutoStart()
+  public boolean isAutoStart()
   {
     return mAutoStart;
   }
@@ -359,7 +419,14 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   @Override
   public void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps)
   {
-    if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
+    // The route is built again once the core has the position.
+    final MapObject start = mRoutingController.getStartPoint();
+    if (start != null && start.isMyPosition() && !hasCorePosition())
+    {
+      waitForPosition();
+      invalidate();
+    }
+    else if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
       getScreenManager().pushForResult(new DownloadMapsScreenBuilder(getCarContext(), getOrganicMapsContext())
                                            .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.BuildRoute)
                                            .setMissingMaps(lastMissingMaps)

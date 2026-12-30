@@ -91,6 +91,26 @@ class GeoIntentProcessorTest {
     }
 
     @Test
+    fun processIntent_dispatchesAndroidAutoActionInsteadOfNavigation() {
+        val controlHandler = FakeControlActionHandler()
+        val navigationHandler = FakeNavigationActionHandler()
+        val processor = createProcessor(controlHandler = controlHandler, navigationHandler = navigationHandler)
+        // Without a query, 0,0 is a position.
+        ApiControllerMock.mockLatLon("geo:0,0?act=6", doubleArrayOf(0.0, 0.0))
+
+        assertTrue(
+            processor.processIntent(
+                Intent("androidx.car.app.action.NAVIGATE").apply {
+                    data = Uri.parse("geo:0,0?act=6")
+                },
+            ),
+        )
+
+        assertEquals(listOf("satellite:false"), controlHandler.events)
+        assertTrue(navigationHandler.events.isEmpty())
+    }
+
+    @Test
     fun processIntent_returnsFalseForUnsupportedIntent() {
         val processor = createProcessor()
 

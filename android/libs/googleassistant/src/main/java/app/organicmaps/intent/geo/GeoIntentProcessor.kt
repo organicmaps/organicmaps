@@ -19,6 +19,13 @@ class GeoIntentProcessor(
     private val mVoiceActionHandler: VoiceActionHandler,
 ) {
     fun processIntent(intent: Intent): Boolean {
+        // Android Auto passes the actions in navigation intents.
+        val actionIntent = GeoActionIntent.fromIntent(intent)
+        if (actionIntent != null) {
+            processActionIntent(actionIntent)
+            return true
+        }
+
         val navigationIntent = GeoNavigationIntent.fromIntent(intent)
         if (navigationIntent != null) {
             processNavigationIntent(navigationIntent)
@@ -28,12 +35,6 @@ class GeoIntentProcessor(
         val viewIntent = GeoViewIntent.fromIntent(intent)
         if (viewIntent != null) {
             processViewIntent(viewIntent)
-            return true
-        }
-
-        val actionIntent = GeoActionIntent.fromIntent(intent)
-        if (actionIntent != null) {
-            processActionIntent(actionIntent)
             return true
         }
 
@@ -92,6 +93,8 @@ class GeoIntentProcessor(
 
             // Control actions
             ActionType.ExitNavigation -> mControlActionHandler.exitNavigation()
+
+            ActionType.ResumeNavigation -> mControlActionHandler.resumeNavigation()
 
             ActionType.FollowMode -> mControlActionHandler.changeMapViewToFollowMode()
 

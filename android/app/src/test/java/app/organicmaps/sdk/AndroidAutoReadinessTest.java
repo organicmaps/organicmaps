@@ -1,9 +1,11 @@
 package app.organicmaps.sdk;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
@@ -98,11 +100,11 @@ public class AndroidAutoReadinessTest
     mLogger = mockStatic(Logger.class);
     mTheme = mockStatic(ThemeUtils.class);
     mIntents = mockStatic(IntentUtils.class);
-    mIntents.when(() -> IntentUtils.processIntent(any(), any(), any(), any(), any())).thenAnswer(call -> {
-      final String data = ((Intent) call.getArgument(4)).getDataString();
+    mIntents.when(() -> IntentUtils.processIntent(any(), any(), any(), any(), anyBoolean(), any())).thenAnswer(call -> {
+      final String data = ((Intent) call.getArgument(5)).getDataString();
       if (data != null)
         mDelivered.add(data);
-      return null;
+      return true;
     });
     final Application application = RuntimeEnvironment.getApplication();
     shadowOf(application)
@@ -142,6 +144,31 @@ public class AndroidAutoReadinessTest
     idle();
     mReadiness.complete();
     assertEquals(List.of("geo:1,2?q=first"), mDelivered);
+  }
+
+  @Test
+  public void intentForTheCarDisplayIsDeliveredAgainAfterThePhoneHandsItOver()
+  {
+    MapStorage.sWorldInstalled = true;
+    startSession();
+    mReadiness.complete();
+    mDisplay.changeDisplay(DisplayType.Device);
+    idle();
+    assertTrue(mScreens.getTop() instanceof MapPlaceholderScreen);
+    // Like a route preview: the car shows it, so the phone has to hand over the display first.
+    mIntents.when(() -> IntentUtils.processIntent(any(), any(), any(), any(), anyBoolean(), any())).thenAnswer(call -> {
+      mDelivered.add(((Intent) call.getArgument(5)).getDataString());
+      if (mDisplay.isCarDisplayUsed())
+        return true;
+      mDisplay.changeDisplay(DisplayType.Car);
+      return false;
+    });
+
+    mSession.onNewIntent(intent("destination"));
+    assertEquals(List.of("geo:1,2?q=destination"), mDelivered);
+    idle();
+    assertEquals(List.of("geo:1,2?q=destination", "geo:1,2?q=destination"), mDelivered);
+    assertFalse(mScreens.getTop() instanceof MapPlaceholderScreen);
   }
 
   @Test

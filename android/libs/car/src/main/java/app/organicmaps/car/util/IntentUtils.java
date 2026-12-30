@@ -11,9 +11,10 @@ import androidx.car.app.ScreenManager;
 import androidx.car.app.notification.CarPendingIntent;
 import app.organicmaps.api.Const;
 import app.organicmaps.car.CarAppServiceBase;
+import app.organicmaps.car.intent.CarGeoIntentHandlers;
+import app.organicmaps.car.intent.CarIntentContext;
 import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.search.SearchScreen;
-import app.organicmaps.intent.GoogleAssistantIntentHandler;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.OrganicMaps;
@@ -32,60 +33,31 @@ public final class IntentUtils
 
   private static final int SEARCH_IN_VIEWPORT_ZOOM = 16;
 
-  private static final CarGoogleAssistantIntentProcessor ASSISTANT_PROCESSOR = new CarGoogleAssistantIntentProcessor();
-
-  public static void processIntent(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
-                                   @NonNull Renderer surfaceRenderer, @NonNull DisplayManager displayManager,
-                                   @NonNull Intent intent)
+  /// Handles an intent the car app was started or resumed with.
+  /// @return {@code false} if the intent has to be processed again after the phone hands the display over to the car.
+  public static boolean processIntent(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
+                                      @NonNull Renderer surfaceRenderer, @NonNull DisplayManager displayManager,
+                                      boolean isDebug, @NonNull Intent intent)
   {
-    if (ASSISTANT_PROCESSOR.processIntent(carContext, organicMapsContext, surfaceRenderer, intent))
-      return;
+    final CarIntentContext context =
+        new CarIntentContext(carContext, organicMapsContext, surfaceRenderer, displayManager, isDebug);
+    if (CarGeoIntentHandlers.createGeoIntentProcessor(context).processIntent(intent))
+      return !context.isWaitingForCarDisplay();
 
     final String action = intent.getAction();
     if (CarContext.ACTION_NAVIGATE.equals(action))
       IntentUtils.processNavigationIntent(carContext, organicMapsContext, surfaceRenderer, intent);
     else if (Intent.ACTION_VIEW.equals(action))
       processViewIntent(carContext, displayManager, intent);
-  }
-
-  private static final class CarGoogleAssistantIntentProcessor extends GoogleAssistantIntentHandler
-  {
-    boolean processIntent(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
-                          @NonNull Renderer surfaceRenderer, @NonNull Intent intent)
-    {
-      return handleIntent(intent, new CarSearchHandler(carContext, organicMapsContext, surfaceRenderer));
-    }
-  }
-
-  private record CarSearchHandler(CarContext mCarContext, OrganicMaps mOrganicMapsContext, Renderer mSurfaceRenderer)
-      implements GoogleAssistantIntentHandler.SearchHandler
-  {
-    private CarSearchHandler(@NonNull CarContext mCarContext, @NonNull OrganicMaps mOrganicMapsContext,
-                             @NonNull Renderer mSurfaceRenderer)
-    {
-      this.mCarContext = mCarContext;
-      this.mOrganicMapsContext = mOrganicMapsContext;
-      this.mSurfaceRenderer = mSurfaceRenderer;
-    }
-
-    @Override
-    public void handleSearch(@NonNull String query, boolean searchOnMap)
-    {
-      final ScreenManager screenManager = mCarContext.getCarService(ScreenManager.class);
-      final SearchScreen.Builder builder = new SearchScreen.Builder(mCarContext, mOrganicMapsContext, mSurfaceRenderer);
-      builder.setQuery(query);
-
-      screenManager.popToRoot();
-      screenManager.push(builder.build());
-    }
+    return true;
   }
 
   @NonNull
   public static PendingIntent createSearchIntent(@NonNull CarContext context, @NonNull String query)
   {
-    final String uri = "geo:0,0?q=" + query.replace(" ", "+");
+    final String uri = "geo:0,0?q=" + Uri.encode(query);
     final ComponentName component = new ComponentName(context, CarAppServiceBase.getCarServiceClass());
-    final Intent intent = new Intent().setComponent(component).setData(Uri.parse(uri));
+    final Intent intent = new Intent(Intent.ACTION_VIEW).setComponent(component).setData(Uri.parse(uri));
     return CarPendingIntent.getCarApp(context, 0, intent, 0);
   }
 

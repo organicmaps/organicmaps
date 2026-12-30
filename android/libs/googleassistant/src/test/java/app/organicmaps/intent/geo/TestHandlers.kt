@@ -38,6 +38,10 @@ class FakeControlActionHandler : ControlActionHandler {
         events.add("exitNavigation")
     }
 
+    override fun resumeNavigation() {
+        events.add("resumeNavigation")
+    }
+
     override fun changeMapViewToFollowMode() {
         events.add("followMode")
     }

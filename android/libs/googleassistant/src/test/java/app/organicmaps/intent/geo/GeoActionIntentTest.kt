@@ -120,6 +120,23 @@ class GeoActionIntentTest {
     }
 
     @Test
+    fun fromIntent_parsesAndroidAutoActions() {
+        val satellite = GeoActionIntent.fromIntent(carNavigation("google.maps://maps.google.com/?act=5&notts=1"))
+        val tolls = GeoActionIntent.fromIntent(carNavigation("geo:0,0?act=35"))
+        val myLocation = GeoActionIntent.fromIntent(carNavigation("geo:0,0?q=MY_LOCATION"))
+
+        assertEquals(ActionType.ShowSatellite, satellite?.actionType)
+        assertEquals(ActionType.AvoidTolls, tolls?.actionType)
+        assertEquals(ActionType.MyLocation, myLocation?.actionType)
+    }
+
+    @Test
+    fun fromIntent_leavesAndroidAutoDestinationsAndUnknownActions() {
+        assertNull(GeoActionIntent.fromIntent(carNavigation("geo:0,0?q=cafe")))
+        assertNull(GeoActionIntent.fromIntent(carNavigation("google.maps://maps.google.com/?act=999&notts=1")))
+    }
+
+    @Test
     fun fromIntent_rejectsUnsupportedInputAndInvalidAction() {
         assertNull(
             GeoActionIntent.fromIntent(
@@ -143,4 +160,6 @@ class GeoActionIntentTest {
             ),
         )
     }
+
+    private fun carNavigation(uri: String) = Intent("androidx.car.app.action.NAVIGATE").apply { data = Uri.parse(uri) }
 }
