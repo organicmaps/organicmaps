@@ -15,7 +15,6 @@ using vulkan_tests::ScopedEntryPoint;
 std::vector<char const *> g_instanceExtensions;
 std::vector<char const *> g_deviceExtensions;
 bool g_feature;
-unsigned g_queries;
 
 VkResult Enumerate(std::vector<char const *> const & names, uint32_t * count, VkExtensionProperties * properties)
 {
@@ -39,7 +38,6 @@ VKAPI_ATTR VkResult VKAPI_CALL DeviceExtensions(VkPhysicalDevice, char const *, 
 
 VKAPI_ATTR void VKAPI_CALL Features(VkPhysicalDevice, VkPhysicalDeviceFeatures2 * features)
 {
-  ++g_queries;
   auto * maintenance = static_cast<VkPhysicalDeviceSwapchainMaintenance1FeaturesKHR *>(features->pNext);
   TEST_EQUAL(maintenance->sType, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_KHR, ());
   maintenance->swapchainMaintenance1 = g_feature;
@@ -53,10 +51,6 @@ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL InstanceProc(VkInstance, char const * n
 
 class EntryPoints
 {
-public:
-  EntryPoints() { g_queries = 0; }
-
-private:
   ScopedEntryPoint<PFN_vkEnumerateInstanceExtensionProperties> m_instance{vkEnumerateInstanceExtensionProperties,
                                                                           &InstanceExtensions};
   ScopedEntryPoint<PFN_vkEnumerateDeviceExtensionProperties> m_device{vkEnumerateDeviceExtensionProperties,
@@ -83,7 +77,7 @@ bool ContainsDeviceExtension(dp::vulkan::Layers const & layers, char const * nam
   return false;
 }
 
-UNIT_TEST(VulkanLayers_MaintenanceRequiresFeatureAndDependencies)
+UNIT_TEST(VulkanLayers_MaintenanceRequiresDeviceFeature)
 {
   EntryPoints entryPoints;
   for (bool khr : {true, false})
@@ -99,14 +93,6 @@ UNIT_TEST(VulkanLayers_MaintenanceRequiresFeatureAndDependencies)
     TEST(disabled.Initialize(VK_NULL_HANDLE, VK_NULL_HANDLE), ());
     TEST(!disabled.IsSwapchainMaintenanceEnabled(), ());
     TEST(!ContainsDeviceExtension(disabled, g_deviceExtensions.back()), ());
-
-    Prepare(khr);
-    g_instanceExtensions.erase(g_instanceExtensions.begin() + 2);
-    g_queries = 0;
-    dp::vulkan::Layers missingDependency(false);
-    TEST(missingDependency.Initialize(VK_NULL_HANDLE, VK_NULL_HANDLE), ());
-    TEST(!missingDependency.IsSwapchainMaintenanceEnabled(), ());
-    TEST_EQUAL(g_queries, 0, ());
   }
 }
 }  // namespace vulkan_layers_tests

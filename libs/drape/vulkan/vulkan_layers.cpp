@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <utility>
 
 namespace dp
 {
@@ -253,13 +254,6 @@ Layers::Layers(bool enableDiagnostics)
   m_instanceExtensions =
       CheckExtensions(extensionsProperties, m_enableDiagnostics, kInstanceExtensions, ARRAY_SIZE(kInstanceExtensions));
 
-  if (!IsContained(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME, m_instanceExtensions))
-    std::erase_if(m_instanceExtensions, [](char const * extension)
-    {
-      return strcmp(extension, VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME) == 0 ||
-             strcmp(extension, VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME) == 0;
-    });
-
   for (auto ext : m_instanceExtensions)
   {
     if (strcmp(ext, kValidationFeaturesExtension) == 0)
@@ -269,7 +263,7 @@ Layers::Layers(bool enableDiagnostics)
   }
 
   if (m_enableDiagnostics && !IsContained(kDebugReportExtension, m_instanceExtensions))
-    LOG(LWARNING, ("Vulkan diagnostics in not available on this device."));
+    LOG(LWARNING, ("Vulkan diagnostics are unavailable on this device."));
 }
 
 uint32_t Layers::GetInstanceLayersCount() const
@@ -379,23 +373,16 @@ bool Layers::Initialize(VkInstance instance, VkPhysicalDevice physicalDevice)
       CheckExtensions(extensionsProperties, m_enableDiagnostics, kDeviceExtensions, ARRAY_SIZE(kDeviceExtensions));
   if (IsContained(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME, m_instanceExtensions))
   {
-    char const * maintenance = nullptr;
-    for (auto const extension :
-         {VK_KHR_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME, VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME})
+    // Both versions use the same feature structure and present fence API. Prefer KHR.
+    std::pair<char const *, char const *> constexpr kMaintenance[] = {
+        {VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME, VK_KHR_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME},
+        {VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME, VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME}};
+    for (auto const & [surface, swapchain] : kMaintenance)
     {
-      auto const surfaceExtension = strcmp(extension, VK_KHR_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME) == 0
-                                      ? VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME
-                                      : VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME;
-      if (IsContained(surfaceExtension, m_instanceExtensions) &&
-          std::any_of(extensionsProperties.begin(), extensionsProperties.end(), [extension](auto const & properties)
-      { return strcmp(properties.extensionName, extension) == 0; }))
-      {
-        maintenance = extension;
-        break;
-      }
-    }
-    if (maintenance)
-    {
+      if (!IsContained(surface, m_instanceExtensions) || std::ranges::none_of(extensionsProperties, [&](auto const & p)
+      { return strcmp(p.extensionName, swapchain) == 0; }))
+        continue;
+
       auto const getFeatures = reinterpret_cast<PFN_vkGetPhysicalDeviceFeatures2KHR>(
           vkGetInstanceProcAddr(instance, "vkGetPhysicalDeviceFeatures2KHR"));
       CHECK(getFeatures, ());
@@ -407,7 +394,8 @@ bool Layers::Initialize(VkInstance instance, VkPhysicalDevice physicalDevice)
       getFeatures(physicalDevice, &features);
       m_swapchainMaintenanceEnabled = maintenanceFeatures.swapchainMaintenance1 == VK_TRUE;
       if (m_swapchainMaintenanceEnabled)
-        m_deviceExtensions.push_back(maintenance);
+        m_deviceExtensions.push_back(swapchain);
+      break;
     }
   }
 
