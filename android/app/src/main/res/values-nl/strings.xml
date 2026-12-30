@@ -962,7 +962,7 @@
     <string name="reverse_route">Route omkeren</string>
     <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
     <string name="transit_details_title">Reisdetails</string>
-    <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->
+    <!-- Label for a stop added by the user. Shown in public transport details and spoken for numbered stops in public transport and ruler previews. %1$d is the stop number, starting at 1. -->
     <string name="transit_waypoint_label">Tussenstop %1$d</string>
     <!-- Number of stops ridden on a single transit line. -->
     <plurals name="transit_stops_count">
