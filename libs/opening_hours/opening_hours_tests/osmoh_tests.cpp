@@ -100,15 +100,6 @@ std::string FormatTime(time_t t, char const * fmt)
   return std::string(buffer);
 }
 
-std::string FormatZonedTime(time_t t, om::tz::TimeZone const & timeZone, char const * fmt)
-{
-  time_t const zonedTime = om::tz::Convert(t, timeZone);
-  std::tm const tm = *std::gmtime(&zonedTime);
-  char buffer[30];
-  std::strftime(buffer, sizeof(buffer) / sizeof(buffer[0]), fmt, &tm);
-  return std::string(buffer);
-}
-
 std::string GetNextTimeOpen(OpeningHours const & oh, char const * fmt, std::string const & dateTime)
 {
   return FormatTime(oh.GetInfo(MakeTimestamp(dateTime, fmt)).nextTimeOpen, fmt);
@@ -1250,14 +1241,14 @@ UNIT_TEST(OpeningHours_GetInfoHorizonAndDst)
     {
       OpeningHours const oh("Mo-Su 10:00-18:00");
       auto const info = oh.GetInfo(MakeUtcTimestamp(2026, 3, 28, 22, 0), timeZone);
-      TEST_EQUAL(FormatZonedTime(info.nextTimeOpen, timeZone, "%Y-%m-%d %H:%M"), "2026-03-29 10:00", ());
+      TEST_EQUAL(info.nextTimeOpen, MakeUtcTimestamp(2026, 3, 29, 8, 0), ());
     }
     {
       // An opening boundary inside the gap snaps to the first valid instant:
       // nonexistent 02:30 becomes 03:00, exactly where the evaluated state flips.
       OpeningHours const oh("Su 02:30-04:00");
       auto const info = oh.GetInfo(MakeUtcTimestamp(2026, 3, 28, 11, 0), timeZone);
-      TEST_EQUAL(FormatZonedTime(info.nextTimeOpen, timeZone, "%Y-%m-%d %H:%M"), "2026-03-29 03:00", ());
+      TEST_EQUAL(info.nextTimeOpen, MakeUtcTimestamp(2026, 3, 29, 1, 0), ());
       TEST_EQUAL(oh.GetInfo(info.nextTimeOpen, timeZone).state, RuleState::Open, ());
       TEST_EQUAL(oh.GetInfo(info.nextTimeOpen - 60, timeZone).state, RuleState::Closed, ());
     }

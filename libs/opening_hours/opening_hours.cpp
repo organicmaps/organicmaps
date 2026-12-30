@@ -785,7 +785,7 @@ namespace
 int64_t ToZonedSeconds(time_t t, std::optional<om::tz::TimeZone> const & tz)
 {
   if (tz)
-    return om::tz::Convert(t, *tz);
+    return t + om::tz::GetOffsetInfo(t, *tz).seconds;
 
   std::tm lt{};
 #ifdef _WIN32
