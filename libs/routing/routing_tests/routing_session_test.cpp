@@ -652,6 +652,53 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestFollowRoutePercentTest
   TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
 }
 
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, FollowModeChangesEvenWhenTheRouteStateIsUnchanged)
+{
+  TimedSignal buildSignal;
+  size_t counter = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&buildSignal, &counter, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DummyRouter>(counter), nullptr);
+    m_session->SetRoutingCallbacks([&buildSignal](RoutesResult const &, RouterResultCode) {
+      buildSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(buildSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checkSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&checkSignal, this]()
+  {
+    // Advance to OnRoute via location updates without enabling following (route preview).
+    location::GpsInfo info;
+    info.m_horizontalAccuracy = 0.01;
+    info.m_verticalAccuracy = 0.01;
+    info.m_longitude = 0.;
+    info.m_latitude = 1.;
+    m_session->OnLocationPositionChanged(info);
+    info.m_latitude = 2.;
+    m_session->OnLocationPositionChanged(info);
+    TEST(m_session->IsOnRoute(), ("A preview location update advances the session to OnRoute."));
+    TEST(!m_session->IsFollowing(), ("Following is not enabled yet."));
+
+    size_t stateChanges = 0;
+    vector<bool> followChanges;
+    m_session->SetChangeSessionStateCallback([&](SessionState, SessionState) { ++stateChanges; });
+    m_session->SetFollowModeChangedCallback([&] { followChanges.push_back(m_session->IsFollowing()); });
+    TEST(m_session->EnableFollowMode(), ());
+    TEST_EQUAL(stateChanges, 0, ());
+    TEST_EQUAL(followChanges, vector<bool>({true}), ());
+    TEST(m_session->EnableFollowMode(), ());
+    TEST(m_session->DisableFollowMode(), ());
+    TEST_EQUAL(followChanges, vector<bool>({true, false}), ());
+    m_session->SetChangeSessionStateCallback(nullptr);
+    m_session->SetFollowModeChangedCallback(nullptr);
+    checkSignal.Signal();
+  });
+  TEST(checkSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestRouteRebuildingError)
 {
   vector<m2::PointD> const kRoute = {{0.0, 0.001}, {0.0, 0.002}, {0.0, 0.003}, {0.0, 0.004}};

@@ -429,6 +429,8 @@ RoutingManager::RoutingManager(Callbacks && callbacks, Delegate & delegate)
         m_routeSpeedCamsClearCallback();
     });
   });
+
+  m_routingSession.SetFollowModeChangedCallback([this] { m_delegate.OnRoutingFollowModeChanged(); });
 }
 
 void RoutingManager::SetBookmarkManager(BookmarkManager * bmManager)
