@@ -13,10 +13,12 @@
 
 #include <chrono>
 #include <functional>
+#include <mutex>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <gflags/gflags.h>
 
@@ -176,19 +178,17 @@ public:
     return {true, base::TaskLoop::kNoId};
   }
 
-  PushResult Push(Task const & task) override
-  {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_tasks.emplace_back(task);
-    return {true, base::TaskLoop::kNoId};
-  }
+  PushResult Push(Task const & task) override { return Push(Task(task)); }
 
   void ExecuteTasks()
   {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    for (auto & task : m_tasks)
+    std::vector<Task> tasks;
+    {
+      std::lock_guard<std::mutex> lock(m_mutex);
+      tasks.swap(m_tasks);
+    }
+    for (auto & task : tasks)
       task();
-    m_tasks.clear();
   }
 
 private:
