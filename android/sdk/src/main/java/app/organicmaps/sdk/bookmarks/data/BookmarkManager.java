@@ -449,8 +449,19 @@ public enum BookmarkManager {
 
     try (InputStream is = resolver.openInputStream(uri))
     {
-      byte[] buf = new byte[512];
-      int len = is.read(buf);
+      if (is == null)
+        return null;
+
+      // A content provider can split the signature across multiple reads.
+      final byte[] buf = new byte[512];
+      int len = 0;
+      while (len < buf.length)
+      {
+        final int n = is.read(buf, len, buf.length - len);
+        if (n <= 0)
+          break;
+        len += n;
+      }
       if (len < 2)
         return null;
 
