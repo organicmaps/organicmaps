@@ -26,11 +26,11 @@ NSString * formatTime(Time const & time, id<IOpeningHoursLocalization> localizat
 }
 
 // Splits the opening time into open shifts around its breaks, one per line, e.g. a lunch break gives
-// "08:00—Noon" and "13:00—16:30" (same as Android's Timetable.formatOpenShifts).
+// "08:00–Noon" and "13:00–16:30" (same as Android's Timetable.formatOpenShifts).
 NSString * openShifts(ui::TimeTable const & tt, id<IOpeningHoursLocalization> localization)
 {
   auto const shift = [&](Time const & start, Time const & end)
-  { return [NSString stringWithFormat:@"%@—%@", formatTime(start, localization), formatTime(end, localization)]; };
+  { return [NSString stringWithFormat:@"%@–%@", formatTime(start, localization), formatTime(end, localization)]; };
 
   // Equal bounds without breaks are a whole 24-hour span, e.g. 08:00-08:00, not an empty shift.
   if (tt.GetExcludeTime().empty())

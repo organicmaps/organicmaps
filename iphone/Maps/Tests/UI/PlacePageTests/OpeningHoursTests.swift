@@ -12,19 +12,19 @@ final class OpeningHoursTests: XCTestCase {
   func test_GivenSpanFromMidnightToNoon_WhenFormatted_ThenBothBoundsAreLabelled() throws {
     let day = try today("Mo-Su 00:00-12:00")
 
-    XCTAssertEqual(day.workingTimes, "MIDNIGHT—NOON")
+    XCTAssertEqual(day.workingTimes, "MIDNIGHT–NOON")
   }
 
   func test_GivenSpanFromNoonToMidnight_WhenFormatted_ThenBothBoundsAreLabelled() throws {
     let day = try today("Mo-Su 12:00-24:00")
 
-    XCTAssertEqual(day.workingTimes, "NOON—MIDNIGHT")
+    XCTAssertEqual(day.workingTimes, "NOON–MIDNIGHT")
   }
 
   func test_GivenHalfHourBounds_WhenFormatted_ThenTimesStayNumeric() throws {
     let day = try today("Mo-Su 00:30-12:30")
 
-    XCTAssertEqual(day.workingTimes, time(0, 30) + "—" + time(12, 30))
+    XCTAssertEqual(day.workingTimes, time(0, 30) + "–" + time(12, 30))
   }
 
   func test_GivenSunEventBounds_WhenFormatted_ThenPlaceholderIsNotLabelled() throws {
@@ -38,40 +38,40 @@ final class OpeningHoursTests: XCTestCase {
   func test_GivenLunchBreak_WhenFormatted_ThenOpenShiftsAreListedOnSeparateLines() throws {
     let day = try today("Mo-Su 08:00-12:00,13:00-16:30")
 
-    XCTAssertEqual(day.workingTimes, lines(time(8) + "—NOON", time(13) + "—" + time(16, 30)))
+    XCTAssertEqual(day.workingTimes, lines(time(8) + "–NOON", time(13) + "–" + time(16, 30)))
   }
 
   func test_GivenTwoBreaks_WhenFormatted_ThenThreeShiftsAreListed() throws {
     let day = try today("Mo-Su 08:00-11:00,13:00-16:30,18:00-22:00")
 
-    XCTAssertEqual(day.workingTimes, lines(time(8) + "—" + time(11),
-                                           time(13) + "—" + time(16, 30),
-                                           time(18) + "—" + time(22)))
+    XCTAssertEqual(day.workingTimes, lines(time(8) + "–" + time(11),
+                                           time(13) + "–" + time(16, 30),
+                                           time(18) + "–" + time(22)))
   }
 
   func test_GivenOvernightShiftAfterBreak_WhenFormatted_ThenItEndsNextMorning() throws {
     let day = try today("Mo-Su 11:45-14:00,18:00-02:00")
 
-    XCTAssertEqual(day.workingTimes, lines(time(11, 45) + "—" + time(14), time(18) + "—" + time(2)))
+    XCTAssertEqual(day.workingTimes, lines(time(11, 45) + "–" + time(14), time(18) + "–" + time(2)))
   }
 
   func test_GivenEqualBoundsWithoutBreaks_WhenFormatted_ThenTheWholeSpanIsListed() throws {
     // Issue #13920: 08:00-08:00 is open round the clock from 08:00, not closed.
     let day = try today("Mo-Su 08:00-08:00")
 
-    XCTAssertEqual(day.workingTimes, time(8) + "—" + time(8))
+    XCTAssertEqual(day.workingTimes, time(8) + "–" + time(8))
   }
 
   func test_GivenClosureAtOpening_WhenFormatted_ThenOnlyTheLaterShiftIsListed() throws {
     let day = try today("Mo-Su 08:00-18:00; Mo-Su 08:00-12:00 off")
 
-    XCTAssertEqual(day.workingTimes, "NOON—" + time(18))
+    XCTAssertEqual(day.workingTimes, "NOON–" + time(18))
   }
 
   func test_GivenClosureAtClosing_WhenFormatted_ThenOnlyTheEarlierShiftIsListed() throws {
     let day = try today("Mo-Su 08:00-18:00; Mo-Su 12:00-18:00 off")
 
-    XCTAssertEqual(day.workingTimes, time(8) + "—NOON")
+    XCTAssertEqual(day.workingTimes, time(8) + "–NOON")
   }
 
   func test_GivenFullSpanClosure_WhenFormatted_ThenTheDayIsClosed() throws {
@@ -103,7 +103,7 @@ final class OpeningHoursTests: XCTestCase {
     let days = try week("Mo-Su 10:00-20:00", today: .friday)
 
     XCTAssertEqual(days.map(\.workingDays), [name(.friday, .thursday)])
-    XCTAssertEqual(days.map(\.workingTimes), [time(10) + "—" + time(20)])
+    XCTAssertEqual(days.map(\.workingTimes), [time(10) + "–" + time(20)])
   }
 
   func test_GivenSeasonalHours_WhenListed_ThenThereIsNoWeek() {
@@ -119,7 +119,7 @@ final class OpeningHoursTests: XCTestCase {
     let days = try week("Mo-Fr 00:00-24:00; Sa 10:00-12:00,13:00-14:00", today: .monday)
 
     XCTAssertEqual(days.map(\.workingDays), [name(.monday, .friday), name(.saturday), name(.sunday)])
-    XCTAssertEqual(days.map(\.workingTimes), ["ALLDAY", lines(time(10) + "—NOON", time(13) + "—" + time(14)),
+    XCTAssertEqual(days.map(\.workingTimes), ["ALLDAY", lines(time(10) + "–NOON", time(13) + "–" + time(14)),
                                               "CLOSED"])
   }
 
@@ -162,7 +162,7 @@ final class OpeningHoursTests: XCTestCase {
   }
 
   private func lunchBreak(until hour: Int, _ minute: Int = 0) -> String {
-    lines(time(8) + "—NOON", time(13) + "—" + time(hour, minute))
+    lines(time(8) + "–NOON", time(13) + "–" + time(hour, minute))
   }
 
   private func lines(_ shifts: String...) -> String {
