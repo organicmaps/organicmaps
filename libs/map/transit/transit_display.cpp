@@ -353,6 +353,21 @@ TransitRouteDisplay::TransitRouteDisplay(TransitReadManager & transitReadManager
   m_maxSubrouteWidth = maxSymbolSize * kGateBgScale / kStopMarkerScale;
 }
 
+void TransitRouteDisplay::SetRouteOrigin(routing::RouteBase const & route)
+{
+  ASSERT_EQUAL(m_subrouteIndex, 0, ());
+  auto const current = route.GetCurrentSubrouteIdx();
+  m_subrouteIndex = static_cast<int>(current);
+  auto const begin = route.GetSubrouteAttrs(current).GetBeginSegmentIdx();
+  // Rebuilt routes keep empty subroutes for passed waypoints.
+  if (begin == 0)
+    return;
+
+  auto const & previous = route.GetRouteSegments()[begin - 1];
+  m_distanceOriginMeters = previous.GetDistFromBeginningMeters();
+  m_timeOriginSec = static_cast<int>(previous.GetTimeFromBeginningSec());
+}
+
 TransitRouteInfo const & TransitRouteDisplay::GetRouteInfo()
 {
 #ifdef DEBUG
@@ -574,7 +589,7 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
   ASSERT_EQUAL(subroute.m_polyline.GetSize(), 1, ());
   ASSERT_GREATER_OR_EQUAL(subroute.m_baseDistance, 0.0, ());
 
-  if (m_subrouteIndex > 0)
+  if (!m_routeInfo.m_steps.empty())
   {
     TransitStepInfo step;
     step.m_type = TransitType::IntermediatePoint;
@@ -605,11 +620,12 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
   {
     auto const & s = segments[i];
     // Truncate cumulative timestamps so segment and waypoint splits cannot add seconds.
-    auto const timeFromBeginning = static_cast<int>(s.GetTimeFromBeginningSec());
+    auto const timeFromBeginning = static_cast<int>(s.GetTimeFromBeginningSec()) - m_timeOriginSec;
     auto const time = timeFromBeginning - m_routeInfo.m_totalTimeInSec;
     ASSERT_GREATER_OR_EQUAL(time, 0, (i, timeFromBeginning));
-    auto const distance = s.GetDistFromBeginningMeters() - m_routeInfo.m_totalDistInMeters;
-    m_routeInfo.m_totalDistInMeters = s.GetDistFromBeginningMeters();
+    auto const distanceFromBeginning = s.GetDistFromBeginningMeters() - m_distanceOriginMeters;
+    auto const distance = distanceFromBeginning - m_routeInfo.m_totalDistInMeters;
+    m_routeInfo.m_totalDistInMeters = distanceFromBeginning;
     m_routeInfo.m_totalTimeInSec = timeFromBeginning;
 
     if (!helpers::IsRide(s))

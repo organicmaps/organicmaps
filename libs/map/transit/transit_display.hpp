@@ -81,7 +81,7 @@ struct TransitRouteInfo
 
   double m_totalDistInMeters = 0.0;
   double m_totalPedestrianDistInMeters = 0.0;
-  /// Total route time truncated to seconds, so the summary rounds the same way as the route balloons.
+  /// Duration from the active subroute to the finish, measured between whole-second route timestamps.
   int m_totalTimeInSec = 0;
   int m_totalPedestrianTimeInSec = 0;
 
@@ -153,6 +153,10 @@ public:
                       GetStringsBundleFn const & getStringsBundleFn, BookmarkManager * bmManager,
                       std::map<std::string, m2::PointF> const & transitSymbolSizes);
 
+  // Initialize a new display so route info starts at the active subroute and waypoint indices
+  // refer to the original route. Segment distances stay cumulative from the route start.
+  void SetRouteOrigin(routing::RouteBase const & route);
+
   // The caller seeds the polyline with the subroute start and sets m_baseDistance to its
   // route-relative Mercator distance. Process subroutes in route order.
   bool ProcessSubroute(std::vector<routing::RouteSegment> const & segments, df::Subroute & subroute);
@@ -183,6 +187,8 @@ private:
   std::vector<TransitMarkInfo> m_transitMarks;
 
   int m_subrouteIndex = 0;
+  double m_distanceOriginMeters = 0.0;
+  int m_timeOriginSec = 0;
   float m_maxSubrouteWidth = -1.0f;
   // The entrance and boarding stop can be in different subroutes.
   bool m_pendingEntrance = false;

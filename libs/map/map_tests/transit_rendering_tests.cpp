@@ -188,6 +188,41 @@ UNIT_TEST(TransitDisplay_GatesAndTransfersCountAsWalking)
   TEST_EQUAL(info.m_steps[4].m_timeInSec, 70, ());
 }
 
+UNIT_TEST(TransitDisplay_RemainingLegsKeepWaypointNumbers)
+{
+  Fixture fixture;
+  // A recalculated route has an empty first leg. A retained route still contains the passed walk.
+  for (size_t const begin : {0, 1})
+  {
+    auto segments = MakeSegments();
+    segments.front().SetDistancesAndTime(10, 0.00001, 10.5);
+    geometry::PointWithAltitude const start({0, 0}, 0);
+    auto const via = begin == 0 ? start : segments.front().GetJunction();
+    auto const exit = segments[3].GetJunction();
+    auto const finish = segments.back().GetJunction();
+    routing::Route route;
+    route.SetRouteSegments(std::move(segments));
+    route.SetSubroutes(
+        std::vector<routing::Route::SubrouteAttrs>{{start, via, 0, begin}, {via, exit, begin, 4}, {exit, finish, 4, 5}},
+        1 /* currentIdx */);
+
+    auto display = fixture.MakeDisplay();
+    display.SetRouteOrigin(route);
+    auto const ride = Process(display, route.GetRouteSegments(), begin, 4);
+    Process(display, route.GetRouteSegments(), 4, 5);
+    auto const & info = display.GetRouteInfo();
+    TEST_EQUAL(info.m_totalTimeInSec, begin == 0 ? 260 : 250, (begin));
+    TEST_EQUAL(info.m_totalDistInMeters, begin == 0 ? 50 : 40, (begin));
+    TEST_EQUAL(info.m_totalPedestrianTimeInSec, begin == 0 ? 140 : 130, (begin));
+    TEST_EQUAL(info.m_totalPedestrianDistInMeters, begin == 0 ? 40 : 30, (begin));
+    TEST_EQUAL(info.m_steps.size(), 5, (begin));
+    TEST_EQUAL(info.m_steps[3].m_type, TransitType::IntermediatePoint, ());
+    TEST_EQUAL(info.m_steps[3].m_intermediateIndex, 1, (begin));
+    TEST_EQUAL(ride.m_markers.size(), 2, ());
+    TEST_ALMOST_EQUAL_ABS(ride.m_markers.front().m_distance, begin == 0 ? 0.00002 : 0.00001, 1e-12, (begin));
+  }
+}
+
 UNIT_TEST(TransitDisplay_GateGeometrySurvivesWaypoints)
 {
   Fixture fixture;
