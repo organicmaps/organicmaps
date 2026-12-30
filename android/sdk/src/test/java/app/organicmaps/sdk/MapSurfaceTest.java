@@ -16,6 +16,7 @@ import app.organicmaps.sdk.display.DisplayType;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.util.Utils;
 import app.organicmaps.sdk.util.log.Logger;
+import java.time.Duration;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -36,6 +37,9 @@ public class MapSurfaceTest
   @Implements(value = Map.class, isInAndroidSdk = false)
   public static class ShadowMap
   {
+    static boolean engineCreated;
+    static int attachAttempts;
+    static int attachFailures;
     static int attempts;
     static int failures;
     static int lastWidth;
@@ -43,13 +47,20 @@ public class MapSurfaceTest
     @Implementation
     protected static boolean nativeIsEngineCreated()
     {
-      return true;
+      return engineCreated;
+    }
+
+    @Implementation
+    protected static boolean nativeCreateEngine(Surface surface, int dpi, boolean firstLaunch, boolean deepLink,
+                                                int version, boolean customRom)
+    {
+      return false;
     }
 
     @Implementation
     protected static boolean nativeAttachSurface(Surface surface)
     {
-      return true;
+      return ++attachAttempts > attachFailures;
     }
 
     @Implementation
@@ -62,6 +73,7 @@ public class MapSurfaceTest
 
   private final Context mContext = RuntimeEnvironment.getApplication();
   private final Surface mSurface = mock(Surface.class);
+  private final Map.CallbackUnsupported mUnsupported = mock(Map.CallbackUnsupported.class);
   private final MapRenderingListener mListener = mock(MapRenderingListener.class);
   private final Rect mFrame = new Rect(0, 0, 800, 600);
   private MockedStatic<Logger> mLogger;
@@ -73,6 +85,9 @@ public class MapSurfaceTest
     mLogger = mockStatic(Logger.class);
     mUtils = mockStatic(Utils.class);
     when(mSurface.isValid()).thenReturn(true);
+    ShadowMap.engineCreated = true;
+    ShadowMap.attachAttempts = 0;
+    ShadowMap.attachFailures = 0;
     ShadowMap.attempts = 0;
     ShadowMap.failures = 1;
   }
@@ -89,13 +104,25 @@ public class MapSurfaceTest
     Map map = new Map(display);
     map.setLocationHelper(mock(LocationHelper.class));
     map.setMapRenderingListener(mListener);
+    if (display == DisplayType.Device)
+      map.setCallbackUnsupported(mUnsupported);
     map.onSurfaceCreated(mContext, mSurface, mFrame, 160);
     return map;
   }
 
   private static void drain()
   {
-    shadowOf(Looper.getMainLooper()).idle();
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+  }
+
+  @Test
+  public void initialEngineFailureStillReportsUnsupportedDevice()
+  {
+    ShadowMap.engineCreated = false;
+    attach(DisplayType.Device);
+    drain();
+    verify(mUnsupported).report();
+    assertEquals(0, ShadowMap.attachAttempts);
   }
 
   @Test
@@ -104,6 +131,8 @@ public class MapSurfaceTest
     Map map = attach(DisplayType.Car);
     map.onSurfaceChanged(mContext, mSurface, mFrame, false);
     mFrame.right = 900;
+    shadowOf(Looper.getMainLooper()).idle();
+    assertEquals(1, ShadowMap.attempts);
     verify(mListener, never()).onRenderingRestored();
     drain();
     assertEquals(2, ShadowMap.attempts);
@@ -112,17 +141,52 @@ public class MapSurfaceTest
   }
 
   @Test
-  public void repeatedFailureReportsOnce()
+  public void repeatedResizeFailureWaitsForANewEvent()
   {
     Map map = attach(DisplayType.Device);
-    Map.CallbackUnsupported unsupported = mock(Map.CallbackUnsupported.class);
-    map.setCallbackUnsupported(unsupported);
-    ShadowMap.failures = 3;
+    ShadowMap.failures = 2;
     map.onSurfaceChanged(mContext, mSurface, mFrame, false);
     drain();
     assertEquals(2, ShadowMap.attempts);
-    verify(unsupported).report();
+    verify(mUnsupported, never()).report();
     verify(mListener, never()).onRenderingRestored();
+    map.onSurfaceChanged(mContext, mSurface, mFrame, false);
+    verify(mListener).onRenderingRestored();
+  }
+
+  @Test
+  public void reattachRetriesWithoutAResumeOrResize()
+  {
+    ShadowMap.attachFailures = 1;
+    ShadowMap.failures = 0;
+    attach(DisplayType.Device);
+    drain();
+    assertEquals(2, ShadowMap.attachAttempts);
+    verify(mUnsupported, never()).report();
+    verify(mListener).onRenderingRestored();
+  }
+
+  @Test
+  public void failedReattachRecoversOnTheNextResize()
+  {
+    ShadowMap.attachFailures = 2;
+    ShadowMap.failures = 0;
+    Map map = attach(DisplayType.Device);
+    drain();
+    assertEquals(2, ShadowMap.attachAttempts);
+    verify(mUnsupported, never()).report();
+    map.onSurfaceChanged(mContext, mSurface, mFrame, true);
+    verify(mListener).onRenderingRestored();
+  }
+
+  @Test
+  public void detachCancelsFailedCarAttachment()
+  {
+    ShadowMap.attachFailures = 1;
+    Map map = attach(DisplayType.Car);
+    map.onSurfaceDestroyed(false);
+    drain();
+    assertEquals(1, ShadowMap.attachAttempts);
   }
 
   @Test
