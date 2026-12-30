@@ -303,7 +303,7 @@ HttpClient::ReceivedFileSegmentValidation HttpClient::ValidateReceivedFileSegmen
   int64_t total = -1;
   if (contentRange.empty() || !ParseContentRange(contentRange, start, end, total))
   {
-    LOG(LWARNING, ("Invalid or missing Content-Range for segment response:", std::string(contentRange)));
+    LOG(LWARNING, ("Invalid or missing Content-Range for segment response:", contentRange));
     return {false, kInconsistentFileSize};
   }
 
