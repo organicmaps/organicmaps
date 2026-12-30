@@ -2,6 +2,7 @@
 
 #include "base/assert.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <iterator>
 #include <unordered_map>

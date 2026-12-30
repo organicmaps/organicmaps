@@ -2,6 +2,8 @@
 
 #include "platform/platform.hpp"
 
+#include <algorithm>
+
 namespace
 {
 auto const kBatteryTrackingInterval = std::chrono::minutes(10);
