@@ -618,6 +618,8 @@
     <string name="export_file_gpx">GPXをエクスポートする</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">GeoJSONをエクスポートする</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">GPX ファイルにはエリアが含まれません。エリアを含めるには、KMZ または GeoJSON を選択してください。</string>
     <string name="delete_list">リストを削除</string>
     <string name="speedcams_alert_title">自動速度違反取締装置</string>
     <string name="place_description_title">場所の説明</string>

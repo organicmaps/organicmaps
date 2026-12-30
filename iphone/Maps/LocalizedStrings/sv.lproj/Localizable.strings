@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "Exportera GeoJSON";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "Områdena kommer inte att inkluderas i GPX-filen. Välj KMZ eller GeoJSON för att inkludera dem.";
 "delete_list" = "Radera listan";
 "speedcams_alert_title" = "Hastighetskameror";
 "place_description_title" = "Beskrivning av platsen";

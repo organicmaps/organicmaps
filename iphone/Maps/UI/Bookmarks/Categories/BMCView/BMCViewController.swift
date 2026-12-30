@@ -62,10 +62,11 @@ final class BMCViewController: MWMViewController {
     }
   }
 
-  private func shareCategoryFile(at index: Int, fileType: FileType, anchor: UIView) {
-    let categoryName = viewModel.category(at: index).title
+  private func shareCategoryFile(_ category: BookmarkGroup, fileType: FileType, anchor: UIView) {
+    guard bookmarksManager.hasCategory(category.categoryId) else { return }
     UIApplication.shared.showLoadingOverlay()
-    viewModel.shareCategoryFile(at: index, fileType: fileType, handler: sharingResultHandler(anchorView: anchor, displayName: categoryName))
+    bookmarksManager.shareCategory(category.categoryId, fileType: fileType,
+                                   completion: sharingResultHandler(anchorView: anchor, displayName: category.title))
   }
 
   private func shareAllCategories(anchor: UIView?) {
@@ -137,17 +138,16 @@ final class BMCViewController: MWMViewController {
       let sectionIndex = self.viewModel.sectionIndex(section: .categories)
       self.tableView.reloadRows(at: [IndexPath(row: index, section: sectionIndex)], with: .none)
     }))
-    actionSheet.addAction(UIAlertAction(title: L("export_file"), style: .default, handler: { _ in
-      self.shareCategoryFile(at: index, fileType: .kml, anchor: anchor)
-    }))
-    if category.areaCount == 0 {
-      actionSheet.addAction(UIAlertAction(title: L("export_file_gpx"), style: .default, handler: { _ in
-        self.shareCategoryFile(at: index, fileType: .gpx, anchor: anchor)
-      }))
+    for (title, type, omitsAreas) in category.exportFormats {
+      actionSheet.addAction(UIAlertAction(title: title, style: .default) { _ in
+        let export = { self.shareCategoryFile(category, fileType: type, anchor: anchor) }
+        if omitsAreas {
+          self.confirmGpxExportWithoutAreas(export)
+        } else {
+          export()
+        }
+      })
     }
-    actionSheet.addAction(UIAlertAction(title: L("export_file_geojson"), style: .default, handler: { _ in
-      self.shareCategoryFile(at: index, fileType: .geoJson, anchor: anchor)
-    }))
     let delete = L("delete_list")
     let deleteAction = UIAlertAction(title: delete, style: .destructive, handler: { [viewModel] _ in
       viewModel!.deleteCategory(at: index)

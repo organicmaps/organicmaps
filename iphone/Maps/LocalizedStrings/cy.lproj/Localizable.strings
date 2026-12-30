@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "Allforio GeoJSON";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "Ni fydd yr ardaloedd yn cael eu cynnwys yn y ffeil GPX. I’w cynnwys, dewiswch KMZ neu GeoJSON.";
 "delete_list" = "Dileu rhestr";
 "speedcams_alert_title" = "Camerâu cyflymder";
 "place_description_title" = "Disgrifiad o'r Lle";

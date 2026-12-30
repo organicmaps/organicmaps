@@ -367,6 +367,8 @@ public:
   };
 
   using SharingHandler = platform::SafeCallback<void(SharingResult const & result)>;
+  bool CanExportGpx(kml::MarkGroupId categoryId) const;
+  // GPX omits areas. Warn before exporting a mixed list. Multiple lists require KML for the KMZ archive.
   void PrepareFileForSharing(kml::GroupIdCollection const & categoryIds, SharingHandler && handler, FileType fileType);
   void PrepareTrackFileForSharing(kml::TrackId trackId, SharingHandler && handler, FileType fileType);
   void PrepareAllFilesForSharing(SharingHandler && handler);
@@ -687,8 +689,9 @@ private:
   kml::MarkGroupId CheckAndCreateDefaultCategory();
   void CheckAndResetLastIds();
 
-  std::unique_ptr<kml::FileData> CollectBmGroupKMLData(BookmarkCategory const * group) const;
-  KMLDataCollectionPtr PrepareToSaveBookmarks(kml::GroupIdCollection const & groupIdCollection);
+  std::unique_ptr<kml::FileData> CollectBmGroupKMLData(BookmarkCategory const * group, bool includeAreas) const;
+  KMLDataCollectionPtr PrepareToSaveBookmarks(kml::GroupIdCollection const & groupIdCollection,
+                                              bool includeAreas = true);
   void ShareFiles(KMLDataCollectionPtr collection, SharingHandler && handler, FileType fileType);
 
   bool HasDuplicatedIds(kml::FileData const & fileData) const;

@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "GeoJSONをエクスポートする";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "GPX ファイルにはエリアが含まれません。エリアを含めるには、KMZ または GeoJSON を選択してください。";
 "delete_list" = "リストを削除";
 "speedcams_alert_title" = "自動速度違反取締装置";
 "place_description_title" = "場所の説明";

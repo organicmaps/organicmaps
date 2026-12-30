@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "صادرات GeoJSON";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "ناحیه‌ها در فایل GPX گنجانده نمی‌شوند. برای افزودن آن‌ها، KMZ یا GeoJSON را انتخاب کنید.";
 "delete_list" = "حذف فهرست";
 "speedcams_alert_title" = "دوربین‌های سرعت";
 "place_description_title" = "توضیحات محل";

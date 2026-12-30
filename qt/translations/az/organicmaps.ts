@@ -496,6 +496,10 @@
 <source>Subway</source>
 <translation>Metro</translation>
 </message>
+<message id="bookmarks_empty_list_title">
+<source>This list is empty</source>
+<translation>Bu siyahı boşdur</translation>
+</message>
 <message id="export_file">
 <extracomment>Menu title for exporting a file in the default KMZ format</extracomment>
 <source>Export KMZ</source>
@@ -510,6 +514,11 @@
 <extracomment>Menu title for exporting a file in GeoJSON format</extracomment>
 <source>Export GeoJSON</source>
 <translation>GeoJSON formatında ixrac et</translation>
+</message>
+<message id="gpx_export_areas_hint">
+<extracomment>Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists.</extracomment>
+<source>Areas won’t be included in the GPX file. To include them, choose KMZ or GeoJSON.</source>
+<translation>Sahələr GPX faylına daxil edilməyəcək. Onları da ixrac etmək üçün KMZ və ya GeoJSON seçin.</translation>
 </message>
 <message id="bookmarks_text_placement_title">
 <extracomment>Settings/Bookmark Text Placement</extracomment>
@@ -1064,12 +1073,8 @@
 <translation>KML, KMZ, GPX, JSON, GeoJSON faylları (*.kml *.KML *.kmz *.KMZ *.gpx *.GPX *.json *.JSON *.geojson *.GEOJSON)</translation>
 </message>
 <message id="select_bookmark_category_to_export">
-<source>Select one of the bookmark categories to export.</source>
-<translation>İxrac etmək üçün əlfəcin kateqoriyalarından birini seçin.</translation>
-</message>
-<message id="selected_item_not_bookmark_category">
-<source>Selected item is not a bookmark category.</source>
-<translation>Seçilmiş element əlfəcin kateqoriyası deyil.</translation>
+<source>Select a list to export.</source>
+<translation>İxrac etmək üçün siyahı seçin.</translation>
 </message>
 <message id="gpx_filter">
 <source>GPX files (*.gpx)</source>
@@ -1084,16 +1089,12 @@
 <translation>KMZ faylları (*.kmz)</translation>
 </message>
 <message id="bookmarks_exported">
-<source>Bookmarks successfully exported.</source>
-<translation>Əlfəcinlər uğurla ixrac edildi.</translation>
+<source>List exported.</source>
+<translation>Siyahı ixrac edildi.</translation>
 </message>
 <message id="bookmarks_export_error">
-<source>Could not export bookmarks: %1</source>
-<translation>Əlfəcinləri ixrac etmək mümkün olmadı: %1</translation>
-</message>
-<message id="cannot_save_selected_file">
-<source>Could not save the selected file.</source>
-<translation>Seçilmiş faylı saxlamaq mümkün olmadı.</translation>
+<source>Could not export the list.</source>
+<translation>Siyahını ixrac etmək mümkün olmadı.</translation>
 </message>
 <message id="cannot_delete_last_bookmark_category">
 <source>Could not delete the last category.</source>

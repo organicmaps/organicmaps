@@ -39,7 +39,6 @@ import app.organicmaps.sdk.bookmarks.data.BookmarkCategory;
 import app.organicmaps.sdk.bookmarks.data.BookmarkInfo;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
 import app.organicmaps.sdk.bookmarks.data.CategoryDataSource;
-import app.organicmaps.sdk.bookmarks.data.FileType;
 import app.organicmaps.sdk.bookmarks.data.Icon;
 import app.organicmaps.sdk.bookmarks.data.SortedBlock;
 import app.organicmaps.sdk.bookmarks.data.Track;
@@ -1113,11 +1112,6 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
                                                          requireActivity(), getChildFragmentManager());
   }
 
-  private void onShareOptionSelected(FileType fileType)
-  {
-    mSharing.shareCategory(mCategoryDataSource.getData().getId(), fileType);
-  }
-
   private void onSettingsOptionSelected()
   {
     BookmarkCategorySettingsActivity.startForResult(this, startBookmarkSettingsForResult,
@@ -1408,8 +1402,8 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
         items.add(new MenuBottomSheetItem(R.string.select, R.drawable.ic_check, this::enterSelectionMode));
       if (types.length > 0)
         items.add(new MenuBottomSheetItem(R.string.sort, R.drawable.ic_sort, this::onSortOptionSelected));
-      items.addAll(
-          ExportMenuItems.create(mCategoryDataSource.getData().getAreasCount() > 0, this::onShareOptionSelected));
+      final var category = mCategoryDataSource.getData();
+      items.addAll(ExportMenuItems.create(category, fileType -> mSharing.shareCategory(category, fileType)));
     }
     items.add(new MenuBottomSheetItem(R.string.edit, R.drawable.ic_settings, this::onSettingsOptionSelected));
     if (!isLastOwnedCategory())

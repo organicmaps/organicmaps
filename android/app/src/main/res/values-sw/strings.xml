@@ -617,6 +617,8 @@
     <string name="export_file_gpx">Hamisha GPX</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">Hamisha GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">Maeneo hayatajumuishwa kwenye faili ya GPX. Ili kuyajumuisha, chagua KMZ au GeoJSON.</string>
     <string name="delete_list">Futa Orodha</string>
     <string name="speedcams_alert_title">Kamera za mwendo-kasi</string>
     <string name="place_description_title">Maelezo ya Eneo</string>

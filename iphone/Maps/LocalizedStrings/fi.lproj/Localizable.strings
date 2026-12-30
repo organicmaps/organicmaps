@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "Vie GeoJSON";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "Alueet jätetään pois GPX-tiedostosta. Jos haluat sisällyttää ne, valitse KMZ tai GeoJSON.";
 "delete_list" = "Poista luettelo";
 "speedcams_alert_title" = "Nopeuskamerat";
 "place_description_title" = "Paikan kuvaus";

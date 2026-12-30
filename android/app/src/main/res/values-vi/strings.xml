@@ -617,6 +617,8 @@
     <string name="export_file_gpx">Xuất GPX</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">Xuất GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">Tệp GPX sẽ không chứa các khu vực. Để xuất cả khu vực, hãy chọn KMZ hoặc GeoJSON.</string>
     <string name="delete_list">Xóa danh sách</string>
     <string name="speedcams_alert_title">Tăn tốc độ máy ảnh</string>
     <string name="place_description_title">Mô tả Địa điểm</string>

@@ -582,6 +582,10 @@ public enum BookmarkManager {
     nativeSetTrackVisibility(trackId, visible);
   }
 
+  /**
+   * GPX skips areas. Warn before sharing a mixed list and offer KMZ or GeoJSON to include areas.
+   * For multiple lists, pass {@link FileType#Kml} to create a KMZ backup.
+   */
   public void prepareCategoriesForSharing(@NonNull long[] catIds, @NonNull FileType fileType,
                                           @NonNull BookmarksSharingListener listener)
   {

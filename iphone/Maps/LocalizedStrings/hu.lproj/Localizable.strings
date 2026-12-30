@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "Exportálás GeoJSON-fájlba";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "A GPX-fájl nem fogja tartalmazni a területeket. Ha ezeket is exportálni szeretné, válassza a KMZ vagy a GeoJSON formátumot.";
 "delete_list" = "Lista törlése";
 "speedcams_alert_title" = "Sebességmérő kamerák";
 "place_description_title" = "A hely ismertetése";

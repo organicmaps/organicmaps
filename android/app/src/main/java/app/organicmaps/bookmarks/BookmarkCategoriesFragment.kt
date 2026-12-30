@@ -130,11 +130,7 @@ class BookmarkCategoriesFragment :
                     if (category.isVisible) R.drawable.ic_hide else R.drawable.ic_show,
                 ) { onShowActionSelected(category) },
             )
-            addAll(
-                exportMenuItems(hasAreas = category.areasCount > 0) { fileType ->
-                    sharing.shareCategory(category.id, fileType)
-                },
-            )
+            addAll(exportMenuItems(category) { sharing.shareCategory(category, it) })
             // Disallow deleting the last category
             if (adapter.bookmarkCategories.size > 1) {
                 add(MenuBottomSheetItem(R.string.delete, R.drawable.ic_delete) { onDeleteActionSelected(category) })

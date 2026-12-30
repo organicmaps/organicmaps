@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "Eksportuoti GeoJSON";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "Zonos nebus įtrauktos į GPX failą. Norėdami jas įtraukti, pasirinkite KMZ arba GeoJSON.";
 "delete_list" = "Šalinti sąrašą";
 "speedcams_alert_title" = "Greičio matuokliai";
 "place_description_title" = "Vietos aprašymas";

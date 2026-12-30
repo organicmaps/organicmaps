@@ -620,6 +620,8 @@
     <string name="export_file_gpx">Esportatu GPX</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">Esportatu GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">Eremuak GPX fitxategitik kanpo geratuko dira. Haiek sartzeko, hautatu KMZ edo GeoJSON.</string>
     <string name="delete_list">Ezabatu zerrenda</string>
     <string name="speedcams_alert_title">Abiadura kamerak</string>
     <string name="place_description_title">Tokiaren deskribapena</string>

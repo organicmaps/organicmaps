@@ -2947,7 +2947,8 @@ void BookmarkManager::SetUniqueName(kml::CategoryData & data, kml::MarkGroupId e
   }
 }
 
-std::unique_ptr<kml::FileData> BookmarkManager::CollectBmGroupKMLData(BookmarkCategory const * group) const
+std::unique_ptr<kml::FileData> BookmarkManager::CollectBmGroupKMLData(BookmarkCategory const * group,
+                                                                      bool includeAreas) const
 {
   auto kmlData = std::make_unique<kml::FileData>();
   kmlData->m_categoryData = group->GetCategoryData();
@@ -2965,8 +2966,9 @@ std::unique_ptr<kml::FileData> BookmarkManager::CollectBmGroupKMLData(BookmarkCa
     auto const * track = GetTrack(trackId);
     kmlData->m_tracksData.emplace_back(track->GetData());
   }
-  for (auto areaId : group->GetUserAreas())
-    kmlData->m_areasData.push_back(*GetArea(areaId));
+  if (includeAreas)
+    for (auto areaId : group->GetUserAreas())
+      kmlData->m_areasData.push_back(*GetArea(areaId));
   return kmlData;
 }
 
@@ -2985,12 +2987,12 @@ bool BookmarkManager::SaveBookmarkCategory(kml::MarkGroupId groupId, Writer & wr
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   auto * group = GetBmCategory(groupId);
-  auto kmlData = CollectBmGroupKMLData(group);
+  auto kmlData = CollectBmGroupKMLData(group, true /* includeAreas */);
   return SaveKmlData(*kmlData, writer, fileType);
 }
 
 BookmarkManager::KMLDataCollectionPtr BookmarkManager::PrepareToSaveBookmarks(
-    kml::GroupIdCollection const & groupIdCollection)
+    kml::GroupIdCollection const & groupIdCollection, bool includeAreas)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
@@ -3022,7 +3024,7 @@ BookmarkManager::KMLDataCollectionPtr BookmarkManager::PrepareToSaveBookmarks(
     }
 
     reservedPaths.insert(file);
-    collection->emplace_back(std::move(file), CollectBmGroupKMLData(group));
+    collection->emplace_back(std::move(file), CollectBmGroupKMLData(group, includeAreas));
   }
   return collection;
 }
@@ -3097,30 +3099,33 @@ void BookmarkManager::PrepareTrackFileForSharing(kml::TrackId trackId, SharingHa
   ShareFiles(std::move(collection), std::move(handler), fileType);
 }
 
+bool BookmarkManager::CanExportGpx(kml::MarkGroupId categoryId) const
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  auto const * group = GetBmCategory(categoryId);
+  return !group->GetUserMarks().empty() || !group->GetUserLines().empty();
+}
+
 void BookmarkManager::PrepareFileForSharing(kml::GroupIdCollection const & categoryIds, SharingHandler && handler,
                                             FileType fileType)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   ASSERT(handler, ());
-  // Reject unsupported exports before copying polygon geometry or creating files.
-  if (fileType == FileType::Gpx)
+  bool const singleList = categoryIds.size() == 1;
+  ASSERT(singleList || fileType == FileType::Kml, (categoryIds.size(), fileType));
+  // A multi-list KMZ must always include its areas.
+  bool const exportGpx = singleList && fileType == FileType::Gpx;
+  if (singleList)
   {
-    for (auto const groupId : categoryIds)
+    auto const id = categoryIds.front();
+    if (exportGpx ? !CanExportGpx(id) : IsCategoryEmpty(id))
     {
-      if (!GetAreaIds(groupId).empty())
-      {
-        handler({SharingResult::Code::FileError, "Polygon areas cannot be exported as GPX."});
-        return;
-      }
+      handler({SharingResult::Code::EmptyCategory});
+      return;
     }
   }
-  if (categoryIds.size() == 1 && IsCategoryEmpty(categoryIds.front()))
-  {
-    handler({SharingResult::Code::EmptyCategory});
-    return;
-  }
 
-  auto collection = PrepareToSaveBookmarks(categoryIds);
+  auto collection = PrepareToSaveBookmarks(categoryIds, !exportGpx /* includeAreas */);
   if (!collection || collection->empty())
   {
     handler({SharingResult::Code::FileError});

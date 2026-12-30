@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "निर्यात GeoJSON";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "क्षेत्र GPX फ़ाइल में शामिल नहीं किए जाएंगे। उन्हें शामिल करने के लिए KMZ या GeoJSON चुनें।";
 "delete_list" = "सूची हटाएँ";
 "speedcams_alert_title" = "गति कैमरा";
 "place_description_title" = "स्थान का विवरण";

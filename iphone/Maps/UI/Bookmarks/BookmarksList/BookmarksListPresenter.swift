@@ -211,19 +211,8 @@ final class BookmarksListPresenter {
       self?.editCategory()
     }))
 
-    func exportMenuItem(for fileType: FileType) -> BookmarksListMenuItem {
-      let title: String
-      switch fileType {
-      case .kml:
-        title = L("export_file")
-      case .gpx:
-        title = L("export_file_gpx")
-      case .geoJson:
-        title = L("export_file_geojson")
-      default:
-        fatalError("Unexpected file type")
-      }
-      return BookmarksListMenuItem(title: title, action: { [weak self] in
+    for (title, fileType, omitsAreas) in bookmarkGroup.exportFormats {
+      let export: () -> Void = { [weak self] in
         self?.interactor.exportFile(fileType: fileType) { status, file in
           guard let self else { return }
           switch status {
@@ -238,13 +227,12 @@ final class BookmarksListPresenter {
                                  message: L("bookmarks_error_message_share_general"))
           }
         }
-      })
+      }
+      let action: () -> Void = omitsAreas ? { [weak self] in
+        self?.view?.confirmGpxExportWithoutAreas(export)
+      } : export
+      moreItems.append(BookmarksListMenuItem(title: title, action: action))
     }
-    moreItems.append(exportMenuItem(for: .kml))
-    if bookmarkGroup.areaCount == 0 {
-      moreItems.append(exportMenuItem(for: .gpx))
-    }
-    moreItems.append(exportMenuItem(for: .geoJson))
     moreItems.append(BookmarksListMenuItem(title: L("delete_list"),
                                            destructive: true,
                                            enabled: interactor.canDeleteGroup(),
@@ -566,5 +554,16 @@ private struct BookmarksListInfo: IBookmarksListInfoViewModel {
     self.hasDescription = hasDescription
     self.isHtmlDescription = isHtmlDescription
     self.imageUrl = imageUrl
+  }
+}
+
+extension BookmarkGroup {
+  var exportFormats: [(title: String, type: FileType, omitsAreas: Bool)] {
+    var formats = [(L("export_file"), FileType.kml, false)]
+    if hasBookmarksOrTracks {
+      formats.append((L("export_file_gpx"), .gpx, areaCount > 0))
+    }
+    formats.append((L("export_file_geojson"), .geoJson, false))
+    return formats
   }
 }

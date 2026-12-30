@@ -132,11 +132,6 @@ extension BMCDefaultViewModel {
     manager.checkCategoryName(name)
   }
 
-  func shareCategoryFile(at index: Int, fileType: FileType, handler: @escaping SharingResultCompletionHandler) {
-    let category = categories[index]
-    manager.shareCategory(category.categoryId, fileType: fileType, completion: handler)
-  }
-
   func shareAllCategories(handler: @escaping SharingResultCompletionHandler) {
     manager.shareAllCategories(completion: handler)
   }

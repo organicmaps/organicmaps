@@ -2,6 +2,7 @@ package app.organicmaps.bookmarks;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -16,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.bookmarks.data.BookmarkCategory;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager.BookmarksSharingListener;
 import app.organicmaps.sdk.bookmarks.data.BookmarkSharingResult;
@@ -73,6 +75,7 @@ public class BookmarksSharingHelperTest
   @Before
   public void setUp()
   {
+    NativeBookmarks.callback = null;
     mController = Robolectric.buildActivity(AppCompatActivity.class);
     mActivity = mController.get();
     mActivity.setTheme(R.style.MwmTheme);
@@ -120,11 +123,35 @@ public class BookmarksSharingHelperTest
                  unnamed.getStringExtra(Intent.EXTRA_SUBJECT));
     assertFalse(unnamed.hasExtra(Intent.EXTRA_TEXT));
 
-    helper.shareCategory(1, FileType.Gpx);
+    final var category = mock(BookmarkCategory.class);
+    when(category.getBookmarksCount()).thenReturn(1);
+    helper.shareCategory(category, FileType.Gpx);
     final Intent list = completeExport("List.gpx");
     assertEquals(mActivity.getString(R.string.share_bookmarks_email_subject),
                  list.getStringExtra(Intent.EXTRA_SUBJECT));
     assertEquals(mActivity.getString(R.string.share_bookmarks_email_body), list.getStringExtra(Intent.EXTRA_TEXT));
+  }
+
+  @Test
+  public void mixedListNeedsConfirmationBeforeGpxExport()
+  {
+    final var helper = openScreen();
+    final var category = mock(BookmarkCategory.class);
+    when(category.getTracksCount()).thenReturn(1);
+    when(category.getAreasCount()).thenReturn(1);
+
+    helper.shareCategory(category, FileType.Gpx);
+    final var warning = ShadowDialog.getLatestDialog();
+    final TextView message = warning.findViewById(android.R.id.message);
+    assertEquals(mActivity.getString(R.string.gpx_export_areas_hint), message.getText());
+    warning.findViewById(android.R.id.button2).performClick();
+    shadowOf(mActivity.getMainLooper()).idle();
+    assertNull(NativeBookmarks.callback);
+
+    helper.shareCategory(category, FileType.Gpx);
+    ShadowDialog.getLatestDialog().findViewById(android.R.id.button1).performClick();
+    shadowOf(mActivity.getMainLooper()).idle();
+    assertNotNull(NativeBookmarks.callback);
   }
 
   @Test
