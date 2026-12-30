@@ -15,6 +15,7 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <pugixml.hpp>
@@ -498,6 +499,27 @@ UNIT_TEST(XMLFeature_AmenityRecyclingFromAndToXml)
     TEST_EQUAL(convertedFt.GetTagValue("amenity"), "recycling", ());
   }
   */
+}
+
+UNIT_TEST(XMLFeature_TourismInformationToXml)
+{
+  classificator::Load();
+  auto const mercator = mercator::FromLatLon(55.8047445, 37.5865532);
+
+  for (std::string_view const value : {"board", "guidepost"})
+  {
+    auto const type = classif().GetTypeByPath({"tourism", "information", value});
+
+    osm::EditableMapObject emo;
+    emo.SetType(type);
+    emo.SetMercator(mercator);
+
+    for (auto const & ft : {editor::ToXML(emo, true), editor::TypeToXML(type, feature::GeomType::Point, mercator)})
+    {
+      TEST_EQUAL(ft.GetTagValue("tourism"), "information", (ft));
+      TEST_EQUAL(ft.GetTagValue("information"), value, (ft));
+    }
+  }
 }
 
 UNIT_TEST(XMLFeature_Diet)
