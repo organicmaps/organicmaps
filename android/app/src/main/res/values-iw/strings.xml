@@ -621,6 +621,8 @@
     <string name="export_file_gpx">ייצוא GPX</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">ייצא GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">האזורים לא ייכללו בקובץ ה-GPX. כדי לכלול אותם, בחר ב-KMZ או ב-GeoJSON.</string>
     <string name="delete_list">מחק רשימה</string>
     <string name="speedcams_alert_title">מצלמות מהירות</string>
     <string name="place_description_title">תיאור מיקום</string>

@@ -496,6 +496,10 @@
 <source>Subway</source>
 <translation>मेट्रो/भुयारी मार्ग</translation>
 </message>
+<message id="bookmarks_empty_list_title">
+<source>This list is empty</source>
+<translation>ही यादी रिकामी आहे</translation>
+</message>
 <message id="export_file">
 <extracomment>Menu title for exporting a file in the default KMZ format</extracomment>
 <source>Export KMZ</source>
@@ -510,6 +514,11 @@
 <extracomment>Menu title for exporting a file in GeoJSON format</extracomment>
 <source>Export GeoJSON</source>
 <translation>GeoJSON निर्यात करा</translation>
+</message>
+<message id="gpx_export_areas_hint">
+<extracomment>Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists.</extracomment>
+<source>Areas won’t be included in the GPX file. To include them, choose KMZ or GeoJSON.</source>
+<translation>क्षेत्रे GPX फाइलमध्ये समाविष्ट केली जाणार नाहीत. त्यांना समाविष्ट करण्यासाठी KMZ किंवा GeoJSON निवडा.</translation>
 </message>
 <message id="bookmarks_text_placement_title">
 <extracomment>Settings/Bookmark Text Placement</extracomment>
@@ -1064,12 +1073,8 @@
 <translation>KML, KMZ, GPX, JSON, GeoJSON files (*.kml *.KML *.kmz *.KMZ *.gpx *.GPX *.json *.JSON *.geojson *.GEOJSON)</translation>
 </message>
 <message id="select_bookmark_category_to_export">
-<source>Select one of the bookmark categories to export.</source>
-<translation>Select one of the bookmark categories to export.</translation>
-</message>
-<message id="selected_item_not_bookmark_category">
-<source>Selected item is not a bookmark category.</source>
-<translation>Selected item is not a bookmark category.</translation>
+<source>Select a list to export.</source>
+<translation>निर्यात करण्यासाठी एक यादी निवडा.</translation>
 </message>
 <message id="gpx_filter">
 <source>GPX files (*.gpx)</source>
@@ -1084,16 +1089,12 @@
 <translation>KMZ files (*.kmz)</translation>
 </message>
 <message id="bookmarks_exported">
-<source>Bookmarks successfully exported.</source>
-<translation>Bookmarks successfully exported.</translation>
+<source>List exported.</source>
+<translation>यादी निर्यात केली.</translation>
 </message>
 <message id="bookmarks_export_error">
-<source>Could not export bookmarks: %1</source>
-<translation>Could not export bookmarks: %1</translation>
-</message>
-<message id="cannot_save_selected_file">
-<source>Could not save the selected file.</source>
-<translation>Could not save the selected file.</translation>
+<source>Could not export the list.</source>
+<translation>यादी निर्यात करता आली नाही.</translation>
 </message>
 <message id="cannot_delete_last_bookmark_category">
 <source>Could not delete the last category.</source>

@@ -617,6 +617,8 @@
     <string name="export_file_gpx">Voer GPX uit</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">Voer GeoJSON uit</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">Gebiede sal uit die GPX-lêer gelaat word. Om hulle in te sluit, kies KMZ of GeoJSON.</string>
     <string name="delete_list">Skrap lys</string>
     <string name="speedcams_alert_title">Spoedkameras</string>
     <string name="place_description_title">Plekbeskrywing</string>

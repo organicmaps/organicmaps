@@ -301,6 +301,8 @@
     <string name="export_file_gpx">Esportar GPX</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">Esportar GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">Les árees nun van incluyise nel ficheru GPX. Pa incluyiles, escueyi KMZ o GeoJSON.</string>
     <string name="delete_list">Desaniciar llista</string>
     <string name="speedcams_alert_title">Radares de velocidá</string>
     <string name="place_description_title">Descripción del llugar</string>

@@ -620,6 +620,8 @@
     <string name="export_file_gpx">导出为 GPX</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">导出为 GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">GPX 文件不会包含区域。若要包含区域，请选择 KMZ 或 GeoJSON 格式。</string>
     <string name="delete_list">删除列表</string>
     <string name="speedcams_alert_title">限速拍照</string>
     <string name="place_description_title">地点说明</string>

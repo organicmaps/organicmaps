@@ -425,6 +425,8 @@
     <string name="bookmarks_empty_list_message">Para adicionar um favorito, toque no mapa e então toque no ícone de estrela</string>
     <!-- Button to change the color of all tracks in the current list -->
     <string name="change_all_tracks_color">Alterar a cor de todas as trilhas</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">As áreas não serão incluídas no arquivo GPX. Para incluí-las, escolha KMZ ou GeoJSON.</string>
     <string name="delete_list">Deletar lista</string>
     <string name="speedcams_alert_title">Câmeras de trânsito</string>
     <string name="place_description_title">Descrição do lugar</string>

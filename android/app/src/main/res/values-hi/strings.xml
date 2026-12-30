@@ -617,6 +617,8 @@
     <string name="export_file_gpx">जीपीएक्स निर्यात करें</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">निर्यात GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">क्षेत्र GPX फ़ाइल में शामिल नहीं किए जाएंगे। उन्हें शामिल करने के लिए KMZ या GeoJSON चुनें।</string>
     <string name="delete_list">सूची हटाएँ</string>
     <string name="speedcams_alert_title">गति कैमरा</string>
     <string name="place_description_title">स्थान का विवरण</string>

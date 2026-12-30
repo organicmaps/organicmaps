@@ -620,6 +620,8 @@
     <string name="export_file_gpx">Vie GPX</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">Vie GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">Alueet jätetään pois GPX-tiedostosta. Jos haluat sisällyttää ne, valitse KMZ tai GeoJSON.</string>
     <string name="delete_list">Poista luettelo</string>
     <string name="speedcams_alert_title">Nopeuskamerat</string>
     <string name="place_description_title">Paikan kuvaus</string>

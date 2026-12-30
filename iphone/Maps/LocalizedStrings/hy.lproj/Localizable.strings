@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "Արտահանել GeoJSON";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "Տարածքները չեն ներառվի GPX ֆայլում։ Դրանք ներառելու համար ընտրեք KMZ կամ GeoJSON։";
 "delete_list" = "Ջնջել ցուցակը";
 "speedcams_alert_title" = "Արագաչափեր";
 "place_description_title" = "Վայրի նկարագրություն";

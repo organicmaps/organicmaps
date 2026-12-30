@@ -631,6 +631,8 @@
     <string name="export_file_gpx">Экспарт GPX</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">Экспарт GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">Зоны не будуць уключаны ў GPX-файл. Каб іх уключыць, выберыце KMZ або GeoJSON.</string>
     <string name="delete_list">Выдаліць спіс</string>
     <string name="speedcams_alert_title">Камеры хуткасці</string>
     <string name="place_description_title">Апісанне месца</string>

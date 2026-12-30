@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "Ekspordi GeoJSON-failina";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "Piirkonnad jäetakse GPX-failist välja. Nende lisamiseks vali KMZ või GeoJSON.";
 "delete_list" = "Kustuta loend";
 "speedcams_alert_title" = "Kiiruskaamerad";
 "place_description_title" = "Koha kirjeldus";

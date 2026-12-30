@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "Hamisha GeoJSON";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "Maeneo hayatajumuishwa kwenye faili ya GPX. Ili kuyajumuisha, chagua KMZ au GeoJSON.";
 "delete_list" = "Futa Orodha";
 "speedcams_alert_title" = "Kamera za mwendo-kasi";
 "place_description_title" = "Maelezo ya Eneo";

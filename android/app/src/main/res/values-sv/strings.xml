@@ -620,6 +620,8 @@
     <string name="export_file_gpx">Exportera GPX</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">Exportera GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">Områdena kommer inte att inkluderas i GPX-filen. Välj KMZ eller GeoJSON för att inkludera dem.</string>
     <string name="delete_list">Radera listan</string>
     <string name="speedcams_alert_title">Hastighetskameror</string>
     <string name="place_description_title">Beskrivning av platsen</string>

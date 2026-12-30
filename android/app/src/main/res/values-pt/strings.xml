@@ -625,6 +625,8 @@
     <string name="export_file_gpx">Exportar GPX</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">Exportar GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">As áreas não serão incluídas no ficheiro GPX. Para as incluir, escolha KMZ ou GeoJSON.</string>
     <string name="delete_list">Eliminar lista</string>
     <string name="speedcams_alert_title">Radares de velocidade</string>
     <string name="place_description_title">Descrição do local</string>

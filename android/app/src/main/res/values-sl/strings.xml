@@ -628,6 +628,8 @@
     <string name="export_file_gpx">Izvozi GPX</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">Izvozi GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">Območja ne bodo vključena v datoteko GPX. Če jih želite vključiti, izberite KMZ ali GeoJSON.</string>
     <string name="delete_list">Izbriši seznam</string>
     <string name="speedcams_alert_title">Radarji</string>
     <string name="place_description_title">Opis mesta</string>

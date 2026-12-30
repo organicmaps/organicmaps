@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "Flytja út GeoJSON";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "Svæði verða ekki innifalin í GPX-skránni. Til að innifela þau skaltu velja KMZ eða GeoJSON.";
 "delete_list" = "Eyða lista";
 "speedcams_alert_title" = "Hraðamyndavélar";
 "place_description_title" = "Lýsing á stað";

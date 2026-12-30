@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "GeoJSON 내보내기";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "GPX 파일에는 구역이 포함되지 않습니다. 구역을 포함하려면 KMZ 또는 GeoJSON을 선택하세요.";
 "delete_list" = "리스트 삭제";
 "speedcams_alert_title" = "속도 감시 카메라";
 "place_description_title" = "장소 묘사";

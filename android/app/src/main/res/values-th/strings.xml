@@ -618,6 +618,8 @@
     <string name="export_file_gpx">ส่งออก GPX</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">ส่งออก GeoJSON</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">พื้นที่จะไม่ถูกรวมไว้ในไฟล์ GPX หากต้องการรวมพื้นที่ด้วย ให้เลือก KMZ หรือ GeoJSON</string>
     <string name="delete_list">ลบรายการ</string>
     <string name="speedcams_alert_title">กล้องตรวจจับความเร็ว</string>
     <string name="place_description_title">รายละเอียดของสถานที่</string>

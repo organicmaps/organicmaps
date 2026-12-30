@@ -623,6 +623,8 @@
     <string name="export_file_gpx">Exportálás GPX-fájlba</string>
     <!-- Menu title for exporting a file in GeoJSON format -->
     <string name="export_file_geojson">Exportálás GeoJSON-fájlba</string>
+    <!-- Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. -->
+    <string name="gpx_export_areas_hint">A GPX-fájl nem fogja tartalmazni a területeket. Ha ezeket is exportálni szeretné, válassza a KMZ vagy a GeoJSON formátumot.</string>
     <string name="delete_list">Lista törlése</string>
     <string name="speedcams_alert_title">Sebességmérő kamerák</string>
     <string name="place_description_title">A hely ismertetése</string>

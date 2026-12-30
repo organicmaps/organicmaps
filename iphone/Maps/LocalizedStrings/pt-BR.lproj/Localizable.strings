@@ -720,6 +720,9 @@
 
 /* Menu title for exporting a file in GeoJSON format */
 "export_file_geojson" = "Exportar GeoJSON";
+
+/* Warning before exporting bookmarks and tracks without the list’s saved areas. Also a tooltip for area-only lists. */
+"gpx_export_areas_hint" = "As áreas não serão incluídas no arquivo GPX. Para incluí-las, escolha KMZ ou GeoJSON.";
 "delete_list" = "Deletar lista";
 "speedcams_alert_title" = "Câmeras de trânsito";
 "place_description_title" = "Descrição do lugar";
