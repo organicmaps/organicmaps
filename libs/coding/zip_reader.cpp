@@ -1,6 +1,7 @@
 #include "coding/zip_reader.hpp"
 
 #include "coding/constants.hpp"
+#include "coding/internal/file_data.hpp"
 #include "coding/zlib.hpp"
 
 #include "base/assert.hpp"
@@ -22,14 +23,13 @@ class UnzipFileDelegate : public ZipFileReader::Delegate
 {
 public:
   explicit UnzipFileDelegate(std::string const & path)
-    : m_file(std::make_unique<FileWriter>(path))
+    : m_file(std::make_unique<base::FileData>(path, base::FileData::Op::WRITE_TRUNCATE))
     , m_path(path)
-    , m_completed(false)
   {}
 
   ~UnzipFileDelegate() override
   {
-    if (!m_completed)
+    if (m_file)
     {
       m_file.reset();
       FileWriter::DeleteFileX(m_path);
@@ -39,12 +39,16 @@ public:
   // ZipFileReader::Delegate overrides:
   void OnBlockUnzipped(size_t size, char const * data) override { m_file->Write(data, size); }
 
-  void OnCompleted() override { m_completed = true; }
+  void OnCompleted() override
+  {
+    // Buffered writes can fail here. Propagate the error while the partial file is still guarded.
+    m_file->Flush();
+    m_file.reset();
+  }
 
 private:
-  std::unique_ptr<FileWriter> m_file;
-  std::string const m_path;
-  bool m_completed;
+  std::unique_ptr<base::FileData> m_file;
+  std::string const & m_path;
 };
 
 // ModelReader backed by an owned in-memory buffer (e.g. an inflated zip entry). The buffer is shared,
@@ -94,8 +98,6 @@ private:
 ZipFileReader::ZipFileReader(std::string const & container, std::string const & file, uint32_t logPageSize,
                              uint32_t logPageCount)
   : FileReader(container, logPageSize, logPageCount)
-  , m_uncompressedFileSize(0)
-  , m_isCompressed(false)
 {
   auto zip = unzip::Open(container.c_str());
   if (!zip)
@@ -121,6 +123,7 @@ ZipFileReader::ZipFileReader(std::string const & container, std::string const & 
 
   SetOffsetAndSize(offset, fileInfo.m_info.compressed_size);
   m_uncompressedFileSize = fileInfo.m_info.uncompressed_size;
+  m_crc32 = static_cast<uint32_t>(fileInfo.m_info.crc);
   m_isCompressed = fileInfo.m_info.compression_method != 0;
 }
 

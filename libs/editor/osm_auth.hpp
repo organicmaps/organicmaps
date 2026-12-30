@@ -54,7 +54,6 @@ public:
   DECLARE_EXCEPTION(SendAuthRequestError, OsmOAuthException);
   DECLARE_EXCEPTION(FetchRequestTokenServerError, OsmOAuthException);
   DECLARE_EXCEPTION(FinishAuthorizationServerError, OsmOAuthException);
-  DECLARE_EXCEPTION(ResetPasswordServerError, OsmOAuthException);
   DECLARE_EXCEPTION(AuthenticityTokenNotFound, OsmOAuthException);
 
   static bool IsValid(std::string const & ks);
@@ -82,8 +81,6 @@ public:
   bool AuthorizeFacebook(std::string const & facebookToken);
   /// @returns false if Google credentials are invalid.
   bool AuthorizeGoogle(std::string const & googleToken);
-  /// @returns false if email has not been registered on a server.
-  // bool ResetPassword(std::string const & email) const;
 
   /// Throws in case of network errors.
   /// @param[method] The API method, must start with a forward slash.

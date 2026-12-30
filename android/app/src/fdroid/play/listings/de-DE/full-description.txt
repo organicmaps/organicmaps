@@ -1,6 +1,6 @@
 Organic Maps ist eine schnelle, detaillierte Offline-Karten- und GPS-Navigationsapp für Reisen, Wanderungen und Radtouren. Routen planen, importieren und aufzeichnen – und dank vollständiger Offline-Funktion ohne Internetverbindung navigieren. Entdecken Sie Orte und bewegen Sie sich sicher bei Outdoor-Abenteuern und Reisen weltweit. Die App bietet unbegrenzte Kartendownloads und zweiwöchentliche Updates. OpenStreetMap-basiert, von Freiwilligen erstellt, datenschutzfreundlich, 100 % offline und 100 % kostenlos.
 
-<b>OFFLINE:</b> Die App funktioniert vollständig offline – inklusive Suche und Navigation. Sie können Karten ansehen, Orte finden und navigieren, ohne mobile Daten zu benötigen. Das spart Roamingkosten und schont den Akku, da keine Hintergrundübertragungen stattfinden.
+<b>OFFLINE:</b> Die App funktioniert vollständig offline – inklusive Suche und Navigation. Sie können Karten ansehen, Orte finden und navigieren, ohne mobile Daten zu benötigen. Das spart Roamingkosten.
 
 <b>SCHNELL:</b> Zoomen, Suche und Routenberechnung funktionieren spürbar schnell – selbst bei großen Kartendaten.
 
@@ -15,6 +15,8 @@ Organic Maps ist eine schnelle, detaillierte Offline-Karten- und GPS-Navigations
 <b>ORTE ENTDECKEN:</b> Offline nach Adressen, Namen oder Kategorien suchen. Millionen interessanter Orte mit Details wie Öffnungszeiten, Wikipedia-Infos, Barrierefreiheit und mehr.
 
 <b>GPS-NAVIGATION:</b> Sprachgeführte Abbiegehinweise. Routen zu Fuß, zum Wandern, mit dem Rad oder dem Auto – auch für längere Reisen über Ländergrenzen hinweg und mit mehreren Zwischenstopps. Finden Sie die besten Verbindungen mit öffentlichen Verkehrsmitteln für Ausflüge und den täglichen Weg. Android Auto wird unterstützt.
+
+<b>WEAR OS:</b> Folgen Sie den Navigationsanweisungen Ihres Smartphones auf der Uhr.
 
 <b>WANDER- & RADWEGE WELTWEIT:</b> Aktivieren Sie spezielle Kartenebenen für farbige Rad-, MTB- und offizielle Wanderwege – alles aus OpenStreetMap.
 

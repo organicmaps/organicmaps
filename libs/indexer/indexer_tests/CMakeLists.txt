@@ -24,6 +24,7 @@ set(SRC
   feature_types_test.cpp
   features_offsets_table_test.cpp
   features_vector_test.cpp
+  icu_test.cpp
   ids_packet_tests.cpp
   index_builder_test.cpp
   interval_index_test.cpp

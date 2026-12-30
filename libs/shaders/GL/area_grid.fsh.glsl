@@ -19,9 +19,8 @@ layout (binding = 0) uniform UBO
   float u_isOutlinePass;
 };
 
-// Analytic grid: a regular dot lattice for planted landuse (orchard/vineyard) - trees/vines in rows. No
-// jitter (the regularity is the signal), one dot per 16px tile. Same single-pass solid fill with dots as
-// the stipple, with fwidth() AA - crisp at any zoom, fades to an even tint under minification.
+// Regular rows of dots suggest trees in orchards or vines in vineyards.
+// Antialiasing with fwidth() lets the dots fade to an even tint as the map zooms out.
 
 const float kCellPx = 16.0;    // one dot per tile -> sparse, regular rows
 const float kRadiusPx = 1.6;

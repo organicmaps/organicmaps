@@ -88,7 +88,7 @@ std::string_view DebugPrint(Message::Type msgType)
   case Message::Type::RemoveCustomFeatures: return "RemoveCustomFeatures";
   case Message::Type::SetTrackedFeatures: return "SetTrackedFeatures";
   case Message::Type::SetPostprocessStaticTextures: return "SetPostprocessStaticTextures";
-  case Message::Type::SetPosteffectEnabled: return "SetPosteffectEnabled";
+  case Message::Type::SetAntialiasingEnabled: return "SetAntialiasingEnabled";
   case Message::Type::RunFirstLaunchAnimation: return "RunFirstLaunchAnimation";
   case Message::Type::UpdateMetalines: return "UpdateMetalines";
   case Message::Type::PostUserEvent: return "PostUserEvent";

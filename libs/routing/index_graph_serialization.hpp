@@ -15,6 +15,7 @@
 #include <limits>
 #include <type_traits>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace routing
@@ -36,7 +37,7 @@ public:
     for (SectionSerializer & serializer : serializers)
     {
       Joint::Id const begin = jointEncoder.GetCount();
-      serializer.PreSerialize(graph, masks, jointEncoder);
+      serializer.PreSerialize(graph, jointEncoder);
       header.AddSection({
           serializer.GetBufferSize(),
           static_cast<uint32_t>(serializer.GetNumRoads()),
@@ -57,7 +58,7 @@ public:
     Header header;
     header.Deserialize(src);
 
-    JointsFilter jointsFilter(graph, header.GetNumJoints());
+    JointsFilter jointsFilter(header.GetNumJoints());
 
     for (uint32_t i = 0; i < header.GetNumSections(); ++i)
     {
@@ -116,7 +117,7 @@ public:
       }
     }
 
-    graph.Build(jointsFilter.GetCount());
+    jointsFilter.Build(graph);
   }
 
   template <class Source>
@@ -326,13 +327,15 @@ private:
   class JointsFilter final
   {
   public:
-    JointsFilter(IndexGraph & graph, Joint::Id numJoints) : m_graph(graph)
-    {
-      m_entries.assign(numJoints, {kEmptyEntry, {0}});
-    }
+    explicit JointsFilter(Joint::Id numJoints) { m_entries.assign(numJoints, {kEmptyEntry, {0}}); }
 
     void Push(Joint::Id jointIdInFile, RoadPoint const & rp);
-    Joint::Id GetCount() const { return m_count; }
+    void Build(IndexGraph & graph)
+    {
+      // The joint filter can be large. Release it before building the two indexes.
+      decltype(m_entries){}.swap(m_entries);
+      graph.Build(m_count, std::move(m_points));
+    }
 
   private:
     static auto constexpr kEmptyEntry = std::numeric_limits<uint32_t>::max();
@@ -348,7 +351,7 @@ private:
 
     static_assert(std::is_integral<Joint::Id>::value, "Joint::Id should be integral type");
 
-    IndexGraph & m_graph;
+    RoadIndex::Entries m_points;
     Joint::Id m_count = 0;
     std::vector<std::pair<uint32_t, Point>> m_entries;
   };
@@ -363,9 +366,7 @@ private:
     size_t GetNumRoads() const { return m_featureIds.size(); }
 
     void AddRoad(uint32_t featureId) { m_featureIds.push_back(featureId); }
-    void SortRoads() { sort(m_featureIds.begin(), m_featureIds.end()); }
-    void PreSerialize(IndexGraph const & graph, std::unordered_map<uint32_t, VehicleMask> const & masks,
-                      JointIdEncoder & jointEncoder);
+    void PreSerialize(IndexGraph const & graph, JointIdEncoder & jointEncoder);
 
     template <class Sink>
     void Flush(Sink & sink)

@@ -2,6 +2,7 @@ if (NOT CMAKE_INSTALL_CONFIG_NAME STREQUAL "Release")
   message(FATAL_ERROR "WindowsRuntime requires --config Release")
 endif()
 
+set(runtime_resources "@RUNTIME_RESOURCES@" "@OMIM_ICU_DATA_FILE@")
 execute_process(
   COMMAND "@Python3_EXECUTABLE@" "@OMIM_ROOT@/tools/windows/stage_runtime.py"
     --source "@OMIM_ROOT@"
@@ -10,5 +11,6 @@ execute_process(
     --channel "@OMIM_WINDOWS_DISTRIBUTION@"
     --version "@OMIM_WINDOWS_VERSION_STRING@"
     --qt-version "@Qt6Core_VERSION@"
+    --resources ${runtime_resources}
   COMMAND_ERROR_IS_FATAL ANY
 )

@@ -1,13 +1,13 @@
 project(editor_tests)
 
 set(SRC
-  config_loader_test.cpp
   editor_config_test.cpp
   editor_notes_test.cpp
   feature_matcher_test.cpp
   match_by_geometry_test.cpp
   new_feature_categories_test.cpp
   opening_hours_ui_test.cpp
+  osm_auth_test.cpp
   osm_editor_test.cpp
   osm_editor_test.hpp
   server_api_test.cpp

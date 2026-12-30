@@ -1396,18 +1396,15 @@ private:
   drape_ptr<PostprocessStaticTextures> m_textures;
 };
 
-class SetPosteffectEnabledMessage : public Message
+class SetAntialiasingEnabledMessage : public Message
 {
 public:
-  SetPosteffectEnabledMessage(PostprocessRenderer::Effect effect, bool enabled) : m_effect(effect), m_enabled(enabled)
-  {}
+  explicit SetAntialiasingEnabledMessage(bool enabled) : m_enabled(enabled) {}
 
-  Type GetType() const override { return Type::SetPosteffectEnabled; }
-  PostprocessRenderer::Effect GetEffect() const { return m_effect; }
+  Type GetType() const override { return Type::SetAntialiasingEnabled; }
   bool IsEnabled() const { return m_enabled; }
 
 private:
-  PostprocessRenderer::Effect const m_effect;
   bool const m_enabled;
 };
 

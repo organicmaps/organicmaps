@@ -231,8 +231,7 @@ private:
   /// Distance from the route (not the subroute) beginning to the farthest end of |m_segment| in mercator.
   double m_distFromBeginningMerc = 0.0;
 
-  /// ETA from the route beginning (not the subroute) in seconds to reach the farthest from the route beginning
-  /// end of |m_segment|.
+  /// Estimated travel time in seconds from the start of the entire route to the end of |m_segment|.
   double m_timeFromBeginningS = 0.0;
 
   traffic::SpeedGroup m_traffic = traffic::SpeedGroup::Unknown;
@@ -329,8 +328,8 @@ public:
   // A route is "valid" (for display purposes) when it has at least one segment and a starting subroute.
   bool IsValid() const { return !m_routeSegments.empty() && !m_subrouteAttrs.empty(); }
 
-  /// \returns The midpoint of the longest divergence span — used to place the ETA balloon
-  /// where the alt actually differs from |origin| — or nullopt if the route fails the threshold (equal).
+  /// \returns The midpoint of the longest stretch that differs from |origin|, or nullopt if
+  /// the total differing length falls below the threshold.
   /// Diff is measured by real road-segment feature identity (suitable for road vehicles).
   std::optional<m2::PointD> FindMaxDiffMidpoint(std::vector<RouteSegment> const & origin) const;
 
@@ -350,8 +349,7 @@ public:
     return GetMidpoint(0, m_routeSegments.size() - 1);
   }
 
-  /// \returns Pivot point for the alt's ETA balloon, set by FindMaxDiffMidpoint on the alt side
-  /// and used by RoutingManager::CreateRouteAltMarks. Unset on the active route.
+  /// \returns The travel time balloon's pivot on this route, if a divergence midpoint was found.
   std::optional<m2::PointD> const & GetDiffMidpoint() const { return m_diffMidpoint; }
   void SetDiffMidpoint(m2::PointD const & pt) { m_diffMidpoint = pt; }
 
@@ -441,7 +439,7 @@ protected:
   // Point-like warnings (barrier nodes) sitting on route vertices.
   std::vector<RouteWarning> m_warnings;
 
-  // Pivot for the alternative-route ETA balloon — midpoint of the longest segment span.
+  // Midpoint of the longest stretch unique to this route.
   std::optional<m2::PointD> m_diffMidpoint;
 };
 

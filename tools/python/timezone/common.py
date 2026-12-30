@@ -31,7 +31,7 @@ def get_local_tzdb_version() -> Optional[str]:
         version_file = Path(tzdb_path) / "tzdata.zi"  # Ubuntu
         if version_file.exists():
             with open(version_file, "r") as f:
-                header = f.readline().strip();
+                header = f.readline().strip()
                 if header.startswith("# version "):
                     return header[10:]
     return None

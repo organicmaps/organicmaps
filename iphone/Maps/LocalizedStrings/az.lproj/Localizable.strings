@@ -8,10 +8,10 @@
 
 /* Button which deletes downloaded country */
 "delete" = "Sil";
-"download_maps" = "Xəritəni yüklə";
+"download_maps" = "Xəritələri yüklə";
 
 /* Settings/Downloader - info for country which started downloading */
-"downloading" = "Endirilir…";
+"downloading" = "Yüklənir…";
 
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "Kilometr";
@@ -20,7 +20,7 @@
 "miles" = "Mil";
 
 /* Update maps later button text */
-"later" = "Daha sonra";
+"later" = "Sonra";
 
 /* View and button titles for accessibility. Also used in iPhone home screen quick actions. */
 "search" = "Axtar";
@@ -32,30 +32,30 @@
 "country_status_download_failed" = "Yükləmə uğursuz oldu";
 
 /* Text in About screen */
-"about_headline" = "Hər kəs üçün ödənişsiz və sevgi ilə hazırlanmış xəritə";
+"about_headline" = "Hər kəs üçün pulsuz, sevgi ilə yaradılıb";
 
 /* Text in About screen */
-"about_proposition_1" = "• Reklam yoxdur, izləmə yoxdur, məlumatların toplanması yoxdur";
+"about_proposition_1" = "• Reklam göstərmirik, sizi izləmirik və məlumat toplamırıq";
 
 /* Text in About screen */
-"about_proposition_2" = "• Batareyanın boşalması yoxdur, oflayn işləyir";
+"about_proposition_2" = "• Batareyanı sürətlə boşaltmır, oflayn işləyir";
 
 /* Text in About screen */
-"about_proposition_3" = "• Sürətli, minimalist, icma tərəfindən hazırlanmışdır";
-"close" = "Yaxın";
+"about_proposition_3" = "• Sürətli, minimalist, icma tərəfindən hazırlanıb";
+"close" = "Bağla";
 "download" = "Yüklə";
 
 /* "Add new bookmark list" dialog title */
-"add_new_set" = "Yeni Siyahı əlavə edin";
+"add_new_set" = "Yeni siyahı əlavə et";
 
 /* Add Bookmark list dialog - hint when the list name is empty */
-"bookmark_set_name" = "Əlfəcin siyahı adı";
+"bookmark_set_name" = "Əlfəcin siyahısının adı";
 
 /* Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. */
 "bookmarks" = "Əlfəcinlər";
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
-"bookmarks_and_tracks" = "Əlfəcinlər və Qeydlər";
+"bookmarks_and_tracks" = "Əlfəcinlər və treklər";
 
 /* Add bookmark dialog - bookmark name */
 "name" = "Ad";
@@ -64,7 +64,7 @@
 "address" = "Ünvan";
 
 /* Settings button in system menu */
-"settings" = "Parametrlər";
+"settings" = "Tənzimləmələr";
 
 /* Measurement units title in settings activity */
 "measurement_units" = "Ölçü vahidləri";
@@ -79,7 +79,7 @@
 "use_cellular_data" = "Bəli";
 
 /* Button text for the button at the center of the screen when the country is not downloaded and the size should not be shown */
-"country_status_download_without_size" = "Xəritəni yükləyin";
+"country_status_download_without_size" = "Xəritəni yüklə";
 
 /* "Bookmark Lists" dialog title */
 "bookmark_sets" = "Əlfəcin siyahıları";
@@ -89,16 +89,16 @@
 
 
 /* Search category for cafes, bars, restaurants; any changes should be duplicated in categories.txt @category_eat! */
-"category_eat" = "Harada yemək";
+"category_eat" = "Harada yemək olar?";
 
 /* Search category for grocery stores; any changes should be duplicated in categories.txt @category_food! */
-"category_food" = "Ərzaq mağazası";
+"category_food" = "Ərzaq məhsulları";
 
 /* Search category for public transport; any changes should be duplicated in categories.txt @category_transport! */
 "category_transport" = "Nəqliyyat";
 
 /* Search category for fuel stations; any changes should be duplicated in categories.txt @category_fuel! */
-"category_fuel" = "Yanacaq doldurma məntəqəsi";
+"category_fuel" = "Yanacaq";
 
 /* Search category for parking lots; any changes should be duplicated in categories.txt @category_parking! */
 "category_parking" = "Avtomobil dayanacağı";
@@ -137,7 +137,7 @@
 "category_hospital" = "Xəstəxana";
 
 /* Search category for toilets; any changes should be duplicated in categories.txt @category_toilet! */
-"category_toilet" = "Ayaqyolu";
+"category_toilet" = "Tualet";
 
 /* Search category for post offices; any changes should be duplicated in categories.txt @category_post! */
 "category_post" = "Poçt";
@@ -152,21 +152,21 @@
 "category_water" = "Su";
 
 /* Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! */
-"category_rv" = "Karvan qurğuları";
+"category_rv" = "Avtokarvan xidmətləri";
 
 
 /********** Other translations **********/
 
-"share_bookmarks_email_body" = "Salam!\n\nOrganic Maps əlfəcinlərim əlavə olunub. Zəhmət olmasa Organic Maps-da onları açın. Əgər onu quraşdırmamısınızsa, bu linkə daxil olub cihazınıza yükləyə bilərsiniz: https://omaps.app/get?kmz\n\nOrganic Maps ilə səyahətdən həzz alın!";
+"share_bookmarks_email_body" = "Salam!\n\nƏlfəcinlərimi sizə göndərirəm. Əlavə edilmiş faylı Organic Maps-də açın. Tətbiqi hələ quraşdırmamısınızsa, buradan yükləyə bilərsiniz: https://omaps.app/get?kmz\n\nOrganic Maps ilə xoş səyahətlər!";
 
 /* message title of loading file */
 "load_kmz_title" = "Əlfəcinlər yüklənir";
 
 /* Kmz file successful loading */
-"load_kmz_successful" = "Əlfəcinlər uğurla yükləndi! Siz onları Xəritədə və ya Əlfəcin Menecer ekranında tapa bilərsiniz.";
+"load_kmz_successful" = "Əlfəcinlər uğurla yükləndi! Onları xəritədə və ya “Əlfəcinlər və treklər” bölməsində tapa bilərsiniz.";
 
 /* Kml file loading failed */
-"load_kmz_failed" = "Əlfəcinlərin quraşdırılması uğursuz oldu. Fayl zədələnmiş və ya qüsurlu ola bilər.";
+"load_kmz_failed" = "Əlfəcinləri yükləmək mümkün olmadı. Fayl zədələnmiş və ya qüsurlu ola bilər.";
 
 /* resource for context menu */
 "edit" = "Redaktə et";
@@ -178,19 +178,19 @@
 "share_my_position" = "Mən Organic Maps-də buradayam";
 
 /* Email subject when sharing a place. %1$@ is the place name or address. */
-"share_place_subject" = "%1$@ Organic Maps-də";
+"share_place_subject" = "Organic Maps-də %1$@";
 
 /* Email subject when sharing a place that has no name or address. */
-"share_place_subject_default" = "Organic Maps-də məkan";
+"share_place_subject_default" = "Organic Maps-də bir yer";
 
 /* Shared email link text; opens the shared place in Organic Maps or in a web browser. */
 "share_open_in_om_or_browser" = "Organic Maps-də və ya brauzerdə aç";
 
 /* Shared email link text; leads to the Organic Maps download page. */
-"share_get_om" = "Organic Maps əldə edin";
+"share_get_om" = "Organic Maps-i yükləyin";
 
 /* Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. */
-"open_in_app" = "Başqa Tətbiqdə Açın";
+"open_in_app" = "Başqa tətbiqdə aç";
 
 /* Share by email button text, also used in editor and About. */
 "email" = "E-poçt";
@@ -202,7 +202,7 @@
 "done" = "Bitdi";
 
 /* Title for tracks category in bookmarks manager */
-"tracks_title" = "Marşrutlari";
+"tracks_title" = "Treklər";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
 "areas_title" = "Sahələr";
@@ -212,33 +212,33 @@
 
 /* Length of track in cell that describes route */
 "length" = "Uzunluq";
-"share_my_location" = "Məkanımı Paylaşın";
+"share_my_location" = "Məkanımı paylaş";
 "prefs_group_network" = "Şəbəkə";
 "prefs_group_route" = "Naviqasiya";
 
 /* Setting name which enables or disables zoom buttons on the map screen. */
-"pref_zoom_title" = "+ və - düymələri xəritədə";
+"pref_zoom_title" = "Xəritədə “+” və “-” düymələri";
 
 /* Generic «Off» string */
-"off" = "Bağlı";
+"off" = "Söndürülüb";
 
 /* Generic «On» string */
-"on" = "Açıq";
+"on" = "Aktivdir";
 
 /* Generic «Auto» string */
 "auto" = "Avtomatik";
 
 /* Settings «Map» category: «Perspective view» title */
-"pref_map_3d_title" = "Perspektiv baxış";
+"pref_map_3d_title" = "Perspektiv görünüş";
 
 /* Settings «Map» category: «3D buildings» title */
-"pref_map_3d_buildings_title" = "3D strukturları";
+"pref_map_3d_buildings_title" = "3D binalar";
 
 /* A message in Settings/Preferences explaining why is it not possible to enable 3D buildings when max power saving mode is enabled */
-"pref_map_3d_buildings_disabled_summary" = "3D binalar enerjiyə qənaət rejimində söndürülür";
+"pref_map_3d_buildings_disabled_summary" = "Enerjiyə qənaət rejimində 3D binalar söndürülüb";
 
 /* Settings: title of the satellite imagery (custom raster tiles) screen */
-"pref_bg_tiles_title" = "Peyk görüntüləri";
+"pref_bg_tiles_title" = "Peyk təsvirləri";
 
 /* Settings «Satellite Imagery»: title of the tile server URL input field */
 "pref_bg_tiles_url_title" = "Server URL-i";
@@ -253,102 +253,102 @@
 "pref_bg_tiles_opacity_title" = "Sahə obyektlərinin qeyri-şəffaflığı";
 
 /* Settings «Satellite Imagery»: legal note that the user is responsible for the custom tile source they configure */
-"pref_bg_tiles_disclaimer" = "Fərdi döşəmə mənbələrini siz təqdim edirsiniz. Yalnız daxil olmağa icazəniz olan xidmətlərdən istifadə edin. Mənbə göstərilməsi, lisenziya şərtləri, API açarları, kvotalar və istifadə limitlərinə görə siz məsuliyyət daşıyırsınız.";
+"pref_bg_tiles_disclaimer" = "Fərdi xəritə fraqmentlərinin mənbələrini siz təyin edirsiniz. Yalnız giriş icazəniz olan xidmətlərdən istifadə edin. Mənbənin göstərilməsi, lisenziya şərtləri, API açarları, kvotalar və istifadə limitləri ilə bağlı məsuliyyət sizə aiddir.";
 
 /* Settings «Route» category: «Tts enabled» title */
-"pref_tts_enable_title" = "Səsli təlimatlar";
+"pref_tts_enable_title" = "Səsli göstərişlər";
 
 /* Settings «Route» category: «Tts announce street names» title */
-"pref_tts_street_names_title" = "Küçə adlarını elan edin";
+"pref_tts_street_names_title" = "Küçə adlarını səsləndir";
 
 /* Settings «Route» category: «Tts announce street names» description */
-"pref_tts_street_names_description" = "Aktiv edildikdə, dönmək üçün küçənin və ya çıxışın adı ucadan səsləndiriləcək.";
+"pref_tts_street_names_description" = "Aktivləşdirildikdə, dönəcəyiniz küçənin və ya çıxışın adı səsləndiriləcək.";
 
 /* Settings «Route» category: «Tts language» title */
-"pref_tts_language_title" = "Audio Dil";
+"pref_tts_language_title" = "Səsli göstərişlərin dili";
 
 /* Settings «Navigation» category: «Voice language» footer */
-"pref_tts_download_voices_description" = "Daha yüksək keyfiyyətli səsi yükləmək üçün Parametrlər tətbiqini açın və Əlçatanlıq → VoiceOver → Nitq → Səs bölməsinə keçin.";
+"pref_tts_download_voices_description" = "Daha keyfiyyətli səsi yükləmək üçün Tənzimləmələr tətbiqini açın və Əlçatanlıq → VoiceOver → Nitq → Səs bölməsinə keçin.";
 
 /* Header above Apple's group of novelty text-to-speech voices (Bells, Bubbles, Zarvox...), shown after the regional voice sections and Eloquence group. Use Apple's term for this group from Settings > Accessibility > VoiceOver > Speech. */
-"pref_tts_voice_group_novelty" = "Novelty";
+"pref_tts_voice_group_novelty" = "Əyləncəli səslər";
 
 /* Accessibility label of the button that plays a sample of a text-to-speech voice. */
-"pref_tts_voice_preview_play" = "Play sample";
+"pref_tts_voice_preview_play" = "Nümunəni səsləndir";
 
 /* Accessibility label of the button that stops the sample of a text-to-speech voice being played. */
-"pref_tts_voice_preview_stop" = "Stop sample";
-"pref_map_auto_zoom" = "Avtomatik böyütmə";
+"pref_tts_voice_preview_stop" = "Səsləndirməni dayandır";
+"pref_map_auto_zoom" = "Avtomatik miqyaslama";
 "placepage_distance" = "Məsafə";
-"search_show_on_map" = "Xəritədə baxın";
+"search_show_on_map" = "Xəritədə bax";
 
 /* Text in menu */
-"website" = "Veb sayt";
+"website" = "Veb-sayt";
 
 /* Text in About menu, opens Organic Maps news website */
 "news" = "Xəbərlər";
 
 /* Text in menu */
-"rate_the_app" = "Proqramı qiymətləndirin";
+"rate_the_app" = "Tətbiqi qiymətləndir";
 
 /* Text in menu */
-"help" = "Yardım";
+"help" = "Kömək";
 
 /* Button in the main Help dialog */
-"faq" = "Tez-tez soruşulan suallar";
+"faq" = "Tez-tez verilən suallar";
 
 /* Button in the main menu */
-"donate" = "Bağışlamaq";
-"already_donated" = "Artıq ianə edildi";
-"remind_me_later" = "Daha sonra xatırlat";
-"support_organic_maps" = "Organic Maps-i dəstəkləmək";
+"donate" = "İanə et";
+"already_donated" = "Artıq ianə etmişəm";
+"remind_me_later" = "Sonra xatırlat";
+"support_organic_maps" = "Organic Maps-i dəstəklə";
 
 /* Button in the main Help dialog */
-"copyright" = "Müəllif hüququ";
+"copyright" = "Müəllif hüquqları";
 
 /* Text in menu + Button in the main Help dialog. Used in home screen quick actions. */
-"report_a_bug" = "Problemi bildirin";
+"report_a_bug" = "Xəta bildir";
 
 /* Toast text when user hides UI with a long tap anywhere on the map */
-"long_tap_toast" = "İnterfeysi görmək üçün yenidən xəritəyə uzun müddət toxunun";
+"long_tap_toast" = "İnterfeysi göstərmək üçün xəritəyə yenidən toxunub barmağınızı basılı saxlayın";
 
 /* Update all button text */
-"downloader_update_all_button" = "Hamısını yeniləyin";
+"downloader_update_all_button" = "Hamısını yenilə";
 
 /* Downloaded maps list header */
-"downloader_downloaded_subtitle" = "Yükləmələr";
+"downloader_downloaded_subtitle" = "Yüklənib";
 
 /* Country queued for download */
-"downloader_queued" = "Növbədə";
-"downloader_near_me_subtitle" = "Mənə yaxın";
+"downloader_queued" = "Növbədədir";
+"downloader_near_me_subtitle" = "Yaxınlığımda";
 
 /* In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" */
 "downloader_status_maps" = "Xəritələr";
-"downloader_download_all_button" = "Hamısını Yükləyin";
-"downloader_downloading" = "Endirilir:";
+"downloader_download_all_button" = "Hamısını yüklə";
+"downloader_downloading" = "Yüklənir:";
 
 /* Displayed in a dialog that appears when a user tries to delete a map while the app is in the follow route mode */
-"downloader_delete_map_while_routing_dialog" = "Xəritəni təmizləmək üçün naviqasiyanı dayandırın.";
+"downloader_delete_map_while_routing_dialog" = "Xəritəni silmək üçün naviqasiyanı dayandırın.";
 
 /* PointsInDifferentMWM */
-"routing_failed_cross_mwm_building" = "Marşrutlar yalnız bir bölgənin xəritəsində tamamilə yaradıla bilər.";
+"routing_failed_cross_mwm_building" = "Marşrutun bütün hissələri eyni bölgənin xəritəsində olmalıdır.";
 
 /* Context menu item for downloader. */
-"downloader_download_map" = "Xəritəni yükləyin";
+"downloader_download_map" = "Xəritəni yüklə";
 
 /* Item status in downloader. */
 "downloader_retry" = "Yenidən cəhd et";
 
 /* Item in context menu. */
-"downloader_delete_map" = "Xəritəni silin";
+"downloader_delete_map" = "Xəritəni sil";
 
 /* Text for routing error dialog */
-"routing_download_maps_along" = "Marşrut boyunca bütün xəritələri endirin";
+"routing_download_maps_along" = "Marşrutunuz boyunca bütün xəritələri yükləyin";
 
 /* Text for routing error dialog */
-"routing_requires_all_map" = "Marşrut yaratmaq üçün yerinizdən təyinat yerinə qədər bütün xəritələri endirməli və güncəlləşdirməliyik.";
-"save" = "Yadda saxla";
-"create" = "yaratmaq";
+"routing_requires_all_map" = "Marşrut yaratmaq üçün cari məkanınızdan təyinat yerinizə qədər bütün xəritələri yükləməli və yeniləməliyik.";
+"save" = "Saxla";
+"create" = "yarat";
 
 /* red color */
 "red" = "Qırmızı";
@@ -381,13 +381,13 @@
 "light_blue" = "Açıq mavi";
 
 /* cyan color */
-"cyan" = "Göy-yaşıl";
+"cyan" = "Firuzəyi";
 
 /* teal color */
-"teal" = "Dəniz mavisi";
+"teal" = "Tünd firuzəyi";
 
 /* lime color */
-"lime" = "Limon rəngi";
+"lime" = "Sarımtıl yaşıl";
 
 /* deep orange color */
 "deep_orange" = "Tünd narıncı";
@@ -405,25 +405,25 @@
 "pref_appearance_title" = "Görünüş";
 
 /* Settings "Appearance" category: "Light" title, should be consistent with the pref_appearance_title translation. */
-"pref_appearance_light" = "Parlaq";
+"pref_appearance_light" = "Açıq";
 
 /* Settings "Appearance" category: "Dark" title, should be consistent with the pref_appearance_title translation. */
 "pref_appearance_dark" = "Tünd";
 
 /* Tex label above the Donate button */
-"donate_description" = "Milyonlarla istifadəçiyə reklamsız, pulsuz xəritələr hədiyyə edin!";
+"donate_description" = "Milyonlarla istifadəçiyə reklamsız pulsuz xəritələr hədiyyə edin!";
 
 /* Button in the About screen */
 "report_incorrect_map_bug" = "Yanlış xəritə məlumatlarını bildirin və ya düzəldin";
 
 /* Button in the About screen */
-"volunteer" = "Könüllü olmaq";
+"volunteer" = "Könüllü ol";
 
 /* "Social media" section header in the About screen */
-"follow_us" = "İzləyin və bizimlə əlaqə saxlayın:";
+"follow_us" = "Bizi izləyin və bizimlə əlaqə saxlayın:";
 
 /* Alert text */
-"email_error_body" = "E-poçt müştəri xidməti hələ quraşdırılmayıb. Zəhmət olmasa e-poçt müştəri xidmətini konfiqurasiya edin və ya %@ vasitəsilə bizimlə əlaqə saxlayın.";
+"email_error_body" = "E-poçt tətbiqi sazlanmayıb. Tətbiqi sazlayın və ya %@ ünvanına yazın.";
 
 /* Alert title */
 "email_error_title" = "E-poçt göndərmə xətası";
@@ -433,7 +433,7 @@
 "downloader_search_results" = "Tapıldı";
 
 /* Status of outdated country in the list */
-"downloader_status_outdated" = "Yeniləyin";
+"downloader_status_outdated" = "Yenilə";
 
 /* Status of failed country in the list */
 "downloader_status_failed" = "Uğursuz";
@@ -444,34 +444,34 @@
 
 /********** Routing dialogs strings **********/
 
-"dialog_routing_disclaimer_title" = "Marşrutunuzu izləyərkən aşağıdakıları yadda saxlayın:";
-"dialog_routing_disclaimer_priority" = "— Yol şəraiti, yol hərəkəti qaydaları və yol nişanları həmişə naviqasiya məsləhətindən üstündür;";
-"dialog_routing_disclaimer_precision" = "— Xəritə dəqiq olmaya bilər və tövsiyə olunan marşrut təyinat yerinə çatmağın ən yaxşı yolu olmaya bilər;";
-"dialog_routing_disclaimer_recommendations" = "— Təklif olunan marşrutlar yalnız tövsiyə kimi hesab edilməlidir;";
-"dialog_routing_disclaimer_borders" = "— Sərhəd bölgələrində marşrutlarla diqqətli olun: tətbiqimiz yaradılan marşrutlar bəzən icazə verilməyən yerlərdə ölkə sərhədlərini keçə bilər.";
-"dialog_routing_disclaimer_beware" = "Xahiş edirəm, yolda diqqətli və təhlükəsiz olun!";
+"dialog_routing_disclaimer_title" = "Marşrutu izləyərkən bunları nəzərə alın:";
+"dialog_routing_disclaimer_priority" = "— Yol şəraiti, yol hərəkəti qaydaları və yol nişanları həmişə naviqasiya tövsiyələrindən üstündür;";
+"dialog_routing_disclaimer_precision" = "— Xəritədə səhvlər ola bilər və təklif olunan marşrut təyinat yerinə çatmaq üçün həmişə ən yaxşı yol olmaya bilər;";
+"dialog_routing_disclaimer_recommendations" = "— Təklif olunan marşrutlar yalnız tövsiyə xarakteri daşıyır;";
+"dialog_routing_disclaimer_borders" = "— Sərhəd bölgələrində ehtiyatlı olun. Tətbiqin təklif etdiyi marşrut bəzən dövlət sərhədini keçməyə icazə verilməyən yerdən keçə bilər.";
+"dialog_routing_disclaimer_beware" = "Yollarda diqqətli olun və təhlükəsizliyinizi qoruyun!";
 "dialog_routing_check_gps" = "GPS siqnalını yoxlayın";
 "dialog_routing_error_location_not_found" = "Marşrut yaratmaq mümkün deyil. Cari GPS koordinatlarını müəyyən etmək mümkün olmadı.";
-"dialog_routing_location_turn_wifi" = "Zəhmət olmasa GPS siqnalınızı yoxlayın. Wi-Fi-ı aktivləşdirmək məkan dəqiqliyini artırır.";
+"dialog_routing_location_turn_wifi" = "GPS siqnalını yoxlayın. Wi-Fi şəbəkəsini aktivləşdirsəniz, məkanınız daha dəqiq müəyyən ediləcək.";
 "dialog_routing_location_turn_on" = "Məkan xidmətlərini aktivləşdirin";
-"dialog_routing_location_unknown_turn_on" = "Cari GPS koordinatlarını müəyyən etmək mümkün deyil. Marşrutları hesablamaq üçün məkan xidmətlərini aktivləşdirin.";
-"dialog_routing_unable_locate_route" = "Marşrut müəyyənləşdirmək mümkün deyil";
-"dialog_routing_change_start_or_end" = "Zəhmət olmasa başlanğıc nöqtənizi və ya təyinat yerinizi müəyyənləşdirin.";
-"dialog_routing_change_start" = "Başlanğıc nöqtəsini təyin edin";
+"dialog_routing_location_unknown_turn_on" = "Cari GPS koordinatlarını müəyyən etmək mümkün deyil. Marşrutu hesablamaq üçün məkan xidmətlərini aktivləşdirin.";
+"dialog_routing_unable_locate_route" = "Marşrutu tapmaq mümkün deyil";
+"dialog_routing_change_start_or_end" = "Başlanğıc nöqtəsini və ya təyinat yerini dəyişin.";
+"dialog_routing_change_start" = "Başlanğıc nöqtəsini dəyiş";
 "dialog_routing_start_not_determined" = "Marşrut yaratmaq mümkün olmadı. Başlanğıc nöqtəsini təyin etmək mümkün deyil.";
-"dialog_routing_select_closer_start" = "Zəhmət olmasa yola daha yaxın bir başlanğıc nöqtəsi seçin.";
-"dialog_routing_change_end" = "Hədəfinizi təyin edin";
+"dialog_routing_select_closer_start" = "Yola daha yaxın başlanğıc nöqtəsi seçin.";
+"dialog_routing_change_end" = "Təyinat yerini dəyiş";
 "dialog_routing_end_not_determined" = "Marşrut yaradılmadı. Təyinatı tapmaq mümkün deyil.";
-"dialog_routing_select_closer_end" = "Zəhmət olmasa yola yaxın bir təyinat yeri seçin.";
+"dialog_routing_select_closer_end" = "Yola daha yaxın təyinat yeri seçin.";
 "dialog_routing_change_intermediate" = "Aralıq nöqtəni tapmaq mümkün deyil.";
-"dialog_routing_intermediate_not_determined" = "Zəhmət olmasa aralıq nöqtənizi təyin edin.";
+"dialog_routing_intermediate_not_determined" = "Aralıq nöqtəni dəyişin.";
 "dialog_routing_system_error" = "Sistem xətası";
 "dialog_routing_application_error" = "Tətbiq xətası səbəbindən marşrut yaratmaq mümkün olmadı.";
-"dialog_routing_try_again" = "Zəhmət olmasa bir daha cəhd edin";
-"dialog_routing_download_and_build_cross_route" = "Xəritəni endirmək və çoxsaylı xəritələr arasında daha rahat marşrut yaratmaq istərdinizmi?";
-"dialog_routing_download_cross_route" = "Bu xəritənin sərhədlərini keçən daha rahat marşrut yaratmaq üçün xəritəni endirin.";
-"dialog_routing_download_files" = "Lazımi faylları yükləyin";
-"dialog_routing_download_and_update_all" = "Marşrutu hesablamaq üçün proqnozlaşdırılan yol boyunca bütün xəritələri endirin və ya yeniləyin.";
+"dialog_routing_try_again" = "Yenidən cəhd edin";
+"dialog_routing_download_and_build_cross_route" = "Xəritəni yükləmək və bir neçə xəritəni əhatə edən daha yaxşı marşrut yaratmaq istəyirsinizmi?";
+"dialog_routing_download_cross_route" = "Bu xəritənin sərhədlərindən kənara çıxan daha yaxşı marşrut yaratmaq üçün əlavə xəritələri yükləyin.";
+"dialog_routing_download_files" = "Lazımi faylları yüklə";
+"dialog_routing_download_and_update_all" = "Marşrutu hesablamaq üçün planlaşdırılan yol boyunca bütün xəritələri yükləyin və ya yeniləyin.";
 
 
 /********** Strings for downloading map from search **********/
@@ -483,14 +483,14 @@
 /* «Hide» context menu */
 "hide" = "Gizlət";
 "categories" = "Kateqoriyalar";
-"history" = "Keçmiş";
-"search_not_found" = "Üzr istəyirik, heç bir nəticə tapılmadı.";
+"history" = "Tarixçə";
+"search_not_found" = "Axtarış nəticəsi tapılmadı.";
 
 /* The message when user did not find anything in the search. */
-"search_not_found_query" = "Axtardığınız bölgəni endirin və ya yaxınlıqdakı şəhər/kənd adını əlavə etməyə cəhd edin.";
+"search_not_found_query" = "Axtarış apardığınız bölgənin xəritəsini yükləyin və ya sorğuya yaxınlıqdakı şəhərin və ya kəndin adını əlavə edin.";
 "search_history_title" = "Axtarış tarixçəsi";
-"search_history_text" = "Son axtarışlara baxın.";
-"clear_search" = "Axtarış Tarixçəsini silin";
+"search_history_text" = "Son axtarışlarınıza baxın.";
+"clear_search" = "Axtarış tarixçəsini təmizlə";
 
 /* Place Page link to Wikipedia article (if map object has it). */
 "read_in_wikipedia" = "Vikipediya";
@@ -499,107 +499,107 @@
 "wikimedia_commons" = "Wikimedia Commons";
 "p2p_your_location" = "Məkanınız";
 "p2p_start" = "Başla";
-"p2p_from_here" = "Başlanğıc";
-"p2p_to_here" = "Son dayanacaq";
-"p2p_only_from_current" = "Naviqasiya yalnız cari yerinizdən mümkündür.";
-"p2p_reroute_from_current" = "Hazırkı yerinizdən marşrut planlaşdırmağımızı istərdinizmi?";
-"editor_time_add" = "Plan əlavə edin";
-"editor_time_delete" = "Cədvəli silin";
+"p2p_from_here" = "Buradan marşrut";
+"p2p_to_here" = "Bura marşrut";
+"p2p_only_from_current" = "Naviqasiyaya yalnız cari məkanınızdan başlaya bilərsiniz.";
+"p2p_reroute_from_current" = "Cari məkanınızdan marşrut planlaşdırmaq istəyirsinizmi?";
+"editor_time_add" = "Cədvəl əlavə et";
+"editor_time_delete" = "Cədvəli sil";
 
 /* Text for allday switch. */
 "editor_time_allday" = "Bütün gün (24 saat)";
-"editor_time_open" = "Açıq";
-"editor_time_close" = "Bağlı";
-"editor_time_add_closed" = "Qeyri-iş saatları əlavə edin";
+"editor_time_open" = "Açıqdır";
+"editor_time_close" = "Bağlıdır";
+"editor_time_add_closed" = "Qeyri-iş saatları əlavə et";
 "editor_time_title" = "İş saatları";
 "editor_time_advanced" = "Qabaqcıl rejim";
 "editor_time_simple" = "Sadə rejim";
 "editor_hours_closed" = "Qeyri-iş saatları";
-"editor_example_values" = "Nümunə Dəyərləri";
-"editor_add_select_location" = "Yer seçin";
+"editor_example_values" = "İş saatlarına dair nümunələr";
+"editor_add_select_location" = "Məkan seç";
 "editor_report_problem_send_button" = "Göndər";
-"autodownload" = "Avtomatik yükləmə";
+"autodownload" = "Xəritələri avtomatik yüklə";
 
 /* Place Page opening hours text */
 "daily" = "Hər gün";
-"twentyfour_seven" = "7/24";
+"twentyfour_seven" = "24/7";
 "day_off_today" = "Bu gün bağlıdır";
-"day_off" = "Bağlı";
-"midnight" = "Gecəyarı";
+"day_off" = "Bağlıdır";
+"midnight" = "Gecəyarısı";
 "noon" = "Günorta";
 "today" = "Bu gün";
 "opens_in" = "%@ sonra açılır";
 "closes_in" = "%@ sonra bağlanır";
-"closed" = "Bağlı";
+"closed" = "Bağlıdır";
 "no_osm_account" = "OpenStreetMap hesabınız yoxdur?";
-"register_at_openstreetmap" = "OpenStreetMap üçün qeydiyyatdan keçin";
+"register_at_openstreetmap" = "OpenStreetMap-də qeydiyyatdan keç";
 "login" = "Daxil ol";
-"login_osm" = "OpenStreetMap-a daxil olun";
-"forgot_password" = "Parolu unutmusunuz?";
-"logout" = "Çıxış";
-"edit_place" = "Məkanı Redaktə edin";
-"add_language" = "Dil əlavə edin";
+"login_osm" = "OpenStreetMap-ə daxil ol";
+"forgot_password" = "Şifrənizi unutmusunuz?";
+"logout" = "Hesabdan çıx";
+"edit_place" = "Yeri redaktə et";
+"add_language" = "Dil əlavə et";
 
 /* Editable House Number text field (in address block). */
 "house_number" = "Bina nömrəsi";
 "details" = "Təfərrüatlar";
 
 /* Text field to enter non-existing street name, below list of known streets around */
-"add_street" = "Küçə əlavə edin";
-"choose_language" = "Dil seçin";
-"choose_street" = "Küçə seçin";
+"add_street" = "Küçə əlavə et";
+"choose_language" = "Dil seç";
+"choose_street" = "Küçə seç";
 "cuisine" = "Mətbəx";
-"select_cuisine" = "Mətbəx seçin";
+"select_cuisine" = "Mətbəx seç";
 
 /* login text field */
 "email_or_username" = "E-poçt və ya istifadəçi adı";
-"downloader_delete_map_dialog" = "Bütün xəritə dəyişiklikləri xəritə ilə birlikdə silinəcək.";
-"downloader_update_maps" = "Xəritələri yeniləyin";
-"downloader_search_field_hint" = "Xəritəni tapın";
-"common_check_internet_connection_dialog" = "Zəhmət olmasa cihazınızın internetə qoşulduğundan əmin olun.";
+"downloader_delete_map_dialog" = "Xəritə ilə birlikdə ona etdiyiniz bütün düzəlişlər də silinəcək.";
+"downloader_update_maps" = "Xəritələri yenilə";
+"downloader_search_field_hint" = "Xəritə tap";
+"common_check_internet_connection_dialog" = "Cihazınızın internetə qoşulduğundan əmin olun.";
 "downloader_no_space_title" = "Kifayət qədər yer yoxdur";
 
 /* Message shown when there is not enough space to download maps */
-"downloader_no_space_message" = "Zəhmət olmasa lazımsız məlumatları silin";
-"editor_profile_changes" = "Təsdiqlənmiş Dəyişikliklər";
-"editor_focus_map_on_location" = "Xaç işarəsini yer və ya biznesin yerinə qoymaq üçün xəritəni dartın.";
-"editor_edit_place_title" = "Redaktə";
-"editor_add_place_title" = "Əlavə";
+"downloader_no_space_message" = "Lazımsız məlumatları silin";
+"editor_profile_changes" = "Təsdiqlənmiş dəyişikliklər";
+"editor_focus_map_on_location" = "Xəritəni elə sürüşdürün ki, çarpaz işarə əlavə etmək istədiyiniz yerin və ya müəssisənin üzərinə düşsün.";
+"editor_edit_place_title" = "Redaktə edilir";
+"editor_add_place_title" = "Əlavə olunur";
 "editor_edit_place_name_hint" = "Yerin adı";
 
 /* The second part of the editor_edit_place_name_hint to explain that name should be entered in a local language, see https://wiki.openstreetmap.org/wiki/Key:name */
 "editor_default_language_hint" = "Yerli dildə yazıldığı kimi";
 "editor_edit_place_category_title" = "Kateqoriya";
-"message_invalid_feature_position" = "Burada obyekti yerləşdirmək mümkün deyil";
+"message_invalid_feature_position" = "Bu nöqtədə obyekt yerləşdirmək mümkün deyil";
 
 /* Text in About and OSM Login screens. First %@ is replaced by a local, human readable date. */
-"osm_presentation" = "%@ tarixinə icma tərəfindən yaradılmış OpenStreetMap datası. OpenStreetMap.org saytında xəritəni necə redaktə etmək və yeniləmək haqqında ətraflı məlumat əldə edin";
-"login_to_make_edits_visible" = "OpenStreetMap hesabı yaradın və ya xəritə redaktələrinizi dünyada dərc etmək üçün daxil olun.";
+"osm_presentation" = "İcmanın hazırladığı OpenStreetMap məlumatları (%@). Xəritəni necə redaktə etmək və yeniləmək barədə OpenStreetMap.org saytında ətraflı məlumat əldə edə bilərsiniz.";
+"login_to_make_edits_visible" = "Xəritəyə etdiyiniz düzəlişləri hamı ilə paylaşmaq üçün OpenStreetMap hesabı yaradın və ya hesabınıza daxil olun.";
 
 /* Downloaded 10 **of** 20 <- it is that "of" */
-"downloader_of" = "%1$d/%2$d";
-"download_over_mobile_header" = "Mobil şəbəkə vasitəsilə endirilsin?";
-"download_over_mobile_message" = "Bəzi planlarda və ya rouminqlə bu olduqca bahalı hesab oluna bilərr.";
-"error_enter_correct_house_number" = "Etibarlı bina nömrəsini daxil edin";
-"editor_storey_number" = "Mərtəbə sayı (maks. %d)";
+"downloader_of" = "%1$d / %2$d";
+"download_over_mobile_header" = "Mobil şəbəkə üzərindən yüklənsin?";
+"download_over_mobile_message" = "Bəzi tariflərdə və ya rouminqdə bu, olduqca baha başa gələ bilər.";
+"error_enter_correct_house_number" = "Etibarlı bina nömrəsi daxil edin";
+"editor_storey_number" = "Mərtəbələrin sayı (maksimum %d)";
 
 /* Error message in Editor when a user tries to set the number of floors for a building higher than %d floors */
-"error_enter_correct_storey_number" = "Mərtəbələrin sayı %d-dən çox olmamalıdır";
-"editor_zip_code" = "Poçt kodu";
-"error_enter_correct_zip_code" = "Etibarlı poçt kodu daxil edin";
+"error_enter_correct_storey_number" = "Mərtəbələrin sayı üçün yuxarı hədd: %d";
+"editor_zip_code" = "Poçt indeksi";
+"error_enter_correct_zip_code" = "Etibarlı poçt indeksi daxil edin";
 
 /* Title for OSM note section in the editor */
-"editor_other_info" = "OpenStreetMap könüllüləri üçün qeyd (isteğe bağlı)";
-"editor_more_about_osm" = "OpenStreetMap haqqında əlavə məlumat";
+"editor_other_info" = "OpenStreetMap könüllülərinə qeyd (istəyə görə)";
+"editor_more_about_osm" = "OpenStreetMap haqqında ətraflı";
 "editor_operator" = "Operator";
 
 /* To indicate the operator of ATMs, bicycle rentals, electric vehicle charging stations… */
 "operator" = "Operator: %@";
 "editor_category_unsuitable_title" = "Uyğun kateqoriya tapa bilmirsiniz?";
-"editor_category_unsuitable_text" = "Organic Maps yalnız sadə nöqtə kateqoriyaları əlavə etməyə imkan verir, yəni şəhərlər, yollar, göllər, binaların konturları və s. daxil deyil. Zəhmət olmasa belə kateqoriyaları birbaşa <a href=\"https://www.openstreetmap.org\">OpenStreetMap.org</a> saytına əlavə edin. Ətraflı addım-addım təlimat üçün <a href=\"https://organicmaps.app/faq/editing/advanced-map-editing\">bələdç</a>imizə baxın.";
-"downloader_no_downloaded_maps_title" = "Siz heç bir xəritə endirməmisiniz";
-"downloader_no_downloaded_maps_message" = "Ünvanları tapmaq və oflayn naviqasiya etmək üçün xəritələri endirin.";
-"current_location_unknown_error_title" = "Cari yer məlum deyil.";
+"editor_category_unsuitable_text" = "Organic Maps-də yalnız nöqtə ilə göstərilən obyektləri əlavə etmək olar. Şəhərləri, yolları, gölləri, binaların konturlarını və digər bu cür obyektləri birbaşa <a href=\"https://www.openstreetmap.org\">OpenStreetMap.org</a> saytında əlavə edin. Addım-addım təlimat üçün <a href=\"https://organicmaps.app/faq/editing/advanced-map-editing\">bələdçimizə</a> baxın.";
+"downloader_no_downloaded_maps_title" = "Heç bir xəritə yükləməmisiniz";
+"downloader_no_downloaded_maps_message" = "Oflayn axtarış və naviqasiya üçün xəritələri yükləyin.";
+"current_location_unknown_error_title" = "Cari məkan naməlumdur.";
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "km/saat";
@@ -608,7 +608,7 @@
 "miles_per_hour" = "mil/saat";
 
 /* Short label for hours (time unit), placed after a number */
-"hour" = "saat";
+"hour" = "s";
 
 /* Short label for minutes (time unit), placed after a number */
 "minute" = "dəq";
@@ -618,55 +618,55 @@
 
 /* Short label for seconds (time unit), placed after a number */
 "second" = "san";
-"placepage_more_button" = "Digər";
-"placepage_personal_notes_hint" = "Şəxsi qeydlər (mətn və ya html)";
+"placepage_more_button" = "Daha çox";
+"placepage_personal_notes_hint" = "Şəxsi qeydlər (mətn və ya HTML)";
 "editor_comment_hint" = "Şərh…";
-"editor_reset_edits_message" = "Bütün yerli dəyişikliklər ləğv edilsin?";
-"editor_reset_edits_button" = "İmtina";
-"editor_remove_place_message" = "Əlavə edilmiş məkan silinsin?";
+"editor_reset_edits_message" = "Bu yerlə bağlı cihazda etdiyiniz bütün düzəlişlər silinsin?";
+"editor_reset_edits_button" = "Düzəlişləri sil";
+"editor_remove_place_message" = "Əlavə edilmiş yer silinsin?";
 "editor_remove_place_button" = "Sil";
-"editor_place_doesnt_exist" = "Bu yer mövcud deyil";
+"editor_place_doesnt_exist" = "Yer mövcud deyil";
 
 /* Phone number error message */
 "error_enter_correct_phone" = "Etibarlı telefon nömrəsi daxil edin";
-"error_enter_correct_web" = "Etibarlı veb ünvanı daxil edin";
-"error_enter_correct_email" = "Etibarlı e-poçt ünvanını daxil edin";
-"placepage_add_place_button" = "OpenStreetMap-a Yer əlavə edin";
+"error_enter_correct_web" = "Düzgün veb-ünvan daxil edin";
+"error_enter_correct_email" = "Etibarlı e-poçt ünvanı daxil edin";
+"placepage_add_place_button" = "OpenStreetMap-ə yer əlavə et";
 
 /* Displayed when saving some edits to the map to warn against publishing personal data */
-"editor_share_to_all_dialog_title" = "Bunu bütün istifadəçilərə göndərmək istəyirsiniz?";
+"editor_share_to_all_dialog_title" = "Bütün istifadəçilərə göndərmək istəyirsiniz?";
 
 /* Dialog before publishing the modifications to the public map. */
-"editor_share_to_all_dialog_message_1" = "Heç bir şəxsi məlumat daxil etmədiyinizə əmin olun.";
-"editor_share_to_all_dialog_message_2" = "OpenStreetMap redaktorları dəyişikliklərinizi yoxlayacaq və hər hansı sualınız olarsa, sizinlə əlaqə saxlayacaq.";
-"navigation_stop_button" = "Dayan";
+"editor_share_to_all_dialog_message_1" = "Heç bir gizli və ya şəxsi məlumat daxil etmədiyinizə əmin olun.";
+"editor_share_to_all_dialog_message_2" = "OpenStreetMap redaktorları dəyişiklikləri yoxlayacaq və sualları olarsa sizinlə əlaqə saxlayacaqlar.";
+"navigation_stop_button" = "Dayandır";
 
 /* For the first routing */
 "accept" = "Qəbul et";
 
 /* For the first routing */
 "decline" = "Rədd et";
-"mobile_data_dialog" = "Ətraflı məlumatı görmək üçün mobil internetdən istifadə etmək istəyirsiniz?";
-"mobile_data_option_always" = "İstənilən vaxt istifadə edin";
-"mobile_data_option_today" = "Sadəcə bu gün";
-"mobile_data_option_not_today" = "Bu gün istifadə etməyin";
-"mobile_data" = "Mobil Internet";
+"mobile_data_dialog" = "Ətraflı məlumatı göstərmək üçün mobil internetdən istifadə edilsin?";
+"mobile_data_option_always" = "Həmişə istifadə et";
+"mobile_data_option_today" = "Yalnız bu gün";
+"mobile_data_option_not_today" = "Bu gün istifadə etmə";
+"mobile_data" = "Mobil internet";
 
 /* NOTE to translators: please synchronize your translation with the English one. */
-"mobile_data_description" = "Xəritə yeniləmə bildirişləri və redaktələrin yüklənməsi üçün mobil internet tələb olunur.";
-"mobile_data_option_never" = "Heç vaxt istifadə etməyin";
-"mobile_data_option_ask" = "Həmişə Soruşun";
-"traffic_update_maps_text" = "Nəqliyyat məlumatlarını göstərmək üçün xəritələr yenilənməlidir.";
-"big_font" = "Xəritədə şrift ölçüsünü artırın";
+"mobile_data_description" = "Xəritə yeniləmələri haqqında bildirişlər almaq və düzəlişləri göndərmək üçün mobil internet tələb olunur.";
+"mobile_data_option_never" = "Heç vaxt istifadə etmə";
+"mobile_data_option_ask" = "Həmişə soruş";
+"traffic_update_maps_text" = "Yol hərəkəti məlumatlarını göstərmək üçün xəritələr yenilənməlidir.";
+"big_font" = "Xəritədəki yazıları böyüt";
 
 /* "traffic" as in "road congestion" */
-"traffic_data_unavailable" = "Nəqliyyat məlumatları mövcud deyil";
-"enable_logging" = "Girişi aktivləşdirin";
-"transliteration_title" = "Latın transliterasiyası";
-"placepage_remove_stop" = "Kəsmə nöqtəsini silin";
+"traffic_data_unavailable" = "Yol hərəkəti məlumatları mövcud deyil";
+"enable_logging" = "Diaqnostika qeydlərini aktivləşdir";
+"transliteration_title" = "Latın əlifbasına transliterasiya et";
+"placepage_remove_stop" = "Dayanacağı sil";
 
 /* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
-"route_add_destination" = "Təyinat əlavə et";
+"route_add_destination" = "Təyinat yeri əlavə et";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "Dayanacaq əlavə et";
@@ -676,74 +676,74 @@
 /* Do not display all bookmark lists on the map */
 "bookmark_lists_hide_all" = "Hamısını gizlət";
 "bookmark_lists_show_all" = "Hamısını göstər";
-"bookmarks_create_new_group" = "Yeni siyahı yaradın";
+"bookmarks_create_new_group" = "Yeni siyahı yarat";
 
 /* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Əlfəcinləri və fraqmentləri idxal edin";
-"bookmarks_error_message_share_general" = "Tətbiq xətası səbəbindən paylaşmaq mümkün deyil";
+"bookmarks_import" = "Əlfəcinləri və trekləri idxal et";
+"bookmarks_error_message_share_general" = "Tətbiq xətası səbəbindən paylaşmaq mümkün olmadı";
 "bookmarks_error_title_share_empty" = "Paylaşım xətası";
-"bookmarks_error_message_share_empty" = "Boş siyahı paylaşıla bilməz";
-"bookmarks_error_message_empty_list_name" = "Siyahı adını daxil edin";
-"bookmarks_error_title_list_name_already_taken" = "Bu ad artıq götürülüb";
+"bookmarks_error_message_share_empty" = "Boş siyahını paylaşmaq olmaz";
+"bookmarks_error_message_empty_list_name" = "Siyahının adını daxil edin";
+"bookmarks_error_title_list_name_already_taken" = "Bu ad artıq istifadədədir";
 "profile" = "OpenStreetMap profili";
-"restore" = "Bərpa";
+"restore" = "Bərpa et";
 
 /* Settings privacy group in settings screen */
 "privacy" = "Məxfilik";
-"privacy_policy" = "Gizlilik Siyasəti";
-"terms_of_use" = "İstifadə qaydaları";
+"privacy_policy" = "Məxfilik siyasəti";
+"terms_of_use" = "İstifadə şərtləri";
 
 /* Hiking routes layer name in the Styles and Layers dialog */
-"button_layer_hiking" = "Piyada gəzinti";
+"button_layer_hiking" = "Piyada yürüş";
 
 /* Cycling routes layer name in the Styles and Layers dialog */
-"button_layer_cycling" = "Velosiped gəzintisi";
+"button_layer_cycling" = "Velosiped";
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "Peyk";
 
 /* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "Metro";
-"layers_title" = "Xəritə Üslubları və Qatları";
+"layers_title" = "Xəritə üslubları və qatlar";
 
 /* Button to change the color of all bookmarks in the current list */
-"change_all_bookmarks_color" = "Bütün əlfəcinlərin rəngini dəyişdir";
+"change_all_bookmarks_color" = "Bütün əlfəcinlərin rəngini dəyiş";
 
 /* Button to change the color of all tracks in the current list */
-"change_all_tracks_color" = "Bütün treklərin rəngini dəyişdir";
+"change_all_tracks_color" = "Bütün treklərin rəngini dəyiş";
 
 /* Menu title for exporting a file in the default KMZ format */
-"export_file" = "KMZ ixrac edin";
+"export_file" = "KMZ formatında ixrac et";
 
 /* Menu title for exporting a file in GPX format */
-"export_file_gpx" = "GPX ixrac edin";
+"export_file_gpx" = "GPX formatında ixrac et";
 
 /* Menu title for exporting a file in GeoJSON format */
-"export_file_geojson" = "GeoJSON ixrac edin";
-"delete_list" = "Siyahını silin";
+"export_file_geojson" = "GeoJSON formatında ixrac et";
+"delete_list" = "Siyahını sil";
 "speedcams_alert_title" = "Sürət kameraları";
-"place_description_title" = "Məkan Təsviri";
+"place_description_title" = "Yerin təsviri";
 
 /* "Speed cameras" settings menu option (should be short! no more than 47-50 chars) to warn a driver if there is a risk of exceeding the speed limit */
-"pref_tts_speedcams_auto" = "Sürətlə bağlı xəbərdarlıq edin";
+"pref_tts_speedcams_auto" = "Sürət həddini aşdıqda xəbərdarlıq et";
 
 /* Speed camera settings menu option - Always warn (about speedcams) */
-"pref_tts_speedcams_always" = "Həmişə xəbərdar edin";
+"pref_tts_speedcams_always" = "Həmişə xəbərdarlıq et";
 
 /* Speed camera settings menu option - Never warn (about speedcams) */
-"pref_tts_speedcams_never" = "Heç xəbərdar etməyin";
-"power_managment_title" = "Enerji qənaət rejimi";
-"power_managment_description" = "Bəzi funksionallıq hesabına enerji istehlakını azaltmağa çalışın.";
+"pref_tts_speedcams_never" = "Heç vaxt xəbərdarlıq etmə";
+"power_managment_title" = "Enerjiyə qənaət rejimi";
+"power_managment_description" = "Enerji sərfiyyatını azaltmaq üçün bəzi funksiyalar məhdudlaşdırılır.";
 "power_managment_setting_never" = "Heç vaxt";
-"power_managment_setting_auto" = "Avtomatik";
-"power_managment_setting_manual_max" = "Maksimum enerji qənaəti";
+"power_managment_setting_auto" = "Batareyanın enerjisi az olduqda";
+"power_managment_setting_manual_max" = "Həmişə";
 
 /* Settings/Bookmark Text Placement */
-"bookmarks_text_placement_title" = "Xəritədə nişan adları";
-"bookmarks_text_placement_description" = "Əgər çoxlu nişanlar varsa, onların adlarını xəritədə göstərmək tətbiqin işini ləngidə bilər.";
+"bookmarks_text_placement_title" = "Xəritədə əlfəcin adları";
+"bookmarks_text_placement_description" = "Əlfəcinlər həddindən artıq çoxdursa, onların adlarının xəritədə göstərilməsi tətbiqin işini ləngidə bilər.";
 "show_to_the_right" = "Sağda göstər";
 "show_at_the_bottom" = "Aşağıda göstər";
-"enable_logging_warning_message" = "Yardım dialoq qutusunda “Problemi bildir” istifadə etməklə probleminizlə bağlı ətraflı diaqnostik jurnalları qeyd etmək və bizə göndərmək üçün bu seçimi müvəqqəti aktivləşdirin. Qeydlərə məkan məlumatı daxil ola bilər";
+"enable_logging_warning_message" = "Problemlə bağlı ətraflı diaqnostika qeydləri toplamaq üçün bu seçimi müvəqqəti aktivləşdirin. Sonra “Kömək” bölməsində “Xəta bildir” seçiminə toxunub qeydləri bizə göndərin. Qeydlərdə məkanınız barədə məlumat ola bilər.";
 
 /* Driving profile in routing options settings. */
 "routing_options_driving" = "Avtomobillə";
@@ -755,41 +755,41 @@
 "routing_options_walking" = "Piyada";
 
 /* Section heading for routing settings shared by every routing mode. */
-"routing_options_all_modes" = "Bütün hərəkət növləri";
-"driving_options_title" = "Marşrutlaşdırma seçimləri";
+"routing_options_all_modes" = "Bütün marşrut rejimləri";
+"driving_options_title" = "Marşrut tənzimləmələri";
 
 /* Routing setting that automatically reorders intermediate stops */
 "route_optimization" = "Marşrutun optimallaşdırılması";
 
 /* Explains that route optimization automatically reorders intermediate stops */
-"route_optimization_description" = "Daha səmərəli marşrut yaratmaq üçün aralıq dayanacaqları avtomatik olaraq yenidən sıralayır.";
+"route_optimization_description" = "Daha səmərəli marşrut yaratmaq üçün aralıq dayanacaqların sırasını avtomatik dəyişir.";
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
-"avoid_tolls" = "Rüsumlardan çəkinin";
+"avoid_tolls" = "Ödənişli yollardan yayın";
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
-"avoid_unpaved" = "Asfaltsız yollardan çəkinin";
+"avoid_unpaved" = "Örtüksüz yollardan yayın";
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
-"avoid_ferry" = "Bərə keçidlərindən çəkinin";
+"avoid_ferry" = "Bərələrdən yayın";
 
 /* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
-"avoid_difficult_trails" = "Çətin cığırlardan çəkinin";
+"avoid_difficult_trails" = "Çətin cığırlardan yayın";
 
 /* Routing option to avoid stairs on walking and cycling routes */
-"avoid_steps" = "Pilləkənlərdən çəkinin";
-"avoid_motorways" = "Magistral yoldan çəkinin";
+"avoid_steps" = "Pilləkənlərdən yayın";
+"avoid_motorways" = "Avtomagistrallardan yayın";
 "unable_to_calc_alert_title" = "Marşrutu hesablamaq mümkün deyil";
-"unable_to_calc_alert_subtitle" = "Təəssüf ki, seçdiyiniz seçimlərə görə marşrut tapa bilmədik. Seçimləri dəyişdirin və yenidən cəhd edin";
-"toll_road" = "Ücrətli yol";
-"unpaved_road" = "Asfaltsız yol";
+"unable_to_calc_alert_subtitle" = "Marşrut tapılmadı. Buna marşrut tənzimləmələri və ya OpenStreetMap məlumatlarının natamam olması səbəb ola bilər. Tənzimləmələri dəyişib yenidən cəhd edin.";
+"toll_road" = "Ödənişli yol";
+"unpaved_road" = "Örtüksüz yol";
 "ferry_crossing" = "Bərə keçidi";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Pilləkənlər";
 
 /* Route warning shown on the map for this obstacle type. */
-"road_warning_gate" = "Qapı";
+"road_warning_gate" = "Darvaza";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_lift_gate" = "Şlaqbaum";
@@ -798,137 +798,137 @@
 "yes" = "Bəli";
 
 /* A generic "No" button in dialogs */
-"no" = "Yox";
+"no" = "Xeyr";
 
 /* E.g. "WiFi:Yes" */
-"yes_available" = "Var";
+"yes_available" = "Bəli";
 
 /* E.g. "WiFi:No" */
-"no_available" = "Yox";
+"no_available" = "Xeyr";
 
 /* To indicate the capacity of car parkings, bicycle parkings, electric vehicle charging stations… */
-"capacity" = "Sıxlıq: %@";
+"capacity" = "Tutum: %@";
 
 /* To indicate the network of ATMs, bicycle rentals, electric vehicle charging stations… */
 "network" = "Şəbəkə: %@";
-"trip_finished" = "Sən gəldin!";
-"ok" = "Yaxşı";
+"trip_finished" = "Çatdınız!";
+"ok" = "Oldu";
 
 /* max. 10 symbols, both iOS and Android */
-"sort" = "Çeşid…";
+"sort" = "Sırala…";
 "week_ago_sorttype" = "Bir həftə əvvəl";
 "month_ago_sorttype" = "Bir ay əvvəl";
 "moremonth_ago_sorttype" = "Bir aydan çox əvvəl";
 "moreyear_ago_sorttype" = "Bir ildən çox əvvəl";
-"near_me_sorttype" = "Mənə yaxın";
+"near_me_sorttype" = "Yaxınlığımda";
 "others_sorttype" = "Digərləri";
 
 /* Failed planning route message in navigation view */
 "routing_planning_error" = "Marşrutun planlaşdırılması uğursuz oldu";
 
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
-"dialog_routing_download_and_update_maps" = "Marşrut hesablamaq üçün proqnozlaşdırılan yol boyunca bütün xəritəni endirin və yeniləyin.";
+"dialog_routing_download_and_update_maps" = "Marşrutu hesablamaq üçün planlaşdırılan yol boyunca bütün xəritələri yükləyin və yeniləyin.";
 "editor_done_dialog_1" = "Siz dünya xəritəsini dəyişdiniz. Gizlətməyin! Dostlarınıza deyin və birlikdə redaktə edin.";
-"share_with_friends" = "Dostlarınızla paylaşın";
+"share_with_friends" = "Dostlarla paylaş";
 
 /* Place Page opening hours text */
 "closed_now" = "İndi bağlıdır";
-"opens_tomorrow_at" = "Sabah açılır %@";
-"opens_dayoftheweek_at" = "%1$@ %2$@ açılır";
-"opens_at" = "Açılır %@";
-"closes_at" = "Bağlanır %@";
-"add_opening_hours" = "Açılış saatlarını əlavə edin";
-"password_8_chars_min" = "Parol (ən azı 8 simvol)";
+"opens_tomorrow_at" = "Sabah açılış vaxtı: %@";
+"opens_dayoftheweek_at" = "Açılış vaxtı: %1$@, %2$@";
+"opens_at" = "Açılış vaxtı: %@";
+"closes_at" = "Bağlanma vaxtı: %@";
+"add_opening_hours" = "İş saatlarını əlavə et";
+"password_8_chars_min" = "Şifrə (ən azı 8 simvol)";
 "invalid_username_or_password" = "Yanlış istifadəçi adı və ya şifrə.";
-"osm_account" = "OSM Hesabı";
+"osm_account" = "OpenStreetMap hesabı";
 
 /* Information text: "Last upload 11.01.2016" */
-"last_upload" = "Son yükləmə";
+"last_upload" = "Son göndərilmə";
 "thank_you" = "Təşəkkür edirik";
-"place_name" = "Yerin Adı";
+"place_name" = "Yerin adı";
 "phone" = "Telefon";
 "please_note" = "Diqqət edin";
 "migration_download_error_dialog" = "Yükləmə xətası";
-"editor_add_select_category" = "Kateqoriya seçin";
+"editor_add_select_category" = "Kateqoriya seç";
 "editor_add_select_category_all_subtitle" = "Bütün kateqoriyalar";
 "whatsnew_editor_message_1" = "Xəritəyə yeni yerlər əlavə edin və mövcud yerləri birbaşa tətbiqdən redaktə edin.";
-"dialog_incorrect_feature_position" = "Ünvanı dəyişdirin";
+"dialog_incorrect_feature_position" = "Məkanı dəyiş";
 
 /* Error dialog no space */
-"migration_no_space_message" = "Endirmək üçün daha çox yerə ehtiyacınız var. Zəhmət olmasa önəmli olmayan məlumatları silin.";
+"migration_no_space_message" = "Yükləmək üçün daha çox yer lazımdır. Lazımsız məlumatları silin.";
 "editor_sharing_title" = "Organic Maps xəritələrini təkmilləşdirdim";
 "editor_detailed_description_hint" = "Ətraflı şərh";
-"editor_detailed_description" = "Təklif etdiyiniz dəyişikliklər OpenStreetMap icmasına yerləşdiriləcək. Zəhmət olmasa Organic Maps'da redaktə edilə bilməyən əlavə detalları izah edin.";
+"editor_detailed_description" = "Təklif etdiyiniz düzəlişlər OpenStreetMap icmasına göndəriləcək. Organic Maps-də redaktə edə bilmədiyiniz əlavə məlumatları burada qeyd edin.";
 "current_location_unknown_error_message" = "Məkanınızı axtararkən xəta baş verdi. Cihazınızın düzgün işlədiyini yoxlayın və sonra yenidən cəhd edin.";
-"location_services_disabled_header" = "Məkan xidmətləri deaktiv edilib";
-"location_services_disabled_message" = "Cihaz parametrlərində geolokasiyaya girişi aktiv edin";
-"location_services_disabled_1" = "1. Parametrləri açın";
-"location_services_disabled_2" = "2. Məkan üzərinə toxunun";
+"location_services_disabled_header" = "Məkan xidmətləri söndürülüb";
+"location_services_disabled_message" = "Cihazın tənzimləmələrində məkan məlumatlarına girişi aktivləşdirin";
+"location_services_disabled_1" = "1. Tənzimləmələri açın";
+"location_services_disabled_2" = "2. \"Məkan\" seçiminə toxunun";
 
 /* iOS Dialog for the case when the location permission is not granted; you might find the exact wording for your language here: https://support.apple.com/en-us/102647 (replace 'en-us' in URL with your language/region) */
 "location_services_disabled_3" = "3. \"Tətbiqdən istifadə edərkən\" seçin";
-"location_services_disabled_on_device_2" = "2. Məxfilik seçin";
-"location_services_disabled_on_device_3" = "3. Məkan Xidmətləri seçin";
-"location_services_disabled_on_device_4" = "4. Məkan Xidmətlərini yandırın";
-"location_services_disabled_on_device_additional_message" = "Yoxsa Location olmadan Organic Maps-dən istifadə etməyə davam edin";
-"placepage_call_button" = "Zəng";
-"placepage_bookmark_name_hint" = "Əlfəcin Adı";
-"placepage_delete_bookmark_button" = "Əlfəcini silin";
-"editor_edits_sent_message" = "Təklif etdiyiniz dəyişikliklər təqdim edildi";
+"location_services_disabled_on_device_2" = "2. \"Məxfilik\" seçin";
+"location_services_disabled_on_device_3" = "3. \"Məkan xidmətləri\" seçin";
+"location_services_disabled_on_device_4" = "4. Məkan xidmətlərini aktivləşdirin";
+"location_services_disabled_on_device_additional_message" = "Və ya Organic Maps-dən məkan məlumatları olmadan istifadə etməyə davam edin";
+"placepage_call_button" = "Zəng et";
+"placepage_bookmark_name_hint" = "Əlfəcin adı";
+"placepage_delete_bookmark_button" = "Əlfəcini sil";
+"editor_edits_sent_message" = "Qeydiniz OpenStreetMap-ə göndəriləcək";
 "text_more_button" = "…daha çox";
 "refresh" = "Yenilə";
-"general_settings" = "Ümumi Parametrlər";
+"general_settings" = "Ümumi tənzimləmələr";
 
 /* "traffic" as in road congestion */
-"traffic_update_app_message" = "Nəqliyyat məlumatlarına baxmaq üçün tətbiq yenilənməlidir.";
-"log_file_size" = "Giriş faylının ölçüsü: %@";
-"placepage_replace_stop" = "Duruşu əvəz et";
+"traffic_update_app_message" = "Yol hərəkəti məlumatlarını göstərmək üçün tətbiq yenilənməlidir.";
+"log_file_size" = "Diaqnostika faylının ölçüsü: %@";
+"placepage_replace_stop" = "Dayanacağı əvəz et";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
-"alert_reauth_message_ios" = "Bütün xəritə redaktələrinizi avtomatik yükləmək üçün OpenStreetMap-a daxil olun.";
+"alert_reauth_message_ios" = "Bütün xəritə düzəlişlərinizi avtomatik göndərmək üçün OpenStreetMap-ə daxil olun. Ətraflı məlumat:";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's link part */
 "alert_reauth_link_text_ios" = "burada";
-"downloader_hide_screen" = "Ekranı Gizlət";
+"downloader_hide_screen" = "Ekranı gizlət";
 "downloader_percent" = "%@ (%@ / %@)";
-"downloader_process" = "%@ endirilir…";
-"downloader_applying" = "%@ həyata keçirilir…";
+"downloader_process" = "%@ yüklənir…";
+"downloader_applying" = "%@ tətbiq olunur…";
 "bookmarks_error_title_list_name_too_long" = "Bu ad çox uzundur";
 "bookmarks_detect_title" = "Yeni fayllar aşkar edildi";
 "button_convert" = "Çevir";
-"bookmarks_convert_error_title" = "Səhv";
+"bookmarks_convert_error_title" = "Xəta";
 "bookmarks_convert_error_message" = "Bəzi fayllar çevrilmədi.";
 "title_error_downloading_bookmarks" = "Xəta baş verdi";
 "popular_place" = "Məşhur";
-"hide_from_map" = "Xəritədən gizlədin";
-"tags_loading_error_subtitle" = "Etiketləri yükləyərkən xəta baş verdi, zəhmət olmasa yenidən cəhd edin";
+"hide_from_map" = "Xəritədə gizlət";
+"tags_loading_error_subtitle" = "Etiketləri yükləyərkən xəta baş verdi. Yenidən cəhd edin";
 "trip_start" = "Gedək";
-"pick_destination" = "Hədəf";
+"pick_destination" = "Təyinat yeri";
 "search_results" = "Axtarış nəticələri";
 "then_turn" = "Daha sonra";
 "redirect_route_alert" = "Marşrutu yenidən yaratmaq istərdinizmi?";
 "keyboard_availability_alert" = "Sürücülük zamanı klaviatura istifadə edilə bilməz";
 "dialog_routing_change_start_carplay" = "Cari məkanınızdan marşrut yaratmaq mümkün deyil";
-"dialog_routing_change_end_carplay" = "Təyinat yerinə marşrut yaratmaq mümkün deyil. Zəhmət olmasa başqa nöqtə seçin";
-"dialog_routing_check_gps_carplay" = "GPS siqnalı yoxdur. Zəhmət olmasa açıq sahəyə keçin";
-"dialog_routing_unable_locate_route_carplay" = "Marşrut yaratmaq mümkün deyil. Zəhmət olmasa başqa marşrut nöqtəsini göstərin";
-"dialog_routing_download_files_carplay" = "Marşrutlar yaratmaq üçün əksik xəritələri cihazınıza endirin";
-"dialog_routing_system_error_carplay" = "Xəta baş verdi. Zəhmət olmasa tətbiqi yenidən başladın";
+"dialog_routing_change_end_carplay" = "Təyinat yerinə marşrut tapılmadı. Başqa təyinat yeri seçin";
+"dialog_routing_check_gps_carplay" = "GPS siqnalı yoxdur. Açıq sahəyə keçin";
+"dialog_routing_unable_locate_route_carplay" = "Marşrut qurmaq mümkün olmadı. Başqa marşrut nöqtələri seçin";
+"dialog_routing_download_files_carplay" = "Marşrut yaratmaq üçün çatışmayan xəritələri cihazınıza yükləyin";
+"dialog_routing_system_error_carplay" = "Xəta baş verdi. Tətbiqi yenidən başladın";
 "dialog_routing_rebuild_from_current_location_carplay" = "Marşrut cari yerinizdən yenidən yaradılacaq";
 "dialog_routing_rebuild_for_vehicle_carplay" = "Marşrut sürücülük marşrutuna çevriləcək";
 "not_all_shown_bookmarks_carplay" = "Bütün əlfəcinlər göstərilmir";
 "switch_to_phone_bookmarks_carplay" = "Bütün əlfəcinləri görmək üçün telefona keçin";
 "speedcams_alert_title_carplay_1" = "Sürət kameraları";
 "speedcams_alert_title_carplay_2" = "Sürət xəbərdarlıqları";
-"download_map_carplay" = "Organic Maps tətbiqindən xəritələri cihazınıza endirin";
-"carplay_roundabout_exit" = "%@ çıxın";
+"download_map_carplay" = "Xəritələri mobil cihazınızdakı tətbiqdə yükləyin";
+"carplay_roundabout_exit" = "%@ çıxış";
 
 /* iOS */
-"sort_default" = "Defolt olaraq çeşidləyin";
-"sort_type" = "Növə görə çeşidləyin";
-"sort_distance" = "Məsafəyə görə çeşidləyin";
-"sort_date" = "Tarixə görə çeşidləyin";
-"sort_name" = "Ada görə çeşidləyin";
+"sort_default" = "Standart qaydada sırala";
+"sort_type" = "Növə görə sırala";
+"sort_distance" = "Məsafəyə görə sırala";
+"sort_date" = "Tarixə görə sırala";
+"sort_name" = "Ada görə sırala";
 
 
 /********** Bookmark types used for sorting **********/
@@ -943,11 +943,11 @@
 "hotels" = "Otellər";
 "buildings" = "Binalar";
 "money" = "Pul";
-"shops" = "Ticarət mərkəzləri";
+"shops" = "Mağazalar";
 "parkings" = "Dayanacaqlar";
 "fuel_places" = "Yanacaqdoldurma məntəqələri";
-"medicine" = "Dərman";
-"search_in_the_list" = "Siyahıda axtarın";
+"medicine" = "Tibb";
+"search_in_the_list" = "Siyahıda axtar";
 "religious_places" = "Dini yerlər";
 
 /* Button that starts multi-selection in a bookmark list. */
@@ -957,23 +957,23 @@
 "select_all" = "Hamısını seç";
 
 /* Action that clears the multi-selection in a bookmark list. */
-"deselect_all" = "Seçimi ləğv et";
+"deselect_all" = "Bütün seçimləri ləğv et";
 "transit_not_found" = "Metro naviqasiyası bu ərazidə hələ mövcud deyil";
 "dialog_pedestrian_route_is_long_header" = "Metro marşrutu tapılmadı";
-"dialog_pedestrian_route_is_long_message" = "Metro stansiyasına ən yaxın marşrutun başlanğıc və ya bitmə nöqtəsini seçin";
+"dialog_pedestrian_route_is_long_message" = "Başlanğıc nöqtəsini və ya təyinat yerini metro stansiyasına daha yaxın seçin";
 
 /* Layers menu: label of the 3D terrain layer button */
 "button_layer_terrain" = "3D relyef";
 "isolines_location_error_dialog" = "Kontur xətlərini görmək üçün bu bölgəni yeniləyin";
-"elevation_profile_ascent" = "Qalxmaq";
+"elevation_profile_ascent" = "Yüksəliş";
 "elevation_profile_descent" = "Eniş";
 "elevation_profile_min_elevation" = "Min. hündürlük";
 "elevation_profile_max_elevation" = "Maks. hündürlük";
-"isolines_toast_zooms_1_10" = "İzohipləri görmək üçün xəritəni böyüdün";
-"downloader_loading_ios" = "Endirilir";
+"isolines_toast_zooms_1_10" = "Kontur xətlərinə baxmaq üçün yaxınlaşdırın";
+"downloader_loading_ios" = "Yüklənir";
 
 /* Telegram group url for the "?" About page */
-"telegram_url" = "https://t.me/OrganicMapsTR";
+"telegram_url" = "https://t.me/OrganicMapsApp";
 
 /* Instagram account url for the "?" About page */
 "instagram_url" = "https://www.instagram.com/organicmaps.app";
@@ -982,62 +982,62 @@
 "translated_om_site_url" = "https://organicmaps.app/";
 
 /* Link to OSM wiki for Editor, Profile and About pages */
-"osm_wiki_about_url" = "https://wiki.openstreetmap.org/wiki/Tr:About";
+"osm_wiki_about_url" = "https://wiki.openstreetmap.org/wiki/About_OpenStreetMap";
 
 /* App Tip #00 */
-"app_tip_00" = "İcma tərəfindən yaradılmış xəritələrimizdən istifadə etdiyiniz üçün təşəkkür edirik!";
+"app_tip_00" = "İcmamızın hazırladığı xəritələrdən istifadə etdiyiniz üçün təşəkkür edirik!";
 
 /* App tip #01 */
-"app_tip_01" = "Sizin ianələriniz və dəstəyinizlə biz dünyanın ən yaxşı xəritələrini yarada bilərik!";
+"app_tip_01" = "İanələriniz və dəstəyinizlə dünyanın ən yaxşı xəritələrini yarada bilərik!";
 
 /* App tip #02 */
-"app_tip_02" = "Tətbiqimizi bəyənirsiniz? İnkişafı dəstəkləmək üçün ianə edin! Hələ bəyənmirsiniz? Niyə belə olduğunu bizə bildirin, biz də düzəldək!";
+"app_tip_02" = "Tətbiqimizi bəyənirsiniz? İanə edərək onun inkişafına dəstək olun! Hələ də bəyənmədiyiniz cəhətlər var? Bizə yazın ki, onları düzəldək!";
 
 /* App tip #03 */
-"app_tip_03" = "Əgər proqram tərtibatçısını tanıyırsınızsa, ona ehtiyac duyduğunuz funksiyanı əlavə etməsini xahiş edə bilərsiniz.";
+"app_tip_03" = "Proqram tərtibatçısı tanıyırsınızsa, ondan ehtiyacınız olan funksiyanı əlavə etməsini xahiş edə bilərsiniz.";
 
 /* App tip #04 */
-"app_tip_04" = "Nəyisə seçmək üçün xəritədə istənilən yerə toxunun. Gizlətmək və interfeysi geri göstərmək üçün uzun müddət toxunun.";
+"app_tip_04" = "Obyekt seçmək üçün xəritədə ona toxunun. İnterfeysi gizlətmək və ya göstərmək üçün barmağınızı xəritənin üzərində basılı saxlayın.";
 
 /* App tip #05 */
-"app_tip_05" = "Xəritədə cari yerinizi seçə biləcəyinizi bilirdinizmi?";
+"app_tip_05" = "Xəritədə cari məkanınızı seçə biləcəyinizi bilirdinizmi?";
 
 /* App tip #06 */
-"app_tip_06" = "Tətbiqimizi dilinizə tərcümə etməyə kömək edə bilərsiniz.";
+"app_tip_06" = "Tətbiqimizi öz dilinizə tərcümə etməyə kömək edə bilərsiniz.";
 
 /* App tip #07 */
-"app_tip_07" = "Tətbiqimiz bir neçə həvəskar və icma tərəfindən hazırlanıb.";
+"app_tip_07" = "Tətbiqimiz bir neçə həvəskar və icma tərəfindən hazırlanmışdır.";
 
 /* App tip #08 */
 "app_tip_08" = "Xəritə məlumatlarını asanlıqla düzəldə və təkmilləşdirə bilərsiniz.";
 
 /* App tip #09 */
-"app_tip_09" = "Əsas məqsədimiz sizin sevəcəyiniz sürətli, məxfiliyə yönəlmiş, istifadəsi asan xəritələr yaratmaqdır.";
+"app_tip_09" = "Əsas məqsədimiz sürətli, istifadəsi asan, məxfiliyinizi qoruyan və sevəcəyiniz xəritələr yaratmaqdır.";
 
 /* Text on the Android Auto or CarPlay placeholder screen that maps are displayed on the phone screen */
-"car_used_on_the_phone_screen" = "İndi telefon ekranında Organic Maps istifadə edirsiniz";
+"car_used_on_the_phone_screen" = "İndi siz telefon ekranında Organic Maps-dən istifadə edirsiniz";
 
 /* Text on the phone placeholder screen that maps are displayed on the car screen */
-"car_used_on_the_car_screen" = "Hazırda avtomobil ekranında Organic Maps istifadə edirsiniz";
+"car_used_on_the_car_screen" = "İndi siz avtomobil ekranında Organic Maps-dən istifadə edirsiniz";
 
 /* Displayed on the phone screen. Button to display maps on the phone screen instead of a car */
-"car_continue_on_the_phone" = "Telefonda davam edin";
+"car_continue_on_the_phone" = "Telefonda davam et";
 
 /* Displayed on the Android Auto or CarPlay screen. Button to display maps on the car screen instead of a phone. Must be no more than 18 symbols! */
 "car_continue_in_the_car" = "Avtomobil ekranına";
 
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
-"button_layer_outdoor" = "Yürüyüş";
+"button_layer_outdoor" = "Açıq hava";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Bütün Əlfəcinləri və Parçaları ixrac edin";
-"drive_through" = "Sürüşmə";
+"bookmarks_export" = "Bütün əlfəcinləri və trekləri ixrac et";
+"drive_through" = "Avtomobildən düşmədən xidmət";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
-"zoom_in" = "Yaxınlaşdırma";
+"zoom_in" = "Yaxınlaşdır";
 
 /* Accessibility text for the zoom-out button on the map and visible title for the CarPlay dashboard button. Keep it short. */
-"zoom_out" = "Küçült";
+"zoom_out" = "Uzaqlaşdır";
 
 /* Restaurant or other food place's menu URL field in the Editor */
 "website_menu" = "Menyu keçidi";
@@ -1046,62 +1046,62 @@
 "self_service" = "Özünəxidmət";
 
 /* To indicate if restaurant or other place has outdoor seating */
-"outdoor_seating" = "Çöldə oturma";
+"outdoor_seating" = "Açıq havada oturacaqlar";
 
 /* Prompt to start recording a track. */
-"start_track_recording" = "Marşrut qeydi";
+"start_track_recording" = "Trek yaz";
 
 /* Prompt for stopping a track recording. */
-"stop_track_recording" = "Marşrut qeydini dayandır";
+"stop_track_recording" = "Trekin yazılmasını dayandır";
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
-"track_recording_toast_nothing_to_save" = "Marşrut boşdur - saxlamaq üçün heç nə yoxdur";
+"track_recording_toast_nothing_to_save" = "Trek boşdur — saxlanılacaq heç nə yoxdur";
 
 /* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
-"edit_area" = "Sahəni redaktə edin";
+"edit_area" = "Sahəni redaktə et";
 "downloader_updating_ios" = "Yenilənir";
 
 /* Autoupdate dialog on start */
-"whats_new_auto_update_title" = "Endirdiyiniz xəritələri yeniləyin";
+"whats_new_auto_update_title" = "Yüklənmiş xəritələri yenilə";
 
 /* Autoupdate dialog on start */
-"whats_new_auto_update_message" = "Xəritələrin yenilənməsi obyektlər haqqında məlumatları yeni saxlayır";
+"whats_new_auto_update_message" = "Xəritələrin yenilənməsi obyektlər haqqında məlumatları aktual saxlayır";
 
 /* Autoupdate dialog on start */
-"whats_new_auto_update_button_size" = "Yeniləmə (%@)";
+"whats_new_auto_update_button_size" = "Yenilə (%@)";
 
 /* Autoupdate dialog on start */
-"whats_new_auto_update_button_later" = "Daha sonra davamlı yeniləyin";
+"whats_new_auto_update_button_later" = "Sonra əl ilə yenilə";
 
 /* Delete track button on track edit screen */
-"placepage_delete_track_button" = "Qeydi silin";
+"placepage_delete_track_button" = "Treki sil";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "Bu treki silmək istədiyinizə əminsiniz?";
+"placepage_delete_track_confirmation_alert_message" = "Bu treki silmək istədiyinizə əminsinizmi?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "Bu marşrut qeydi silinsin?";
+"placepage_delete_track_recording_confirmation_alert_title" = "Bu trek yazısı silinsin?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
-"continue_track_recording" = "Qeydi davam etdir";
+"continue_track_recording" = "Yazmağa davam et";
 
 /* Placeholder for track name input on track edit screen */
-"placepage_track_name_hint" = "Yol qeydinin adı";
+"placepage_track_name_hint" = "Trekin adı";
 
 /* move track or bookmark from the list button text */
-"move" = "Hərəkət edin";
+"move" = "Köçür";
 
 /* edit track screen title */
-"track_title" = "Yol qeydi";
+"track_title" = "Trek";
 
 /* Text for the editing the Track's color button. */
-"change_color" = "Rəng dəyişdirin";
+"change_color" = "Rəngi dəyiş";
 
 /* Text for the hiding track. */
-"hide_track" = "İzi gizlədin";
+"hide_track" = "Treki gizlət";
 
 /* Text for the showing track. */
-"show_track" = "İzi göstər";
+"show_track" = "Treki göstər";
 
 /* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
 "hide_area" = "Sahəni gizlət";
@@ -1109,50 +1109,50 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "Sahəni göstər";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Xəritə";
 
 /* Message for the bug report alert. */
-"bugreport_alert_message" = "İnkişaf etdiricilərə səhv hesabatı göndərmək istərdinizmi?\nOrganic Maps heç bir səhv məlumatını avtomatik olaraq toplamadığından, biz istifadəçilərimizin köməyinə güvənirik. Organic Maps-ı dəstəklədiyiniz üçün əvvəlcədən təşəkkür edirik!";
+"bugreport_alert_message" = "Tərtibatçılara xəta hesabatı göndərmək istəyirsinizmi?\nOrganic Maps xətalar barədə məlumatları avtomatik toplamadığı üçün istifadəçilərimizin köməyinə güvənirik. Organic Maps-i dəstəklədiyiniz üçün əvvəlcədən təşəkkür edirik!";
 
 /* Title for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_title" = "iCloud Sinxronizasiyasını aktivləşdirin";
+"enable_icloud_synchronization_title" = "iCloud sinxronizasiyasını aktivləşdir";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
 "enable_icloud_synchronization_message" = "iCloud sinxronizasiyası inkişaf mərhələsində olan eksperimental xüsusiyyətdir. Bütün əlfəcinlərinizin və treklərinizin ehtiyat nüsxəsini yaratdığınızdan əmin olun.";
 
 /* Title for the "iCloud Is Disabled" alert. */
-"icloud_disabled_title" = "iCloud Deaktivdir";
+"icloud_disabled_title" = "iCloud söndürülüb";
 
 /* Message for the "iCloud is Disabled" alert. */
-"icloud_disabled_message" = "Bu funksiyadan istifadə etmək üçün cihazınızın parametrlərində iCloud-u aktiv edin.";
+"icloud_disabled_message" = "Bu funksiyadan istifadə etmək üçün cihazınızın tənzimləmələrində iCloud-u aktivləşdirin.";
 
 /* Action button that enables a disabled feature, such as iCloud synchronization or location services. */
-"enable" = "Aktivləşdirin";
+"enable" = "Aktivləşdir";
 
 /* Title for the "Enable iCloud Syncronization" alert's "Backup" action button. */
-"backup" = "Yedəkləmə";
+"backup" = "Ehtiyat nüsxə";
 
 /* Title for the "iCloud synchronization failure" alert. */
-"icloud_synchronization_error_alert_title" = "iCloud sinxronizasiya uğursuzluğu";
+"icloud_synchronization_error_alert_title" = "iCloud sinxronizasiya xətası";
 
 /* iCloud error message: Failed to synchronize due to connection error */
 "icloud_synchronization_error_connection_error" = "Xəta: Bağlantı xətası səbəbindən sinxronizasiya alınmadı";
 
 /* iCloud error message: Failed to synchronize due to iCloud quota exceeded */
-"icloud_synchronization_error_quota_exceeded" = "Xəta: iCloud kvotasını keçdiyinə görə sinxronizasiya alınmadı";
+"icloud_synchronization_error_quota_exceeded" = "Xəta: iCloud kvotası aşıldığı üçün sinxronizasiya alınmadı";
 
 /* iCloud error message: iCloud is not available */
 "icloud_synchronization_error_cloud_is_unavailable" = "Xəta: iCloud mövcud deyil";
 
 /* Title for the "Recently Deleted Lists" button on the Bookmarks and Lists screen. */
-"bookmarks_recently_deleted" = "Son Silinmiş Siyahılar";
+"bookmarks_recently_deleted" = "Son silinmiş siyahılar";
 
 /* Title for the "Clear" button on the Recently Deleted Lists screen. */
 "clear" = "Sil";
 
 /* Title for the "Delete All" button on the Recently Deleted Lists screen. */
-"delete_all" = "Hamısını Sil";
+"delete_all" = "Hamısını sil";
 
 /* Title for the "Recover" button on the Recently Deleted Lists screen. */
 "recover" = "Bərpa et";
@@ -1171,17 +1171,17 @@
 
 
 /* A text for current gps location point/arrow selected on the map */
-"core_my_position" = "Ünvanım";
+"core_my_position" = "Məkanım";
 
 /* Default bookmark list name */
 "core_my_places" = "Yerlərim";
 
 /* Search category for WiFi access; any changes should be duplicated in categories.txt @category_wifi! */
 "category_wifi" = "WiFi";
-"postal_code" = "Poçt kodu";
+"postal_code" = "Poçt indeksi";
 
 /* Place Page title for long tap */
-"core_placepage_unknown_place" = "Xəritə Nöqtəsi";
+"core_placepage_unknown_place" = "Xəritə nöqtəsi";
 
 /* abbreviation for meters */
 "m" = "m";
@@ -1199,12 +1199,12 @@
 "routes_update_maps_text" = "Marşrutları göstərmək üçün xəritələr yenilənməlidir.";
 
 /* Subway exits for public transport marks on the map */
-"core_exit" = "Çıx";
+"core_exit" = "Çıxış";
 "core_entrance" = "Giriş";
 "subway_data_unavailable" = "Metro xəritəsi mövcud deyil";
 
 /* Settings/Highlight downloaded regions on the map */
-"show_downloaded_regions" = "Bənövşəyi yüklənmiş regionlar";
+"show_downloaded_regions" = "Yüklənmiş bölgələri bənövşəyi göstər";
 
 
 /********** Qt UI strings **********/
@@ -1219,13 +1219,13 @@
 
 
 /* Login to OSM button text */
-"login_osm_credentials" = "Şifrə ilə giriş";
+"login_osm_credentials" = "Şifrə ilə daxil ol";
 
 /* Login to OSM button text */
-"login_osm_browser" = "Brauzerdən istifadə edərək giriş";
+"login_osm_browser" = "Brauzerlə daxil ol";
 
 /* Editor section title that shows recently used categories (types of objects) when adding a place on the map */
-"editor_add_select_category_recent_subtitle" = "Son istifadə olunan";
+"editor_add_select_category_recent_subtitle" = "Son istifadə olunanlar";
 
 /* Toast message shown when bookmark colors are changed in category settings */
 "toast_bookmarks_color_changed" = "Əlfəcinlərin rəngi dəyişdirildi";
@@ -1234,13 +1234,13 @@
 "toast_tracks_color_changed" = "Treklərin rəngi dəyişdirildi";
 
 /* Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair */
-"choose_on_map" = "Xəritədə seçin";
+"choose_on_map" = "Xəritədə seç";
 
 /* Search field hint and full-screen map point picker title shown while choosing the starting point of a route. Kept short because shortcut and voice-search buttons narrow the field */
-"choose_start_location" = "Başlanğıc";
+"choose_start_location" = "Başlanğıc nöqtəsi";
 
 /* Search field hint and full-screen map point picker title shown while choosing the destination of a route. Kept short because shortcut and voice-search buttons narrow the field */
-"choose_destination" = "Təyinat";
+"choose_destination" = "Təyinat yeri";
 
 /* Search field hint and full-screen map point picker title shown while replacing the already set starting point of a route. Kept short because shortcut and voice-search buttons narrow the field */
 "change_start_location" = "Başlanğıcı dəyiş";
@@ -1252,13 +1252,13 @@
 "change_stop_along_route" = "Dayanacağı dəyiş";
 
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
-"routing_max_stops_reached" = "Dayanacaqların maksimum sayı doldu";
+"routing_max_stops_reached" = "Daha çox dayanacaq əlavə etmək mümkün deyil";
 
 /* Toast shown when saving a planned route as a bookmark track fails */
-"routing_save_route_error" = "Marşrutu yol qeydi kimi saxlamaq mümkün olmadı";
+"routing_save_route_error" = "Marşrutu trek kimi saxlamaq mümkün olmadı";
 
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
-"choose_point_on_map_hint" = "Xaç işarəsini yerləşdirmək üçün xəritəni hərəkət etdirin və yaxınlaşdırın";
+"choose_point_on_map_hint" = "Çarpaz işarəni lazımi yerə gətirmək üçün xəritəni sürüşdürün və miqyası dəyişin";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Marşrutu tərsinə çevir";
@@ -1271,10 +1271,10 @@
 "error_enter_correct_level" = "Etibarlı mərtəbə nömrəsi daxil edin";
 
 /* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
-"editor_level" = "Mərtəbə (birinci mərtəbə 0-dır)";
+"editor_level" = "Mərtəbə (yer səviyyəsi 0-dır)";
 
 /* Start navigation along the selected track. */
-"navigate_track" = "Naviqasiya";
+"navigate_track" = "Naviqasiyaya başla";
 
 /* Route planner label for the selected entry point on an unnamed track. */
 "navigate_track_entry" = "Seçilmiş nöqtə";
@@ -1286,10 +1286,10 @@
 "navigate_track_section_finish" = "Hissənin sonu";
 
 /* Track start point label. */
-"navigate_track_start" = "İzin başlanğıcı";
+"navigate_track_start" = "Trekin başlanğıcı";
 
 /* Track finish point label. */
-"navigate_track_finish" = "İzin sonu";
+"navigate_track_finish" = "Trekin sonu";
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
-"track_no_remaining_geometry" = "Bu istiqamətdə iz qalmayıb. Başqa nöqtə seçin.";
+"track_no_remaining_geometry" = "Trek bu istiqamətdə davam etmir. Başqa nöqtə seçin.";

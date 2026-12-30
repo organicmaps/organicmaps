@@ -302,8 +302,7 @@ private:
   Direction m_direction = Direction::Exit;
 };
 
-/// \brief ETA balloon attached to a route variant (active or alternative). Tappable so the user can
-/// swap the active route by tapping its balloon. The pivot (m_ptOrg) sits on the route polyline.
+/// \brief Tappable balloon showing a route's estimated travel time. Its pivot (m_ptOrg) lies on the route.
 class RouteAltMark : public UserMark
 {
 public:
@@ -312,8 +311,7 @@ public:
   void SetEta(std::string const & etaText);
   std::string const & GetEta() const { return m_titleDecl.m_primaryText; }
 
-  /// Marks the balloon as belonging to the currently-active route variant — uses opaque colors
-  /// instead of the dimmed alternative palette.
+  /// Highlights the active route's balloon with a blue outline.
   void SetIsActive(bool isActive);
   bool IsActive() const { return m_isActive; }
 

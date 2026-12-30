@@ -167,13 +167,19 @@ UNIT_TEST(OpeningHours_MultiYearRecurrenceHorizon)
   }
 }
 
-UNIT_TEST(OpeningHours_DegenerateVariableSpan_NoCrash)
+UNIT_TEST(OpeningHours_VariableStartAfterExtendedEnd)
 {
-  // A variable start resolving past a fixed extended end produces an empty
-  // span.
+  using platform::tests_support::GetUnixtimeByDate;
+  using Month = osmoh::MonthDay::Month;
+
+  // Sunset defaults to 19:00. Yesterday's span runs from 02:00 to midnight.
   OpeningHours const oh("(sunset+07:00)-25:00");
-  TEST(oh.IsValid(), ());
-  TEST_EQUAL(StateAt("(sunset+07:00)-25:00", 2026, 8, 4, 12, 0), osmoh::RuleState::Closed, ());
+  auto const before = oh.GetInfo(GetUnixtimeByDate(2026, Month::Aug, 4, 1, 59));
+  TEST_EQUAL(before.state, osmoh::RuleState::Closed, ());
+  TEST_EQUAL(before.nextTimeOpen, GetUnixtimeByDate(2026, Month::Aug, 4, 2, 0), ());
+  auto const open = oh.GetInfo(before.nextTimeOpen);
+  TEST_EQUAL(open.state, osmoh::RuleState::Open, ());
+  TEST_EQUAL(open.nextTimeClosed, GetUnixtimeByDate(2026, Month::Aug, 5, 0, 0), ());
 }
 
 UNIT_TEST(OpeningHours_RealWorldCoverage)

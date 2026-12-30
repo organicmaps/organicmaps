@@ -201,8 +201,8 @@ bool SearchAPI::SearchEverywhere(EverywhereSearchParams params)
 
 bool SearchAPI::SearchInViewport(ViewportSearchParams params)
 {
-  // Save params first for the PokeSearchInViewport function.
-  m_viewportParams = params;
+  // A later viewport change uses the latest callback even if this request is skipped.
+  m_onViewportSearchCompleted = params.m_onCompleted;
 
   SearchParams p;
   p.m_query = std::move(params.m_query);
@@ -274,7 +274,7 @@ void SearchAPI::PokeSearchInViewport(bool forceSearch)
   auto params = m_searchIntents[static_cast<size_t>(Mode::Viewport)].m_params;
   SetViewportIfPossible(params);
   params.m_position = m_delegate.GetCurrentPosition();
-  params.m_onResults = ViewportSearchCallback(m_viewport, *this, m_viewportParams.m_onCompleted);
+  params.m_onResults = ViewportSearchCallback(m_viewport, *this, m_onViewportSearchCompleted);
 
   Search(std::move(params), forceSearch);
 }
@@ -319,17 +319,11 @@ void SearchAPI::EnableIndexingOfBookmarksDescriptions(bool enable)
 
 void SearchAPI::EnableIndexingOfBookmarkGroup(kml::MarkGroupId const & groupId, bool enable)
 {
-  if (enable)
-    m_indexableGroups.insert(groupId);
-  else
-    m_indexableGroups.erase(groupId);
-
   m_engine.EnableIndexingOfBookmarkGroup(KmlGroupIdToSearchGroupId(groupId), enable);
 }
 
 void SearchAPI::ResetBookmarksEngine()
 {
-  m_indexableGroups.clear();
   m_engine.ResetBookmarks();
 }
 

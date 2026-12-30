@@ -1,6 +1,6 @@
 Organic Maps é um app rápido e detalhado de mapas offline e navegação GPS para viagens, trilhas, trekking e aventuras de bicicleta. Planeje, importe e registre rotas, e aproveite uma navegação suave sem drenar a bateria ou usar conexão à internet. O app oferece downloads ilimitados de mapas e atualizações quinzenais. Baseado no OpenStreetMap, feito por voluntários, com foco em privacidade, 100% offline e 100% gratuito.
 
-<b>OFFLINE:</b> O app funciona 100% offline — incluindo busca e navegação. Você pode explorar o mapa e navegar sem internet, economizando dados móveis e evitando tarifas de roaming. E sem transferências de dados em segundo plano, sua bateria dura muito mais.
+<b>OFFLINE:</b> O app funciona 100% offline — incluindo busca e navegação. Você pode explorar o mapa e navegar sem internet, economizando dados móveis e evitando tarifas de roaming.
 
 <b>RÁPIDO:</b> Zoom, busca e cálculos de rota funcionam de forma visivelmente rápida.
 
@@ -15,6 +15,8 @@ Organic Maps é um app rápido e detalhado de mapas offline e navegação GPS pa
 <b>EXPLORAR LUGARES:</b> Pesquise por endereço, nome ou categoria, descubra milhões de POIs e veja informações detalhadas como horário de funcionamento, artigos da Wikipédia, acessibilidade para cadeirantes e outros detalhes úteis.
 
 <b>NAVEGAÇÃO GPS:</b> Aproveite direções guiadas por voz, curva a curva. Crie rotas para caminhada, trilha, ciclismo ou carro — incluindo rotas entre cidades, países e múltiplos pontos intermediários. Encontre as melhores rotas para metrô e deslocamentos diários.
+
+<b>WEAR OS:</b> Siga no relógio as direções do seu telefone.
 
 <b>TRILHAS DE CAMINHADA E CICLISMO DO MUNDO TODO:</b> Ative camadas especiais do mapa para descobrir rotas populares de caminhada e ciclismo em todo o mundo, todas baseadas no OpenStreetMap. Alterne entre camadas para ver rotas coloridas de bike e MTB, além de trilhas oficiais de caminhada.
 

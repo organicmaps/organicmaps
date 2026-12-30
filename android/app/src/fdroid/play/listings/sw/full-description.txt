@@ -2,7 +2,7 @@ Organic Maps ni programu ya haraka, yenye ramani za kina na urambazaji wa GPS in
 
 <b>HAINA INTANETI:</b>
 
-App hii hufanya kazi 100% bila intaneti — ikiwemo utafutaji na urambazaji. Unaweza kuchunguza ramani na kuramba bila intaneti, ukiokoa gharama za data ya simu na za kutumia simu ukiwa nje ya eneo lako. Na kwa kuwa hakuna uhamishaji wa data nyuma ya pazia, betri yako hudumu kwa muda mrefu zaidi.
+App hii hufanya kazi 100% bila intaneti — ikiwemo utafutaji na urambazaji. Unaweza kuchunguza ramani na kuramba bila intaneti, ukiokoa gharama za data ya simu na za kutumia simu ukiwa nje ya eneo lako.
 
 <b>HARAKA:</b>
 
@@ -25,6 +25,10 @@ Tafuta kwa anwani, jina, au kategoria, gundua mamilioni ya POI, na uone maelezo 
 <b>MAELEKEZO YA GPS:</b>
 
 Furahia maelekezo yanayoongozwa kwa sauti, hatua kwa hatua. Tengeneza njia za kutembea, kupanda milima, kuendesha baiskeli, au kuendesha gari — ikiwa ni pamoja na njia kati ya miji, nchi, na vituo vingi vya njiani. Pata njia bora zaidi kwa safari zako za metro na za kila siku. Android Auto inasaidiwa.
+
+<b>WEAR OS:</b>
+
+Fuata maelekezo ya simu yako kwenye saa yako.
 
 <b>NJIA ZA MATEMBEZI NA BISKELI DUNIANI KOTE:</b>
 

@@ -196,11 +196,13 @@
     <!-- Length of track in cell that describes route -->
     <string name="length">长度</string>
     <string name="share_my_location">分享我的位置</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">常规设置</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">信息</string>
     <string name="prefs_group_route">导航</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">地图和数据</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">高级</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">地图上的“+”和“-”按钮</string>
     <string name="pref_zoom_summary">在屏幕上显示</string>
@@ -899,6 +901,8 @@
     <string name="hide_area">隐藏区域</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">显示区域</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">地图</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

@@ -16,9 +16,12 @@ import app.organicmaps.sdk.display.DisplayType;
 
 public class MapPlaceholderScreen extends BaseScreen
 {
+  public static final String MARKER = MapPlaceholderScreen.class.getSimpleName();
+
   public MapPlaceholderScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext)
   {
     super(carContext, organicMapsContext);
+    setMarker(MARKER);
   }
 
   @NonNull

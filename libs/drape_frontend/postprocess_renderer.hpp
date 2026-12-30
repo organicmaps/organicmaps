@@ -38,11 +38,6 @@ using PrerenderFrame = std::function<void(ScreenBase const & modelView)>;
 class PostprocessRenderer
 {
 public:
-  enum Effect
-  {
-    Antialiasing = 1
-  };
-
   PostprocessRenderer() = default;
   ~PostprocessRenderer();
 
@@ -53,8 +48,8 @@ public:
   void SetStaticTextures(drape_ptr<PostprocessStaticTextures> && textures);
 
   bool IsEnabled() const;
-  void SetEffectEnabled(ref_ptr<dp::GraphicsContext> context, Effect effect, bool enabled);
-  bool IsEffectEnabled(Effect effect) const;
+  void SetAntialiasingEnabled(ref_ptr<dp::GraphicsContext> context, bool enabled);
+  bool IsAntialiasingEnabled() const { return m_isAntialiasingEnabled; }
 
   bool OnFramebufferFallback(ref_ptr<dp::GraphicsContext> context);
   void OnChangedRouteFollowingMode(ref_ptr<dp::GraphicsContext> context, bool isRouteFollowingActive);
@@ -71,7 +66,7 @@ private:
   bool CanRenderAntialiasing() const;
 
   dp::ApiVersion m_apiVersion = dp::ApiVersion::Invalid;
-  uint32_t m_effects = 0;
+  bool m_isAntialiasingEnabled = false;
 
   drape_ptr<ScreenQuadRenderer> m_screenQuadRenderer;
   dp::FramebufferFallback m_framebufferFallback;

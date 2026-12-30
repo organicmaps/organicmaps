@@ -37,7 +37,7 @@ public:
   using Weight = RouteWeight;
 
   template <typename VertexType>
-  using Parents = typename AStarGraph<VertexType, void, void>::Parents;
+  using Parents = astar::SearchTree<VertexType, Weight>;
 
   using Restrictions = std::unordered_map<uint32_t, std::vector<std::vector<uint32_t>>>;
 
@@ -69,7 +69,7 @@ public:
   Joint::Id GetJointId(RoadPoint const & rp) const { return m_roadIndex.GetJointId(rp); }
 
   bool IsRoad(uint32_t featureId) const { return m_roadIndex.IsRoad(featureId); }
-  RoadJointIds const & GetRoad(uint32_t featureId) const { return m_roadIndex.GetRoad(featureId); }
+  RoadJointIds GetRoad(uint32_t featureId) const { return m_roadIndex.GetRoad(featureId); }
   RoadGeometry const & GetRoadGeometry(uint32_t featureId) const { return m_geometry->GetRoad(featureId); }
 
   Geometry & GetGeometry() const { return *m_geometry; }
@@ -83,14 +83,12 @@ public:
   uint32_t GetNumJoints() const { return m_jointIndex.GetNumJoints(); }
   uint32_t GetNumPoints() const { return m_jointIndex.GetNumPoints(); }
 
-  void Build(uint32_t numJoints);
+  void Build(uint32_t numJoints, RoadIndex::Entries && entries);
   void Import(std::vector<Joint> const & joints);
 
   void SetRestrictions(RestrictionVec && restrictions);
   void SetUTurnRestrictions(std::vector<RestrictionUTurn> && noUTurnRestrictions);
   void SetRoadAccess(RoadAccess && roadAccess);
-
-  void PushFromSerializer(Joint::Id jointId, RoadPoint const & rp) { m_roadIndex.PushFromSerializer(jointId, rp); }
 
   template <typename F>
   void ForEachRoad(F && f) const
@@ -234,59 +232,30 @@ bool IndexGraph::IsRestricted(ParentVertex const & parent, uint32_t parentFeatur
   if (it == restrictions.cend())
     return false;
 
-  buffer_vector<ParentVertex, 4> parentsFromCurrent;
-  // Finds the first featureId from parents, that differ from |p.GetFeatureId()|.
-  auto const appendNextParent = [&parents](ParentVertex const & p, auto & parentsVector)
+  // Restrictions for this turn share a single parent chain. Cache one vertex per road
+  // and compare each restriction from the beginning, regardless of its position in the list.
+  buffer_vector<ParentVertex const *, 4> chain = {&parent};
+  for (auto const & restriction : it->second)
   {
-    uint32_t prevFeatureId = p.GetFeatureId();
-    uint32_t curFeatureId = prevFeatureId;
-
-    auto nextParent = parents.end();
-    auto * curParent = &p;
-    while (curFeatureId == prevFeatureId)
-    {
-      auto const parentIt = parents.find(*curParent);
-      if (parentIt == parents.cend())
-        return false;
-
-      curFeatureId = parentIt->second.GetFeatureId();
-      nextParent = parentIt;
-      curParent = &nextParent->second;
-    }
-
-    ASSERT(nextParent != parents.end(), ());
-    parentsVector.emplace_back(nextParent->second);
-    return true;
-  };
-
-  for (std::vector<uint32_t> const & restriction : it->second)
-  {
-    bool const prevIsParent = restriction[0] == parentFeatureId;
-    if (!prevIsParent)
+    if (restriction.front() != parentFeatureId)
       continue;
 
-    if (restriction.size() == 1)
+    size_t i = 1;
+    for (; i < restriction.size(); ++i)
+    {
+      if (i == chain.size())
+      {
+        auto const * prev = chain.back();
+        auto const * next = parents.FindParent(*prev);
+        while (next && next->GetFeatureId() == prev->GetFeatureId())
+          next = parents.FindParent(*next);
+        chain.push_back(next);
+      }
+      if (!chain[i] || chain[i]->GetFeatureId() != restriction[i])
+        break;
+    }
+    if (i == restriction.size())
       return true;
-
-    // If parents are empty we process only two feature restrictions.
-    if (parents.empty())
-      continue;
-
-    if (!appendNextParent(parent, parentsFromCurrent))
-      continue;
-
-    for (size_t i = 1; i < restriction.size(); ++i)
-    {
-      ASSERT_GREATER_OR_EQUAL(i, 1, ("Unexpected overflow."));
-      if (i - 1 == parentsFromCurrent.size() && !appendNextParent(parentsFromCurrent.back(), parentsFromCurrent))
-        break;
-
-      if (parentsFromCurrent.back().GetFeatureId() != restriction[i])
-        break;
-
-      if (i + 1 == restriction.size())
-        return true;
-    }
   }
 
   return false;

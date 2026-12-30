@@ -80,21 +80,19 @@ final class MapPointPickerViewController: UIViewController {
   }
 
   private func setupViews() {
-    headerView.setStyleAndApply(.menuBackground)
-    navigationBarView.setStyleAndApply(.primaryBackground)
+    headerView.setStyle(.menuBackground)
+    navigationBarView.setStyle(.primaryBackground)
 
     titleLabel.text = pickerTitle
     titleLabel.textAlignment = .center
-    titleLabel.adjustsFontForContentSizeCategory = true
-    titleLabel.adjustsFontSizeToFitWidth = true
-    titleLabel.minimumScaleFactor = 0.5
-    titleLabel.setStyleAndApply(.navigationBarItem)
+    titleLabel.configureSingleLineAutoScaling()
+    titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    titleLabel.setStyle(.navigationBarItem)
 
     hintLabel.text = hint
     hintLabel.textAlignment = .center
     hintLabel.numberOfLines = 0
-    hintLabel.adjustsFontForContentSizeCategory = true
-    hintLabel.setFontStyleAndApply(.regular12, color: .blackSecondary)
+    hintLabel.setFontStyle(.regular12, color: .blackSecondary)
 
     configure(button: cancelButton, title: L("cancel"), action: #selector(cancelButtonDidTap))
     configure(button: doneButton, title: L("done"), action: #selector(doneButtonDidTap))
@@ -102,8 +100,8 @@ final class MapPointPickerViewController: UIViewController {
 
   private func configure(button: UIButton, title: String, action: Selector) {
     button.setTitle(title, for: .normal)
-    button.setStyleAndApply(.navigationBarItem)
-    button.titleLabel?.adjustsFontForContentSizeCategory = true
+    button.setStyle(.navigationBarItem)
+    button.widthAnchor.constraint(greaterThanOrEqualToConstant: Constants.navigationBarHeight).isActive = true
     button.addTarget(self, action: action, for: .touchUpInside)
     button.accessibilityLabel = title
   }
@@ -141,7 +139,9 @@ final class MapPointPickerViewController: UIViewController {
       doneButton.bottomAnchor.constraint(equalTo: navigationBarView.bottomAnchor),
       doneButton.heightAnchor.constraint(greaterThanOrEqualToConstant: Constants.navigationBarHeight),
 
-      titleLabel.centerXAnchor.constraint(equalTo: navigationBarView.centerXAnchor),
+      // Keep centering below the title's compression resistance (250) so it shifts before shrinking.
+      titleLabel.centerXAnchor.constraint(equalTo: navigationBarView.centerXAnchor)
+        .withPriority(UILayoutPriority(249)),
       titleLabel.centerYAnchor.constraint(equalTo: cancelButton.centerYAnchor),
       titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: cancelButton.trailingAnchor, constant: 8),
       titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: doneButton.leadingAnchor, constant: -8),

@@ -1,9 +1,46 @@
 #include "testing/testing.hpp"
 
-#include "editor/config_loader.hpp"
 #include "editor/editor_config.hpp"
 
-#include "base/stl_helpers.hpp"
+#include "platform/platform_tests_support/scoped_file.hpp"
+
+#include "base/logging.hpp"
+#include "base/scope_guard.hpp"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace
+{
+using platform::tests_support::ScopedFile;
+
+UNIT_TEST(EditorConfig_LoadFromLocal)
+{
+  auto & platform = GetPlatform();
+  auto const writableDir = platform.WritableDir();
+  auto const testDir = platform.TmpPathForFile();
+  TEST_EQUAL(Platform::MkDir(testDir), Platform::ERR_OK, (testDir));
+  SCOPE_GUARD(restoreWritableDir, [&]
+  {
+    platform.SetWritableDirForTests(writableDir);
+    Platform::RmDir(testDir);
+  });
+  platform.SetWritableDirForTests(testDir);
+
+  {
+    ScopedFile const file("editor.config",
+                          R"(<omaps><editor><types><type id="shop-car_repair" /></types></editor></omaps>)");
+    TEST_EQUAL(editor::EditorConfig::LoadFromLocal().GetTypesThatCanBeAdded(),
+               std::vector<std::string>{"shop-car_repair"}, ());
+  }
+  {
+    ScopedFile const file("editor.config", R"(<omaps><editor><types><type id="shop-car_repair" /></types>)");
+    base::ScopedLogAbortLevelChanger const expectedError(LCRITICAL);
+    TEST(editor::EditorConfig::LoadFromLocal().GetTypesThatCanBeAdded().empty(), ());
+  }
+}
+}  // namespace
 
 UNIT_TEST(EditorConfig_TypeDescription)
 {
@@ -16,11 +53,7 @@ UNIT_TEST(EditorConfig_TypeDescription)
       EType::FMD_CONTACT_TWITTER, EType::FMD_CONTACT_VK,   EType::FMD_CONTACT_LINE,
   };
 
-  pugi::xml_document doc;
-  editor::ConfigLoader::LoadFromLocal(doc);
-
-  editor::EditorConfig config;
-  config.SetConfig(doc);
+  auto const config = editor::EditorConfig::LoadFromLocal();
 
   {
     editor::TypeAggregatedDescription desc;
@@ -67,11 +100,7 @@ UNIT_TEST(EditorConfig_TypeDescription)
 
 UNIT_TEST(EditorConfig_GetTypesThatCanBeAdded)
 {
-  pugi::xml_document doc;
-  editor::ConfigLoader::LoadFromLocal(doc);
-
-  editor::EditorConfig config;
-  config.SetConfig(doc);
+  auto const config = editor::EditorConfig::LoadFromLocal();
 
   auto const types = config.GetTypesThatCanBeAdded();
   // A sample addable type.

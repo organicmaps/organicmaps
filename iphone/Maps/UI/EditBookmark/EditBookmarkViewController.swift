@@ -22,9 +22,9 @@ final class EditBookmarkViewController: MWMTableViewController {
 
   private var noteCell: MWMNoteCell?
   private var initialBookmarkTitle = ""
-  private var bookmarkTitle: String?
-  private var bookmarkDescription: String?
-  private var bookmarkGroupTitle: String?
+  private var bookmarkTitle = ""
+  private var bookmarkDescription = ""
+  private var bookmarkGroupTitle = ""
   private var bookmarkId = FrameworkHelper.invalidBookmarkId()
   private var bookmarkGroupId = FrameworkHelper.invalidCategoryId()
   private var bookmarkColor: UIColor!
@@ -124,10 +124,10 @@ final class EditBookmarkViewController: MWMTableViewController {
       case .title:
         let cell = tableView.dequeueReusableCell(cell: SettingsTextFieldCell.self, indexPath: indexPath)
         cell.configure(delegate: self,
-                       text: bookmarkTitle ?? "",
+                       text: bookmarkTitle,
                        placeholder: L("placepage_bookmark_name_hint"),
                        isEnabled: true,
-                       isValid: isTitleValid(bookmarkTitle),
+                       isValid: !bookmarkTitle.isEmpty,
                        autocapitalizationType: .sentences,
                        autocorrectionType: .default)
         return cell
@@ -152,7 +152,7 @@ final class EditBookmarkViewController: MWMTableViewController {
         return noteCell
       } else {
         let cell = tableView.dequeueReusableCell(cell: MWMNoteCell.self, indexPath: indexPath)
-        cell.config(with: self, noteText: bookmarkDescription ?? "", placeholder: L("placepage_personal_notes_hint"))
+        cell.config(with: self, noteText: bookmarkDescription, placeholder: L("placepage_personal_notes_hint"))
         noteCell = cell
         return cell
       }
@@ -196,10 +196,6 @@ final class EditBookmarkViewController: MWMTableViewController {
     bookmarksManager.remove(self)
   }
 
-  private func isTitleValid(_ title: String?) -> Bool {
-    title?.isEmpty == false
-  }
-
   @objc
   private func saveChanges() {
     guard !isDeleting,
@@ -213,25 +209,19 @@ final class EditBookmarkViewController: MWMTableViewController {
 
     let bookmark = bookmarksManager.bookmark(withId: bookmarkId)
     let bookmarkGroup = bookmarksManager.category(forBookmarkId: bookmarkId)
-    let titleToSave: String
-    if let bookmarkTitle, !bookmarkTitle.isEmpty {
-      titleToSave = bookmarkTitle
-    } else {
-      titleToSave = initialBookmarkTitle
-    }
+    let titleToSave = bookmarkTitle.isEmpty ? initialBookmarkTitle : bookmarkTitle
     let currentDescription = bookmarksManager.description(forBookmarkId: bookmarkId)
-    let descriptionToSave = bookmarkDescription ?? currentDescription
     let changesSaved = bookmarkGroupId != bookmarkGroup.categoryId ||
       !bookmarkColor.isEqual(bookmark.bookmarkColor) ||
       titleToSave != bookmark.bookmarkName ||
-      descriptionToSave != currentDescription
+      bookmarkDescription != currentDescription
 
     if changesSaved {
       bookmarksManager.updateBookmark(bookmarkId,
                                       setGroupId: bookmarkGroupId,
                                       title: titleToSave,
                                       color: bookmarkColor,
-                                      description: descriptionToSave)
+                                      description: bookmarkDescription)
       initialBookmarkTitle = titleToSave
     }
 
@@ -264,7 +254,7 @@ final class EditBookmarkViewController: MWMTableViewController {
 extension EditBookmarkViewController: SettingsTextFieldCellDelegate {
   func textFieldCell(_ cell: SettingsTextFieldCell, didChangeText text: String) {
     bookmarkTitle = text
-    cell.setValid(isTitleValid(text))
+    cell.setValid(!text.isEmpty)
   }
 
   func textFieldCell(_: SettingsTextFieldCell, didEndEditingText title: String) {

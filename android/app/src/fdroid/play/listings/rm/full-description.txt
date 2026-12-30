@@ -1,6 +1,6 @@
 Organic Maps è ina app svelta e detagliada per cartas offline e navigaziun GPS per viagis, excursiuns a pe, trekking e velo. Planisai, importai e registrai rutas e gaudai ina navigaziun fluenta senza consimar bler current u dovrar internet. Scuvrai lieus e navigai segir durant Vossas aventuras en la natira ed ils viagis enturn il mund. Downloads illimitads da cartas ed actualisaziuns mintga duas emnas. Basada sin OpenStreetMap, creada da voluntaris, protecziun da datas, 100% offline e 100% gratuita.
 
-<b>OFFLINE:</b> L'app funcziuna 100% offline — inclusiv retschertga e navigaziun. Navigai senza connexiun d'internet e spargnar datas mobilas e custs da roaming. Senza transferiment da datas en il fund dura Voss accu era bler pli ditg.
+<b>OFFLINE:</b> L'app funcziuna 100% offline — inclusiv retschertga e navigaziun. Navigai senza connexiun d'internet e spargnar datas mobilas e custs da roaming.
 
 <b>SVELT:</b> Il zoom, la retschertga e la calculaziun da rutas funcziunan remartgablamain svelt.
 
@@ -15,6 +15,8 @@ Organic Maps è ina app svelta e detagliada per cartas offline e navigaziun GPS 
 <b>SCUVRIR LIEUS:</b> Tschertgai tenor adressa, num u categoria, scuvrai milliuns da puncts d'interess e vesai infurmaziuns sco uras d'avertura, artitgels da Wikipedia ed accessibilitad per sutgas a rodas.
 
 <b>NAVIGAZIUN GPS:</b> Indicaziuns vocalas, pass per pass. Creai rutas per ir a pe, per excursiuns, cun velo u cun auto — inclusiv tranter citads e plirs puncts intermediars. Chattai las meglieras rutas per il metro. Android Auto è sustegnì.
+
+<b>WEAR OS:</b> Suandai las indicaziuns da Voss telefonin sin Vossa ura.
 
 <b>SENDAS PER EXCURSIUNS & VELO DAL MUND ENTIR:</b> Activai nivels spezials per scuvrir rutas popularas per excursiuns e velo dal mund entir, tut ord OpenStreetMap. Vesai rutas da velo e MTB coloradas sco era sendas d'excursiun uffizialas.
 

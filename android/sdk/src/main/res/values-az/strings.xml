@@ -7,20 +7,20 @@
     <!-- Shared email link text; opens the shared place in Organic Maps or in a web browser. -->
     <string name="share_open_in_om_or_browser">Organic Maps-də və ya brauzerdə aç</string>
     <!-- Shared email link text; leads to the Organic Maps download page. -->
-    <string name="share_get_om">Organic Maps əldə edin</string>
+    <string name="share_get_om">Organic Maps-i yükləyin</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
-    <string name="open_in_app">Başqa Tətbiqdə Açın</string>
+    <string name="open_in_app">Başqa tətbiqdə aç</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->
     <string name="mb">MB</string>
     <string name="gb">GB</string>
     <!-- A text for current gps location point/arrow selected on the map -->
-    <string name="core_my_position">Ünvanım</string>
+    <string name="core_my_position">Məkanım</string>
     <!-- Default bookmark list name -->
     <string name="core_my_places">Yerlərim</string>
     <!-- Internal storage type in Maps Storage settings (not accessible by the user) -->
-    <string name="maps_storage_internal">Daxili xüsusi saxlama</string>
+    <string name="maps_storage_internal">Tətbiqin daxili yaddaşı</string>
     <!-- Shared storage type in Maps Storage settings (a primary storage usually) -->
     <string name="maps_storage_shared">Daxili paylaşılan yaddaş</string>
     <!-- Removable external storage type in Maps Storage settings, e.g. an SD card -->
@@ -29,9 +29,9 @@
     <string name="maps_storage_external">Xarici paylaşılan yaddaş</string>
     <!-- Search category for WiFi access; any changes should be duplicated in categories.txt @category_wifi! -->
     <string name="category_wifi">WiFi</string>
-    <string name="postal_code">Poçt kodu</string>
+    <string name="postal_code">Poçt indeksi</string>
     <!-- Place Page title for long tap -->
-    <string name="core_placepage_unknown_place">Xəritə Nöqtəsi</string>
+    <string name="core_placepage_unknown_place">Xəritə nöqtəsi</string>
     <!-- abbreviation for meters -->
     <string name="m">m</string>
     <!-- abbreviation for kilometers -->
@@ -43,9 +43,9 @@
     <!-- Toast text when the maps version should be updated to display the OSM hiking and cycling routes -->
     <string name="routes_update_maps_text">Marşrutları göstərmək üçün xəritələr yenilənməlidir.</string>
     <!-- Subway exits for public transport marks on the map -->
-    <string name="core_exit">Çıx</string>
+    <string name="core_exit">Çıxış</string>
     <string name="core_entrance">Giriş</string>
     <string name="subway_data_unavailable">Metro xəritəsi mövcud deyil</string>
     <!-- Settings/Highlight downloaded regions on the map -->
-    <string name="show_downloaded_regions">Bənövşəyi yüklənmiş regionlar</string>
+    <string name="show_downloaded_regions">Yüklənmiş bölgələri bənövşəyi göstər</string>
 </resources>

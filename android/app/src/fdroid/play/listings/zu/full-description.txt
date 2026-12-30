@@ -2,7 +2,7 @@ Organic Maps iyithuluzi elishesha nelinemininingwane elisebenza ngaphandle kokux
 
 <b>NGAPHANDLE KWENETHIWEKI:</b>
 
-Lolu hlelo lokusebenza lusebenza ngokuphelele ngaphandle kwe-intanethi — kuhlanganisa ukusesha nokuhamba. Ungahlola imephu futhi uhambe ngaphandle kokuxhumeka ku-intanethi, ngaleyo ndlela ugcine idatha yeselula nemali yokuhamba phesheya. Futhi ngenxa yokungadluliseli idatha ngemuva kwesikrini, ibhethri lakho lihlala isikhathi eside kakhulu.
+Lolu hlelo lokusebenza lusebenza ngokuphelele ngaphandle kwe-intanethi — kuhlanganisa ukusesha nokuhamba. Ungahlola imephu futhi uhambe ngaphandle kokuxhumeka ku-intanethi, ngaleyo ndlela ugcine idatha yeselula nemali yokuhamba phesheya.
 
 <b>SHESHA:</b>
 
@@ -25,6 +25,10 @@ Sesha ngokwekheli, igama, noma isigaba, thola izigidi zama-POI, futhi ubone imin
 <b>UKUZULAZULA NGE-GPS:</b>
 
 Jabulela imiyalelo eqondiswa ngamazwi, okujika ngokujika. Dala imizila yokuhamba ngezinyawo, yokuhamba entabeni, yokugibela ibhayisikili, noma yokushayela — kuhlanganisa nemizila phakathi kwamadolobha, amazwe, nezindawo eziningi zokuma. I-Android Auto iyasekelwa.
+
+<b>WEAR OS:</b>
+
+Landela izikhombisi-ndlela zefoni yakho ewashini lakho.
 
 <b>IZINDLELA ZOKUHAMBA NGEZINYAWO NANGEBHAYISIKILI EMHLABENI WONKE:</b>
 

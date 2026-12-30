@@ -268,9 +268,9 @@ std::string GLFunctions::glGetString(glConst pname)
   return MOCK_CALL(glGetString(pname));
 }
 
-int32_t GLFunctions::glGetMaxLineWidth()
+int32_t GLFunctions::glGetMaxLineWidth(std::string_view rendererVersion)
 {
-  return MOCK_CALL(glGetMaxLineWidth());
+  return MOCK_CALL(glGetMaxLineWidth(rendererVersion));
 }
 
 void GLFunctions::glLineWidth(uint32_t value)

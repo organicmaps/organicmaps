@@ -1,6 +1,6 @@
 Organic Maps je brza i detaljna offline karta i GPS navigacija bez interneta za putovanja, planinarenje, trekking i bicikliranje. Planirajte, uvozite i snimajte rute te uživajte u pouzdanoj navigaciji koja ne troši bateriju i radi potpuno bez veze na internet. Aplikacija nudi neograničena preuzimanja karata i ažuriranja svakih 14 dana. Temeljena na OpenStreetMapu, stvorena od volontera, privatna, 100% offline i 100% besplatna.
 
-<b>OFFLINE:</b> Aplikacija radi 100% offline — uključujući pretraživanje i navigaciju. Možete pregledavati kartu i navigirati bez internetske veze, štedeći mobilne podatke i troškove roaminga. Budući da nema prijenosa podataka u pozadini, baterija traje znatno duže.
+<b>OFFLINE:</b> Aplikacija radi 100% offline — uključujući pretraživanje i navigaciju. Možete pregledavati kartu i navigirati bez internetske veze, štedeći mobilne podatke i troškove roaminga.
 
 <b>BRZO:</b> Zumiranje, pretraživanje i izračun ruta rade primjetno brzo.
 
@@ -15,6 +15,8 @@ Organic Maps je brza i detaljna offline karta i GPS navigacija bez interneta za 
 <b>ISTRAŽUJTE MJESTA:</b> Pretražujte prema adresi, nazivu ili kategoriji, otkrijte milijune točaka interesa i pogledajte korisne informacije kao što su radno vrijeme, članci s Wikipedije, pristupačnost za invalidska kolica i drugo.
 
 <b>GPS NAVIGACIJA:</b> Uživajte u glasovnoj turn-by-turn navigaciji. Kreirajte pješačke, planinarske, biciklističke ili automobilske rute — uključujući rute između gradova, država ili s više međutočaka. Podržan je Android Auto.
+
+<b>WEAR OS:</b> Pratite upute s telefona na satu.
 
 <b>PLANINARSKE I BICIKLISTIČKE STAZE IZ CIJELOG SVIJETA:</b> Uključite posebne slojeve karte kako biste otkrili popularne planinarske i biciklističke rute iz OpenStreetMapa. Prebacujte se između slojeva kako biste vidjeli biciklističke i MTB rute te službene planinarske staze.
 

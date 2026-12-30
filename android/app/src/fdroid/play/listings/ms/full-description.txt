@@ -1,6 +1,6 @@
 Organic Maps ialah aplikasi peta luar talian yang pantas dan terperinci serta navigasi GPS untuk pengembaraan, mendaki, trekking, dan berbasikal. Rancang, import, dan rakam laluan, dan nikmati panduan yang lancar tanpa menghabiskan bateri atau menggunakan sambungan internet. Terokai tempat dan navigasi dengan selamat semasa pengembaraan luar dan perjalanan anda di seluruh dunia. Aplikasi ini menawarkan muat turun peta tanpa had dan kemas kini dua minggu sekali. Berasaskan OpenStreetMap, dibina oleh sukarelawan, mengutamakan privasi, 100% luar talian, dan 100% percuma.
 
-<b>LUAR TALIAN:</b> Aplikasi ini berfungsi 100% tanpa sambungan internet — termasuk carian dan navigasi. Anda boleh meneroka peta dan menavigasi tanpa sambungan internet, menjimatkan data mudah alih dan kos roaming. Dengan tiada pemindahan data latar, bateri anda bertahan lebih lama.
+<b>LUAR TALIAN:</b> Aplikasi ini berfungsi 100% tanpa sambungan internet — termasuk carian dan navigasi. Anda boleh meneroka peta dan menavigasi tanpa sambungan internet, menjimatkan data mudah alih dan kos roaming.
 
 <b>PANTAS:</b> Zum, carian, dan pengiraan laluan berfungsi dengan sangat pantas.
 
@@ -13,6 +13,8 @@ Organic Maps ialah aplikasi peta luar talian yang pantas dan terperinci serta na
 <b>TEROKAI TEMPAT:</b> Cari mengikut alamat, nama, atau kategori, temui berjuta-juta POI, dan lihat maklumat terperinci seperti waktu operasi, artikel Wikipedia, aksesibiliti kerusi roda, dan butiran berguna lain.
 
 <b>NAVIGASI GPS:</b> Nikmati arahan suara langkah demi langkah. Cipta laluan berjalan kaki, mendaki, berbasikal, atau memandu — termasuk laluan antara bandar, negara, dan beberapa titik perantara. Cari laluan terbaik untuk perjalanan metro dan komuter anda. Android Auto disokong.
+
+<b>WEAR OS:</b> Ikuti arah dari telefon anda pada jam tangan anda.
 
 <b>LALUAN MENDAKI & BERBASIKAL DARI SELURUH DUNIA:</b> Aktifkan lapisan peta khas untuk menemui laluan mendaki dan berbasikal popular di seluruh dunia, semuanya dari OpenStreetMap. Tukar antara lapisan untuk melihat laluan basikal berwarna dan MTB, serta laluan mendaki rasmi.
 

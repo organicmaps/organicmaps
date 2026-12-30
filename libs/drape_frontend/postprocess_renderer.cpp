@@ -188,24 +188,19 @@ bool PostprocessRenderer::IsEnabled() const
   return IsSupported(m_mainFramebuffer);
 }
 
-void PostprocessRenderer::SetEffectEnabled(ref_ptr<dp::GraphicsContext> context, Effect effect, bool enabled)
+void PostprocessRenderer::SetAntialiasingEnabled(ref_ptr<dp::GraphicsContext> context, bool enabled)
 {
-  auto const oldValue = m_effects;
-  auto const effectMask = static_cast<uint32_t>(effect);
-  m_effects = (m_effects & ~effectMask) | (enabled ? effectMask : 0);
+  if (m_isAntialiasingEnabled == enabled)
+    return;
 
-  if (m_width != 0 && m_height != 0 && oldValue != m_effects)
+  m_isAntialiasingEnabled = enabled;
+  if (m_width != 0 && m_height != 0)
     UpdateFramebuffers(context, m_width, m_height);
-}
-
-bool PostprocessRenderer::IsEffectEnabled(Effect effect) const
-{
-  return (m_effects & static_cast<uint32_t>(effect)) > 0;
 }
 
 bool PostprocessRenderer::CanRenderAntialiasing() const
 {
-  if (!IsEffectEnabled(Effect::Antialiasing))
+  if (!m_isAntialiasingEnabled)
     return false;
 
   if (!IsSupported(m_edgesFramebuffer) || !IsSupported(m_blendingWeightFramebuffer) || !IsSupported(m_smaaFramebuffer))
@@ -392,7 +387,7 @@ void PostprocessRenderer::UpdateFramebuffers(ref_ptr<dp::GraphicsContext> contex
   m_isMainFramebufferRendered = false;
 
   m_isSmaaFramebufferRendered = false;
-  if (!m_isRouteFollowingActive && IsEffectEnabled(Effect::Antialiasing))
+  if (!m_isRouteFollowingActive && m_isAntialiasingEnabled)
   {
     InitFramebuffer(context, m_edgesFramebuffer, dp::TextureFormat::RedGreen, m_mainFramebuffer->GetDepthStencilRef(),
                     width, height);
