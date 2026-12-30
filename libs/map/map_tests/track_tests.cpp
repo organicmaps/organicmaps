@@ -16,6 +16,8 @@
 #include "coding/file_reader.hpp"
 #include "coding/reader.hpp"
 
+#include "base/timer.hpp"
+
 #include <string_view>
 #include <utility>
 #include <vector>
