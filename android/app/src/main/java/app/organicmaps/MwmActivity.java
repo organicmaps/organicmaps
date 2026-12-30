@@ -334,7 +334,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     }
 
     final IntentProcessor[] mIntentProcessors = {
-        new Factory.GoggleAssistanceIntentProcessor(),
+        new Factory.GoogleAssistantIntentProcessor(),
         new Factory.UrlProcessor(),
         new Factory.KmzKmlProcessor(),
     };
