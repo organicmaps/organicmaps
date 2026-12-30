@@ -274,17 +274,24 @@ void Framework::UpdateDpi(int dpi)
   m_work.UpdateVisualScale(df::DPI2VS(dpi));
 }
 
-void Framework::Resize(JNIEnv * env, jobject jSurface, int w, int h)
+bool Framework::Resize(JNIEnv * env, jobject jSurface, int w, int h)
 {
   if (m_vulkanContextFactory)
   {
     auto vulkanContextFactory = CastFactory(m_vulkanContextFactory);
-    if (vulkanContextFactory->GetWidth() != w || vulkanContextFactory->GetHeight() != h)
+    if (!vulkanContextFactory->IsValid() || vulkanContextFactory->GetWidth() != w ||
+        vulkanContextFactory->GetHeight() != h)
     {
       m_vulkanContextFactory->SetPresentAvailable(false);
       m_work.SetRenderingDisabled(false /* destroySurface */);
 
-      vulkanContextFactory->ChangeSurface(env, jSurface, w, h);
+      vulkanContextFactory->ResetSurface(false /* allowPipelineDump */);
+      vulkanContextFactory->SetSurface(env, jSurface);
+      if (!vulkanContextFactory->IsValid())
+      {
+        LOG(LWARNING, ("Unable to resize the Vulkan surface.", w, h));
+        return false;
+      }
 
       vulkanContextFactory->SetPresentAvailable(true);
       m_work.SetRenderingEnabled();
@@ -295,6 +302,7 @@ void Framework::Resize(JNIEnv * env, jobject jSurface, int w, int h)
     m_oglContextFactory->CastFactory<AndroidOGLContextFactory>()->UpdateSurfaceSize(w, h);
   }
   m_work.OnSize(w, h);
+  return true;
 }
 
 void Framework::DetachSurface(bool destroySurface)

@@ -119,6 +119,7 @@ public class MapController implements DefaultLifecycleObserver
   public void onResume(@NonNull LifecycleOwner owner)
   {
     Logger.d(TAG);
+    mMap.retrySurfaceResize(mMapView.getContext(), mMapView.getHolder());
     mMap.onResume();
   }
 

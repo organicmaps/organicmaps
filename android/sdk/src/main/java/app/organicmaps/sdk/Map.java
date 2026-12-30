@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Rect;
 import android.view.MotionEvent;
 import android.view.Surface;
+import android.view.SurfaceHolder;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import app.organicmaps.sdk.display.DisplayType;
@@ -229,10 +230,14 @@ public final class Map
                                boolean isSurfaceCreating)
   {
     Logger.d(TAG, "mSurfaceCreated = " + mSurfaceCreated);
-    if (!mSurfaceCreated || (!mRequireResize && isSurfaceCreating))
+    if (!mSurfaceAttached || (!mRequireResize && isSurfaceCreating))
       return;
 
-    nativeSurfaceChanged(surface, surfaceFrame.width(), surfaceFrame.height());
+    if (!nativeSurfaceChanged(surface, surfaceFrame.width(), surfaceFrame.height()))
+    {
+      mRequireResize = true;
+      return;
+    }
 
     mRequireResize = false;
     setupWidgets(context, surfaceFrame.width(), surfaceFrame.height());
@@ -304,6 +309,13 @@ public final class Map
     // Pause/Resume can be called without surface creation/destroy.
     if (mSurfaceAttached)
       nativePauseSurfaceRendering();
+  }
+
+  // A resize can lose its surface without another change callback before resume.
+  void retrySurfaceResize(Context context, SurfaceHolder holder)
+  {
+    if (mSurfaceAttached && mRequireResize && holder.getSurface().isValid())
+      onSurfaceChanged(context, holder.getSurface(), holder.getSurfaceFrame(), holder.isCreating());
   }
 
   public void onResume()
@@ -454,7 +466,7 @@ public final class Map
 
   private static native void nativeDetachSurface(boolean destroySurface);
 
-  private static native void nativeSurfaceChanged(Surface surface, int w, int h);
+  private static native boolean nativeSurfaceChanged(Surface surface, int w, int h);
 
   private static native boolean nativeDestroySurfaceOnDetach();
 

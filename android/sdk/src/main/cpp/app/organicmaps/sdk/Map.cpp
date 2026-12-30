@@ -68,9 +68,10 @@ JNIEXPORT void Java_app_organicmaps_sdk_Map_nativeDetachSurface(JNIEnv *, jclass
   g_framework->DetachSurface(destroySurface);
 }
 
-JNIEXPORT void Java_app_organicmaps_sdk_Map_nativeSurfaceChanged(JNIEnv * env, jclass, jobject surface, jint w, jint h)
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Map_nativeSurfaceChanged(JNIEnv * env, jclass, jobject surface, jint w,
+                                                                     jint h)
 {
-  g_framework->Resize(env, surface, w, h);
+  return g_framework->Resize(env, surface, w, h);
 }
 
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Map_nativeDestroySurfaceOnDetach(JNIEnv *, jclass)
