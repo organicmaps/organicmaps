@@ -420,8 +420,6 @@ private final class MockBookmarksSortingInteractor: IBookmarksListInteractor {
   func exportFile(fileType: FileType, completion _: @escaping SharingResultCompletionHandler) {
     exportedTypes.append(fileType)
   }
-
-  func finishExportFile() {}
 }
 
 final class MockBookmarksListView: IBookmarksListView {
@@ -443,7 +441,7 @@ final class MockBookmarksListView: IBookmarksListView {
   func finishEditing() {}
   func enableEditing(_ enable: Bool) { editingEnabled = enable }
   func enableSorting(_ enable: Bool) { sortingEnabled = enable }
-  func share(_: URL, displayName _: String, completion _: @escaping () -> Void) {}
+  func share(_: BookmarkExport, displayName _: String) {}
   func showError(title _: String, message _: String) {}
 }
 

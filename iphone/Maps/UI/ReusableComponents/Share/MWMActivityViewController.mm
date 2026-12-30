@@ -1,4 +1,5 @@
 #import "MWMActivityViewController.h"
+#import <CoreApi/MWMBookmarksManager.h>
 #import <LinkPresentation/LPLinkMetadata.h>
 #import "MWMEditorViralActivityItem.h"
 #import "MWMShareActivityItem.h"
@@ -7,19 +8,20 @@
 
 @interface MWMFileShareActivityItem : NSObject <UIActivityItemSource>
 
-@property(nonatomic) NSURL * fileURL;
-@property(nonatomic, copy) NSString * displayName;
+// A canceled activity can leave the sheet open for another choice.
+@property(nonatomic, readonly) MWMBookmarkExport * file;
+@property(nonatomic, readonly, copy) NSString * displayName;
 
 @end
 
 @implementation MWMFileShareActivityItem
 
-- (instancetype)initWithFileURL:(NSURL *)url displayName:(NSString *)displayName
+- (instancetype)initWithFile:(MWMBookmarkExport *)file displayName:(NSString *)displayName
 {
   self = [super init];
   if (self)
   {
-    _fileURL = url;
+    _file = file;
     _displayName = [displayName copy];
   }
   return self;
@@ -27,14 +29,14 @@
 
 - (id)activityViewControllerPlaceholderItem:(UIActivityViewController *)activityViewController
 {
-  return self.fileURL;
+  return self.file.fileURL;
 }
 
 - (id)activityViewController:(UIActivityViewController *)activityViewController
          itemForActivityType:(NSString *)activityType
 {
   // macOS Save to Files requires the sanitized filename. The display name may contain path separators.
-  return self.fileURL;
+  return self.file.fileURL;
 }
 
 - (NSString *)activityViewController:(UIActivityViewController *)activityViewController
@@ -46,7 +48,7 @@
 - (LPLinkMetadata *)activityViewControllerLinkMetadata:(UIActivityViewController *)activityViewController
 {
   LPLinkMetadata * metadata = [[LPLinkMetadata alloc] init];
-  metadata.originalURL = self.fileURL;
+  metadata.originalURL = self.file.fileURL;
   metadata.title = self.displayName;
   metadata.iconProvider = [[NSItemProvider alloc] initWithObject:[UIImage imageNamed:@"imgLogo"]];
   return metadata;
@@ -81,19 +83,14 @@
   return [[self alloc] initWithActivityItems:item.activityItems];
 }
 
-+ (instancetype)shareControllerForURL:(NSURL *)url
-                                 type:(MWMFileShareType)type
-                          displayName:(nullable NSString *)displayName
-                    completionHandler:(UIActivityViewControllerCompletionWithItemsHandler)completionHandler
++ (instancetype)shareControllerForBookmarkExport:(MWMBookmarkExport *)file displayName:(nullable NSString *)displayName
 {
-  NSParameterAssert(url.isFileURL);
   if (![displayName stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length)
-    displayName = url.lastPathComponent.stringByDeletingPathExtension;
-  MWMFileShareActivityItem * item = [[MWMFileShareActivityItem alloc] initWithFileURL:url displayName:displayName];
-  NSArray * items = type == MWMFileShareTypeTrack ? @[item] : @[item, L(@"share_bookmarks_email_body")];
+    displayName = file.fileURL.lastPathComponent.stringByDeletingPathExtension;
+  MWMFileShareActivityItem * item = [[MWMFileShareActivityItem alloc] initWithFile:file displayName:displayName];
+  NSArray * items = file.isTrack ? @[item] : @[item, L(@"share_bookmarks_email_body")];
   MWMActivityViewController * shareVC = [[self alloc] initWithActivityItems:items];
   shareVC.excludedActivityTypes = [shareVC.excludedActivityTypes arrayByAddingObject:UIActivityTypePostToFacebook];
-  shareVC.completionWithItemsHandler = completionHandler;
   return shareVC;
 }
 

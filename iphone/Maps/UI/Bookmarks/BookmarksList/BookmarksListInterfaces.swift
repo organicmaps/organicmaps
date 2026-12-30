@@ -68,7 +68,7 @@ protocol IBookmarksListView: AnyObject {
   func finishEditing()
   func enableEditing(_ enable: Bool)
   func enableSorting(_ enable: Bool)
-  func share(_ url: URL, displayName: String, completion: @escaping () -> Void)
+  func share(_ file: BookmarkExport, displayName: String)
   func showError(title: String, message: String)
 }
 
@@ -122,7 +122,6 @@ protocol IBookmarksListInteractor {
   func deleteBookmarksGroup()
   func canDeleteGroup() -> Bool
   func exportFile(fileType: FileType, completion: @escaping SharingResultCompletionHandler)
-  func finishExportFile()
 }
 
 protocol IBookmarksListRouter {

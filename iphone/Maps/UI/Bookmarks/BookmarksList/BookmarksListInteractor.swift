@@ -152,10 +152,6 @@ extension BookmarksListInteractor: IBookmarksListInteractor {
     bookmarksManager.shareCategory(markGroupId, fileType: fileType, completion: completion)
   }
 
-  func finishExportFile() {
-    bookmarksManager.finishSharing()
-  }
-
   func addToBookmarksManagerObserverList() {
     bookmarksManager.add(self)
   }

@@ -191,8 +191,10 @@ final class MapViewControllerTests: XCTestCase {
     """)
     return try XCTUnwrap(BookmarksManager.shared().bookmarkIds(forCategory: category).first).uint64Value
   }
+}
 
-  private func importCategory(placemark: String) throws -> MWMMarkGroupID {
+extension XCTestCase {
+  func importCategory(placemark: String) throws -> MWMMarkGroupID {
     let bookmarks = BookmarksManager.shared()
     let name = "RecordingTest-\(UUID().uuidString)"
     let url = FileManager.default.temporaryDirectory.appendingPathComponent(name).appendingPathExtension("kml")

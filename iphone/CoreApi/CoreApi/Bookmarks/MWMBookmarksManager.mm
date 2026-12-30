@@ -15,6 +15,7 @@
 
 #include "coding/internal/file_data.hpp"
 
+#include "platform/platform.hpp"
 #include "platform/preferred_languages.hpp"
 
 #include "base/stl_helpers.hpp"
@@ -113,13 +114,51 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
   }
 }
 
+@implementation MWMBookmarkExport
+
+- (instancetype)initWithPath:(std::string const &)path isTrack:(BOOL)isTrack
+{
+  self = [super init];
+  if (self)
+  {
+    _fileURL = [NSURL fileURLWithPath:@(path.c_str()) isDirectory:NO];
+    _isTrack = isTrack;
+  }
+  return self;
+}
+
+- (void)dealloc
+{
+  base::DeleteFileX(_fileURL.path.UTF8String);
+  Platform::RmDir(_fileURL.URLByDeletingLastPathComponent.path.UTF8String);
+}
+
+@end
+
+static BookmarkManager::SharingHandler MakeSharingHandler(SharingResultCompletionHandler completion, BOOL isTrack = NO)
+{
+  return [completion, isTrack](BookmarkManager::SharingResult const & result)
+  {
+    using Code = BookmarkManager::SharingResult::Code;
+    switch (result.m_code)
+    {
+    case Code::Success:
+      completion(MWMBookmarksShareStatusSuccess, [[MWMBookmarkExport alloc] initWithPath:result.m_sharingPath
+                                                                                 isTrack:isTrack]);
+      break;
+    case Code::EmptyCategory: completion(MWMBookmarksShareStatusEmptyCategory, nil); break;
+    case Code::ArchiveError: completion(MWMBookmarksShareStatusArchiveError, nil); break;
+    case Code::FileError: completion(MWMBookmarksShareStatusFileError, nil); break;
+    }
+  };
+}
+
 @interface MWMBookmarksManager ()
 
 @property(nonatomic, readonly) BookmarkManager & bm;
 
 @property(nonatomic) NSHashTable<id<MWMBookmarksObserver>> * observers;
 @property(nonatomic) BOOL areBookmarksLoaded;
-@property(nonatomic) NSURL * shareCategoryURL;
 @property(nonatomic) NSInteger lastSearchId;
 @property(nonatomic) NSInteger lastSortId;
 
@@ -798,59 +837,26 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
   return [result copy];
 }
 
-#pragma mark - Category sharing
+#pragma mark - Sharing
 
 - (void)shareCategory:(MWMMarkGroupID)groupId
              fileType:(MWMFileType)fileType
            completion:(SharingResultCompletionHandler)completion
 {
-  self.bm.PrepareFileForSharing({groupId}, [self, completion](auto sharingResult)
-  { [self handleSharingResult:sharingResult completion:completion]; }, convertFileTypeToCore(fileType));
+  self.bm.PrepareFileForSharing({groupId}, MakeSharingHandler(completion), convertFileTypeToCore(fileType));
 }
 
 - (void)shareAllCategoriesWithCompletion:(SharingResultCompletionHandler)completion
 {
-  self.bm.PrepareAllFilesForSharing([self, completion](auto sharingResult)
-  { [self handleSharingResult:sharingResult completion:completion]; });
+  self.bm.PrepareAllFilesForSharing(MakeSharingHandler(completion));
 }
 
 - (void)shareTrack:(MWMTrackID)trackId
           fileType:(MWMFileType)fileType
         completion:(SharingResultCompletionHandler)completion
 {
-  self.bm.PrepareTrackFileForSharing(trackId, [self, completion](auto sharingResult)
-  { [self handleSharingResult:sharingResult completion:completion]; }, convertFileTypeToCore(fileType));
-}
-
-- (void)handleSharingResult:(BookmarkManager::SharingResult)sharingResult
-                 completion:(SharingResultCompletionHandler)completion
-{
-  NSURL * urlToALocalFile = nil;
-  MWMBookmarksShareStatus status;
-  switch (sharingResult.m_code)
-  {
-  case BookmarkManager::SharingResult::Code::Success:
-  {
-    urlToALocalFile = [NSURL fileURLWithPath:@(sharingResult.m_sharingPath.c_str()) isDirectory:NO];
-    ASSERT(urlToALocalFile, ("Invalid share category URL"));
-    self.shareCategoryURL = urlToALocalFile;
-    status = MWMBookmarksShareStatusSuccess;
-    break;
-  }
-  case BookmarkManager::SharingResult::Code::EmptyCategory: status = MWMBookmarksShareStatusEmptyCategory; break;
-  case BookmarkManager::SharingResult::Code::ArchiveError: status = MWMBookmarksShareStatusArchiveError; break;
-  case BookmarkManager::SharingResult::Code::FileError: status = MWMBookmarksShareStatusFileError; break;
-  }
-  completion(status, urlToALocalFile);
-}
-
-- (void)finishSharing
-{
-  if (!self.shareCategoryURL)
-    return;
-
-  base::DeleteFileX(self.shareCategoryURL.path.UTF8String);
-  self.shareCategoryURL = nil;
+  self.bm.PrepareTrackFileForSharing(trackId, MakeSharingHandler(completion, YES /* isTrack */),
+                                     convertFileTypeToCore(fileType));
 }
 
 #pragma mark - Notifications

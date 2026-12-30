@@ -146,10 +146,6 @@ extension BMCDefaultViewModel {
     urls.forEach(manager.loadBookmarkFile(_:))
   }
 
-  func finishShareCategory() {
-    manager.finishSharing()
-  }
-
   func addToObserverList() {
     manager.add(self)
   }

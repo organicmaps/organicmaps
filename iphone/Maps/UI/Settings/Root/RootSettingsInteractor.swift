@@ -66,16 +66,12 @@ final class RootSettingsInteractor {
   }
 
   func backupBeforeICloudSynchronization() {
-    BookmarksManager.shared().shareAllCategories { [weak self] status, url in
+    BookmarksManager.shared().shareAllCategories { [weak self] status, file in
       guard let self else { return }
       switch status {
       case .success:
-        guard let url else {
-          self.presenter?.presentBookmarkBackupError()
-          self.cancelICloudSynchronization()
-          return
-        }
-        self.presenter?.presentBookmarkBackupShare(url: url)
+        guard let file else { fatalError("Missing export file") }
+        self.presenter?.presentBookmarkBackupShare(file)
       case .emptyCategory:
         self.presenter?.presentBookmarkBackupEmptyError()
         self.cancelICloudSynchronization()

@@ -224,19 +224,18 @@ final class BookmarksListPresenter {
         fatalError("Unexpected file type")
       }
       return BookmarksListMenuItem(title: title, action: { [weak self] in
-        self?.interactor.exportFile(fileType: fileType) { status, url in
+        self?.interactor.exportFile(fileType: fileType) { status, file in
+          guard let self else { return }
           switch status {
           case .success:
-            guard let url = url else { fatalError() }
-            self?.view?.share(url, displayName: self?.bookmarkGroup.title ?? "") {
-              self?.interactor.finishExportFile()
-            }
+            guard let file else { fatalError("Missing export file") }
+            self.view?.share(file, displayName: self.bookmarkGroup.title)
           case .emptyCategory:
-            self?.view?.showError(title: L("bookmarks_error_title_share_empty"),
-                                  message: L("bookmarks_error_message_share_empty"))
+            self.view?.showError(title: L("bookmarks_error_title_share_empty"),
+                                 message: L("bookmarks_error_message_share_empty"))
           case .archiveError, .fileError:
-            self?.view?.showError(title: L("dialog_routing_system_error"),
-                                  message: L("bookmarks_error_message_share_general"))
+            self.view?.showError(title: L("dialog_routing_system_error"),
+                                 message: L("bookmarks_error_message_share_general"))
           }
         }
       })
