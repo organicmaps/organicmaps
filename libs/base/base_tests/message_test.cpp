@@ -1,11 +1,15 @@
 #include "testing/testing.hpp"
 
 #include "base/internal/message.hpp"
+#include "base/scope_guard.hpp"
 
 #include <array>
 #include <chrono>
+#include <cstdint>
 #include <ctime>
 #include <deque>
+#include <limits>
+#include <locale>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -73,4 +77,24 @@ UNIT_TEST(Message_LocalTime)
   std::string expected = std::ctime(&t);
   expected.pop_back();
   TEST_EQUAL(base::Message(std::chrono::system_clock::from_time_t(t)), expected, ());
+}
+
+namespace
+{
+class GroupThousands : public std::numpunct<char>
+{
+  std::string do_grouping() const override { return "\3"; }
+  char do_thousands_sep() const override { return ','; }
+};
+}  // namespace
+
+UNIT_TEST(Message_DecimalIntegers)
+{
+  auto const previous = std::locale::global(std::locale(std::locale::classic(), new GroupThousands));
+  SCOPE_GUARD(restoreLocale, [&] { std::locale::global(previous); });
+  TEST_EQUAL(base::Message(-1234567, 1234567U, true, false), "-1234567 1234567 1 0", ());
+  TEST(base::Message(std::vector<int>(1001, 1234)).starts_with("[1001: 1234 "), ());
+  TEST_EQUAL(base::Message(std::numeric_limits<int64_t>::min(), std::numeric_limits<uint64_t>::max()),
+             "-9223372036854775808 18446744073709551615", ());
+  TEST_EQUAL(base::Message(static_cast<signed char>('a'), static_cast<unsigned char>('b'), 'c'), "a b c", ());
 }

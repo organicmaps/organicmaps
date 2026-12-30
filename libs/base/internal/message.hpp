@@ -1,11 +1,13 @@
 #pragma once
 
 #include <array>
+#include <charconv>
 #include <chrono>
 #include <deque>
 #include <functional>
 #include <initializer_list>
 #include <iterator>
+#include <limits>
 #include <list>
 #include <map>
 #include <memory>
@@ -81,9 +83,22 @@ inline std::string DebugPrint(std::unordered_map<Key, T, Hash, Pred> const & v);
 template <typename T>
 inline std::string DebugPrint(T const & t)
 {
-  std::ostringstream out;
-  out << t;
-  return out.str();
+  if constexpr (std::is_same_v<T, bool>)
+    return t ? "1" : "0";
+  // Only decimal integers. In particular, signed and unsigned char print as characters.
+  else if constexpr (std::is_same_v<T, short> || std::is_same_v<T, unsigned short> || std::is_same_v<T, int> ||
+                     std::is_same_v<T, unsigned int> || std::is_same_v<T, long> || std::is_same_v<T, unsigned long> ||
+                     std::is_same_v<T, long long> || std::is_same_v<T, unsigned long long>)
+  {
+    char buf[std::numeric_limits<T>::digits10 + 2];  // One extra digit and a possible minus sign.
+    return {buf, std::to_chars(buf, buf + sizeof(buf), t).ptr};
+  }
+  else
+  {
+    std::ostringstream out;
+    out << t;
+    return out.str();
+  }
 }
 
 inline std::string DebugPrint(char const * t)
@@ -144,7 +159,7 @@ template <typename IterT>
 std::string DebugPrintSequence(IterT beg, IterT end)
 {
   std::ostringstream out;
-  out << "[" << std::distance(beg, end) << ":";
+  out << "[" << DebugPrint(std::distance(beg, end)) << ":";
   for (; beg != end; ++beg)
     out << " " << DebugPrint(*beg);
   out << " ]";
