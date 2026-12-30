@@ -82,6 +82,7 @@ public:
   // @param name - must be single flag, not combination.
   Position ResolvePosition(EWidget name);
   void Resize(int w, int h);
+  void SetVisualScale(float scale) { m_visualScale = scale; }
   int GetWidth() const { return m_displayWidth; }
   int GetHeight() const { return m_displayHeight; }
 

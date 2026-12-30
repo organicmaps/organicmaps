@@ -4,6 +4,8 @@
 
 #include "base/assert.hpp"
 
+#include "std/target_os.hpp"
+
 #include <algorithm>
 #include <limits>
 #include <sstream>
@@ -865,7 +867,12 @@ bool VulkanBaseContext::CreateSwapchain()
   swapchainCI.pQueueFamilyIndices = nullptr;
 
   swapchainCI.compositeAlpha = ChooseCompositeAlpha(m_surfaceCapabilities.supportedCompositeAlpha);
-  swapchainCI.presentMode = VK_PRESENT_MODE_FIFO_KHR;  // V-sync.
+#if defined(OMIM_OS_LINUX) && defined(OMIM_OS_DESKTOP)
+  // Wayland guarantees MAILBOX. FIFO can block on a hidden window's frame callback.
+  swapchainCI.presentMode = VK_PRESENT_MODE_MAILBOX_KHR;
+#else
+  swapchainCI.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+#endif
   swapchainCI.oldSwapchain = VK_NULL_HANDLE;
   swapchainCI.clipped = VK_TRUE;
 

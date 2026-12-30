@@ -1,5 +1,5 @@
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
+#include "dev_sandbox/context_factory.hpp"
+#include "dev_sandbox/glfw.hpp"
 
 #include "std/target_os.hpp"
 #if !defined(OMIM_OS_WINDOWS)
@@ -34,11 +34,12 @@ public:
   }
 };
 
-drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GLFWwindow * window, dp::ApiVersion api, m2::PointU size)
+drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GlfwWindows const & windows, dp::ApiVersion api,
+                                                           m2::PointU size)
 {
   ASSERT_EQUAL(api, dp::ApiVersion::Vulkan, ());
   auto contextFactory = make_unique_dp<WindowsVulkanContextFactory>();
-  if (!contextFactory->SetSurface(glfwGetWin32Window(window), size))
+  if (!contextFactory->SetSurface(glfwGetWin32Window(windows.m_visible), size))
     return nullptr;
   return contextFactory;
 }

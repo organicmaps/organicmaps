@@ -1,12 +1,12 @@
+#include "dev_sandbox/context_factory.hpp"
+#include "dev_sandbox/glfw.hpp"
+
 #include "iphone/Maps/Core/MapRendering/MetalContextFactory.h"
 
 #include "drape/gl_functions.hpp"
 #include "drape/metal/metal_base_context.hpp"
 #include "drape/oglcontext.hpp"
 #include "drape/vulkan/vulkan_context_factory.hpp"
-
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
 
 #if __APPLE__
 #define GLFW_EXPOSE_NATIVE_COCOA
@@ -251,9 +251,10 @@ private:
   std::mutex m_viewSetMutex;
 };
 
-drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GLFWwindow * window, dp::ApiVersion api, m2::PointU size)
+drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GlfwWindows const & windows, dp::ApiVersion api,
+                                                           m2::PointU size)
 {
-  NSWindow * nswindow = glfwGetCocoaWindow(window);
+  NSWindow * nswindow = glfwGetCocoaWindow(windows.m_visible);
   if (api == dp::ApiVersion::OpenGLES3)
   {
     [nswindow.contentView setWantsBestResolutionOpenGLSurface:YES];

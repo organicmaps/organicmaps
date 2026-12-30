@@ -162,21 +162,55 @@ brew install cmake ninja qt@6
 
 #### Optional developer sandbox
 
-The developer graphics sandbox is enabled by default. Qt-only and command-line
-builds can omit it and its GLFW/ImGui dependencies with `-DBUILD_DEV_SANDBOX=OFF`.
-Selecting `--target desktop` alone does not skip CMake's dependency discovery.
+The sandbox is enabled by default. Configure with `-DBUILD_DEV_SANDBOX=OFF`
+for Qt-only or command-line builds, or `-DBUILD_DEV_SANDBOX=ON` to enable it
+again in a reused build directory. Selecting `--target desktop` alone does
+not skip CMake's dependency discovery.
 
-On Linux the sandbox currently uses X11. Install these additional development
-packages only when building it:
+On Linux the sandbox needs a Wayland compositor at launch. It starts with
+Vulkan when a suitable loader and driver are available, otherwise it uses
+OpenGL 4.1 via EGL. Choose a renderer from the API menu.
+Install the following additional development packages.
 
 | Distribution | Packages |
 | --- | --- |
-| Ubuntu | `libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev` |
-| Fedora | `libXrandr-devel libXinerama-devel libXcursor-devel libXi-devel` |
-| Alpine | `libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev` |
+| Ubuntu | `pkg-config libwayland-dev libwayland-bin libxkbcommon-dev` |
+| Fedora | `pkgconf-pkg-config wayland-devel libxkbcommon-devel` |
+| Alpine | `pkgconf wayland-dev libxkbcommon-dev` |
 
-To enable the sandbox again in an existing build directory, configure with
-`-DBUILD_DEV_SANDBOX=ON` and build the `dev_sandbox` target.
+If these packages or `wayland-scanner` are missing, CMake warns and
+skips the sandbox and its GLFW/ImGui libraries. Qt and tools still build
+without a running display. Reconfigure with `--fresh` after
+removing packages or changing a sysroot. GLFW bundles its protocol definitions and loads OpenGL/EGL
+at runtime, so the sandbox needs no extra EGL headers or `wayland-protocols`
+package. Ordinary Qt/OpenGL dependencies may still include X11 libraries.
+
+Wayland uses Vulkan's required
+[MAILBOX presentation mode](https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_wayland_surface.html)
+and disables OpenGL's swap interval so hidden windows do not block on a frame
+callback. Native window resizing is synchronized with EGL buffer swaps.
+When switching APIs, the sandbox keeps the normal window dimensions, the
+map viewport and the rendering controls. The compositor chooses the window
+position.
+
+For the headless graphics check on Ubuntu, install
+`weston mesa-vulkan-drivers vulkan-validationlayers`. Both renderers must
+be available for this check.
+
+```bash
+cmake --preset debug -DBUILD_DEV_SANDBOX=ON
+cmake --build --preset debug --target dev_sandbox
+python3 dev_sandbox/tests/run_graphics_smoke.py \
+  --binary build/debug/OMapsDevSandbox \
+  --resources data --output build/debug/sandbox-smoke
+```
+
+The check uses a fresh temporary profile at each scale. It renders both APIs
+at 100% and 200%, switches while maximized, checks the restored size and map
+viewport, and tears down minimized windows. The output directory retains
+renderer and compositor logs. Test interactive restore, fractional-scale
+input and mixed-scale monitor moves on a desktop. Wayland has no request to
+undo minimization.
 
 #### Note: Homebrew (Linuxbrew) Qt6 on Linux with NVIDIA
 
@@ -247,7 +281,7 @@ cmake --build --preset debug --target desktop
 Use `--preset release` for an optimized build (binaries in `build/release`). Other
 presets include `relwithdebinfo`, `debug-no-unity` (disables Unity batching for
 lower peak memory), `coverage`, and `xcode` (macOS only; generates an Xcode
-project, needed for `dev_sandbox` and Metal shader development).
+project for development in Xcode).
 
 On macOS `dev_sandbox` also needs Xcode's separately downloaded Metal toolchain.
 Install it with `xcodebuild -downloadComponent MetalToolchain`, otherwise CMake

@@ -69,7 +69,7 @@
     {
       "name": "xcode",
       "displayName": "Xcode (multi-config)",
-      "description": "Xcode generator. Needed for dev_sandbox + Metal shader development on macOS.",
+      "description": "Generate a multi-configuration Xcode project for macOS.",
       "generator": "Xcode",
       "binaryDir": "${sourceDir}/build/xcode",
       "condition": {
