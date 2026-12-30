@@ -71,7 +71,6 @@ private:
 };
 
 m2::RectD GetWorldRect();
-bool PrepareViewportForRestore(m2::AnyRectD & viewport);
 
 int GetDrawTileScale(ScreenBase const & s, uint32_t tileSize, double visualScale);
 int GetDrawTileScale(m2::RectD const & r, uint32_t tileSize, double visualScale);

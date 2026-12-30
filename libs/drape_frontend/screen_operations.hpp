@@ -10,6 +10,9 @@ bool CheckMaxScale(ScreenBase const & screen);
 bool CheckMaxScale(ScreenBase const & screen, uint32_t tileSize, double visualScale);
 bool CheckBorders(ScreenBase const & screen);
 
+/// Rejects invalid saved viewports. Otherwise wraps the center longitude, preserving orientation and scale.
+bool PrepareViewportForRestore(m2::AnyRectD & viewport);
+
 bool CanShrinkInto(ScreenBase const & screen, m2::RectD const & boundRect);
 
 void ShrinkInto(ScreenBase & screen, m2::RectD const & boundRect);
