@@ -10,6 +10,13 @@
 
 #include "base/scope_guard.hpp"
 
+#include "std/target_os.hpp"
+
+#if defined(OMIM_OS_LINUX) || defined(OMIM_OS_MAC)
+#include <sys/resource.h>
+#include <csignal>
+#endif
+
 #include <string>
 #include <vector>
 
@@ -114,6 +121,36 @@ UNIT_TEST(CreateZip_Smoke)
 
   CreateAndTestZip(name, "testzip.zip");
 }
+
+#if defined(OMIM_OS_LINUX) || defined(OMIM_OS_MAC)
+UNIT_TEST(CreateZip_FinalWriteFailure)
+{
+  std::string const source = "zip_source.txt";
+  std::string const output = "truncated.zip";
+  SCOPE_GUARD(cleanup, [&] { base::DeleteFileX(source); });
+  {
+    FileWriter writer(source);
+    writer.Write("x", 1);
+  }
+
+  // This archive fits in the output buffer. The first disk write can happen at close.
+  bool created;
+  {
+    auto const handler = std::signal(SIGXFSZ, SIG_IGN);
+    TEST(handler != SIG_ERR, ());
+    SCOPE_GUARD(restoreSignal, [&] { std::signal(SIGXFSZ, handler); });
+    rlimit limit;
+    TEST_EQUAL(getrlimit(RLIMIT_FSIZE, &limit), 0, ());
+    SCOPE_GUARD(restoreLimit, [&] { setrlimit(RLIMIT_FSIZE, &limit); });
+    rlimit const noSpace{0, limit.rlim_max};
+    TEST_EQUAL(setrlimit(RLIMIT_FSIZE, &noSpace), 0, ());
+    created = CreateZipFromFiles({source}, output);
+  }
+  TEST(!created, ());
+  uint64_t size;
+  TEST(!base::GetFileSize(output, size), (output));
+}
+#endif
 
 UNIT_TEST(CreateZip_MultipleFiles)
 {

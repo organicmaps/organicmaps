@@ -1,5 +1,7 @@
 #include "minizip.hpp"
 
+#include "3party/minizip-ng/mz_strm.h"
+
 namespace unzip
 {
 File Open(std::string const & filename)
@@ -87,7 +89,14 @@ File Create(std::string const & filename)
 
 Code Close(File file)
 {
-  return static_cast<Code>(zipClose(file, nullptr));
+  // minizip-ng can miss an entry's last compressed write and the final flush.
+  // Check both stream errors before zipClose frees the closed handles.
+  auto const result = zipClose_MZ(file, nullptr);
+  auto * stream = zipGetStream_MZ(file);
+  auto const writeError = mz_stream_error(stream);
+  auto const closeError = mz_stream_close(stream);
+  zipClose(file, nullptr);
+  return writeError || closeError ? Code::ErrNo : static_cast<Code>(result);
 }
 
 Code OpenNewFileInZip(File file, std::string const & filename, FileInfo const & fileInfo, std::string const & comment,
