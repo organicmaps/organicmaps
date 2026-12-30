@@ -113,6 +113,36 @@
     ],
     "timezone": "Australia/Sydney"
   },
+  "Australia_Brisbane": {
+    "iso3166-2": [
+      "AU-QLD"
+    ],
+    "timezone": "Australia/Brisbane"
+  },
+  "Australia_Northern Territory": {
+    "iso3166-2": [
+      "AU-NT"
+    ],
+    "timezone": "Australia/Darwin"
+  },
+  "Australia_Queensland": {
+    "iso3166-2": [
+      "AU-QLD"
+    ],
+    "timezone": "Australia/Brisbane"
+  },
+  "Australia_South Australia": {
+    "iso3166-2": [
+      "AU-SA"
+    ],
+    "timezone": "Australia/Adelaide"
+  },
+  "Australia_Western Australia": {
+    "iso3166-2": [
+      "AU-WA"
+    ],
+    "timezone": "Australia/Perth"
+  },
   "Austria": {
     "iso3166-1": {
       "alpha-2": "AT",
@@ -611,6 +641,12 @@
     ],
     "timezone": "America/Winnipeg"
   },
+  "Canada_New Brunswick": {
+    "iso3166-2": [
+      "CA-NB"
+    ],
+    "timezone": "America/Moncton"
+  },
   "Canada_Newfoundland": {
     "iso3166-2": [
       "CA-NL"
@@ -623,11 +659,23 @@
     ],
     "timezone": "America/Edmonton"
   },
+  "Canada_Nova Scotia": {
+    "iso3166-2": [
+      "CA-NS"
+    ],
+    "timezone": "America/Halifax"
+  },
   "Canada_Nunavut": {
     "iso3166-2": [
       "CA-NU"
     ],
     "timezone": "America/Iqaluit"
+  },
+  "Canada_Prince Edward Island": {
+    "iso3166-2": [
+      "CA-PE"
+    ],
+    "timezone": "America/Halifax"
   },
   "Canada_Quebec": {
     "iso3166-2": [

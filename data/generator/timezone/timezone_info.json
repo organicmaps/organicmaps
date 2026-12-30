@@ -431,6 +431,28 @@
       "dst_delta": 0,
       "transitions": []
     },
+    "America/Halifax": {
+      "base_offset": 48,
+      "dst_delta": 60,
+      "transitions": [
+        {
+          "day_delta": 72,
+          "minute_of_day": 360
+        },
+        {
+          "day_delta": 238,
+          "minute_of_day": 300
+        },
+        {
+          "day_delta": 126,
+          "minute_of_day": 360
+        },
+        {
+          "day_delta": 238,
+          "minute_of_day": 300
+        }
+      ]
+    },
     "America/Havana": {
       "base_offset": 44,
       "dst_delta": 60,
@@ -558,6 +580,28 @@
       "base_offset": 40,
       "dst_delta": 0,
       "transitions": []
+    },
+    "America/Moncton": {
+      "base_offset": 48,
+      "dst_delta": 60,
+      "transitions": [
+        {
+          "day_delta": 72,
+          "minute_of_day": 360
+        },
+        {
+          "day_delta": 238,
+          "minute_of_day": 300
+        },
+        {
+          "day_delta": 126,
+          "minute_of_day": 360
+        },
+        {
+          "day_delta": 238,
+          "minute_of_day": 300
+        }
+      ]
     },
     "America/Montevideo": {
       "base_offset": 52,
@@ -1249,8 +1293,48 @@
       "dst_delta": 0,
       "transitions": []
     },
+    "Australia/Adelaide": {
+      "base_offset": 102,
+      "dst_delta": 60,
+      "transitions": [
+        {
+          "day_delta": 0,
+          "minute_of_day": 0
+        },
+        {
+          "day_delta": 92,
+          "minute_of_day": 990
+        },
+        {
+          "day_delta": 182,
+          "minute_of_day": 990
+        },
+        {
+          "day_delta": 182,
+          "minute_of_day": 990
+        },
+        {
+          "day_delta": 182,
+          "minute_of_day": 990
+        },
+        {
+          "day_delta": 93,
+          "minute_of_day": 0
+        }
+      ]
+    },
     "Australia/Brisbane": {
       "base_offset": 104,
+      "dst_delta": 0,
+      "transitions": []
+    },
+    "Australia/Darwin": {
+      "base_offset": 102,
+      "dst_delta": 0,
+      "transitions": []
+    },
+    "Australia/Perth": {
+      "base_offset": 96,
       "dst_delta": 0,
       "transitions": []
     },

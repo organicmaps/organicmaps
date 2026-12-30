@@ -75,6 +75,20 @@ UNIT_TEST(RegionData_SpeedLimitSignType)
   TEST(restored.GetSpeedLimitSignType() == SpeedLimitSignType::Vienna, ());
 }
 
+UNIT_TEST(RegionData_BulkLookup)
+{
+  AllRegionsData regions;
+  ReadAllRegions(regions);
+
+  // Halifax gets its time zone from Nova Scotia and its languages and sign type from Canada.
+  auto const * halifax = regions.Get("Canada_Nova Scotia_Halifax");
+  TEST(halifax, ());
+  auto const data = RoundTripRegionData(*halifax);
+  TEST(data.GetTimeZone() == om::tz::TimeZoneDb::Instance().GetTZ("America/Halifax"), ());
+  TEST(data.HasLanguage(StringUtf8Multilang::GetLangIndex("en")), ());
+  TEST(data.GetSpeedLimitSignType() == SpeedLimitSignType::MUTCD, ());
+}
+
 UNIT_TEST(RegionData_TimeZone)
 {
   auto const checkTimeZone = [](char const * region, char const * zone)
@@ -84,8 +98,17 @@ UNIT_TEST(RegionData_TimeZone)
     return restored;
   };
 
+  checkTimeZone("Australia_Brisbane", "Australia/Brisbane");
+  checkTimeZone("Australia_Northern Territory", "Australia/Darwin");
+  checkTimeZone("Australia_Queensland", "Australia/Brisbane");
+  checkTimeZone("Australia_South Australia", "Australia/Adelaide");
   checkTimeZone("Australia_Sydney", "Australia/Sydney");
+  checkTimeZone("Australia_Western Australia", "Australia/Perth");
+  checkTimeZone("Canada_New Brunswick", "America/Moncton");
+  checkTimeZone("Canada_Nova Scotia_Halifax", "America/Halifax");
+  checkTimeZone("Canada_Nova Scotia_Sydney", "America/Halifax");
   checkTimeZone("Canada_Ontario_Toronto", "America/Toronto");
+  checkTimeZone("Canada_Prince Edward Island", "America/Halifax");
 
   for (auto uk : {"UK_England_Greater London", "UK_Wales"})
   {
