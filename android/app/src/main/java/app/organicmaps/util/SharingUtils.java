@@ -13,6 +13,7 @@ import android.util.Pair;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContract;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
@@ -37,48 +38,10 @@ public class SharingUtils
     public String mText = "";
     public String mMail = "";
     public String mFileName = "";
-
-    ShareInfo() {}
-
-    ShareInfo(@NonNull String mimeType, String subject, String text, String mail, String fileName)
-    {
-      mMimeType = mimeType;
-      mSubject = subject;
-      mText = text;
-      mMail = mail;
-      mFileName = fileName;
-    }
   }
 
-  public static class SharingIntent
+  public record SharingIntent(@NonNull Intent intent, @Nullable Uri source)
   {
-    private final Intent mIntent;
-    private Uri mSource;
-
-    SharingIntent(@NonNull Intent intent, Uri source)
-    {
-      mIntent = intent;
-      mSource = source;
-    }
-
-    SharingIntent(@NonNull Intent intent)
-    {
-      mIntent = intent;
-    }
-
-    public void SetSourceFile(@NonNull Uri source)
-    {
-      mSource = source;
-    }
-
-    Intent GetIntent()
-    {
-      return mIntent;
-    }
-    Uri GetSourceFile()
-    {
-      return mSource;
-    }
   }
 
   public static class SharingContract extends ActivityResultContract<SharingIntent, Pair<Uri, Uri>>
@@ -89,8 +52,8 @@ public class SharingUtils
     @Override
     public Intent createIntent(@NonNull Context context, SharingIntent input)
     {
-      sourceUri = input.GetSourceFile();
-      return input.GetIntent();
+      sourceUri = input.source();
+      return input.intent();
     }
 
     @Override
@@ -189,58 +152,30 @@ public class SharingUtils
     if (!info.mText.isEmpty())
       intent.putExtra(Intent.EXTRA_TEXT, info.mText);
 
-    Intent chooser = Intent.createChooser(intent, context.getString(R.string.share));
-    SharingIntent sharingIntent = new SharingIntent(chooser);
-
+    intent.setType(info.mMimeType);
+    Uri fileUri = null;
     if (!info.mFileName.isEmpty())
     {
-      final Uri fileUri = FileProvider.getUriForFile(context.getApplicationContext(),
-                                                     BuildConfig.FILE_PROVIDER_AUTHORITY, new File(info.mFileName));
-      Logger.i(TAG, "Sharing file " + info.mMimeType + " " + info.mFileName + " with URI " + fileUri);
+      fileUri = FileProvider.getUriForFile(context.getApplicationContext(), BuildConfig.FILE_PROVIDER_AUTHORITY,
+                                           new File(info.mFileName));
+      Logger.i(TAG, "Sharing file of type " + info.mMimeType);
       intent.putExtra(Intent.EXTRA_STREAM, fileUri);
-      intent.setType(info.mMimeType);
-
-      // ClipData must be set explicitly: Intent.createChooser() does NOT
-      // copy EXTRA_STREAM into ClipData, so without this the chooser
-      // cannot grant URI read permission to the target app. This also
-      // ensures Google Drive reads the correct filename from FileProvider
-      // instead of falling back to EXTRA_SUBJECT.
-      final String fileName = fileUri.getPathSegments().get(fileUri.getPathSegments().size() - 1);
-      intent.setClipData(ClipData.newRawUri(fileName, fileUri));
+      // createChooser copies the clip and read grant so the system can preview the attachment.
+      intent.setClipData(ClipData.newRawUri(fileUri.getLastPathSegment(), fileUri));
       intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-
-      Intent saveIntent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-      saveIntent.setType(info.mMimeType);
-      saveIntent.putExtra(Intent.EXTRA_TITLE, fileName);
-
-      Intent[] extraIntents = {saveIntent};
-
-      // Prevent sharing to ourselves (supported from API Level 24).
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
-      {
-        ComponentName[] excludeSelf = {new ComponentName(context, SplashActivity.class)};
-        chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, excludeSelf);
-      }
-
-      chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, extraIntents);
-
-      sharingIntent.SetSourceFile(fileUri);
     }
-    else
+
+    final Intent chooser = Intent.createChooser(intent, context.getString(R.string.share));
+    if (fileUri != null)
     {
-      intent.setType(info.mMimeType);
+      final Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                              .setType(info.mMimeType)
+                              .putExtra(Intent.EXTRA_TITLE, fileUri.getLastPathSegment());
+      chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[] {save});
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
+        chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,
+                         new ComponentName[] {new ComponentName(context, SplashActivity.class)});
     }
-
-    launcher.launch(sharingIntent);
-  }
-
-  public static void shareBookmarkFile(Context context, ActivityResultLauncher<SharingIntent> launcher, String fileName,
-                                       String mimeType)
-  {
-    final String subject = context.getString(R.string.share_bookmarks_email_subject);
-    final String text = context.getString(R.string.share_bookmarks_email_body);
-
-    ShareInfo info = new ShareInfo(mimeType, subject, text, "", fileName);
-    shareFile(context, launcher, info);
+    launcher.launch(new SharingIntent(chooser, fileUri));
   }
 }

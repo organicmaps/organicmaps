@@ -256,9 +256,9 @@ extension SettingsViewController where Section == RootSettingsSection, Item == R
     navigationController?.pushViewController(SettingsBuilder.build(screen), animated: true)
   }
 
-  func displayBookmarkBackupShare(message: String, url: URL) {
+  func displayBookmarkBackupShare(url: URL) {
     let shareController = ActivityViewController.share(for: url,
-                                                       message: message,
+                                                       type: .bookmarks,
                                                        displayName: nil) { [weak self] _, completed, _, _ in
       guard let self else { return }
       interactor?.handle(.didCompleteBookmarkBackupSharing(completed))

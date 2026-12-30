@@ -33,11 +33,7 @@
 - (id)activityViewController:(UIActivityViewController *)activityViewController
          itemForActivityType:(NSString *)activityType
 {
-  // Share the file URL directly. Its last path component is the already-sanitized, human-readable
-  // file name produced by the core (see GetFileNameForExport). Wrapping it in an NSItemProvider with
-  // a suggestedName built from the raw category/track title crashed macOS "Save to Files": ShareKit
-  // forwards that name to -[NSSavePanel setNameFieldStringValue:], which raises an uncaught exception
-  // on an empty or path-illegal name. See https://github.com/organicmaps/organicmaps/issues/12932
+  // macOS Save to Files requires the sanitized filename. The display name may contain path separators.
   return self.fileURL;
 }
 
@@ -60,18 +56,11 @@
 
 #pragma mark - Activity View Controller
 
-@interface MWMActivityViewController ()
-
-@property(weak, nonatomic) UIViewController * ownerViewController;
-@property(weak, nonatomic) UIView * anchorView;
-
-@end
-
 @implementation MWMActivityViewController
 
 - (instancetype)initWithActivityItems:(NSArray *)activityItems
 {
-  self = [super initWithActivityItems:activityItems applicationActivities:nil];
+  self = [self initWithActivityItems:activityItems applicationActivities:nil];
   if (self)
     self.excludedActivityTypes = @[
       UIActivityTypePrint, UIActivityTypeAssignToContact, UIActivityTypeSaveToCameraRoll,
@@ -93,25 +82,16 @@
 }
 
 + (instancetype)shareControllerForURL:(NSURL *)url
-                              message:(NSString *)message
+                                 type:(MWMFileShareType)type
                           displayName:(nullable NSString *)displayName
                     completionHandler:(UIActivityViewControllerCompletionWithItemsHandler)completionHandler
 {
-  MWMActivityViewController * shareVC;
-  if (url.isFileURL)
-  {
-    if (!displayName)
-      displayName = url.lastPathComponent.stringByDeletingPathExtension;
-    MWMFileShareActivityItem * item = [[MWMFileShareActivityItem alloc] initWithFileURL:url displayName:displayName];
-    shareVC = [[self alloc] initWithActivityItems:@[item, message]];
-  }
-  else
-  {
-    NSMutableArray * items = [NSMutableArray arrayWithObject:message];
-    if (url)
-      [items addObject:url];
-    shareVC = [[self alloc] initWithActivityItems:items.copy];
-  }
+  NSParameterAssert(url.isFileURL);
+  if (![displayName stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length)
+    displayName = url.lastPathComponent.stringByDeletingPathExtension;
+  MWMFileShareActivityItem * item = [[MWMFileShareActivityItem alloc] initWithFileURL:url displayName:displayName];
+  NSArray * items = type == MWMFileShareTypeTrack ? @[item] : @[item, L(@"share_bookmarks_email_body")];
+  MWMActivityViewController * shareVC = [[self alloc] initWithActivityItems:items];
   shareVC.excludedActivityTypes = [shareVC.excludedActivityTypes arrayByAddingObject:UIActivityTypePostToFacebook];
   shareVC.completionWithItemsHandler = completionHandler;
   return shareVC;
@@ -128,8 +108,6 @@
 
 - (void)presentInParentViewController:(UIViewController *)parentVC anchorView:(UIView *)anchorView
 {
-  self.ownerViewController = parentVC;
-  self.anchorView = anchorView;
   self.popoverPresentationController.sourceView = anchorView;
   self.popoverPresentationController.sourceRect = anchorView.bounds;
   [parentVC presentViewController:self animated:YES completion:nil];

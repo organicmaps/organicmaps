@@ -89,7 +89,7 @@ internal class BookmarkEditTarget(private val info: BookmarkInfo) : EditTarget {
     }
 }
 
-internal class TrackEditTarget(private val data: Track) : HideableEditTarget {
+internal class TrackEditTarget(val data: Track) : HideableEditTarget {
     override val id: Long get() = data.trackId
     override val name: String get() = data.name
     override val description: String get() = data.description

@@ -66,8 +66,7 @@ final class RootSettingsPresenter {
   }
 
   func presentBookmarkBackupShare(url: URL) {
-    viewController?.displayBookmarkBackupShare(message: L("share_bookmarks_email_body"),
-                                               url: url)
+    viewController?.displayBookmarkBackupShare(url: url)
   }
 
   func presentBookmarkBackupEmptyError() {

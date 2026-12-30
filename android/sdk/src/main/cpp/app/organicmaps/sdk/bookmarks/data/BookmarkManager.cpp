@@ -31,7 +31,6 @@ jmethodID g_onBookmarksChangedMethod;
 jmethodID g_onBookmarksLoadingStartedMethod;
 jmethodID g_onBookmarksLoadingFinishedMethod;
 jmethodID g_onBookmarksFileLoadedMethod;
-jmethodID g_onPreparedFileForSharingMethod;
 jmethodID g_onElevationActivePointChangedMethod;
 jmethodID g_onElevationCurrentPositionChangedMethod;
 
@@ -61,8 +60,6 @@ void PrepareClassRefs(JNIEnv * env)
       jni::GetMethodID(env, bookmarkManagerInstance, "onBookmarksLoadingFinished", "()V");
   g_onBookmarksFileLoadedMethod =
       jni::GetMethodID(env, bookmarkManagerInstance, "onBookmarksFileLoaded", "(ZLjava/lang/String;Z)V");
-  g_onPreparedFileForSharingMethod = jni::GetMethodID(env, bookmarkManagerInstance, "onPreparedFileForSharing",
-                                                      "(Lapp/organicmaps/sdk/bookmarks/data/BookmarkSharingResult;)V");
 
   g_sortedBlockClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/bookmarks/data/SortedBlock");
   g_sortedBlockConstructor = jni::GetConstructorID(env, g_sortedBlockClass, "(Ljava/lang/String;[J[J[J)V");
@@ -163,28 +160,26 @@ void OnAsyncLoadingFileError(JNIEnv * env, std::string const & fileName, bool is
   jni::HandleJavaException(env);
 }
 
-void OnPreparedFileForSharing(JNIEnv * env, BookmarkManager::SharingResult const & result)
+BookmarkManager::SharingHandler MakeSharingHandler(jobject listener)
 {
-  static jclass const classBookmarkSharingResult =
-      jni::GetGlobalClassRef(env, "app/organicmaps/sdk/bookmarks/data/BookmarkSharingResult");
-  // BookmarkSharingResult(long[] categoriesIds, @Code int code, @NonNull String sharingPath, @NonNull String mimeType,
-  // @NonNull String errorString)
-  static jmethodID const ctorBookmarkSharingResult = jni::GetConstructorID(
-      env, classBookmarkSharingResult, "([JILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
+  return [listener = jni::make_global_ref(listener)](BookmarkManager::SharingResult const & result)
+  {
+    JNIEnv * env = jni::GetEnv();
+    static jclass const resultClass =
+        jni::GetGlobalClassRef(env, "app/organicmaps/sdk/bookmarks/data/BookmarkSharingResult");
+    static jmethodID const ctor =
+        jni::GetConstructorID(env, resultClass, "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
 
-  jni::TScopedLocalLongArrayRef const categoriesIds(env, jni::ToJavaLongArray(env, result.m_categoriesIds));
-  jni::TScopedLocalRef const sharingPath(env, jni::ToJavaString(env, result.m_sharingPath));
-  jni::TScopedLocalRef const mimeType(env, jni::ToJavaString(env, result.m_mimeType));
-  jni::TScopedLocalRef const errorString(env, jni::ToJavaString(env, result.m_errorString));
-
-  jni::TScopedLocalRef const sharingResult(
-      env, env->NewObject(classBookmarkSharingResult, ctorBookmarkSharingResult, categoriesIds.get(),
-                          static_cast<jint>(result.m_code), sharingPath.get(), mimeType.get(), errorString.get()));
-
-  ASSERT(g_bookmarkManagerClass, ());
-  jobject bookmarkManagerInstance = env->GetStaticObjectField(g_bookmarkManagerClass, g_bookmarkManagerInstanceField);
-  env->CallVoidMethod(bookmarkManagerInstance, g_onPreparedFileForSharingMethod, sharingResult.get());
-  jni::HandleJavaException(env);
+    jni::TScopedLocalRef const path(env, jni::ToJavaStringWithSupplementalCharsFix(env, result.m_sharingPath));
+    jni::TScopedLocalRef const mimeType(env, jni::ToJavaString(env, result.m_mimeType));
+    jni::TScopedLocalRef const error(env, jni::ToJavaString(env, result.m_errorString));
+    jni::TScopedLocalRef const share(env, env->NewObject(resultClass, ctor, static_cast<jint>(result.m_code),
+                                                         path.get(), mimeType.get(), error.get()));
+    auto const onPrepared = jni::GetMethodID(env, *listener, "onPreparedFileForSharing",
+                                             "(Lapp/organicmaps/sdk/bookmarks/data/BookmarkSharingResult;)V");
+    env->CallVoidMethod(*listener, onPrepared, share.get());
+    jni::HandleJavaException(env);
+  };
 }
 
 void OnCategorySortingResults(JNIEnv * env, long long timestamp,
@@ -510,24 +505,26 @@ JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeSet
   frm()->SetTrackVisibility(static_cast<kml::TrackId>(trackId), static_cast<bool>(visible));
 }
 
-JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativePrepareTrackFileForSharing(JNIEnv * env,
-                                                                                                        jclass,
-                                                                                                        jlong trackId,
-                                                                                                        jint fileType)
+JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativePrepareTrackFileForSharing(
+    JNIEnv *, jclass, jlong trackId, jint fileType, jobject listener)
 {
   frm()->GetBookmarkManager().PrepareTrackFileForSharing(static_cast<kml::TrackId>(trackId),
-                                                         [env](BookmarkManager::SharingResult const & result)
-  { OnPreparedFileForSharing(env, result); }, static_cast<FileType>(fileType));
+                                                         MakeSharingHandler(listener), static_cast<FileType>(fileType));
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativePrepareFileForSharing(JNIEnv * env, jclass,
                                                                                                    jlongArray catIds,
-                                                                                                   jint fileType)
+                                                                                                   jint fileType,
+                                                                                                   jobject listener)
 {
-  auto catIdsVector = jni::ToNativeLongVector<kml::GroupIdCollection>(env, catIds);
-  frm()->GetBookmarkManager().PrepareFileForSharing(std::move(catIdsVector),
-                                                    [env](BookmarkManager::SharingResult const & result)
-  { OnPreparedFileForSharing(env, result); }, static_cast<FileType>(fileType));
+  frm()->GetBookmarkManager().PrepareFileForSharing(jni::ToNativeLongVector<kml::GroupIdCollection>(env, catIds),
+                                                    MakeSharingHandler(listener), static_cast<FileType>(fileType));
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativePrepareAllFilesForSharing(JNIEnv *, jclass,
+                                                                                                       jobject listener)
+{
+  frm()->GetBookmarkManager().PrepareAllFilesForSharing(MakeSharingHandler(listener));
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeSetNotificationsEnabled(JNIEnv *, jclass,

@@ -1,130 +1,113 @@
 package app.organicmaps.bookmarks;
 
 import android.app.ProgressDialog;
+import android.content.Context;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleEventObserver;
 import app.organicmaps.R;
-import app.organicmaps.sdk.bookmarks.data.BookmarkCategory;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager.BookmarksSharingListener;
 import app.organicmaps.sdk.bookmarks.data.BookmarkSharingResult;
 import app.organicmaps.sdk.bookmarks.data.FileType;
+import app.organicmaps.sdk.bookmarks.data.Track;
 import app.organicmaps.sdk.util.log.Logger;
 import app.organicmaps.util.SharingUtils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import java.util.ArrayList;
-import java.util.List;
 
-/// The core broadcasts one file-preparation result to every registered listener. Being the only
-/// listener, this singleton remembers the requester that started the in-flight share and delivers
-/// the result to it alone, so several open screens don't pop up duplicate share sheets.
-public enum BookmarksSharingHelper implements BookmarksSharingListener
+public final class BookmarksSharingHelper
 {
-  INSTANCE;
-
   private static final String TAG = BookmarksSharingHelper.class.getSimpleName();
+  private final Fragment mFragment;
+  private final ActivityResultLauncher<SharingUtils.SharingIntent> mLauncher;
 
-  @Nullable
-  private ProgressDialog mProgressDialog;
-  @Nullable
-  private FragmentActivity mActivity;
-  @Nullable
-  private ActivityResultLauncher<SharingUtils.SharingIntent> mLauncher;
-  private boolean mListenerRegistered;
-
-  public void prepareBookmarkCategoryForSharing(@NonNull FragmentActivity activity,
-                                                @NonNull ActivityResultLauncher<SharingUtils.SharingIntent> launcher,
-                                                long catId, @NonNull FileType fileType)
+  public BookmarksSharingHelper(@NonNull Fragment fragment)
   {
-    beginSharing(activity, launcher);
-    BookmarkManager.INSTANCE.prepareCategoriesForSharing(new long[] {catId}, fileType);
+    mFragment = fragment;
+    mLauncher = SharingUtils.RegisterLauncher(fragment);
   }
 
-  public void prepareTrackForSharing(@NonNull FragmentActivity activity,
-                                     @NonNull ActivityResultLauncher<SharingUtils.SharingIntent> launcher, long trackId,
-                                     @NonNull FileType fileType)
+  public void shareCategory(long categoryId, @NonNull FileType fileType)
   {
-    beginSharing(activity, launcher);
-    BookmarkManager.INSTANCE.prepareTrackForSharing(trackId, fileType);
+    BookmarkManager.INSTANCE.prepareCategoriesForSharing(new long[] {categoryId}, fileType, beginSharing(null));
   }
 
-  public void prepareBookmarkCategoriesForSharing(@NonNull FragmentActivity activity,
-                                                  @NonNull ActivityResultLauncher<SharingUtils.SharingIntent> launcher)
+  public void shareTrack(@NonNull Track track, @NonNull FileType fileType)
   {
-    beginSharing(activity, launcher);
-    List<BookmarkCategory> categories = BookmarkManager.INSTANCE.getCategories();
-    long[] categoryIds = new long[categories.size()];
-    for (int i = 0; i < categories.size(); i++)
-      categoryIds[i] = categories.get(i).getId();
-    BookmarkManager.INSTANCE.prepareCategoriesForSharing(categoryIds, FileType.Kml);
+    BookmarkManager.INSTANCE.prepareTrackForSharing(track.getTrackId(), fileType, beginSharing(track.getName()));
   }
 
-  private void beginSharing(@NonNull FragmentActivity activity,
-                            @NonNull ActivityResultLauncher<SharingUtils.SharingIntent> launcher)
+  public void shareAll()
   {
-    mActivity = activity;
-    mLauncher = launcher;
-    // Register lazily and keep it: the singleton lives for the whole app, and a single permanent
-    // registration sidesteps add/remove races while a preparation is in flight.
-    if (!mListenerRegistered)
+    BookmarkManager.INSTANCE.prepareAllFilesForSharing(beginSharing(null));
+  }
+
+  @NonNull
+  private BookmarksSharingListener beginSharing(@Nullable String trackName)
+  {
+    final var activity = mFragment.requireActivity();
+    final var progress = new ProgressDialog(activity, R.style.MwmTheme_ProgressDialog);
+    progress.setMessage(activity.getString(R.string.please_wait));
+    progress.setCancelable(false);
+    progress.show();
+
+    // A replacement view can start its own export while this one is still being written.
+    final var lifecycle = mFragment.getViewLifecycleOwner().getLifecycle();
+    final LifecycleEventObserver dismiss = (owner, event) ->
     {
-      BookmarkManager.INSTANCE.addSharingListener(this);
-      mListenerRegistered = true;
-    }
-    showProgressDialog(activity);
+      if (event == Lifecycle.Event.ON_DESTROY)
+        progress.dismiss();
+    };
+    lifecycle.addObserver(dismiss);
+    return result ->
+    {
+      if (lifecycle.getCurrentState() == Lifecycle.State.DESTROYED)
+        return;
+      lifecycle.removeObserver(dismiss);
+      progress.dismiss();
+      if (!activity.isFinishing())
+        onPrepared(activity, result, trackName);
+    };
   }
 
-  private void showProgressDialog(@NonNull FragmentActivity activity)
+  private void onPrepared(@NonNull Context context, @NonNull BookmarkSharingResult result, @Nullable String trackName)
   {
-    mProgressDialog = new ProgressDialog(activity, R.style.MwmTheme_ProgressDialog);
-    mProgressDialog.setMessage(activity.getString(R.string.please_wait));
-    mProgressDialog.setProgressStyle(ProgressDialog.STYLE_SPINNER);
-    mProgressDialog.setIndeterminate(true);
-    mProgressDialog.setCancelable(false);
-    mProgressDialog.show();
-  }
-
-  @Override
-  public void onPreparedFileForSharing(@NonNull BookmarkSharingResult result)
-  {
-    final FragmentActivity activity = mActivity;
-    final ActivityResultLauncher<SharingUtils.SharingIntent> launcher = mLauncher;
-    mActivity = null;
-    mLauncher = null;
-
-    if (mProgressDialog != null && mProgressDialog.isShowing())
-      mProgressDialog.dismiss();
-    mProgressDialog = null;
-
-    // The requester is gone (e.g. activity destroyed during preparation); drop the result silently.
-    if (activity == null || launcher == null || activity.isDestroyed())
-      return;
-
-    switch (result.getCode())
+    switch (result.code())
     {
     case BookmarkSharingResult.SUCCESS ->
-      SharingUtils.shareBookmarkFile(activity, launcher, result.getSharingPath(), result.getMimeType());
+    {
+      final var info = new SharingUtils.ShareInfo();
+      info.mFileName = result.sharingPath();
+      info.mMimeType = result.mimeType();
+      if (trackName != null)
+        info.mSubject =
+            trackName.trim().isEmpty() ? context.getString(app.organicmaps.sdk.R.string.track_title) : trackName;
+      else
+      {
+        info.mSubject = context.getString(R.string.share_bookmarks_email_subject);
+        info.mText = context.getString(R.string.share_bookmarks_email_body);
+      }
+      SharingUtils.shareFile(context, mLauncher, info);
+    }
     case BookmarkSharingResult.EMPTY_CATEGORY ->
-      new MaterialAlertDialogBuilder(activity, R.style.MwmTheme_AlertDialog)
+      new MaterialAlertDialogBuilder(context, R.style.MwmTheme_AlertDialog)
           .setTitle(R.string.bookmarks_error_title_share_empty)
           .setMessage(R.string.bookmarks_error_message_share_empty)
           .setPositiveButton(R.string.ok, null)
           .show();
     case BookmarkSharingResult.ARCHIVE_ERROR, BookmarkSharingResult.FILE_ERROR ->
     {
-      new MaterialAlertDialogBuilder(activity, R.style.MwmTheme_AlertDialog)
+      new MaterialAlertDialogBuilder(context, R.style.MwmTheme_AlertDialog)
           .setTitle(R.string.dialog_routing_system_error)
           .setMessage(R.string.bookmarks_error_message_share_general)
           .setPositiveButton(R.string.ok, null)
           .show();
-      List<String> names = new ArrayList<>();
-      for (long categoryId : result.getCategoriesIds())
-        names.add(BookmarkManager.INSTANCE.getCategoryById(categoryId).getName());
-      Logger.e(TAG, "Failed to share bookmark categories " + names + ", error code: " + result.getCode());
+      Logger.e(TAG, "Failed to share file (" + result.code() + "): " + result.errorString());
     }
-    default -> throw new AssertionError("Unsupported bookmark sharing code: " + result.getCode());
+    default -> throw new AssertionError("Unsupported bookmark sharing code: " + result.code());
     }
   }
 }

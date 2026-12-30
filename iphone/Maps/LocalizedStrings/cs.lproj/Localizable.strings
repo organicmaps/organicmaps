@@ -1091,8 +1091,8 @@
 /* move track or bookmark from the list button text */
 "move" = "Přesunout";
 
-/* edit track screen title */
-"track_title" = "Dráha";
+/* GPS track editor title and default file name and email subject when sharing an unnamed track */
+"track_title" = "Stopa";
 
 /* Text for the editing the Track's color button. */
 "change_color" = "Změna barvy";

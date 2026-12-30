@@ -45,9 +45,6 @@ public enum BookmarkManager {
   @NonNull
   private final List<BookmarksSortingListener> mSortingListeners = new ArrayList<>();
 
-  @NonNull
-  private final List<BookmarksSharingListener> mSharingListeners = new ArrayList<>();
-
   @Nullable
   private OnElevationCurrentPositionChangedListener mOnElevationCurrentPositionChangedListener;
 
@@ -78,16 +75,6 @@ public enum BookmarkManager {
   public void removeSortingListener(@NonNull BookmarksSortingListener listener)
   {
     mSortingListeners.remove(listener);
-  }
-
-  public void addSharingListener(@NonNull BookmarksSharingListener listener)
-  {
-    mSharingListeners.add(listener);
-  }
-
-  public void removeSharingListener(@NonNull BookmarksSharingListener listener)
-  {
-    mSharingListeners.remove(listener);
   }
 
   public void setElevationActivePointChangedListener(@Nullable OnElevationActivePointChangedListener listener)
@@ -188,16 +175,6 @@ public enum BookmarkManager {
       for (BookmarksLoadingListener listener : mListeners)
         listener.onBookmarksFileImportFailed();
     }
-  }
-
-  // Called from JNI.
-  @Keep
-  @SuppressWarnings("unused")
-  @MainThread
-  private void onPreparedFileForSharing(BookmarkSharingResult result)
-  {
-    for (BookmarksSharingListener listener : mSharingListeners)
-      listener.onPreparedFileForSharing(result);
   }
 
   // Called from JNI.
@@ -605,14 +582,21 @@ public enum BookmarkManager {
     nativeSetTrackVisibility(trackId, visible);
   }
 
-  public void prepareCategoriesForSharing(long[] catIds, @NonNull FileType fileType)
+  public void prepareCategoriesForSharing(@NonNull long[] catIds, @NonNull FileType fileType,
+                                          @NonNull BookmarksSharingListener listener)
   {
-    nativePrepareFileForSharing(catIds, fileType.ordinal());
+    nativePrepareFileForSharing(catIds, fileType.ordinal(), listener);
   }
 
-  public void prepareTrackForSharing(long trackId, @NonNull FileType fileType)
+  public void prepareTrackForSharing(long trackId, @NonNull FileType fileType,
+                                     @NonNull BookmarksSharingListener listener)
   {
-    nativePrepareTrackFileForSharing(trackId, fileType.ordinal());
+    nativePrepareTrackFileForSharing(trackId, fileType.ordinal(), listener);
+  }
+
+  public void prepareAllFilesForSharing(@NonNull BookmarksSharingListener listener)
+  {
+    nativePrepareAllFilesForSharing(listener);
   }
 
   public void setNotificationsEnabled(boolean enabled)
@@ -710,9 +694,13 @@ public enum BookmarkManager {
 
   private static native void nativeSetTrackVisibility(long trackId, boolean visible);
 
-  private static native void nativePrepareFileForSharing(long[] catIds, int fileType);
+  private static native void nativePrepareFileForSharing(long[] catIds, int fileType,
+                                                         BookmarksSharingListener listener);
 
-  private static native void nativePrepareTrackFileForSharing(long trackId, int fileType);
+  private static native void nativePrepareTrackFileForSharing(long trackId, int fileType,
+                                                              BookmarksSharingListener listener);
+
+  private static native void nativePrepareAllFilesForSharing(BookmarksSharingListener listener);
 
   private static native void nativeSetNotificationsEnabled(boolean enabled);
 
@@ -745,8 +733,10 @@ public enum BookmarkManager {
     default void onBookmarksSortingCancelled(long timestamp){};
   }
 
-  public interface BookmarksSharingListener
-  {
+  @FunctionalInterface
+  public interface BookmarksSharingListener {
+    @Keep
+    @MainThread
     void onPreparedFileForSharing(@NonNull BookmarkSharingResult result);
   }
 

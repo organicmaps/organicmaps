@@ -20,12 +20,10 @@ import app.organicmaps.dialog.EditTextDialogFragment
 import app.organicmaps.sdk.bookmarks.data.BookmarkCategory
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager
 import app.organicmaps.sdk.bookmarks.data.DataChangedListener
-import app.organicmaps.sdk.bookmarks.data.FileType
 import app.organicmaps.sdk.util.StorageUtils
 import app.organicmaps.sdk.util.concurrency.ThreadPool
 import app.organicmaps.sdk.util.concurrency.UiThread
 import app.organicmaps.sdk.util.log.Logger
-import app.organicmaps.util.SharingUtils
 import app.organicmaps.util.Utils
 import app.organicmaps.util.bottomsheet.MenuBottomSheetFragment
 import app.organicmaps.util.bottomsheet.MenuBottomSheetItem
@@ -48,7 +46,7 @@ class BookmarkCategoriesFragment :
         adapter.setItems(BookmarkManager.INSTANCE.categories)
     }
 
-    private val shareLauncher = SharingUtils.RegisterLauncher(this)
+    private val sharing = BookmarksSharingHelper(this)
 
     private val startBookmarkListForResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -134,7 +132,7 @@ class BookmarkCategoriesFragment :
             )
             addAll(
                 exportMenuItems(hasAreas = category.areasCount > 0) { fileType ->
-                    onShareActionSelected(category, fileType)
+                    sharing.shareCategory(category.id, fileType)
                 },
             )
             // Disallow deleting the last category
@@ -179,12 +177,7 @@ class BookmarkCategoriesFragment :
     }
 
     override fun onExportButtonClick() {
-        BookmarksSharingHelper.INSTANCE.prepareBookmarkCategoriesForSharing(requireActivity(), shareLauncher)
-    }
-
-    private fun onShareActionSelected(category: BookmarkCategory, fileType: FileType) {
-        BookmarksSharingHelper.INSTANCE
-            .prepareBookmarkCategoryForSharing(requireActivity(), shareLauncher, category.id, fileType)
+        sharing.shareAll()
     }
 
     private fun onSettingsActionSelected(category: BookmarkCategory) {

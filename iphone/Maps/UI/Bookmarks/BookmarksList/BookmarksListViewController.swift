@@ -493,7 +493,7 @@ extension BookmarksListViewController: IBookmarksListView {
 
   func share(_ url: URL, displayName: String, completion: @escaping () -> Void) {
     let shareController = ActivityViewController.share(for: url,
-                                                       message: L("share_bookmarks_email_body"),
+                                                       type: .bookmarks,
                                                        displayName: displayName) { _, _, _, _ in
       completion()
     }

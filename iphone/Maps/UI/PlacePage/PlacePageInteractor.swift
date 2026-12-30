@@ -410,20 +410,18 @@ extension PlacePageInteractor: PlacePageHeaderViewControllerDelegate {
     guard let trackId = placePageData.trackData?.trackId else {
       fatalError("Track data should not be nil during the track export")
     }
+    let title = placePageData.previewData.title
     bookmarksManager.shareTrack(trackId, fileType: type) { [weak self] status, url in
       guard let self else { return }
       switch status {
       case .success:
         guard let url else { fatalError("Invalid sharing url") }
-        let title = self.placePageData.previewData.title ?? "OrganicMaps"
-        let shareViewController = ActivityViewController.share(for: url, message: L("share_bookmarks_email_body"),
-                                                               displayName: title) { [weak self] _, _, _, _ in
+        let shareViewController = ActivityViewController.share(for: url, type: .track, displayName: title) { [weak self] _, _, _, _ in
           self?.bookmarksManager.finishSharing()
         }
         self.presenter?.showActivity(shareViewController, from: sourceView)
       case .emptyCategory:
-        self.presenter?.showInfoAlert(title: L("bookmarks_error_title_share_empty"),
-                                      message: L("bookmarks_error_message_share_empty"))
+        preconditionFailure("A single track cannot be an empty bookmark list")
       case .archiveError, .fileError:
         self.presenter?.showInfoAlert(title: L("dialog_routing_system_error"),
                                       message: L("bookmarks_error_message_share_general"))

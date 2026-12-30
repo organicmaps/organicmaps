@@ -746,6 +746,11 @@
 <source>Follow the system</source>
 <translation>Като системата</translation>
 </message>
+<message id="track_title">
+<extracomment>GPS track editor title and default file name and email subject when sharing an unnamed track</extracomment>
+<source>Track</source>
+<translation>Пътека</translation>
+</message>
 <message id="clear">
 <extracomment>Title for the &quot;Clear&quot; button on the Recently Deleted Lists screen.</extracomment>
 <source>Clear</source>
