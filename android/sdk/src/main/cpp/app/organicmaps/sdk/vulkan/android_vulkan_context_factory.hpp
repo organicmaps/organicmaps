@@ -10,11 +10,9 @@ class AndroidVulkanContextFactory : public dp::vulkan::VulkanContextFactory
 {
 public:
   using VulkanContextFactory::VulkanContextFactory;
-  ~AndroidVulkanContextFactory() override;
 
-  bool IsValid() const { return m_surface != VK_NULL_HANDLE; }
+  bool IsValid() const { return HasSurface(); }
 
   void SetSurface(JNIEnv * env, jobject jsurface);
-  void ResetSurface(bool allowPipelineDump);
 };
 }  // namespace android

@@ -13,10 +13,12 @@
 
 #include <chrono>
 #include <functional>
+#include <mutex>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <gflags/gflags.h>
 
@@ -41,9 +43,8 @@ DEFINE_string(log_abort_level, base::ToString(base::GetDefaultLogAbortLevel()),
 DEFINE_string(resources_path, "", "Path to resources directory.");
 DEFINE_string(lang, "", "Preferred language override.");
 
-#if defined(OMIM_OS_MAC) || defined(OMIM_OS_LINUX) || defined(OMIM_OS_WINDOWS)
 drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GLFWwindow * window, dp::ApiVersion api, m2::PointU size);
-void PrepareDestroyContextFactory(ref_ptr<dp::GraphicsContextFactory> contextFactory);
+#if defined(OMIM_OS_MAC)
 void OnCreateDrapeEngine(GLFWwindow * window, dp::ApiVersion api, ref_ptr<dp::GraphicsContextFactory> contextFactory);
 void UpdateContentScale(GLFWwindow * window, float scale);
 void UpdateSize(ref_ptr<dp::GraphicsContextFactory> contextFactory, int w, int h);
@@ -85,6 +86,7 @@ void errorCallback(int error, char const * description)
 struct WindowHandlers
 {
   std::function<void(int w, int h)> onResize;
+  std::function<void()> onIconify;
   std::function<void(double x, double y, int button, int action, int mods)> onMouseButton;
   std::function<void(double x, double y)> onMouseMove;
   std::function<void(double x, double y, double xOffset, double yOffset)> onScroll;
@@ -303,35 +305,55 @@ int main(int argc, char * argv[])
     m2::PointU const size(static_cast<uint32_t>(fbWidth), static_cast<uint32_t>(fbHeight));
     auto version = GetApiVersion(apiLabels[currentAPI]);
     contextFactory = CreateContextFactory(window, version, size);
-#if defined(OMIM_OS_LINUX)
+#if !defined(OMIM_OS_WINDOWS)
     if (!contextFactory)
     {
       ASSERT_EQUAL(version, dp::ApiVersion::Vulkan, ());
-      LOG(LWARNING, ("Vulkan is unavailable, using OpenGL."));
-      apiLabels = {"OpenGL"};
+      apiLabels.erase(apiLabels.begin() + currentAPI);
       currentAPI = 0;
-      version = dp::ApiVersion::OpenGLES3;
+      version = GetApiVersion(apiLabels.front());
+      LOG(LWARNING, ("Vulkan unavailable, using", version));
       contextFactory = CreateContextFactory(window, version, size);
     }
 #endif
+    if (!contextFactory)
+      return false;
     drapeParams.m_apiVersion = version;
     drapeParams.m_visualScale = visualScale;
     drapeParams.m_surfaceWidth = fbWidth;
     drapeParams.m_surfaceHeight = fbHeight;
     auto params = drapeParams;
     framework.CreateDrapeEngine(make_ref(contextFactory), std::move(params));
+#if defined(OMIM_OS_MAC)
     OnCreateDrapeEngine(window, version, make_ref(contextFactory));
-    framework.SetRenderingEnabled(nullptr);
+#endif
+    framework.SetRenderingEnabled();
+    framework.MakeFrameActive();
+    return true;
   };
-  CreateDrapeEngine();
+  if (!CreateDrapeEngine())
+  {
+    LOG(LWARNING, ("No supported graphics API available"));
+    ImGui::DestroyContext();
+    glfwTerminate();
+    return 1;
+  }
 
   auto DestroyDrapeEngine = [&]()
   {
     framework.SetRenderingDisabled(true);
     framework.DestroyDrapeEngine();
-    PrepareDestroyContextFactory(make_ref(contextFactory));
     contextFactory.reset();
   };
+
+  handlers.onIconify = [&]
+  {
+    bool const available = fbWidth > 0 && fbHeight > 0 && !glfwGetWindowAttrib(window, GLFW_ICONIFIED);
+    contextFactory->SetPresentAvailable(available);
+    if (available)
+      framework.MakeFrameActive();
+  };
+  glfwSetWindowIconifyCallback(window, [](GLFWwindow *, int) { handlers.onIconify(); });
 
   // Process resizing.
   handlers.onResize = [&](int w, int h)
@@ -340,15 +362,17 @@ int main(int argc, char * argv[])
     fbHeight = h;
     if (fbWidth > 0 && fbHeight > 0)
     {
+#if defined(OMIM_OS_MAC)
       UpdateSize(make_ref(contextFactory), fbWidth, fbHeight);
+#endif
       framework.OnSize(fbWidth, fbHeight);
 
       guiSkin.Resize(w, h);
       gui::TWidgetsLayoutInfo layout;
       guiSkin.ForEach([&layout](gui::EWidget w, gui::Position const & pos) { layout[w] = pos.m_pixelPivot; });
       framework.SetWidgetLayout(std::move(layout));
-      framework.MakeFrameActive();
     }
+    handlers.onIconify();
   };
   glfwSetFramebufferSizeCallback(window, [](GLFWwindow * wnd, int w, int h) { handlers.onResize(w, h); });
 
@@ -358,23 +382,13 @@ int main(int argc, char * argv[])
     visualScale = std::max(xscale, yscale);
     framework.UpdateVisualScale(visualScale);
 
-    int w = 0, h = 0;
-    glfwGetWindowSize(window, &w, &h);
 #if defined(OMIM_OS_MAC)
-    w *= xscale;
-    h *= yscale;
+    UpdateContentScale(window, xscale);
 #endif
-
+    int w, h;
+    glfwGetFramebufferSize(window, &w, &h);
     if (w != fbWidth || h != fbHeight)
-    {
-#if defined(OMIM_OS_MAC)
-      UpdateContentScale(window, xscale);
-#endif
-      fbWidth = w;
-      fbHeight = h;
-      UpdateSize(make_ref(contextFactory), fbWidth, fbHeight);
-      framework.OnSize(fbWidth, fbHeight);
-    }
+      handlers.onResize(w, h);
   };
   glfwSetWindowContentScaleCallback(
       window, [](GLFWwindow *, float xscale, float yscale) { handlers.onContentScale(xscale, yscale); });
@@ -567,7 +581,7 @@ int main(int argc, char * argv[])
     if (ImGui::Combo("API", &currentAPI, apiLabels.data(), static_cast<int>(apiLabels.size())))
     {
       DestroyDrapeEngine();
-      CreateDrapeEngine();
+      CHECK(CreateDrapeEngine(), ());
       framework.EnableDebugRectRendering(enableDebugRectRendering);
       framework.GetDrapeEngine()->SetPosteffectEnabled(df::PostprocessRenderer::Antialiasing, enableAA);
       framework.GetDrapeEngine()->SetTileBackgroundMode(static_cast<dp::BackgroundMode>(currentTileBackground),

@@ -6,11 +6,6 @@
 
 namespace android
 {
-AndroidVulkanContextFactory::~AndroidVulkanContextFactory()
-{
-  ResetSurface(false /* allowPipelineDump */);
-}
-
 void AndroidVulkanContextFactory::SetSurface(JNIEnv * env, jobject jsurface)
 {
   ASSERT(!IsValid(), ());
@@ -21,12 +16,20 @@ void AndroidVulkanContextFactory::SetSurface(JNIEnv * env, jobject jsurface)
     return;
   }
 
+  auto const width = ANativeWindow_getWidth(window);
+  auto const height = ANativeWindow_getHeight(window);
+  if (width <= 0 || height <= 0)
+  {
+    ANativeWindow_release(window);
+    return;
+  }
+
   VkAndroidSurfaceCreateInfoKHR createInfo = {};
   createInfo.sType = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
   createInfo.window = window;
 
   VkSurfaceKHR surface;
-  auto status = vkCreateAndroidSurfaceKHR(m_vulkanInstance, &createInfo, nullptr, &surface);
+  auto const status = vkCreateAndroidSurfaceKHR(m_vulkanInstance, &createInfo, nullptr, &surface);
   // A successful Vulkan surface holds its own reference until vkDestroySurfaceKHR.
   ANativeWindow_release(window);
   if (status != VK_SUCCESS)
@@ -35,29 +38,6 @@ void AndroidVulkanContextFactory::SetSurface(JNIEnv * env, jobject jsurface)
     return;
   }
 
-  m_surface = surface;
-  VkBool32 supportsPresent;
-  status = vkGetPhysicalDeviceSurfaceSupportKHR(m_gpu, m_drawContext->GetRenderingQueueFamilyIndex(), m_surface,
-                                                &supportsPresent);
-  if (status != VK_SUCCESS || !supportsPresent || !QuerySurfaceSize() || m_surfaceWidth <= 0 || m_surfaceHeight <= 0)
-  {
-    if (status != VK_SUCCESS)
-      LOG_ERROR_VK_CALL(vkGetPhysicalDeviceSurfaceSupportKHR, status);
-    vkDestroySurfaceKHR(m_vulkanInstance, m_surface, nullptr);
-    m_surface = VK_NULL_HANDLE;
-    return;
-  }
-
-  m_drawContext->SetSurface(m_surface, m_surfaceFormat, m_surfaceCapabilities);
-}
-
-void AndroidVulkanContextFactory::ResetSurface(bool allowPipelineDump)
-{
-  if (!IsValid())
-    return;
-
-  m_drawContext->ResetSurface(allowPipelineDump);
-  vkDestroySurfaceKHR(m_vulkanInstance, m_surface, nullptr);
-  m_surface = VK_NULL_HANDLE;
+  InitSurface(surface, {static_cast<uint32_t>(width), static_cast<uint32_t>(height)});
 }
 }  // namespace android

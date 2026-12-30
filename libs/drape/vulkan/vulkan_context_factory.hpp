@@ -23,29 +23,28 @@ public:
   bool IsDrawContextCreated() const override;
   bool IsUploadContextCreated() const override;
   void SetPresentAvailable(bool available) override;
+  bool HasSurface() const { return m_surface != VK_NULL_HANDLE; }
+  void ResetSurface(bool allowPipelineDump);
 
-  int GetWidth() const;
-  int GetHeight() const;
-
-  VkInstance GetVulkanInstance() const;
+  int GetWidth() const { return static_cast<int>(m_surfaceSize.x); }
+  int GetHeight() const { return static_cast<int>(m_surfaceSize.y); }
 
 protected:
-  bool QuerySurfaceSize();
+  // Takes ownership of the platform surface, including on failure.
+  bool InitSurface(VkSurfaceKHR surface, m2::PointU const & framebufferSize,
+                   VkPresentModeKHR presentMode = VK_PRESENT_MODE_FIFO_KHR);
 
   VkInstance m_vulkanInstance = nullptr;
+
+private:
   drape_ptr<dp::vulkan::Layers> m_layers;
   VkPhysicalDevice m_gpu = nullptr;
   VkDevice m_device = nullptr;
   drape_ptr<dp::vulkan::VulkanObjectManager> m_objectManager;
   drape_ptr<dp::vulkan::VulkanBaseContext> m_drawContext;
   drape_ptr<dp::vulkan::VulkanBaseContext> m_uploadContext;
-
-  VkSurfaceKHR m_surface = 0;
-  VkSurfaceFormatKHR m_surfaceFormat;
-  VkSurfaceCapabilitiesKHR m_surfaceCapabilities;
-
-  int m_surfaceWidth = 0;
-  int m_surfaceHeight = 0;
+  VkSurfaceKHR m_surface = VK_NULL_HANDLE;
+  m2::PointU m_surfaceSize = {};
 };
 }  // namespace vulkan
 }  // namespace dp

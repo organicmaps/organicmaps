@@ -7,7 +7,9 @@
 #include "base/assert.hpp"
 #include "base/logging.hpp"
 #include "base/macros.hpp"
+#include "base/scope_guard.hpp"
 
+#include <algorithm>
 #include <vector>
 
 namespace dp
@@ -16,16 +18,15 @@ namespace vulkan
 {
 namespace
 {
-bool SupportsImageAcquireTimeout(int sdkVersion)
+uint64_t constexpr kImageAcquireTimeoutNanoseconds = 250'000'000;
+
+// Android implemented finite vkAcquireNextImageKHR timeouts in API 30.
+constexpr uint64_t AndroidImageAcquireTimeoutNanoseconds(int sdkVersion)
 {
-#if defined(OMIM_OS_ANDROID)
-  // Android implemented finite vkAcquireNextImageKHR timeouts in API 30.
-  return sdkVersion >= 30;
-#else
-  UNUSED_VALUE(sdkVersion);
-  return false;
-#endif
+  return sdkVersion >= 30 ? kImageAcquireTimeoutNanoseconds : UINT64_MAX;
 }
+static_assert(AndroidImageAcquireTimeoutNanoseconds(29) == UINT64_MAX);
+static_assert(AndroidImageAcquireTimeoutNanoseconds(30) == kImageAcquireTimeoutNanoseconds);
 
 class DrawVulkanContext : public dp::vulkan::VulkanBaseContext
 {
@@ -33,11 +34,12 @@ public:
   DrawVulkanContext(VkInstance vulkanInstance, VkPhysicalDevice gpu, VkPhysicalDeviceProperties const & gpuProperties,
                     VkDevice device, uint32_t renderingQueueFamilyIndex,
                     ref_ptr<dp::vulkan::VulkanObjectManager> objectManager, uint32_t appVersionCode,
-                    bool hasPartialTextureUpdates, bool supportsImageAcquireTimeout)
-    : dp::vulkan::VulkanBaseContext(vulkanInstance, gpu, gpuProperties, device, renderingQueueFamilyIndex,
-                                    objectManager,
-                                    make_unique_dp<dp::vulkan::VulkanPipeline>(device, gpuProperties, appVersionCode),
-                                    hasPartialTextureUpdates, supportsImageAcquireTimeout)
+                    bool hasPartialTextureUpdates, uint64_t imageAcquireTimeoutNanoseconds,
+                    bool swapchainMaintenanceEnabled)
+    : dp::vulkan::VulkanBaseContext(
+          vulkanInstance, gpu, gpuProperties, device, renderingQueueFamilyIndex, objectManager,
+          make_unique_dp<dp::vulkan::VulkanPipeline>(device, gpuProperties, appVersionCode), hasPartialTextureUpdates,
+          imageAcquireTimeoutNanoseconds, swapchainMaintenanceEnabled)
   {
     VkQueue queue;
     vkGetDeviceQueue(device, renderingQueueFamilyIndex, 0, &queue);
@@ -53,11 +55,9 @@ class UploadVulkanContext : public dp::vulkan::VulkanBaseContext
 public:
   UploadVulkanContext(VkInstance vulkanInstance, VkPhysicalDevice gpu, VkPhysicalDeviceProperties const & gpuProperties,
                       VkDevice device, uint32_t renderingQueueFamilyIndex,
-                      ref_ptr<dp::vulkan::VulkanObjectManager> objectManager, bool hasPartialTextureUpdates,
-                      bool supportsImageAcquireTimeout)
+                      ref_ptr<dp::vulkan::VulkanObjectManager> objectManager, bool hasPartialTextureUpdates)
     : dp::vulkan::VulkanBaseContext(vulkanInstance, gpu, gpuProperties, device, renderingQueueFamilyIndex,
-                                    objectManager, nullptr /* pipeline */, hasPartialTextureUpdates,
-                                    supportsImageAcquireTimeout)
+                                    objectManager, nullptr /* pipeline */, hasPartialTextureUpdates)
   {}
 
   void MakeCurrent() override { m_objectManager->RegisterThread(dp::vulkan::VulkanObjectManager::Backend); }
@@ -231,6 +231,14 @@ VulkanContextFactory::VulkanContextFactory(uint32_t appVersionCode, int sdkVersi
     deviceCreateInfo.pEnabledFeatures = &enabledFeatures;
   }
 
+  VkPhysicalDeviceSwapchainMaintenance1FeaturesKHR maintenanceFeatures = {};
+  if (m_layers->IsSwapchainMaintenanceEnabled())
+  {
+    maintenanceFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_KHR;
+    maintenanceFeatures.swapchainMaintenance1 = VK_TRUE;
+    deviceCreateInfo.pNext = &maintenanceFeatures;
+  }
+
   VkDevice device;
   statusCode = vkCreateDevice(m_gpu, &deviceCreateInfo, nullptr, &device);
   if (statusCode != VK_SUCCESS)
@@ -249,27 +257,30 @@ VulkanContextFactory::VulkanContextFactory(uint32_t appVersionCode, int sdkVersi
 
   bool const hasPartialTextureUpdates = !dp::SupportManager::Instance().IsVulkanTexturePartialUpdateBuggy(
       sdkVersion, gpuProperties.deviceName, apiVersion, driverVersion);
-  bool const supportsImageAcquireTimeout = SupportsImageAcquireTimeout(sdkVersion);
+#if defined(OMIM_OS_ANDROID)
+  auto const imageAcquireTimeoutNanoseconds = AndroidImageAcquireTimeoutNanoseconds(sdkVersion);
+#else
+  auto constexpr imageAcquireTimeoutNanoseconds = kImageAcquireTimeoutNanoseconds;
+#endif
 
-  m_drawContext = make_unique_dp<DrawVulkanContext>(
-      m_vulkanInstance, m_gpu, gpuProperties, m_device, renderingQueueFamilyIndex, make_ref(m_objectManager),
-      appVersionCode, hasPartialTextureUpdates, supportsImageAcquireTimeout);
-  m_uploadContext = make_unique_dp<UploadVulkanContext>(m_vulkanInstance, m_gpu, gpuProperties, m_device,
-                                                        renderingQueueFamilyIndex, make_ref(m_objectManager),
-                                                        hasPartialTextureUpdates, supportsImageAcquireTimeout);
+  m_drawContext =
+      make_unique_dp<DrawVulkanContext>(m_vulkanInstance, m_gpu, gpuProperties, m_device, renderingQueueFamilyIndex,
+                                        make_ref(m_objectManager), appVersionCode, hasPartialTextureUpdates,
+                                        imageAcquireTimeoutNanoseconds, m_layers->IsSwapchainMaintenanceEnabled());
+  m_uploadContext =
+      make_unique_dp<UploadVulkanContext>(m_vulkanInstance, m_gpu, gpuProperties, m_device, renderingQueueFamilyIndex,
+                                          make_ref(m_objectManager), hasPartialTextureUpdates);
 }
 
 VulkanContextFactory::~VulkanContextFactory()
 {
+  ResetSurface(false /* allowPipelineDump */);
   m_drawContext.reset();
   m_uploadContext.reset();
   m_objectManager.reset();
 
   if (m_device != nullptr)
-  {
-    vkDeviceWaitIdle(m_device);
     vkDestroyDevice(m_device, nullptr);
-  }
 
   if (m_vulkanInstance != nullptr)
   {
@@ -309,17 +320,39 @@ void VulkanContextFactory::SetPresentAvailable(bool available)
     m_drawContext->SetPresentAvailable(available);
 }
 
-bool VulkanContextFactory::QuerySurfaceSize()
+void VulkanContextFactory::ResetSurface(bool allowPipelineDump)
 {
-  auto statusCode = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_gpu, m_surface, &m_surfaceCapabilities);
+  if (!HasSurface())
+    return;
+
+  m_drawContext->ResetSurface(allowPipelineDump);
+  vkDestroySurfaceKHR(m_vulkanInstance, m_surface, nullptr);
+  m_surface = VK_NULL_HANDLE;
+  m_surfaceSize = {};
+}
+
+bool VulkanContextFactory::InitSurface(VkSurfaceKHR surface, m2::PointU const & framebufferSize,
+                                       VkPresentModeKHR presentMode)
+{
+  ASSERT(IsVulkanSupported() && !HasSurface() && surface != VK_NULL_HANDLE, ());
+  SCOPE_GUARD(destroySurface, [&] { vkDestroySurfaceKHR(m_vulkanInstance, surface, nullptr); });
+
+  VkBool32 supportsPresent;
+  auto const queue = m_drawContext->GetRenderingQueueFamilyIndex();
+  auto statusCode = vkGetPhysicalDeviceSurfaceSupportKHR(m_gpu, queue, surface, &supportsPresent);
   if (statusCode != VK_SUCCESS)
   {
-    LOG_ERROR_VK_CALL(vkGetPhysicalDeviceSurfaceCapabilitiesKHR, statusCode);
+    LOG_ERROR_VK_CALL(vkGetPhysicalDeviceSurfaceSupportKHR, statusCode);
+    return false;
+  }
+  if (!supportsPresent)
+  {
+    LOG_ERROR_VK("Graphics queue cannot present to this surface.");
     return false;
   }
 
   uint32_t formatCount = 0;
-  statusCode = vkGetPhysicalDeviceSurfaceFormatsKHR(m_gpu, m_surface, &formatCount, nullptr);
+  statusCode = vkGetPhysicalDeviceSurfaceFormatsKHR(m_gpu, surface, &formatCount, nullptr);
   if (statusCode != VK_SUCCESS)
   {
     LOG_ERROR_VK_CALL(vkGetPhysicalDeviceSurfaceFormatsKHR, statusCode);
@@ -327,57 +360,29 @@ bool VulkanContextFactory::QuerySurfaceSize()
   }
 
   std::vector<VkSurfaceFormatKHR> formats(formatCount);
-  statusCode = vkGetPhysicalDeviceSurfaceFormatsKHR(m_gpu, m_surface, &formatCount, formats.data());
+  statusCode = vkGetPhysicalDeviceSurfaceFormatsKHR(m_gpu, surface, &formatCount, formats.data());
   if (statusCode != VK_SUCCESS)
   {
     LOG_ERROR_VK_CALL(vkGetPhysicalDeviceSurfaceFormatsKHR, statusCode);
     return false;
   }
 
-  uint32_t chosenFormat;
-  for (chosenFormat = 0; chosenFormat < formatCount; chosenFormat++)
-  {
 #if defined(OMIM_OS_MAC) || defined(OMIM_OS_LINUX) || defined(OMIM_OS_WINDOWS)
-    if (formats[chosenFormat].format == VK_FORMAT_B8G8R8A8_UNORM)
-      break;
+  auto constexpr kFormat = VK_FORMAT_B8G8R8A8_UNORM;
 #else
-    if (formats[chosenFormat].format == VK_FORMAT_R8G8B8A8_UNORM)
-      break;
+  auto constexpr kFormat = VK_FORMAT_R8G8B8A8_UNORM;
 #endif
-  }
-  if (chosenFormat == formatCount)
+  auto const format = std::ranges::find(formats, kFormat, &VkSurfaceFormatKHR::format);
+  if (format == formats.end())
   {
-    LOG_ERROR_VK("Any supported surface format wasn't found.");
+    LOG_ERROR_VK("No supported surface format.");
     return false;
   }
 
-#if !defined(OMIM_OS_WINDOWS)
-  if (!(m_surfaceCapabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR))
-  {
-    LOG_ERROR_VK("Alpha channel is not supported.");
-    return false;
-  }
-#endif
-
-  m_surfaceFormat = formats[chosenFormat];
-  m_surfaceWidth = static_cast<int>(m_surfaceCapabilities.currentExtent.width);
-  m_surfaceHeight = static_cast<int>(m_surfaceCapabilities.currentExtent.height);
+  destroySurface.release();
+  m_surface = surface;
+  m_surfaceSize = m_drawContext->SetSurface(surface, *format, framebufferSize, presentMode);
   return true;
-}
-
-int VulkanContextFactory::GetWidth() const
-{
-  return m_surfaceWidth;
-}
-
-int VulkanContextFactory::GetHeight() const
-{
-  return m_surfaceHeight;
-}
-
-VkInstance VulkanContextFactory::GetVulkanInstance() const
-{
-  return m_vulkanInstance;
 }
 }  // namespace vulkan
 }  // namespace dp
