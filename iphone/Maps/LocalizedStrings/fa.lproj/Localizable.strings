@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "سلام!\n\nنشانک‌های من ضمیمه شده‌اند؛ لطفا آن‌ها را در Organic Maps باز کنید. اگر برنامه نصب نشده است، می‌توانید آن را از اینجا دانلود کنید: https://omaps.app/get?kmz \n\nاز سفر با Organic Maps لذت ببرید!";
 
-/* message title of loading file */
-"load_kmz_title" = "در حال بارگیری نشانک‌ها";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "وارد کردن فایل";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "نشانک‌ها با موفقیت بارگیری شدند! می‌توانید آن‌ها را روی نقشه یا در صفحه مدیریت نشانک‌ها پیدا کنید.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "فایل وارد شد. موارد جدید را می‌توانید در فهرست‌هایتان پیدا کنید.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "بارگیری نشانک‌ها ناموفق بود. ممکن است پرونده خراب یا ناقص باشد.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "وارد کردن فایل ممکن نشد. شاید فایل خالی یا خراب باشد.";
 
 /* resource for context menu */
 "edit" = "ویرایش";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "انجام شد";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "مسیرها";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "نمایش همه";
 "bookmarks_create_new_group" = "ایجاد فهرست جدید";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "وارد کردن نشانک‌ها و مسیرها";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "وارد کردن";
 "bookmarks_error_message_share_general" = "با توجه به خطای برنامه، امکان هم‌رسانی وجود ندارد";
 "bookmarks_error_title_share_empty" = "خطای هم‌رسانی";
 "bookmarks_error_message_share_empty" = "یک فهرست خالی را نمی‌توان هم‌رسانی کرد";
 "bookmarks_error_message_empty_list_name" = "لطفا نام فهرست را وارد کنید";
 "bookmarks_error_title_list_name_already_taken" = "این اسم قبلا انتخاب شده است";
+"please_wait" = "لطفا صبر کنید…";
 "profile" = "نمایه OpenStreetMap";
 "restore" = "بازیابی";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "پیاده روی";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "صادر کردن همه نشانک‌ها و مسیرها";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "خروجی گرفتن از همهٔ فهرست‌ها";
 "drive_through" = "رانندگی از طریق";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

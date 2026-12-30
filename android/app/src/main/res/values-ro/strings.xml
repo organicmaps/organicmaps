@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Îți trimit locurile mele preferate din Organic Maps</string>
     <string name="share_bookmarks_email_body">Bună!\n\nȚi-am atașat locurile mele preferate din aplicația Organic Maps. Deschide-le dacă ai instalată Organic Maps. Dacă nu, o poți descărca pentru iOS sau Android de aici: https://organicmaps.app/</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Se încarcă locurile preferate</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Locuri preferate încărcate cu succes! Le poți găsi pe hartă sau în „Gestionare Locuri preferate”.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Încărcarea locurilor preferate a eșuat. Fișierul poate fi defect.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Import de fișiere</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Fișierul a fost importat. Puteți găsi noile elemente în listele dvs.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Fișierul nu a putut fi importat. Este posibil să fie gol sau deteriorat.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Tipul de fișier nu este recunoscut de aplicație:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">Date OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Sigur doriți să vă deconectați din contul OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Trasee</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Zone</string>
@@ -565,8 +565,8 @@
         <item quantity="other">%d preferate</item>
     </plurals>
     <string name="bookmarks_create_new_group">Creează o listă nouă</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Importați marcaje și piese</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Importă</string>
     <string name="bookmarks_error_message_share_general">Nu poate fi trimis din cauza unei erori a aplicației</string>
     <string name="bookmarks_error_title_share_empty">Eroare de trimitere</string>
     <string name="bookmarks_error_message_share_empty">Nu poate fi trimisă o listă goală</string>
@@ -590,6 +590,7 @@
         <item quantity="few">%d zone</item>
         <item quantity="other">%d de zone</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d traseu</item>
         <item quantity="other">%d trasee</item>
@@ -822,8 +823,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Browserul web nu este disponibil</string>
     <string name="volume">Volum</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Exportați toate marcajele și piesele</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Exportă toate listele</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Setări ale sistemului de sinteză vocală</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

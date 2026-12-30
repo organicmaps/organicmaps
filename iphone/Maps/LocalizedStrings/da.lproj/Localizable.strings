@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Hej!\n\nVedhæftet er mine bogmærker; åbn dem venligst i Organic Maps. Hvis du ikke har den installeret, kan du downloade den her: https://omaps.app/get?kmz\n \nGod rejse med Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Indlæser bogmærker";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Filimport";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Bogmærker er indlæst! Du kan finde dem på kortet eller på skærmen for bogmærkehåndtering.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Filen er importeret. Du finder de nye elementer på dine lister.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Bogmærkerne kunne ikke indlæses. Filen kan være skadet eller defekt.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Det var ikke muligt at importere filen. Den er muligvis tom eller beskadiget.";
 
 /* resource for context menu */
 "edit" = "Rediger";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Færdig";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Spor";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Vis alle";
 "bookmarks_create_new_group" = "Opret ny liste";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Importer bogmærker og spor";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Importér";
 "bookmarks_error_message_share_general" = "Ikke i stand til at dele på grund af en applikationsfejl";
 "bookmarks_error_title_share_empty" = "Delingsfejl";
 "bookmarks_error_message_share_empty" = "Kan ikke dele en tom liste";
 "bookmarks_error_message_empty_list_name" = "Indtast venligst listenavnet";
 "bookmarks_error_title_list_name_already_taken" = "Dette navn er allerede taget";
+"please_wait" = "Vent venligst…";
 "profile" = "OpenStreetMap profil";
 "restore" = "Gendan";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Friluft";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Eksporter alle bogmærker og spor";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Eksportér alle lister";
 "drive_through" = "Gennemkørsel";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

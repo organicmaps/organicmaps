@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Üdvözlöm!\n\nMellékeltem a könyvjelzőimet; nyissa meg őket az Organic Maps alkalmazásban. Ha még nem telepítette, akkor innen tudja letölteni: https://omaps.app/get?kmz\n\nJó utat kívánok az Organic Maps alkalmazással!";
 
-/* message title of loading file */
-"load_kmz_title" = "Könyvjelzők betöltése";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Fájl importálása";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "A könyvjelzők sikeresen betöltődtek! Megtalálhatja őket a térképen vagy a Könyvjelzők kezelése képernyőn.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "A fájl importálása sikerült. Az új elemeket a listáiban találja.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Nem sikerült betölteni a könyvjelzőket. A fájl sérült vagy hibás lehet.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Nem sikerült importálni a fájlt. Lehet, hogy üres vagy sérült.";
 
 /* resource for context menu */
 "edit" = "Szerkesztés";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Kész";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Nyomvonalak";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Összes megjelenítése";
 "bookmarks_create_new_group" = "Új lista létrehozása";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Könyvjelzők és nyomvonalak importálása";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Importálás";
 "bookmarks_error_message_share_general" = "Nem lehet megosztani egy alkalmazáshiba miatt";
 "bookmarks_error_title_share_empty" = "Megosztási hiba";
 "bookmarks_error_message_share_empty" = "Üres lista nem osztható meg";
 "bookmarks_error_message_empty_list_name" = "Adja meg a lista nevét";
 "bookmarks_error_title_list_name_already_taken" = "Ez a név már foglalt";
+"please_wait" = "Kis türelmet…";
 "profile" = "OpenStreetMap profil";
 "restore" = "Visszaállítás";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Kültéri";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Összes könyvjelző és nyomvonal exportálása";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Összes lista exportálása";
 "drive_through" = "Autós kiszolgálás";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

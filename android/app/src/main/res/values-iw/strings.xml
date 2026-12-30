@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">סימניות של Organic Maps שותפו איתך</string>
     <string name="share_bookmarks_email_body">שלום!\n\nמצורפות הסימניות שלי, אפשר לפתוח אותן ב-Organic Maps. אם צריך, ניתן להוריד את האפליקצייה מכאן: https://omaps.app/get?kmz\n\nתהנו לנווט עם Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">טוען סימניות</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">הסימניות נטענו בהצלחה! ניתן למצוא אותם על המפה או במסך ניהול הסימניות.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">טעינת הסימניות נכשלה. יתכן שהקובץ פגום.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">ייבוא קובץ</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">הקובץ יובא. הפריטים החדשים נמצאים ברשימות שלך.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">לא ניתן היה לייבא את הקובץ. ייתכן שהוא ריק או פגום.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">סוג הקובץ אינו מזוהה על ידי האפליקציה:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">נתוני OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">האם אתה בטוח שברצונך להתנתק מחשבון OpenStreetMap שלך?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">מסלולים</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">אזורים</string>
@@ -565,8 +565,8 @@
         <item quantity="other">%d סימניות</item>
     </plurals>
     <string name="bookmarks_create_new_group">צור רשימה חדשה</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">ייבוא סימניות ומסלולים</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">ייבוא</string>
     <string name="bookmarks_error_message_share_general">לא ניתן לשתף עקב שגיאת אפליקציה</string>
     <string name="bookmarks_error_title_share_empty">שגיאת שיתוף</string>
     <string name="bookmarks_error_message_share_empty">אי אפשר לשתף רשימה ריקה</string>
@@ -590,6 +590,7 @@
         <item quantity="two">%d אזורים</item>
         <item quantity="other">%d אזורים</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">מסלול %d</item>
         <item quantity="other">%d מסלולים</item>
@@ -822,8 +823,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">דפדפן אינטרנט אינו זמין</string>
     <string name="volume">עוצמת שמע</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">ייצא את כל הסימניות והרצועות</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">ייצוא כל הרשימות</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">הגדרות סינתזת דיבור במערכת</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

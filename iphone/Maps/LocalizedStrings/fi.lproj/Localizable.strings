@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Hei! \n\nLiitteenä ovat kirjamerkkini; Avaa ne Organic Maps -sovelluksessa. Mikäli sinulla ei ole vielä sovellusta asennettuna, voit ladata sen osoitteesta: https://omaps.app/get?kmz \n\nNauti matkustamisesta Organic Maps:n kanssa!";
 
-/* message title of loading file */
-"load_kmz_title" = "Ladataan kirjanmerkkejä";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Tiedoston tuonti";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Kirjanmerkkien lataaminen onnistui! Löydät ne joko kartalta tai kirjanmerkkien hallinnasta.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Tiedosto on tuotu. Löydät uudet kohteet luetteloistasi.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Kirjanmerkkien lataus epäonnistui. Tiedosto saattaa olla vioittunut.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Tiedostoa ei voitu tuoda. Se voi olla tyhjä tai vioittunut.";
 
 /* resource for context menu */
 "edit" = "Muokkaa";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Valmis";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Reitit";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Näytä kaikki";
 "bookmarks_create_new_group" = "Luo uusi luettelo";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Kirjanmerkkien ja reittien tuominen";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Tuo";
 "bookmarks_error_message_share_general" = "Ei voitu jakaa sovellusvirheen vuoksi";
 "bookmarks_error_title_share_empty" = "Jakamisvirhe";
 "bookmarks_error_message_share_empty" = "Tyhjää luetteloa ei voi jakaa";
 "bookmarks_error_message_empty_list_name" = "Anna luettelon nimi";
 "bookmarks_error_title_list_name_already_taken" = "Nimi on jo käytössä";
+"please_wait" = "Odota…";
 "profile" = "OpenStreetMap-profiili";
 "restore" = "Palauta";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Vaellus";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Vie kaikki kirjanmerkit ja kappaleet";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Vie kaikki luettelot";
 "drive_through" = "Ajaa läpi";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

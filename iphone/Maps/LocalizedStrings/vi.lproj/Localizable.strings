@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Xin chào!\n\nĐính kèm là các dấu trang của tôi; vui lòng mở chúng trong Organic Maps. Nếu bạn chưa cài đặt ứng dụng này, bạn có thể tải xuống tại đây: https://omaps.app/get?kmz\n\nChúc bạn có những chuyến đi thú vị cùng Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Tải Điểm đánh dấu";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Nhập tệp";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Đã tải điểm đánh dấu thành công! Bạn có thể tìm chúng trên bản đồ hoặc màn hình Trình quản lý Điểm đánh dấu.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Đã nhập tệp. Bạn có thể tìm thấy các mục mới trong danh sách của mình.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Không tải lên được điểm đánh dấu. Tập tin có thể bị hỏng hoặc lỗi.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Không thể nhập tệp. Tệp có thể trống hoặc bị hỏng.";
 
 /* resource for context menu */
 "edit" = "Sửa";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Xong";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Dấu vết";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Hiển thị tất cả";
 "bookmarks_create_new_group" = "Tạo danh sách mới";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Nhập dấu trang và bản nhạc";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Nhập";
 "bookmarks_error_message_share_general" = "Không thể chia sẻ do lỗi ứng dụng";
 "bookmarks_error_title_share_empty" = "Lỗi chia sẻ";
 "bookmarks_error_message_share_empty" = "Không thể chia sẻ một danh sách trống";
 "bookmarks_error_message_empty_list_name" = "Vui lòng nhập tên danh sách";
 "bookmarks_error_title_list_name_already_taken" = "Tên này đã được sử dụng";
+"please_wait" = "Vui lòng chờ…";
 "profile" = "Hồ sơ OpenStreetMap";
 "restore" = "Khôi phục";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Đi bộ đường dài";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Xuất tất cả Dấu trang và Bản nhạc";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Xuất tất cả danh sách";
 "drive_through" = "Lái xe qua";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

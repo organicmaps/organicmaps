@@ -79,7 +79,7 @@
     <!-- Editor title above street and house number, duplicates [type.building.address] in types_strings.txt -->
     <string name="address">地址</string>
     <!-- Add Bookmark dialog/Bookmark list; Bookmarks dialog/Bookmark list cell. -->
-    <string name="list">清單</string>
+    <string name="list">列表</string>
     <!-- Settings button in system menu -->
     <string name="settings">設定</string>
     <!-- Header of settings activity where user defines storage path -->
@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">已與您分享 Organic Maps 書籤</string>
     <string name="share_bookmarks_email_body">您好！\n\n附件是我的書籤，請在 Organic Maps 中打開。如果您沒有安裝 Organic Maps，可以在這裡下載: https://omaps.app/get?kmz\n\n祝您使用 Organic Maps 旅行愉快！</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">正在載入書籤</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">書籤載入成功！ 您可以在地圖或書籤管理畫面中找到它們。</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">書籤載入失敗，檔案可能已損壞或不完整。</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">匯入檔案</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">已匯入檔案。您可以在列表中查看新增的項目。</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">無法匯入檔案。檔案可能是空的或已損毀。</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">應用程式無法識別該文件類型：\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">OpenStreetMap 數據：%s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">您確定要登出您的 OpenStreetMap 帳戶嗎？</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">軌跡</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">區域</string>
@@ -565,8 +565,8 @@
         <item quantity="other">%d 個書籤</item>
     </plurals>
     <string name="bookmarks_create_new_group">創建新的列表</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">導入書籤和軌跡</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">匯入</string>
     <string name="bookmarks_error_message_share_general">由於應用程式出錯，導致無法分享</string>
     <string name="bookmarks_error_title_share_empty">無法分享</string>
     <string name="bookmarks_error_message_share_empty">無法分享空列表</string>
@@ -589,6 +589,7 @@
     <plurals name="areas">
         <item quantity="other">%d 個區域</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="zero">沒有軌跡</item>
         <item quantity="other">%d 軌跡</item>
@@ -831,8 +832,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">網路瀏覽器不可用</string>
     <string name="volume">音量</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">匯出所有書籤和軌跡</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">匯出所有列表</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">文字轉語音系統設定</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

@@ -73,7 +73,7 @@
     <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
     <string name="bookmarks">Boekmerke</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
-    <string name="bookmarks_and_tracks">Boekmerke en paaie</string>
+    <string name="bookmarks_and_tracks">Boekmerke en trajekte</string>
     <!-- Add bookmark dialog - bookmark name -->
     <string name="name">Naam</string>
     <!-- Editor title above street and house number, duplicates [type.building.address] in types_strings.txt -->
@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Organic Maps-boekmerke is met u gedeel</string>
     <string name="share_bookmarks_email_body">Hallo!\n\nMy boekmerke is aangeheg; open dit asb. in Organic Maps. Indien dit nie geïnstalleer is nie, kan u dit hier aflaai: https://omaps.app/get?kmz\n\nGeniet dit om met Organic Maps te reis!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Laai tans boekmerke</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Boekmerke is suksesvol gelaai! U kan dit op die kaart of op die boekmerkbestuurderskerm vind.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Kon nie boekmerke laai nie. Die lêer is dalk gekorrupteer of defektief.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Lêerinvoer</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Lêer ingevoer. Die nuwe items is in jou lyste.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Kon nie die lêer invoer nie. Dit is dalk leeg of beskadig.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Die lêertipe word nie deur die toepassing herken nie:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,8 +187,8 @@
     <string name="data_version">OpenStreetMap-data: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Is jy seker jy wil by jou OpenStreetMap-rekening afmeld?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Paaie</string>
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
+    <string name="tracks_title">Trajekte</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Gebiede</string>
     <!-- Placeholder for an imported polygon area without a name. -->
@@ -350,9 +350,9 @@
     <string name="search_not_found_query">Laai die streek af waar jy soek of probeer om \'n nabygeleë dorp/dorpnaam by te voeg.</string>
     <string name="search_history_title">Soekgeskiedenis</string>
     <!-- Tracks are recorded or imported GPS paths. -->
-    <string name="bookmarks_backup_title">Rugsteun van boekmerke en paaie</string>
+    <string name="bookmarks_backup_title">Rugsteun van boekmerke en trajekte</string>
     <!-- Tracks are recorded or imported GPS paths. -->
-    <string name="bookmarks_backup_description">Boekmerke en paaie kan by Android-stelselrugsteune ingesluit word wanneer rugsteun op hierdie toestel geaktiveer is en hulle binne die groottelimiet daarvan pas.</string>
+    <string name="bookmarks_backup_description">Boekmerke en trajekte kan by Android-stelselrugsteune ingesluit word wanneer rugsteun op hierdie toestel geaktiveer is en hulle binne die groottelimiet daarvan pas.</string>
     <string name="search_history_text">Bekyk al u onlangse soektogte.</string>
     <string name="clear_search">Wis soekgeskiedenis</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -561,11 +561,12 @@
     <string name="bookmark_lists_hide_all">Versteek alles</string>
     <string name="bookmark_lists_show_all">Toon alles</string>
     <plurals name="bookmarks_places">
-        <item quantity="other">%d bookmarks</item>
+        <item quantity="one">%d boekmerk</item>
+        <item quantity="other">%d boekmerke</item>
     </plurals>
     <string name="bookmarks_create_new_group">Skep ’n nuwe lys</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Voer leidrade en snitte in</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Voer in</string>
     <string name="bookmarks_error_message_share_general">Kan nie deel nie weens ’n toepassingfout</string>
     <string name="bookmarks_error_title_share_empty">Deelfout</string>
     <string name="bookmarks_error_message_share_empty">Kan nie ’n leë lys deel nie</string>
@@ -587,8 +588,10 @@
         <item quantity="one">%d gebied</item>
         <item quantity="other">%d gebiede</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
-        <item quantity="other">%d tracks?</item>
+        <item quantity="one">%d trajek</item>
+        <item quantity="other">%d trajekte</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">Privaatheid</string>
@@ -820,8 +823,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Webblaaier is nie beskikbaar nie</string>
     <string name="volume">Volume</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Voer alle boekmerke en snitte uit</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Voer alle lyste uit</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Stelsel spraak sintese instellings</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

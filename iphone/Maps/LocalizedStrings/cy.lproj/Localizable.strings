@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Helo!\n\nWedi'u hatodi mae fy nodau tudalen; agorwch nhw yn Organic Maps. Os nad oes gennych chi'r ap gallwch ei lawrlwytho yma: https://omaps.app/get?kmz\n\nMwynhewch deithio gydag Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Llwytho nodau tudalen";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Mewnforio ffeil";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Llwythwyd nodau tudalen yn llwyddiannus! Gallwch ddod o hyd iddynt ar y map neu ar sgrin y rheolwr nodau tudalen.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Mewnforiwyd y ffeil. Mae’r eitemau newydd yn eich rhestrau.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Methwyd llwytho'r nodau tudalen. Mae'n bosibl bod y ffeil wedi'i llygru neu'n ddiffygiol.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Methwyd â mewnforio’r ffeil. Efallai ei bod yn wag neu wedi’i difrodi.";
 
 /* resource for context menu */
 "edit" = "Golygu";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Gorffen";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Traciau";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Dangos popeth";
 "bookmarks_create_new_group" = "Creu rhestr newydd";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Mewnforio nodau tudalen a thraciau";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Mewnforio";
 "bookmarks_error_message_share_general" = "Methu rhannu oherwydd gwall yn y rhaglen";
 "bookmarks_error_title_share_empty" = "Gwall rhannu";
 "bookmarks_error_message_share_empty" = "Methu rhannu rhestr wag";
 "bookmarks_error_message_empty_list_name" = "Rhowch enw'r rhestr";
 "bookmarks_error_title_list_name_already_taken" = "Mae'r enw hwn eisoes wedi'i gymryd";
+"please_wait" = "Arhoswch…";
 "profile" = "Proffil OpenStreetMap";
 "restore" = "Adfer";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Yr awyr agored";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Allforio'r holl nodau tudalen a thraciau";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Allforio pob rhestr";
 "drive_through" = "Gyrru trwodd";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

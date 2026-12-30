@@ -55,7 +55,7 @@
 "bookmarks" = "Мітки";
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
-"bookmarks_and_tracks" = "Мітки та маршрути";
+"bookmarks_and_tracks" = "Мітки та треки";
 
 /* Add bookmark dialog - bookmark name */
 "name" = "Назва";
@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Привіт!\n\nДодаю мої мітки; відкрийте їх у Organic Maps. Якщо застосунок не встановлено, ви можете завантажити його тут: https://omaps.app/get?kmz\n\nНасолоджуйтесь подорожами з Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Завантаження міток";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Імпорт файлу";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Мітки успішно завантажені! Ви можете знайти їх на мапі або у ваших збережених мітках.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Файл імпортовано. Нові об’єкти можна знайти у ваших списках.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Не вдалося завантажити мітки. Файл може бути пошкодженим або несправним.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Не вдалося імпортувати файл. Можливо, він порожній або пошкоджений.";
 
 /* resource for context menu */
 "edit" = "Редагувати";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Готово";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Треки";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Показати всі";
 "bookmarks_create_new_group" = "Створити новий список";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Імпорт міток та треків";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Імпортувати";
 "bookmarks_error_message_share_general" = "Неможливо поділитися через помилку програми";
 "bookmarks_error_title_share_empty" = "Помилка обміну";
 "bookmarks_error_message_share_empty" = "Неможливо поділитися пустим списком";
 "bookmarks_error_message_empty_list_name" = "Будь ласка, введіть назву списку";
 "bookmarks_error_title_list_name_already_taken" = "Це ім'я вже зайнято";
+"please_wait" = "Будь ласка, зачекайте…";
 "profile" = "Профіль OpenStreetMap";
 "restore" = "Відновити";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Активний відпочинок";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Експортувати всі мітки та треки";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Експортувати всі списки";
 "drive_through" = "З віконцем для водіїв";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Faqeshënuesit e Organic Maps u ndanë me ju</string>
     <string name="share_bookmarks_email_body">Përshëndetje!\n\nBashkëngjitur janë faqeshënuesit e mi; ju lutemi hapini ato në Organic Maps. Nëse nuk e keni të instaluar, mund ta shkarkoni këtu: https://omaps.app/get?kmz\n\nShijoni udhëtimin me Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Duke ngarkuar Faqeshënuesit</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Faqeshënuesit u ngarkuan me sukses! Mund t\'i gjeni në hartë ose në ekranin e Menaxherit të Faqeshënuesve.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Dështoi ngarkimi i faqeshënuesve. Skedari mund të jetë i dëmtuar ose me defekt.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Importimi i skedarëve</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Skedari u importua. Elementet e reja mund t’i gjeni në listat tuaja.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Skedari nuk u importua. Mund të jetë bosh ose i dëmtuar.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Lloji i skedarit nuk njihet nga aplikacioni:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">Të dhënat OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Jeni i sigurt që dëshironi të dilni nga llogaria juaj OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Gjurmët</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Zonat</string>
@@ -560,9 +560,13 @@
     <!-- Do not display all bookmark lists on the map -->
     <string name="bookmark_lists_hide_all">Fshih të gjitha</string>
     <string name="bookmark_lists_show_all">Shfaq të gjitha</string>
+    <plurals name="bookmarks_places">
+        <item quantity="one">%d faqeshënues</item>
+        <item quantity="other">%d faqeshënues</item>
+    </plurals>
     <string name="bookmarks_create_new_group">Krijo një listë të re</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Importo Faqeshënues dhe Gjurmë</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Importo</string>
     <string name="bookmarks_error_message_share_general">Nuk mund të ndahet për shkak të një gabimi në aplikacion</string>
     <string name="bookmarks_error_title_share_empty">Gabim në ndarje</string>
     <string name="bookmarks_error_message_share_empty">Nuk mund të ndahet një listë boshe</string>
@@ -580,6 +584,11 @@
     <plurals name="areas">
         <item quantity="one">%d zonë</item>
         <item quantity="other">%d zona</item>
+    </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
+    <plurals name="tracks">
+        <item quantity="one">%d gjurmë</item>
+        <item quantity="other">%d gjurmë</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">Privatësia</string>
@@ -819,8 +828,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Shfletuesi i uebit nuk është i disponueshëm</string>
     <string name="volume">Volumi</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Eksporto të gjithë Faqeshënuesit dhe Gjurmët</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Eksporto të gjitha listat</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Cilësimet e sistemit të sintezës së të folurit</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->
@@ -867,6 +876,16 @@
     <string name="share_track">Ndaj Gjurmën</string>
     <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
     <string name="delete_item_dialog_title">Fshi %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
+    <plurals name="n_items_selected">
+        <item quantity="one">U zgjodh %d element</item>
+        <item quantity="other">U zgjodhën %d elemente</item>
+    </plurals>
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
+    <plurals name="delete_n_items_dialog_title">
+        <item quantity="one">Të fshihet %d element?</item>
+        <item quantity="other">Të fshihen %d elemente?</item>
+    </plurals>
     <!-- move track or bookmark from the list button text -->
     <string name="move">Lëviz</string>
     <!-- Text for the editing the Track's color button. -->

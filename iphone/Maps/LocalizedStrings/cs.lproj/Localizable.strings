@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Ahoj!\n\nV příloze najdeš mé záložky; otevři je v aplikaci Organic Maps. Pokud ji nemáš nainstalovanou, můžeš si ji stáhnout zde: https://omaps.app/get?kmz \n\nUžij si cestování s Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Nahrávání záložek";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Import souboru";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Záložky byly úspěšně nahrány! Naleznete je na mapě nebo ve správci záložek.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Soubor byl importován. Nové položky najdete ve svých seznamech.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Nahrávání záložek se nezdařilo. Soubor může být poškozený nebo vadný.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Soubor se nepodařilo importovat. Může být prázdný nebo poškozený.";
 
 /* resource for context menu */
 "edit" = "Upravit";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Hotovo";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Stopy";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Zobrazit vše";
 "bookmarks_create_new_group" = "Vytvořit nový seznam";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Import záložek a stop";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Importovat";
 "bookmarks_error_message_share_general" = "Nelze sdílet kvůli chybě aplikace";
 "bookmarks_error_title_share_empty" = "Chyba sdílení";
 "bookmarks_error_message_share_empty" = "Nelze sdílet s prázdným seznamem";
 "bookmarks_error_message_empty_list_name" = "Zadejte název seznamu";
 "bookmarks_error_title_list_name_already_taken" = "Toto jméno již bylo provedeno";
+"please_wait" = "Prosím, čekejte…";
 "profile" = "Profil OpenStreetMap";
 "restore" = "Obnovit";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Pěší turistika";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Export všech záložek a stop";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Exportovat všechny seznamy";
 "drive_through" = "Průjezd";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

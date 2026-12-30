@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">З вамі падзяліліся закладкамі Organic Maps</string>
     <string name="share_bookmarks_email_body">Вітаю!\n\nУ далучаным файле мае закладкі, яны адкрываюцца праграмай Organic Maps. Калі такая праграма ў вас не ўсталявана, яе можна спампаваць тут: https://omaps.app/get?kmz\n\nПрыемных падарожжаў з Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Загрузка закладак</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Закладкі паспяхова загружаны! Вы можаце іх убачыць на карце або ў захаваных закладках.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Не ўдалося загрузіць закладкі. Файл можа быць пашкоджаны або няспраўны.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Імпарт файла</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Файл імпартаваны. Новыя элементы можна знайсці ў вашых спісах.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Не ўдалося імпартаваць файл. Ён можа быць пустым або пашкоджаным.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Праграма не распазнае тып файла: \n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">Даныя OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Вы ўпэўнены, што хочаце выйсці са свайго ўліковага запісу OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Маршруты</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Зоны</string>
@@ -568,8 +568,8 @@
         <item quantity="other">%d закладак</item>
     </plurals>
     <string name="bookmarks_create_new_group">Стварыць новы спіс</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Імпартаваць закладкі і маршруты</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Імпартаваць</string>
     <string name="bookmarks_error_message_share_general">Немагчыма абагуліць з-за памылкі праграмы</string>
     <string name="bookmarks_error_title_share_empty">Памылка пры спробе абагульвання</string>
     <string name="bookmarks_error_message_share_empty">Нельга абагуліць пусты спіс</string>
@@ -597,6 +597,7 @@
         <item quantity="many">%d зон</item>
         <item quantity="other">%d зоны</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="zero">%d сцежак</item>
         <item quantity="one">%d сцежка</item>
@@ -842,8 +843,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Вэб-браўзер недаступны</string>
     <string name="volume">Гучнасць</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Экспартаваць усе закладкі і маршруты</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Экспартаваць усе спісы</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Сістэмныя налады сінтэзу маўлення</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

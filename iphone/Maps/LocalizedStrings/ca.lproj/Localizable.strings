@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Hola!\n\nAdjunto els meus marcadors de l’Organic Maps. Obriu-los si teniu l’Organic Maps instal·lat. O, si no teniu l’aplicació, baixeu-la per al vostre aparell iOS o Android seguint aquest enllaç: https://omaps.app/get?kmz\n\nGaudiu viatjant amb l’Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "S’estan carregant els marcadors";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Importació de fitxers";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Els marcadors s’han carregat correctament. Els trobareu al mapa i a la pantalla de gestió de marcadors.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Fitxer importat. Pots trobar els nous elements a les teves llistes.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "No s'ha pogut carregar els marcadors. El fitxer pot ser malmès o defectuós.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "No s'ha pogut importar el fitxer. Pot ser que estigui buit o malmès.";
 
 /* resource for context menu */
 "edit" = "Edita";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Fet";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Recorreguts";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Mostra-ho tot";
 "bookmarks_create_new_group" = "Crea una llista";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Importa marcadors i recorreguts";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Importa";
 "bookmarks_error_message_share_general" = "No s'ha pogut compartir a causa d'un error de l'aplicació";
 "bookmarks_error_title_share_empty" = "Error al compartir";
 "bookmarks_error_message_share_empty" = "No es pot compartir una llista buida";
 "bookmarks_error_message_empty_list_name" = "Introduïu el nom de la llista";
 "bookmarks_error_title_list_name_already_taken" = "Aquest nom ja és en ús";
+"please_wait" = "Espereu…";
 "profile" = "Perfil de l’OpenStreetMap";
 "restore" = "Restaura";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Senderisme";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Exporta tots els marcadors i recorreguts";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Exporta totes les llistes";
 "drive_through" = "Servei des del cotxe";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

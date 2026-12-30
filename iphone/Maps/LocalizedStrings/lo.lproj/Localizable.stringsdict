@@ -15,10 +15,8 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
-			<key>zero</key>
-			<string>%d bookmarks</string>
 			<key>other</key>
-			<string>%d bookmarks</string>
+			<string>%d ບຸກມາກ</string>
 		</dict>
 	</dict>
 
@@ -55,6 +53,7 @@
 		</dict>
 	</dict>
 
+<!-- Number of recorded or imported GPS tracks in a bookmark list -->
 	<key>tracks</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -65,10 +64,8 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
-			<key>zero</key>
-			<string>%d ຕິດຕ່າງໆ</string>
 			<key>other</key>
-			<string>%d ຕິດຕ່າງໆ</string>
+			<string>%d ເສັ້ນທາງ</string>
 		</dict>
 	</dict>
 

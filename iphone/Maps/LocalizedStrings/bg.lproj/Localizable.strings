@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Здравейте!\n\nПриложени са моите отметки; моля, отворете ги в Organic Maps. Ако нямате инсталирана програма, можете да я изтеглите оттук: https://omaps.app/get?kmz\n\nНаслаждавайте се на пътуванията с Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Зареждане на отметки";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Импортиране на файл";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Отметките са заредени успешно! Можете да ги откриете на картата или при секцията с отметки.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Файлът е импортиран. Можете да намерите новите елементи в списъците си.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Качването на отметките се провали. Файлът може да бъде повреден или дефектен.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Файлът не може да бъде импортиран. Може да е празен или повреден.";
 
 /* resource for context menu */
 "edit" = "Редакция";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Готово";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Пътеки";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Показване на всичко";
 "bookmarks_create_new_group" = "Създаване на нов списък";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Импортиране на отметки и маршрути";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Импортиране";
 "bookmarks_error_message_share_general" = "Не е възможно споделяне поради грешка в приложението";
 "bookmarks_error_title_share_empty" = "Грешка при споделяне";
 "bookmarks_error_message_share_empty" = "Не може да се споделя празен списък";
 "bookmarks_error_message_empty_list_name" = "Моля, въведете името на списъка";
 "bookmarks_error_title_list_name_already_taken" = "Това име вече е заето";
+"please_wait" = "Моля, изчакайте…";
 "profile" = "Профил в OpenStreetMap";
 "restore" = "Възстановяване";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Активен отдих";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Експортиране на всички отметки и следи";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Експортиране на всички списъци";
 "drive_through" = "С прозорец за шофьори";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

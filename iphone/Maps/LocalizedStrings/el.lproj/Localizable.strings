@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Γειa!\n\nΣου επισυνάπτω τα αγαπημένα μου. Παρακαλώ άνοιξέ τα με το Organic Maps. Αν δεν το έχεις εγκαταστήσει, μπορείς να το κατεβάσεις από εδώ: https://omaps.app/get?kmz\n\nΚαλή διασκέδαση ταξιδεύοντας με το Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Φορτώνονται τα αγαπημένα";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Εισαγωγή αρχείου";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Τα αγαπημένα φορτώθηκαν με επιτυχία! Μπορείτε να τα βρείτε στο χάρτη ή στην οθόνη Διαχείρισης αγαπημένων.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Το αρχείο εισήχθη. Μπορείτε να βρείτε τα νέα στοιχεία στις λίστες σας.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Η φόρτωση των αγαπημένων απέτυχε. Το αρχείο μπορεί να είναι κατεστραμμένο ή ελαττωματικό.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Δεν ήταν δυνατή η εισαγωγή του αρχείου. Ίσως είναι κενό ή κατεστραμμένο.";
 
 /* resource for context menu */
 "edit" = "Επεξεργασία";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Ολοκλήρωση";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Διαδρομές";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Εμφάνιση όλων";
 "bookmarks_create_new_group" = "Δημιουργία νέας λίστας";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Εισαγωγή σελιδοδεικτών και διαδρομών";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Εισαγωγή";
 "bookmarks_error_message_share_general" = "Αδυναμία κοινοποίησης λόγω σφάλματος εφαρμογής";
 "bookmarks_error_title_share_empty" = "Σφάλμα κατά την κοινοποίηση";
 "bookmarks_error_message_share_empty" = "Δεν είναι δυνατή η κοινή χρήση μιας κενής λίστας";
 "bookmarks_error_message_empty_list_name" = "Εισαγάγετε το όνομα της λίστας";
 "bookmarks_error_title_list_name_already_taken" = "Αυτό το όνομα χρησιμοποιείται ήδη";
+"please_wait" = "Παρακαλώ περιμένετε…";
 "profile" = "Προφίλ OpenStreetMap";
 "restore" = "Επαναφορά";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Πεζοπορία";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Εξαγωγή όλων των σελιδοδεικτών και των διαδρομών";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Εξαγωγή όλων των λιστών";
 "drive_through" = "Οδηγώ μέσα από";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

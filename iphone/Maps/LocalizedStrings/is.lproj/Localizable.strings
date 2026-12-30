@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Halló!\n\nMeðfylgjandi eru bókamerkin mín; endilega opnaðu þau í Organic Maps forritinu. Ef þú ert ekki með það uppsett geturðu sótt það hér: https://omaps.app/get?kmz \n\nNjóttu ferðarinnar með Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Hleð inn bókamerkjum";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Innflutningur skráa";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Tókst að hlaða inn bókamerkjum! Þú getur skoðað þau á landakortinu eða í bókamerkjasafninu.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Skráin var flutt inn. Þú finnur nýju atriðin á listunum þínum.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Mistókst að hlaða inn bókamerkjum. Skráin gæti verið skemmd eða gölluð.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Ekki tókst að flytja inn skrána. Hún gæti verið tóm eða skemmd.";
 
 /* resource for context menu */
 "edit" = "Breyta";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Lokið";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Ferlar";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Sýna allt";
 "bookmarks_create_new_group" = "Búa til nýjan lista";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Flytja inn bókamerki og ferla";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Flytja inn";
 "bookmarks_error_message_share_general" = "Tókst ekki að deila vegna villu í forriti";
 "bookmarks_error_title_share_empty" = "Villa við deilingu";
 "bookmarks_error_message_share_empty" = "Get ekki deilt tómum lista";
 "bookmarks_error_message_empty_list_name" = "Settu inn heiti listans";
 "bookmarks_error_title_list_name_already_taken" = "Þetta nafn er þegar í notkun";
+"please_wait" = "Bíddu aðeins…";
 "profile" = "OpenStreetMap-notandasnið";
 "restore" = "Endurheimta";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Utandyra";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Flytja út öll bókamerki og ferla";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Flytja út alla lista";
 "drive_through" = "Bílaafgreiðsla";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

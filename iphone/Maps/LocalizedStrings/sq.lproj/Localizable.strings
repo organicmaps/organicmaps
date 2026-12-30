@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Përshëndetje!\n\nBashkëngjitur janë faqeshënuesit e mi; ju lutemi hapini ato në Organic Maps. Nëse nuk e keni të instaluar, mund ta shkarkoni këtu: https://omaps.app/get?kmz\n\nShijoni udhëtimin me Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Duke ngarkuar Faqeshënuesit";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Importimi i skedarëve";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Faqeshënuesit u ngarkuan me sukses! Mund t'i gjeni në hartë ose në ekranin e Menaxherit të Faqeshënuesve.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Skedari u importua. Elementet e reja mund t’i gjeni në listat tuaja.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Dështoi ngarkimi i faqeshënuesve. Skedari mund të jetë i dëmtuar ose me defekt.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Skedari nuk u importua. Mund të jetë bosh ose i dëmtuar.";
 
 /* resource for context menu */
 "edit" = "Ndrysho";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "U krye";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Gjurmët";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Shfaq të gjitha";
 "bookmarks_create_new_group" = "Krijo një listë të re";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Importo Faqeshënues dhe Gjurmë";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Importo";
 "bookmarks_error_message_share_general" = "Nuk mund të ndahet për shkak të një gabimi në aplikacion";
 "bookmarks_error_title_share_empty" = "Gabim në ndarje";
 "bookmarks_error_message_share_empty" = "Nuk mund të ndahet një listë boshe";
 "bookmarks_error_message_empty_list_name" = "Ju lutemi vendosni emrin e listës";
 "bookmarks_error_title_list_name_already_taken" = "Ky emër është tashmë i zënë";
+"please_wait" = "Ju lutemi prisni…";
 "profile" = "Profili OpenStreetMap";
 "restore" = "Restauro";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Në natyrë";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Eksporto të gjithë Faqeshënuesit dhe Gjurmët";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Eksporto të gjitha listat";
 "drive_through" = "Drive-through";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

@@ -234,7 +234,7 @@
 <translation>Email</translation>
 </message>
 <message id="tracks_title">
-<extracomment>Title for tracks category in bookmarks manager</extracomment>
+<extracomment>Section title for recorded or imported GPS tracks in a bookmark list</extracomment>
 <source>Tracks</source>
 <translation>Tracce</translation>
 </message>
@@ -321,10 +321,6 @@
 <extracomment>bookmark button text</extracomment>
 <source>bookmark</source>
 <translation>preferito</translation>
-</message>
-<message id="categories">
-<source>Categories</source>
-<translation>Categorie</translation>
 </message>
 <message id="read_in_wikipedia">
 <extracomment>Place Page link to Wikipedia article (if map object has it).</extracomment>
@@ -468,10 +464,14 @@
 <source>Add Stop</source>
 <translation>Aggiungi sosta</translation>
 </message>
+<message id="bookmark_lists">
+<source>Lists</source>
+<translation>Liste</translation>
+</message>
 <message id="bookmarks_import">
-<extracomment>Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files</extracomment>
-<source>Import Bookmarks and Tracks</source>
-<translation>Importa preferiti e tracce</translation>
+<extracomment>Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt.</extracomment>
+<source>Import</source>
+<translation>Importa</translation>
 </message>
 <message id="please_wait">
 <source>Please wait…</source>
@@ -1059,12 +1059,8 @@
 <translation>KML, KMZ, GPX, JSON, GeoJSON files (*.kml *.KML *.kmz *.KMZ *.gpx *.GPX *.json *.JSON *.geojson *.GEOJSON)</translation>
 </message>
 <message id="select_bookmark_category_to_export">
-<source>Select one of the bookmark categories to export.</source>
-<translation>Select one of the bookmark categories to export.</translation>
-</message>
-<message id="selected_item_not_bookmark_category">
-<source>Selected item is not a bookmark category.</source>
-<translation>Selected item is not a bookmark category.</translation>
+<source>Select a list to export.</source>
+<translation>Select a list to export.</translation>
 </message>
 <message id="gpx_filter">
 <source>GPX files (*.gpx)</source>
@@ -1079,24 +1075,24 @@
 <translation>KMZ files (*.kmz)</translation>
 </message>
 <message id="bookmarks_exported">
-<source>Bookmarks successfully exported.</source>
-<translation>Bookmarks successfully exported.</translation>
+<source>List exported.</source>
+<translation>List exported.</translation>
 </message>
 <message id="bookmarks_export_error">
-<source>Could not export bookmarks: %1</source>
-<translation>Could not export bookmarks: %1</translation>
+<source>Could not export the list. %1</source>
+<translation>Could not export the list. %1</translation>
 </message>
 <message id="cannot_save_selected_file">
 <source>Could not save the selected file.</source>
 <translation>Could not save the selected file.</translation>
 </message>
 <message id="cannot_delete_last_bookmark_category">
-<source>Could not delete the last category.</source>
-<translation>Could not delete the last category.</translation>
+<source>You can’t delete the last list.</source>
+<translation>You can’t delete the last list.</translation>
 </message>
 <message id="select_bookmark_item_to_delete">
-<source>Select a category, bookmark or track to delete.</source>
-<translation>Select a category, bookmark or track to delete.</translation>
+<source>Select a list, bookmark or track to delete.</source>
+<translation>Select a list, bookmark or track to delete.</translation>
 </message>
 <message id="unnamed_track">
 <source>No name</source>

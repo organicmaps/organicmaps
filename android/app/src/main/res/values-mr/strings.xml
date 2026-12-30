@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Organic Maps द्वारे तुम्हाला खूणपत्रे सामायिक केले</string>
     <string name="share_bookmarks_email_body">नमस्कार!\n\nOrganic Maps ऍप मधील माझे खूणपत्रे संलग्न केले आहेत. तुम्ही Organic Maps इन्स्टॉल केले असल्यास हे खूणपत्रे उघडा. इन्स्टॉल केले नसल्यास, पुढील दुव्यावर जाऊन तुमच्या iOS किंवा अँड्रॉइड उपकरणावर हे डाउनलोड करा: https://omaps.app/get?kmz\n\nOrganic Maps सह प्रवासाचा आनंद घ्या!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">खूणपत्रे वाचत आहे</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">खूणपत्रे वाचून झाले! ते तुम्ही नकाशावर किंवा खूणपत्र व्यवस्थापक पटलावर पाहू शकता.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">खूणपत्रे वाचण्यात अपयश. फाइल दूषित किंवा बिघडलेली असू शकते.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">फाइल आयात</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">फाइल आयात झाली. नवीन आयटम तुमच्या याद्यांमध्ये दिसतील.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">फाइल आयात करता आली नाही. ती रिकामी किंवा खराब असू शकते.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">फाइल प्रकार ॲपद्वारे ओळखला जात नाही:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">OpenStreetMap डेटा: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">तुमची खात्री आहे की तुम्ही तुमच्या OpenStreetMap खात्यातून लॉग आउट करू इच्छिता?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">ट्रॅक</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">क्षेत्रे</string>
@@ -565,8 +565,8 @@
         <item quantity="other">%d खूणपत्रे</item>
     </plurals>
     <string name="bookmarks_create_new_group">नवीन यादी जोडा</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">बुकमार्क आणि ट्रॅक आयात करा</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">आयात करा</string>
     <string name="bookmarks_error_message_share_general">ऍप त्रुटीमुळे सामायिक करण्यात अक्षम</string>
     <string name="bookmarks_error_title_share_empty">सामायिकरण त्रुटी</string>
     <string name="bookmarks_error_message_share_empty">रिकामी यादी सामायिक करू शकत नाही</string>
@@ -589,6 +589,7 @@
         <item quantity="one">%d क्षेत्र</item>
         <item quantity="other">%d क्षेत्रे</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d ट्रॅक</item>
         <item quantity="other">%d ट्रॅक</item>
@@ -823,8 +824,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">वेब ब्राउझर उपलब्ध नाही</string>
     <string name="volume">व्हॉल्यूम</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">सर्व बुकमार्क आणि ट्रॅक निर्यात करा</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">सर्व याद्या निर्यात करा</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">सिस्टम स्पीच सिंथेसिस सेटिंग्ज</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "مرحباً! ْ\n\n تم إرفاق إشاراتي المرجعية من تطبيق Organic Maps. الرجاء فتحهم إذا لديك تطبيق Organic Maps مثبتاً. أو، إذا لم يكن مثبتاً، قم بتنزيل التطبيق لنظام iOS أو أندرويد من خلال الضغط على هذا الرابط: https://omaps.app/get?kmz \n\nاستمتع بالسفر مع Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "يتم تحميل الإشارات المرجعية";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "استيراد ملف";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "تم تحميل الإشارات المرجعية بنجاح! يمكنك العثور عليها على الخريطة أو على شاشة إدارة الإشارات المرجعية.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "تم استيراد الملف. يمكنك العثور على العناصر الجديدة في قوائمك.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "فشلت عملية تحميل الإشارات المرجعية. قد يكون الملف تالف أو غير صالح.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "تعذر استيراد الملف. قد يكون فارغًا أو تالفًا.";
 
 /* resource for context menu */
 "edit" = "تعديل";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "تم";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "المسارات";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "إظهار الكل";
 "bookmarks_create_new_group" = "إنشاء قائمة جديدة";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "استيراد الإشارات المرجعية والمسارات";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "استيراد";
 "bookmarks_error_message_share_general" = "تعذرت المشاركة بسبب خطأ في التطبيق";
 "bookmarks_error_title_share_empty" = "خطأ في المشاركة";
 "bookmarks_error_message_share_empty" = "لا يمكن مشاركة قائمة فارغة";
 "bookmarks_error_message_empty_list_name" = "يرجى إدخال اسم القائمة";
 "bookmarks_error_title_list_name_already_taken" = "هذا الاسم موجود سابقا";
+"please_wait" = "أرجو الإنتظار…";
 "profile" = "ملف الشخصي على خريطة الشارع المفتوحة";
 "restore" = "استعادة";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "الأنشطة الخارجية";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "تصدير كافة الإشارات المرجعية والمسارات";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "تصدير جميع القوائم";
 "drive_through" = "خدمة من السيارة";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

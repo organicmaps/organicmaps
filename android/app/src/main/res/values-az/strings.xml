@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Organic Maps əlfəcinləri sizinlə paylaşıldı</string>
     <string name="share_bookmarks_email_body">Salam!\n\nƏlfəcinlərimi sizə göndərirəm. Əlavə edilmiş faylı Organic Maps-də açın. Tətbiqi hələ quraşdırmamısınızsa, buradan yükləyə bilərsiniz: https://omaps.app/get?kmz\n\nOrganic Maps ilə xoş səyahətlər!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Əlfəcinlər yüklənir</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Əlfəcinlər uğurla yükləndi! Onları xəritədə və ya “Əlfəcinlər və treklər” bölməsində tapa bilərsiniz.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Əlfəcinləri yükləmək mümkün olmadı. Fayl zədələnmiş və ya qüsurlu ola bilər.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Fayl idxalı</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Fayl idxal olundu. Yeni elementləri siyahılarınızda tapa bilərsiniz.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Faylı idxal etmək mümkün olmadı. Fayl boş və ya zədələnmiş ola bilər.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Fayl növü tətbiq tərəfindən tanınmır:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">OpenStreetMap məlumatları: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">OpenStreetMap hesabınızdan çıxmaq istədiyinizə əminsinizmi?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Treklər</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Sahələr</string>
@@ -565,8 +565,8 @@
         <item quantity="other">%d əlfəcin</item>
     </plurals>
     <string name="bookmarks_create_new_group">Yeni siyahı yarat</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Əlfəcinləri və trekləri idxal et</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">İdxal et</string>
     <string name="bookmarks_error_message_share_general">Tətbiq xətası səbəbindən paylaşmaq mümkün olmadı</string>
     <string name="bookmarks_error_title_share_empty">Paylaşım xətası</string>
     <string name="bookmarks_error_message_share_empty">Boş siyahını paylaşmaq olmaz</string>
@@ -589,6 +589,7 @@
         <item quantity="one">%d sahə</item>
         <item quantity="other">%d sahə</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d trek</item>
         <item quantity="other">%d trek</item>
@@ -831,8 +832,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Veb-brauzer əlçatan deyil</string>
     <string name="volume">Səs səviyyəsi</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Bütün əlfəcinləri və trekləri ixrac et</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Bütün siyahıları ixrac et</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Sistemin nitq sintezi tənzimləmələri</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

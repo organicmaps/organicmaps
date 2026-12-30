@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Helow!\n\nMehmuża huma il-bookmarks; iftaħhom ġo Organic Maps. Jekk mhuwiex installat tista tniżżlu min hawn: https://omaps.app/get?kmz\n\nĦu pjaċir ivvjaġġa ġo Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Tgħobijja tal-bookmarks";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Importazzjoni ta’ fajl";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Bookmarks mgħobbija b'suċċess!Tista issibhom ġol-mappa jew fuq l-iskrin tal-Maniġer tal-Bookmarks.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Il-fajl ġie importat. Tista’ ssib l-elementi l-ġodda fil-listi tiegħek.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "It-tgħobbija tal-bookmarks falliet. Il-fajl jista jkun korrott jew difettuż.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Ma setax jiġi importat il-fajl. Jista’ jkun vojt jew bil-ħsara.";
 
 /* resource for context menu */
 "edit" = "Editja";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Lest";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Korsa";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Uri kollox";
 "bookmarks_create_new_group" = "Oħloq lista ġdida";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Importa l-Bookmarks u l-Korsiji";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Importa";
 "bookmarks_error_message_share_general" = "Ma jistax jixxerja minħabba żball fl-applikazzjoni";
 "bookmarks_error_title_share_empty" = "Żball fl-ixxerjar";
 "bookmarks_error_message_share_empty" = "Ma tistax tixxerja lista vojta";
 "bookmarks_error_message_empty_list_name" = "Daħħal l-isem tal-lista";
 "bookmarks_error_title_list_name_already_taken" = "Dan l-isem diġa meħud";
+"please_wait" = "Stenna ftit…";
 "profile" = "Profil ta’ OpenStreetMap";
 "restore" = "Irrestawra";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Fil-beraħ";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Esporta l-bookmarks u l-korsiji kollha";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Esporta l-listi kollha";
 "drive_through" = "Drive-through";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

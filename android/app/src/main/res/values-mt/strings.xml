@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Organic Maps bookmarks maqsuma miegħek</string>
     <string name="share_bookmarks_email_body">Helow!\n\nMehmuża huma il-bookmarks; iftaħhom ġo Organic Maps. Jekk mhuwiex installat tista tniżżlu min hawn: https://omaps.app/get?kmz\n\nĦu pjaċir ivvjaġġa ġo Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Tgħobijja tal-bookmarks</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Bookmarks mgħobbija b\'suċċess!Tista issibhom ġol-mappa jew fuq l-iskrin tal-Maniġer tal-Bookmarks.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">It-tgħobbija tal-bookmarks falliet. Il-fajl jista jkun korrott jew difettuż.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Importazzjoni ta’ fajl</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Il-fajl ġie importat. Tista’ ssib l-elementi l-ġodda fil-listi tiegħek.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Ma setax jiġi importat il-fajl. Jista’ jkun vojt jew bil-ħsara.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">It-tip tal-fajl mhuwiex rikonoxxut mill-applikazzjoni:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">Dejta tal-OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Ċert li trid toħroġ mill-akkount tal-OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Korsa</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Żoni</string>
@@ -568,8 +568,8 @@
         <item quantity="other">bookmarks ta\' %d</item>
     </plurals>
     <string name="bookmarks_create_new_group">Oħloq lista ġdida</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Importa l-Bookmarks u l-Korsiji</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Importa</string>
     <string name="bookmarks_error_message_share_general">Ma jistax jixxerja minħabba żball fl-applikazzjoni</string>
     <string name="bookmarks_error_title_share_empty">Żball fl-ixxerjar</string>
     <string name="bookmarks_error_message_share_empty">Ma tistax tixxerja lista vojta</string>
@@ -598,6 +598,7 @@
         <item quantity="many">%d żoni</item>
         <item quantity="other">%d żoni</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">Trekk %d</item>
         <item quantity="two">%d Trekks</item>
@@ -827,8 +828,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Brawżer tal-web mhux disponibbli</string>
     <string name="volume">Volum</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Esporta l-bookmarks u l-korsiji kollha</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Esporta l-listi kollha</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Settings tas-sistema tas-sinteżi tad-diskors</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

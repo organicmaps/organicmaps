@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Rhannwyd nodau tudalen Organic Maps gyda chi</string>
     <string name="share_bookmarks_email_body">Helo!\n\nWedi\'u hatodi mae fy nodau tudalen; agorwch nhw yn Organic Maps. Os nad oes gennych chi\'r ap gallwch ei lawrlwytho yma: https://omaps.app/get?kmz\n\nMwynhewch deithio gydag Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Llwytho nodau tudalen</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Llwythwyd nodau tudalen yn llwyddiannus! Gallwch ddod o hyd iddynt ar y map neu ar sgrin y rheolwr nodau tudalen.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Methwyd llwytho\'r nodau tudalen. Mae\'n bosibl bod y ffeil wedi\'i llygru neu\'n ddiffygiol.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Mewnforio ffeil</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Mewnforiwyd y ffeil. Mae’r eitemau newydd yn eich rhestrau.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Methwyd â mewnforio’r ffeil. Efallai ei bod yn wag neu wedi’i difrodi.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Nid yw\'r math o ffeil yn cael ei adnabod gan yr ap:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">Data OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Ydych chi\'n siŵr eich bod chi eisiau allgofnodi o\'ch cyfrif OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Traciau</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Ardaloedd</string>
@@ -569,8 +569,8 @@
         <item quantity="other">%d nod tudalen</item>
     </plurals>
     <string name="bookmarks_create_new_group">Creu rhestr newydd</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Mewnforio nodau tudalen a thraciau</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Mewnforio</string>
     <string name="bookmarks_error_message_share_general">Methu rhannu oherwydd gwall yn y rhaglen</string>
     <string name="bookmarks_error_title_share_empty">Gwall rhannu</string>
     <string name="bookmarks_error_message_share_empty">Methu rhannu rhestr wag</string>
@@ -601,6 +601,7 @@
         <item quantity="many">%d ardal</item>
         <item quantity="other">%d ardal</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="zero">Dim traciau</item>
         <item quantity="one">%d trac</item>
@@ -847,8 +848,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Nid yw\'r porwr gwe ar gael</string>
     <string name="volume">Lefel sain</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Allforio\'r holl nodau tudalen a thraciau</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Allforio pob rhestr</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Gosodiadau system synthesis lleferydd</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Organic Maps alama za ukurasa zimeshirikiwa nawe</string>
     <string name="share_bookmarks_email_body">Habari!\n\nNimeambatanisha alamisho zangu; tafadhali zifungue kwenye Organic Maps. Ikiwa haujaweka, unaweza kupakua hapa: https://omaps.app/get?kmz\n\nFurahia kusafiri na Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Inapakia alamisho</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Alama za ukurasa zimepakia kwa mafanikio! Unaweza kuzipata kwenye ramani au kwenye skrini ya Meneja wa Alama za ukurasa.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Imeshindwa kupakia alamisho. Faili linaweza kuwa limeharibika au lenye kasoro.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Uingizaji wa faili</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Faili limeingizwa. Utapata vipengee vipya katika orodha zako.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Imeshindikana kuingiza faili. Huenda faili hilo ni tupu au limeharibika.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Aina ya faili haitambuliwi na programu:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">Data ya OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Je, una uhakika unataka kuondoka kwenye akaunti yako ya OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Njia</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Maeneo</string>
@@ -562,8 +562,8 @@
         <item quantity="other">%d alamisho</item>
     </plurals>
     <string name="bookmarks_create_new_group">Unda orodha mpya</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Ingiza alamisho na nyimbo</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Ingiza</string>
     <string name="bookmarks_error_message_share_general">Haiwezekani kushiriki kutokana na hitilafu ya programu</string>
     <string name="bookmarks_error_title_share_empty">Hitilafu ya kushiriki</string>
     <string name="bookmarks_error_message_share_empty">Haiwezekani kushiriki orodha tupu</string>
@@ -586,6 +586,7 @@
         <item quantity="one">eneo %d</item>
         <item quantity="other">maeneo %d</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">Njia %d</item>
         <item quantity="other">Njia %d</item>
@@ -812,8 +813,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Kivinjari cha wavuti hakipatikani</string>
     <string name="volume">Kiwango</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Hamisha Alamisho na Nyimbo zote</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Hamisha orodha zote</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Mipangilio ya usanisi wa hotuba ya mfumo</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

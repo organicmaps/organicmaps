@@ -80,6 +80,12 @@
     <!-- Notes field in Bookmarks view -->
     <string name="description">Notes</string>
     <string name="share_bookmarks_email_body">¡Hola!\n\nLos mios marcadores tán axuntos; ábrilos n’Organic Maps. Si nun lu tienes instaláu, te lu puedes baxar equí: https://omaps.app/get?kmz\n\n¡Gocia viaxar con Organic Maps!</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Importación de ficheros</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Importóse’l ficheru. Pues atopar los elementos nuevos nes tos llistes.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Nun se pudo importar el ficheru. Pue tar baleru o estropiáu.</string>
     <!-- resource for context menu -->
     <string name="edit">Editar</string>
     <!-- Email subject when sharing a place. %1$@ is the place name or address. -->
@@ -90,7 +96,7 @@
     <string name="copied_to_clipboard">Copióse nel cartafueyu: %s</string>
     <!-- Used for bookmark editing -->
     <string name="done">Fecho</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Trayeutos</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Árees</string>
@@ -262,8 +268,8 @@
         <item quantity="one">%d marcador</item>
         <item quantity="other">%d marcadores</item>
     </plurals>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Importar marcadores y trayeutos</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Importar</string>
     <string name="bookmarks_new_list_hint">Llista nueva</string>
     <string name="bookmarks_error_message_list_name_already_taken">Escueyi otru nome</string>
     <string name="please_wait">Aguarda…</string>
@@ -279,6 +285,7 @@
         <item quantity="one">%d área</item>
         <item quantity="other">%d árees</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d trayeutu</item>
         <item quantity="other">%d trayeutos</item>
@@ -394,8 +401,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">El restolador web nun ta disponible</string>
     <string name="volume">Volume</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Esportar tolos marcadores y trayeutos</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Esportar toles llistes</string>
     <string name="drive_through">Serviciu dende’l coche</string>
     <!-- To indicate if the place proposed self service… -->
     <string name="self_service">Autoserviciu</string>
@@ -416,6 +423,8 @@
     <string name="edit_area">Editar área</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Siguir el sistema</string>
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">¿Desaniciar %s?</string>
     <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="one">%d esbilláu</item>

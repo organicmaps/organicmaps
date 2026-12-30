@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Sveiki!\n\nPielikumā ir grāmatzīmes. Lūdzu, atveriet tās „Organic Maps“ lietotnē. Ja Jums tā nav instalēta, instalējiet to te: https://omaps.app/get?kmz\n\nBaudiet ceļošanu ar „Organic Maps“!";
 
-/* message title of loading file */
-"load_kmz_title" = "Ielādē grāmatzīmes";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Faila imports";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Grāmatzīmes ir ielādētas! Tās varat atrast kartē un grāmatzīmju pārvaldīšanas ekrānā.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Fails ir importēts. Jaunos elementus varat atrast savos sarakstos.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Grāmatzīmes ielādēt neizdevās. Iespējams, datne ir bojāta.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Failu neizdevās importēt. Iespējams, tas ir tukšs vai bojāts.";
 
 /* resource for context menu */
 "edit" = "Labot";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Pabeigts";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Pēdojumi";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Rādīt visus";
 "bookmarks_create_new_group" = "Izveidot jaunu sarakstu";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Importēt grāmatzīmes un pēdojumus";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Importēt";
 "bookmarks_error_message_share_general" = "Programmas kļūdas dēļ kopīgošana neizdevās";
 "bookmarks_error_title_share_empty" = "Kopīgošanas kļūda";
 "bookmarks_error_message_share_empty" = "Nav iespējams kopīgot tukšu sarakstu";
 "bookmarks_error_message_empty_list_name" = "Ierakstiet saraksta nosaukumu";
 "bookmarks_error_title_list_name_already_taken" = "Šāds nosaukums jau ir aizņemts";
+"please_wait" = "Uzgaidiet…";
 "profile" = "„OpenStreetMap“ profils";
 "restore" = "Atjaunot";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Aktīvā atpūta";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Eksportēt visas trases un grāmatzīmes";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Eksportēt visus sarakstus";
 "drive_through" = "Caurbrauktuve";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Ողջույն!\nԿից ներկայացված են իմ էջանիշները: Խնդրում եմ բացել դրանք Organic Maps-ում: Եթե այն տեղադրված չէ, կարող եք ներբեռնել այստեղ՝ https://omaps.app/get?kmz\nՎայելեք ճանապարհորդությունը Organic Maps-ի հետ:";
 
-/* message title of loading file */
-"load_kmz_title" = "Էջանիշների բեռնում";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Ֆայլի ներմուծում";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Էջանիշները հաջողությամբ բեռնվեցին: Դուք կարող եք գտնել դրանք քարտեզի վրա կամ «Էջանիշների կառավարիչ» էկրանին:";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Ֆայլը ներմուծվել է։ Նոր տարրերը կարող եք գտնել ձեր ցուցակներում։";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Չհաջողվեց բեռնել էջանիշները: Ֆայլը կարող է վնասված կամ անսարք լինել:";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Ֆայլը չհաջողվեց ներմուծել։ Այն կարող է դատարկ կամ վնասված լինել։";
 
 /* resource for context menu */
 "edit" = "Խմբագրել";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Պատրաստ է";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Հետագծեր";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Ցուցադրել բոլորը";
 "bookmarks_create_new_group" = "Ստեղծել նոր ցուցակ";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Ներմուծել էջանիշներ և հետագծեր";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Ներմուծել";
 "bookmarks_error_message_share_general" = "Հնարավոր չէ կիսվել հավելվածի սխալի պատճառով";
 "bookmarks_error_title_share_empty" = "Կիսվելու սխալ";
 "bookmarks_error_message_share_empty" = "Հնարավոր չէ կիսվել դատարկ ցուցակով";
 "bookmarks_error_message_empty_list_name" = "Խնդրում ենք մուտքագրել ցուցակի անունը";
 "bookmarks_error_title_list_name_already_taken" = "Այս անունն արդեն զբաղված է";
+"please_wait" = "Խնդրում ենք սպասել…";
 "profile" = "OpenStreetMap պրոֆիլ";
 "restore" = "Վերականգնել";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Ակտիվ հանգիստ";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Արտահանել բոլոր էջանիշները և հետագծերը";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Արտահանել բոլոր ցուցակները";
 "drive_through" = "Դրայվ-ին";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
