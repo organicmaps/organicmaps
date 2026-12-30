@@ -45,7 +45,7 @@ public:
   // Gate, transfer and projection segments are walked. Only search weights include the walking bias.
   RouteWeight CalcSegmentWeight(Segment const & segment, EdgeEstimator::Purpose purpose) const;
   transit::LineId GetRideLineId(Segment const & segment) const;
-  RouteWeight GetTransferPenalty(transit::LineId fromLineId, Segment const & to) const;
+  RouteWeight GetTransferPenalty(transit::LineId fromLineId, Segment const & to, EdgeEstimator::Purpose purpose) const;
 
   // Fake (transit graph) neighbours of a transit |segment|.
   std::set<Segment> const & GetFakeEdges(Segment const & segment, bool isOutgoing) const
@@ -95,7 +95,7 @@ private:
 
   std::map<Segment, transit::Edge> m_segmentToEdgeSubway;
   std::map<Segment, GateInfo> m_segmentToGateSubway;
-  std::map<transit::LineId, double> m_transferPenaltiesSubway;
+  std::map<transit::LineId, double> m_boardingWaits;
 };
 
 void MakeGateEndings(std::vector<transit::Gate> const & gates, NumMwmId mwmId, IndexGraph & indexGraph,

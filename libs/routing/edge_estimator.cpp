@@ -288,7 +288,7 @@ double EdgeEstimator::CalcOffroad(ms::LatLon const & from, ms::LatLon const & to
     return 0.0;
 
   double const time = TimeBetweenSec(from, to, KmphToMps(offroadSpeedKMpH));
-  return purpose == Purpose::Weight ? time * m_transitWalkWeightFactor : time;
+  return purpose == Purpose::Weight ? time * GetTransitWalkWeightFactor() : time;
 }
 
 // PedestrianEstimator -----------------------------------------------------------------------------
@@ -319,8 +319,6 @@ public:
                                      [purpose](double speedMpS, double tangent, geometry::Altitude altitude)
     { return speedMpS / GetPedestrianClimbPenalty(purpose, tangent, altitude); });
 
-    // Bias the transit alternative away from walking (see SetTransitAltFactors). No-op (factor 1.0)
-    // for standalone pedestrian routing and for the primary transit route.
     if (purpose == Purpose::Weight)
       weight *= GetTransitWalkWeightFactor();
 

@@ -22,6 +22,7 @@
 #include "base/file_name_utils.hpp"
 
 #include <algorithm>
+#include <string_view>
 
 namespace transit_graph_tests
 {
@@ -29,11 +30,15 @@ namespace
 {
 struct Fixture
 {
-  Fixture()
+  explicit Fixture(std::string_view graphJson)
     : m_estimator(routing::EdgeEstimator::Create(routing::VehicleType::Pedestrian, 60, routing::SpeedKMpH(3), nullptr,
                                                  nullptr, nullptr))
   {
-    m_data.DeserializeFromJson(R"({
+    m_data.DeserializeFromJson(graphJson, {});
+  }
+
+  Fixture()
+    : Fixture(R"({
       "stops": [
         {"id": 1, "osm_id": "1", "line_ids": [1], "point": {"x": 0, "y": 0}},
         {"id": 2, "osm_id": "2", "line_ids": [1], "point": {"x": 0.001, "y": 0}},
@@ -61,8 +66,8 @@ struct Fixture
          "type": "subway", "color": "blue"}
       ],
       "networks": [{"id": 1, "title": "Transit test"}]
-    })",
-                               {});
+    })")
+  {
     routing::LatLonWithAltitude const roadPoint(mercator::ToLatLon({-0.00001, 0}));
     routing::FakeEnding ending;
     ending.m_originJunction = routing::LatLonWithAltitude(mercator::ToLatLon({0, 0}));
@@ -156,13 +161,57 @@ UNIT_TEST(TransitWorldGraph_ETAIncludesBoardingWaits)
   TEST_EQUAL(world->CalculateETAWithoutPenalty(ride1), 120.0, ());
   TEST_EQUAL(world->GetTransitInfo(ride1)->GetEdgeSubway().m_rideTimeSec, 120, ());
 
-  fixture.m_estimator->SetTransitAltFactors(3.0, 200.0);
+  fixture.m_estimator->SetTransitFactors(3.0, 300.0);
   TEST_EQUAL(world->CalculateETA(gate, ride1, 0), 150.0, ());
   TEST_EQUAL(world->CalculateETA(transfer, ride3, 0), 145.5, ());
   TEST_EQUAL(world->CalculateETA(ride3, zeroWait, 0), 90.0, ());
-  auto const penalty = graph->GetTransferPenalty(graph->GetRideLineId(ride3), zeroWait);
-  TEST_EQUAL(penalty.GetWeight(), 200.0, ());
-  TEST_EQUAL(penalty.GetTransitTime(), 0.0, ());
+  auto const penalty =
+      graph->GetTransferPenalty(graph->GetRideLineId(ride3), zeroWait, routing::EdgeEstimator::Purpose::Weight);
+  TEST_EQUAL(penalty.GetWeight(), 300.0, ());
+  TEST_EQUAL(penalty.GetTransitTime(), 300.0, ());
+}
+
+UNIT_TEST(TransitWorldGraph_FirstBoardingCanFavorAShortWalk)
+{
+  using namespace routing;
+  Fixture fixture(R"({
+    "stops": [
+      {"id": 1, "osm_id": "1", "line_ids": [], "point": {"x": 0, "y": 0}},
+      {"id": 2, "osm_id": "2", "line_ids": [1], "point": {"x": 0.001, "y": 0}},
+      {"id": 3, "osm_id": "3", "line_ids": [1], "point": {"x": 0.004, "y": 0}},
+      {"id": 4, "osm_id": "4", "line_ids": [1], "point": {"x": 0.007, "y": 0}},
+      {"id": 5, "osm_id": "5", "line_ids": [], "point": {"x": 0.008, "y": 0}}
+    ],
+    "edges": [
+      {"stop1_id": 1, "stop2_id": 2, "weight": 60, "line_id": 4294967295, "transfer": true},
+      {"stop1_id": 2, "stop2_id": 3, "weight": 90, "line_id": 1, "transfer": false},
+      {"stop1_id": 3, "stop2_id": 4, "weight": 90, "line_id": 1, "transfer": false},
+      {"stop1_id": 2, "stop2_id": 4, "weight": 750, "line_id": 4294967295, "transfer": true},
+      {"stop1_id": 4, "stop2_id": 5, "weight": 60, "line_id": 4294967295, "transfer": true}
+    ],
+    "lines": [
+      {"id": 1, "interval": 900, "network_id": 1, "number": "1", "stop_ids": [2, 3, 4], "type": "bus", "color": "blue"}
+    ],
+    "networks": [{"id": 1, "title": "Transit test"}]
+  })");
+  auto world = fixture.MakeWorldGraph();
+  auto const start = fixture.Edge(1, 2);
+  auto const finish = fixture.Edge(4, 5);
+  auto const from = MakeFakeEnding({start}, mercator::FromLatLon(world->GetPoint(start, false)), *world);
+  auto const to = MakeFakeEnding({finish}, mercator::FromLatLon(world->GetPoint(finish, true)), *world);
+  IndexGraphStarter starter(from, to, 0, false, *world);
+
+  // The direct bus saves two minutes (450 s wait + 180 s ride versus 750 s walking).
+  auto const check = [&](Segment const & expected)
+  {
+    std::vector<Segment> path;
+    double cost = 0;
+    TEST_EQUAL(routing_test::CalculateRoute(starter, path, cost), routing_test::AlgorithmForWorldGraph::Result::OK, ());
+    TEST(std::find(path.begin(), path.end(), expected) != path.end(), (expected, path));
+  };
+  check(fixture.Edge(2, 4));
+  fixture.m_estimator->SetTransitFactors(1.0, 0.0);
+  check(fixture.Edge(2, 3));
 }
 
 UNIT_TEST(TransitWorldGraph_CrossMwmETAKeepsThePreviousLine)
@@ -306,7 +355,7 @@ UNIT_TEST(TransitWorldGraph_StationWalkingUsesAlternativeFactors)
 
   for (double const factor : {3.0, 1.0})
   {
-    fixture.m_estimator->SetTransitAltFactors(factor, 200.0);
+    fixture.m_estimator->SetTransitFactors(factor, 300.0);
     for (auto const & segment : walking)
     {
       auto const eta = world->CalcSegmentWeight(segment, Purpose::ETA);
@@ -332,17 +381,21 @@ UNIT_TEST(TransitWorldGraph_StationWalkingCountsTowardBudget)
   auto const graph = fixture.MakeGraph();
   auto world = fixture.MakeWorldGraph();
   TEST(world->CheckLength(routing::RouteWeight(kWalkingBudgetSec), 0), ());
-  for (double const factor : {1.0, 3.0})
+  for (bool const alternative : {false, true})
   {
-    fixture.m_estimator->SetTransitAltFactors(factor, 200.0);
+    if (alternative)
+      fixture.m_estimator->SetTransitFactors(3.0, 300.0);
+    auto const boarding =
+        graph->GetTransferPenalty(routing::transit::kInvalidLineId, fixture.Edge(1, 2), Purpose::Weight);
+    TEST(world->CheckLength(routing::RouteWeight(kWalkingBudgetSec) + boarding, 0), (alternative));
     for (auto const & segment : {Gate(*graph, true), Gate(*graph, false), fixture.Edge(3, 4)})
     {
       auto const walking = world->CalcSegmentWeight(segment, Purpose::Weight);
       auto const belowBudget = ((kWalkingBudgetSec - kBoundarySlackSec) / walking.GetWeight()) * walking;
       auto const aboveBudget = ((kWalkingBudgetSec + kBoundarySlackSec) / walking.GetWeight()) * walking;
-      TEST(world->CheckLength(belowBudget, 0), (segment, factor));
-      TEST(!world->CheckLength(aboveBudget, 0), (segment, factor));
-      TEST(world->CheckLength(aboveBudget, 1000 /* startToFinishDistanceM */), (segment, factor));
+      TEST(world->CheckLength(belowBudget, 0), (segment, alternative));
+      TEST(!world->CheckLength(aboveBudget, 0), (segment, alternative));
+      TEST(world->CheckLength(aboveBudget, 1000 /* startToFinishDistanceM */), (segment, alternative));
     }
   }
   auto const ride = world->CalcSegmentWeight(fixture.Edge(1, 2), Purpose::Weight);
@@ -352,7 +405,6 @@ UNIT_TEST(TransitWorldGraph_StationWalkingCountsTowardBudget)
 UNIT_TEST(TransitWorldGraph_StationConnectionsHaveSymmetricSearchWeights)
 {
   Fixture fixture;
-  fixture.m_estimator->SetTransitAltFactors(3.0, 200.0);
   auto const graph = fixture.MakeGraph();
   auto world = fixture.MakeWorldGraph();
   auto const checkConnection = [&](routing::Segment const & from, routing::Segment const & to, double expected)
@@ -366,12 +418,20 @@ UNIT_TEST(TransitWorldGraph_StationConnectionsHaveSymmetricSearchWeights)
       auto const it =
           std::find_if(edges.begin(), edges.end(), [&](auto const & edge) { return edge.GetTarget() == target; });
       TEST(it != edges.end(), (from, to));
-      TEST_EQUAL(it->GetWeight().GetWeight(), expected, (isOutgoing));
+      TEST_EQUAL(it->GetWeight().GetWeight(), expected, (from, to, isOutgoing));
     }
   };
+  // The primary route discourages additional boardings, including after walking between stops.
+  // Staying on the same line costs just the ride time.
+  checkConnection(Gate(*graph, true), fixture.Edge(1, 2), 150.0 + 150.0);
+  checkConnection(fixture.Edge(1, 2), fixture.Edge(2, 3), 80.0);
+  checkConnection(fixture.Edge(2, 3), fixture.Edge(3, 5), 155.5 + 150.0);
+  checkConnection(fixture.Edge(3, 4), fixture.Edge(4, 5), 145.5 + 150.0);
+
+  fixture.m_estimator->SetTransitFactors(3.0, 300.0);
   checkConnection(fixture.Edge(2, 3), fixture.Edge(3, 4), 120.0);
-  checkConnection(fixture.Edge(3, 4), fixture.Edge(4, 5), 345.5);
-  checkConnection(Gate(*graph, true), fixture.Edge(1, 2), 350.0);
+  checkConnection(fixture.Edge(3, 4), fixture.Edge(4, 5), 145.5 + 300.0);
+  checkConnection(Gate(*graph, true), fixture.Edge(1, 2), 150.0 + 300.0);
 }
 
 UNIT_TEST(TransitRoute_BoardingWaitPrecedesRideProgress)

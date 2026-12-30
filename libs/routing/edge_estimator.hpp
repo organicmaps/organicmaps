@@ -59,17 +59,19 @@ public:
   /// @return The GetTurnPenalty() factor for a turn at |junction| onto a road of |to| type.
   double GetTurnPenaltyFactor(std::optional<HighwayType> to, ms::LatLon const & junction) const;
 
-  /// \brief Transit alternative route bias, applied to the routing weight only (Purpose::Weight,
-  /// ETA stays the real time): scales walking legs and adds a fixed penalty per boarding, to favour
-  /// an alternative with less walking and fewer transfers (e.g. a direct bus over subway + walk).
-  /// Defaults to no bias (factor 1.0, penalty 0).
-  void SetTransitAltFactors(double walkWeightFactor, double boardingPenaltyS)
+  // A fixed cost per boarding discourages transfers for small time savings without scaling up the
+  // wait on infrequent lines. The first boarding also counts, so a short walk can beat a slightly
+  // faster direct ride.
+  static double constexpr kTransitBoardingPenaltyS = 2.5 * 60;
+
+  // Transit search preferences do not affect ETA.
+  void SetTransitFactors(double walkWeightFactor, double boardingPenaltyS)
   {
     m_transitWalkWeightFactor = walkWeightFactor;
-    m_transitAltBoardingPenaltyS = boardingPenaltyS;
+    m_transitBoardingPenaltyS = boardingPenaltyS;
   }
   double GetTransitWalkWeightFactor() const { return m_transitWalkWeightFactor; }
-  double GetTransitAltBoardingPenaltyS() const { return m_transitAltBoardingPenaltyS; }
+  double GetTransitBoardingPenaltyS() const { return m_transitBoardingPenaltyS; }
 
   /// A* heuristic: straight-line time at the maximum possible speed. Under RoadRoutingStrategy::DistanceBiased
   /// every estimator weight is >= distance / cap, so when the caller guarantees the search sees no
@@ -125,7 +127,7 @@ private:
   RoadRoutingStrategy m_strategy = RoadRoutingStrategy::Normal;
   bool m_tightHeuristicAllowed = true;
   double m_transitWalkWeightFactor = 1.0;
-  double m_transitAltBoardingPenaltyS = 0.0;
+  double m_transitBoardingPenaltyS = kTransitBoardingPenaltyS;
   ServiceEndings m_serviceEndings;
 
   // DataSource * m_dataSourcePtr;
