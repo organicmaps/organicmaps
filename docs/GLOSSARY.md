@@ -102,9 +102,9 @@ A feature is a point, line or area with one or more types in the [**classificato
 
 ## Settings and rendering
 
-- “Appearance” controls the theme. A [**map style**](../libs/indexer/map_style.hpp) combines Default, Outdoors or Vehicle with light or dark.
-  [Android](../android/sdk/src/main/java/app/organicmaps/sdk/MapStyle.java) calls the light variants `Clear`, `OutdoorsClear` and `VehicleClear`.
-- “Outdoors” selects a style. “Subway”, “Hiking” and “Cycling” show **layers** without changing the routing profile.
+- “Appearance” controls the theme. A [**map style**](../libs/indexer/map_style.hpp) combines Default, Outdoors, Cycling or Vehicle with light or dark.
+  [Android](../android/sdk/src/main/java/app/organicmaps/sdk/MapStyle.java) calls the light variants `Clear`, `OutdoorsClear`, `CyclingClear` and `VehicleClear`.
+- “Outdoors” and “Cycling” select mutually exclusive map styles. “Subway” and “Hiking” show **layers** without changing the routing profile.
 - “3D Terrain” ([`IsolinesEnabled`](../libs/map/framework.cpp)) can be on while [`IsolinesManager`](../libs/map/isolines_manager.hpp) reports `NoData` for missing terrain.
   **Contour lines** (isolines) connect points of equal elevation. **Hillshading** uses simulated light to show relief.
 - “Perspective view” tilts the camera during navigation. The “3D buildings” setting gives buildings height.
