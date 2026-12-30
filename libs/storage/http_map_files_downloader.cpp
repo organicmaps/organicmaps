@@ -4,27 +4,12 @@
 
 #include "platform/downloader_defines.hpp"
 
+#include "base/scope_guard.hpp"
+
 #include <functional>
 
 namespace storage
 {
-namespace
-{
-class ErrorHttpRequest : public downloader::HttpRequest
-{
-public:
-  explicit ErrorHttpRequest(std::string const & filePath) : HttpRequest(Callback(), Callback()), m_filePath(filePath)
-  {
-    m_status = downloader::DownloadStatus::Failed;
-  }
-
-  virtual std::string const & GetFilePath() const { return m_filePath; }
-
-private:
-  std::string m_filePath;
-};
-}  // anonymous namespace
-
 HttpMapFilesDownloader::~HttpMapFilesDownloader()
 {
   CHECK_THREAD_CHECKER(m_checker, ());
@@ -34,45 +19,48 @@ void HttpMapFilesDownloader::Download(QueuedCountry && queuedCountry)
 {
   CHECK_THREAD_CHECKER(m_checker, ());
 
+  bool const wasEmpty = m_queue.IsEmpty();
   m_queue.Append(std::move(queuedCountry));
 
-  if (m_queue.Count() == 1)
-    Download();
+  if (wasEmpty)
+    ProcessQueue();
 }
 
-void HttpMapFilesDownloader::Download()
+void HttpMapFilesDownloader::ProcessQueue()
 {
   CHECK_THREAD_CHECKER(m_checker, ());
 
-  auto const queuedCountry = m_queue.GetFirstCountry();
-  auto const generation = ++m_downloadGeneration;
+  // A start or failure callback can change the queue. Let the outer loop handle the new front.
+  if (m_processingQueue || m_request)
+    return;
+  m_processingQueue = true;
+  SCOPE_GUARD(reset, [this] { m_processingQueue = false; });
 
-  auto const urls = MakeUrlList(queuedCountry.GetRelativeUrl());
-  auto const path = queuedCountry.GetFileDownloadPath();
-  auto const size = queuedCountry.GetDownloadSize();
-
-  m_request.reset();
-
-  if (IsDownloadingAllowed())
+  while (!m_queue.IsEmpty())
   {
-    queuedCountry.OnStartDownloading();
-    // Subscribers can cancel or replace this attempt, even with the same country ID.
-    if (generation != m_downloadGeneration)
-      return;
+    auto const queuedCountry = m_queue.GetFirstCountry();
+    if (IsDownloadingAllowed())
+    {
+      auto const generation = m_downloadGeneration;
+      queuedCountry.OnStartDownloading();
+      // The same country may have been cancelled and queued again.
+      if (generation != m_downloadGeneration)
+        continue;
 
-    using namespace std::placeholders;
-    // doCleanOnCancel=false: keep .downloading and .resume on destruction so a graceful
-    // app shutdown mid-download does not lose progress. Storage::DeleteCountryFilesFromDownloader
-    // wipes them explicitly when the user actually removes the country.
-    m_request.reset(downloader::HttpRequest::GetFile(
-        urls, path, size, std::bind(&HttpMapFilesDownloader::OnMapFileDownloaded, this, queuedCountry, _1),
-        std::bind(&HttpMapFilesDownloader::OnMapFileDownloadingProgress, this, queuedCountry, _1),
-        false /* doCleanOnCancel */));
-  }
-  else
-  {
-    ErrorHttpRequest error(path);
-    OnMapFileDownloaded(queuedCountry, error);
+      using namespace std::placeholders;
+      // Preserve partial files on shutdown. Storage removes them on explicit cancellation.
+      m_request.reset(downloader::HttpRequest::GetFile(
+          MakeUrlList(queuedCountry.GetRelativeUrl()), queuedCountry.GetFileDownloadPath(),
+          queuedCountry.GetDownloadSize(),
+          std::bind(&HttpMapFilesDownloader::OnMapFileDownloaded, this, queuedCountry, _1),
+          std::bind(&HttpMapFilesDownloader::OnMapFileDownloadingProgress, this, queuedCountry, _1),
+          false /* doCleanOnCancel */));
+      if (m_request)
+        return;
+    }
+
+    m_queue.PopFront();
+    queuedCountry.OnDownloadFinished(downloader::DownloadStatus::Failed);
   }
 }
 
@@ -82,20 +70,15 @@ void HttpMapFilesDownloader::Remove(CountryId const & id)
 
   MapFilesDownloader::Remove(id);
 
-  if (!m_queue.Contains(id))
-    return;
-
-  bool const wasFirst = m_queue.GetFirstId() == id;
-  if (wasFirst)
+  if (!m_queue.IsEmpty() && m_queue.GetFirstId() == id)
   {
     ++m_downloadGeneration;
     m_request.reset();
+    m_queue.PopFront();
+    ProcessQueue();
   }
-
-  m_queue.Remove(id);
-
-  if (wasFirst && !m_queue.IsEmpty())
-    Download();
+  else
+    m_queue.Remove(id);
 }
 
 void HttpMapFilesDownloader::Clear()
@@ -122,31 +105,25 @@ QueueInterface const & HttpMapFilesDownloader::GetQueue() const
 void HttpMapFilesDownloader::OnMapFileDownloaded(QueuedCountry const & queuedCountry, downloader::HttpRequest & request)
 {
   CHECK_THREAD_CHECKER(m_checker, ());
-  // Because this method is called deferred on original thread,
-  // it is possible the country is already removed from queue.
-  if (m_queue.IsEmpty() || m_queue.GetFirstId() != queuedCountry.GetCountryId())
-    return;
+  ASSERT_EQUAL(m_request.get(), &request, (queuedCountry.GetCountryId()));
 
+  auto const status = request.GetStatus();
   m_queue.PopFront();
-
-  queuedCountry.OnDownloadFinished(request.GetStatus());
-
   m_request.reset();
+  queuedCountry.OnDownloadFinished(status);
 
-  if (!m_queue.IsEmpty())
-    Download();
+  ProcessQueue();
 }
 
 void HttpMapFilesDownloader::OnMapFileDownloadingProgress(QueuedCountry const & queuedCountry,
                                                           downloader::HttpRequest & request)
 {
   CHECK_THREAD_CHECKER(m_checker, ());
-  // Because of this method calls deferred on original thread,
-  // it is possible the country is already removed from queue.
-  if (m_queue.IsEmpty() || m_queue.GetFirstId() != queuedCountry.GetCountryId())
-    return;
+  ASSERT_EQUAL(m_request.get(), &request, (queuedCountry.GetCountryId()));
 
-  queuedCountry.OnDownloadProgress(request.GetProgress());
+  // An Android SDK StorageCallback can call MapManager.cancel() during onProgress().
+  auto const progress = request.GetProgress();
+  queuedCountry.OnDownloadProgress(progress);
 }
 
 std::unique_ptr<MapFilesDownloader> GetDownloader()

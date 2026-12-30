@@ -25,12 +25,6 @@ void Queue::ForEachCountry(ForEachCountryFunction const & fn) const
     fn(queuedCountry);
 }
 
-void Queue::ForEachCountry(ForEachCountryMutable const & fn)
-{
-  for (auto & queuedCountry : m_queue)
-    fn(queuedCountry);
-}
-
 CountryId const & Queue::GetFirstId() const
 {
   CHECK(!m_queue.empty(), ());
@@ -69,7 +63,9 @@ void Queue::Append(QueuedCountry && country, bool preserveFront)
     pos = std::find_if(first, m_queue.end(),
                        [](QueuedCountry const & queued) { return queued.GetFileType() == MapFileType::Terrain; });
   }
-  m_queue.insert(pos, std::move(country))->OnCountryInQueue();
+  // Subscribers may erase the queue entry while handling the notification.
+  auto const queuedCountry = *m_queue.insert(pos, std::move(country));
+  queuedCountry.OnCountryInQueue();
 }
 
 void Queue::Clear()
