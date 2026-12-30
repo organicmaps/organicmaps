@@ -180,7 +180,6 @@ private:
   std::map<std::string, m2::PointF> const & m_symbolSizes;
 
   TransitRouteInfo m_routeInfo;
-  double m_totalTimeSec = 0.0;
   std::vector<TransitMarkInfo> m_transitMarks;
 
   int m_subrouteIndex = 0;

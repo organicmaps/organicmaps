@@ -147,17 +147,17 @@ UNIT_TEST(TransitDisplay_GatesAndTransfersCountAsWalking)
     ],
     "transfers": [{"id": 100, "stop_ids": [2, 3], "point": {"x": 0.000035, "y": 0}}],
     "lines": [
-      {"id": 1, "interval": 60, "network_id": 1, "number": "1", "stop_ids": [1, 2],
+      {"id": 1, "interval": 91, "network_id": 1, "number": "1", "stop_ids": [1, 2],
        "type": "subway", "color": "red"},
-      {"id": 2, "interval": 60, "network_id": 1, "number": "2", "stop_ids": [3, 4],
+      {"id": 2, "interval": 91, "network_id": 1, "number": "2", "stop_ids": [3, 4],
        "type": "subway", "color": "green"}
     ],
     "networks": [{"id": 1, "title": "Transit test"}]
   })");
   auto display = fixture.MakeDisplay();
   std::vector<routing::RouteSegment> segments;
-  // Each boarding includes a 30-second mean wait.
-  double constexpr times[] = {10, 70, 220, 260, 410, 470, 480};
+  // Each boarding adds half the 91-second interval to the ride.
+  double constexpr times[] = {10.2, 70.2, 235.7, 275.7, 441.2, 501.2, 511.4};
   for (size_t i = 0; i < std::size(times); ++i)
   {
     m2::PointD const point((i + 1) * 0.00001, 0);
@@ -180,9 +180,11 @@ UNIT_TEST(TransitDisplay_GatesAndTransfersCountAsWalking)
   TEST_EQUAL(info.m_totalPedestrianTimeInSec, 180, ());
   TEST_EQUAL(info.m_steps.size(), 5, ());
   TEST_EQUAL(info.m_steps[0].m_timeInSec, 70, ());
+  TEST_EQUAL(info.m_steps[1].m_timeInSec, 165, ());
   TEST_EQUAL(info.m_steps[2].m_type, TransitType::Pedestrian, ());
   TEST_EQUAL(info.m_steps[2].m_distanceInMeters, 10, ());
   TEST_EQUAL(info.m_steps[2].m_timeInSec, 40, ());
+  TEST_EQUAL(info.m_steps[3].m_timeInSec, 166, ());
   TEST_EQUAL(info.m_steps[4].m_timeInSec, 70, ());
 }
 
