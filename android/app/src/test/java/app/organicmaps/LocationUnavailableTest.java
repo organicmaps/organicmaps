@@ -9,6 +9,8 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +20,7 @@ import android.app.NotificationManager;
 import android.content.Intent;
 import android.location.Location;
 import android.location.LocationManager;
+import android.os.Bundle;
 import android.os.Looper;
 import android.provider.Settings;
 import android.widget.TextView;
@@ -27,6 +30,7 @@ import app.organicmaps.location.TrackRecordingService;
 import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationState;
+import app.organicmaps.sdk.location.TrackRecorder;
 import app.organicmaps.sdk.util.log.Logger;
 import app.organicmaps.util.Utils;
 import org.junit.After;
@@ -45,7 +49,9 @@ import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.util.ReflectionHelpers;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(application = Application.class, sdk = 28, shadows = LocationUnavailableTest.LocationStateShadow.class)
+@Config(
+    application = Application.class, sdk = 28,
+    shadows = {LocationUnavailableTest.LocationStateShadow.class, LocationUnavailableTest.TrackRecorderShadow.class})
 public class LocationUnavailableTest
 {
   @Implements(value = LocationState.class, isInAndroidSdk = false)
@@ -64,6 +70,16 @@ public class LocationUnavailableTest
     protected static void nativeSwitchToNextMode()
     {
       ++sSwitches;
+    }
+  }
+
+  @Implements(value = TrackRecorder.class, isInAndroidSdk = false)
+  public static class TrackRecorderShadow
+  {
+    @Implementation
+    protected static boolean nativeIsTrackRecordingEnabled()
+    {
+      return false;
     }
   }
 
@@ -159,6 +175,23 @@ public class LocationUnavailableTest
   {
     clickButton(showUnavailable(true), AlertDialog.BUTTON_NEUTRAL);
     verify(mSettings).launch(mSettingsIntent);
+  }
+
+  @Test
+  public void pendingRecordingAsksForPermissionAfterCoreRestartWithoutReopeningBookmark()
+  {
+    final Bundle state = new Bundle();
+    state.putBoolean(MwmActivity.EXTRA_CONSUMED, true);
+    state.putBoolean(MwmActivity.LOCATION_PERMISSION_REQUESTED_FOR_RECORDING, true);
+    final Intent intent = spy(new Intent().putExtra(MwmActivity.EXTRA_BOOKMARK_ID, 1L));
+    mActivity.prepareIntentForCoreRestart(intent, state);
+
+    assertFalse(MwmActivity.isIntentConsumed(null, intent));
+    mActivity.setIntent(intent);
+    mActivity.processIntent();
+
+    verify(mPermissions).launch(new String[] {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION});
+    verify(intent, never()).getLongExtra(MwmActivity.EXTRA_BOOKMARK_ID, -1);
   }
 
   @Test
