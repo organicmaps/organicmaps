@@ -513,11 +513,10 @@ UNIT_CLASS_TEST(GuiQueueTestFixture, Bookmarks_AreaExportCapabilitiesAndSnapshot
   manager.CreateCategories(std::move(collection));
   auto const group = manager.GetCategoryId("Sharing areas");
   TEST_NOT_EQUAL(group, kml::kInvalidMarkGroupId, ());
-  TEST(manager.GetCategoryFileName(group).empty(), ());
 
-  Export([&](auto callback) { manager.PrepareFileForSharing({group}, callback, FileType::Gpx); }, Code::FileError);
-  // Preparing a snapshot assigns a file name, so this also detects work before rejection.
-  TEST(manager.GetCategoryFileName(group).empty(), ());
+  auto const areasOnly = CreateAreasCategory(manager, "Areas only");
+  Export([&](auto callback) { manager.PrepareFileForSharing({areasOnly}, callback, FileType::Gpx); },
+         Code::EmptyCategory);
 
   auto const trackId = *manager.GetTrackIds(group).begin();
   for (auto const type : {FileType::Kml, FileType::Gpx, FileType::GeoJson})
@@ -527,7 +526,7 @@ UNIT_CLASS_TEST(GuiQueueTestFixture, Bookmarks_AreaExportCapabilitiesAndSnapshot
     TEST(base::DeleteFileX(path), (path));
   }
 
-  for (auto const type : {FileType::GeoJson, FileType::Kml})
+  for (auto const type : {FileType::Gpx, FileType::GeoJson, FileType::Kml})
   {
     auto const path = Export([&](auto callback) { manager.PrepareFileForSharing({group}, callback, type); });
     SCOPE_GUARD(deleteFile, [&] { base::DeleteFileX(path); });
@@ -535,8 +534,12 @@ UNIT_CLASS_TEST(GuiQueueTestFixture, Bookmarks_AreaExportCapabilitiesAndSnapshot
                           ? LoadKmlData(*ZipFileReader::CreateModelReader(path, "Sharing areas.kml"), type)
                           : LoadKmlFile(path, type);
     TEST(loaded, (path));
-    TEST_EQUAL(loaded->m_areasData, expectedAreas, ());
+    if (type == FileType::Gpx)
+      TEST(loaded->m_areasData.empty(), ());
+    else
+      TEST_EQUAL(loaded->m_areasData, expectedAreas, ());
     TEST_EQUAL(loaded->m_bookmarksData.size(), 1, ());
+    TEST_EQUAL(kml::GetDefaultStr(loaded->m_bookmarksData.front().m_name), "Point", ());
     TEST_EQUAL(loaded->m_tracksData.size(), 1, ());
   }
 }

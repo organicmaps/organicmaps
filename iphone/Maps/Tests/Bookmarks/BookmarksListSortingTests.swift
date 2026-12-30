@@ -113,8 +113,6 @@ final class BookmarksListSortingTests: XCTestCase {
 
     XCTAssertEqual(interactor.deletedIDs, ids)
     XCTAssertFalse(view.sections.map(\.sectionTitle).contains(L("areas_title")))
-    presenter.more()
-    XCTAssertTrue(view.menu.contains { $0.title == L("export_file_gpx") })
   }
 
   func testTappingAnAreaOnlyNavigatesWhenItStillExists() throws {
@@ -267,8 +265,11 @@ final class BookmarksListSortingTests: XCTestCase {
     XCTAssertEqual(view.info?.imageUrl, imageUrl)
   }
 
-  func testAreaCategoryOffersKmzAndGeoJsonExport() throws {
-    interactor.setAreaCount(1)
+  func testAreaOnlyCategoryOffersKmzAndGeoJsonExport() throws {
+    interactor = MockBookmarksSortingInteractor(bookmarks: [], tracks: [])
+    interactor.setAreas([area(id: 1, name: "Meadow")])
+    presenter = BookmarksListPresenter(view: view, router: router, interactor: interactor)
+    presenter.viewDidLoad()
     presenter.more()
 
     XCTAssertFalse(view.menu.contains { $0.title == L("export_file_gpx") })
@@ -278,17 +279,22 @@ final class BookmarksListSortingTests: XCTestCase {
     XCTAssertEqual(interactor.exportedTypes, [.kml, .geoJson])
   }
 
-  func testReloadRestoresExportFormatsWhenCategoryHasNoAreas() throws {
-    interactor.setAreaCount(1)
+  func testGpxExportRequiresConfirmationOnlyWhileListContainsAreas() throws {
+    interactor.setAreas([area(id: 1, name: "Meadow")])
     presenter.more()
-    interactor.setAreaCount(0)
+    try XCTUnwrap(view.menu.first { $0.title == L("export_file_gpx") }).action()
+    XCTAssertTrue(interactor.exportedTypes.isEmpty)
+    try XCTUnwrap(view.confirmExport)()
+    XCTAssertEqual(interactor.exportedTypes, [.gpx])
+
+    interactor.setAreas([])
     interactor.reloadCategory()
     presenter.more()
 
     for title in ["export_file", "export_file_gpx", "export_file_geojson"] {
       try XCTUnwrap(view.menu.first { $0.title == L(title) }).action()
     }
-    XCTAssertEqual(interactor.exportedTypes, [.kml, .gpx, .geoJson])
+    XCTAssertEqual(interactor.exportedTypes, [.gpx, .kml, .gpx, .geoJson])
   }
 }
 
@@ -331,7 +337,6 @@ private final class MockSortingBookmarkGroup: BookmarkGroup {
   var categoryDescription = ""
   var categoryDescriptionIsHtml = false
   var categoryImageUrl: URL?
-  var categoryAreaCount = 0
   var areaItems: [Area] = []
 
   init(bookmarks: [Bookmark], tracks: [Track]) {
@@ -350,8 +355,8 @@ private final class MockSortingBookmarkGroup: BookmarkGroup {
   override var areas: [Area] { areaItems }
   override var bookmarksCount: Int { items.count }
   override var trackCount: Int { trackItems.count }
-  override var areaCount: Int { categoryAreaCount }
-  override var isEmpty: Bool { items.isEmpty && trackItems.isEmpty && categoryAreaCount == 0 }
+  override var areaCount: Int { areaItems.count }
+  override var isEmpty: Bool { items.isEmpty && trackItems.isEmpty && areaItems.isEmpty }
 }
 
 private final class MockBookmarksSortingInteractor: IBookmarksListInteractor {
@@ -378,11 +383,7 @@ private final class MockBookmarksSortingInteractor: IBookmarksListInteractor {
   }
 
   func prepareForSearch() {}
-  func setAreaCount(_ count: Int) { group.categoryAreaCount = count }
-  func setAreas(_ areas: [Area]) {
-    group.areaItems = areas
-    setAreaCount(areas.count)
-  }
+  func setAreas(_ areas: [Area]) { group.areaItems = areas }
 
   func search(_: String, completion: @escaping ([Bookmark]) -> Void) { searchCompletions.append(completion) }
   func availableSortingTypes(hasMyPosition _: Bool) -> [BookmarksListSortingType] { availableTypes }
@@ -428,8 +429,10 @@ final class MockBookmarksListView: IBookmarksListView {
   var info: IBookmarksListInfoViewModel?
   var editingEnabled = false
   var sortingEnabled = false
+  var confirmExport: (() -> Void)?
   var colorCompletion: ((UIColor) -> Void)?
   func setSections(_ sections: [IBookmarksListSectionViewModel]) { self.sections = sections }
+  func confirmGpxExportWithoutAreas(_ export: @escaping () -> Void) { confirmExport = export }
   func showMenu(_ items: [IBookmarksListMenuItem], from _: BookmarkToolbarButtonSource) { menu = items }
   func saveSearchStateBeforeShowingOnMap(searchText _: String?) {}
   func setInfo(_ info: IBookmarksListInfoViewModel) { self.info = info }

@@ -36,6 +36,7 @@ typedef NS_ENUM(NSUInteger, MWMFileType) {
   MWMFileTypeKml,
   MWMFileTypeKmz,
   MWMFileTypeKmb,
+  /// List exports omit areas. Warn the user before exporting a mixed list.
   MWMFileTypeGpx,
   MWMFileTypeGeoJson,
   MWMFileTypeJson

@@ -1,8 +1,11 @@
 package app.organicmaps.util.bottomsheet;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import app.organicmaps.R;
+import app.organicmaps.sdk.bookmarks.data.BookmarkCategory;
 import app.organicmaps.sdk.bookmarks.data.FileType;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,10 +14,12 @@ import org.junit.Test;
 public class ExportMenuItemsTest
 {
   @Test
-  public void areasOfferKmzAndGeoJson()
+  public void areaOnlyListsOfferKmzAndGeoJson()
   {
     List<FileType> selected = new ArrayList<>();
-    List<MenuBottomSheetItem> items = ExportMenuItems.create(true, selected::add);
+    final var category = mock(BookmarkCategory.class);
+    when(category.getAreasCount()).thenReturn(1);
+    List<MenuBottomSheetItem> items = ExportMenuItems.create(category, selected::add);
 
     assertEquals(2, items.size());
     assertEquals(R.string.export_file, items.get(0).titleRes);
@@ -25,12 +30,22 @@ public class ExportMenuItemsTest
   }
 
   @Test
-  public void tracksAndAreaFreeCategoriesKeepAllFormats()
+  public void singleTracksAndMixedListsOfferAllFormats()
+  {
+    final var category = mock(BookmarkCategory.class);
+    when(category.getAreasCount()).thenReturn(1);
+    when(category.getBookmarksCount()).thenReturn(1);
+    checkAllFormats(category);
+    when(category.getBookmarksCount()).thenReturn(0);
+    when(category.getTracksCount()).thenReturn(1);
+    checkAllFormats(category);
+    checkAllFormats(null);
+  }
+
+  private void checkAllFormats(BookmarkCategory category)
   {
     List<FileType> selected = new ArrayList<>();
-    List<MenuBottomSheetItem> items = ExportMenuItems.create(selected::add);
-
-    for (MenuBottomSheetItem item : items)
+    for (MenuBottomSheetItem item : ExportMenuItems.create(category, selected::add))
       item.onClickListener.onClick();
     assertEquals(List.of(FileType.Kml, FileType.Gpx, FileType.GeoJson), selected);
   }

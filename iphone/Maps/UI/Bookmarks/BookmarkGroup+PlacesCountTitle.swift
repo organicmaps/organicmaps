@@ -1,10 +1,12 @@
 import Foundation
 
 extension BookmarkGroup {
+  var hasBookmarksOrTracks: Bool { bookmarksCount > 0 || trackCount > 0 }
+
   @objc func placesCountTitle() -> String {
     guard areaCount > 0 else { return bookmarksAndTracksCountTitle() }
     let areas = String(format: L("areas"), areaCount)
-    guard bookmarksCount > 0 || trackCount > 0 else { return areas }
+    guard hasBookmarksOrTracks else { return areas }
     return "\(bookmarksAndTracksCountTitle()), \(areas)"
   }
 

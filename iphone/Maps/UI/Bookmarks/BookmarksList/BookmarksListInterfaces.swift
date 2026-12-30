@@ -62,6 +62,7 @@ protocol IBookmarksListView: AnyObject {
   func saveSearchStateBeforeShowingOnMap(searchText: String?)
   func setInfo(_ info: IBookmarksListInfoViewModel)
   func setSections(_ sections: [IBookmarksListSectionViewModel])
+  func confirmGpxExportWithoutAreas(_ export: @escaping () -> Void)
   func showMenu(_ items: [IBookmarksListMenuItem], from source: BookmarkToolbarButtonSource)
   func showColorPicker(anchor: UIView?, currentColor: UIColor?, _ completion: ((UIColor) -> Void)?)
   func showBatchColorPicker(_ completion: ((UIColor) -> Void)?)

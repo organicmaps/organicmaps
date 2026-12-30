@@ -521,3 +521,12 @@ extension BookmarksListViewController: MWMKeyboardObserver {
     tableView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: keyboardHeight, right: 0)
   }
 }
+
+extension MWMViewController {
+  func confirmGpxExportWithoutAreas(_ export: @escaping () -> Void) {
+    let alert = UIAlertController(title: L("export_file_gpx"), message: L("gpx_export_areas_hint"), preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: L("cancel"), style: .cancel))
+    alert.addAction(UIAlertAction(title: L("export_file_gpx"), style: .default) { _ in export() })
+    present(alert, animated: true)
+  }
+}

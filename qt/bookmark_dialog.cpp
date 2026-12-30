@@ -55,6 +55,27 @@ BookmarkDialog::BookmarkDialog(QWidget * parent, Framework & framework)
   m_tree->setHeaderLabels(columnLabels);
   m_tree->setSelectionBehavior(QAbstractItemView::SelectionBehavior::SelectItems);
   connect(m_tree, &QTreeWidget::itemClicked, this, &BookmarkDialog::OnItemClick);
+  connect(m_tree, &QTreeWidget::itemSelectionChanged, this,
+          [this, exportKmzButton, exportGpxButton, exportGeoJsonButton]
+  {
+    auto const category = m_categories.find(m_tree->selectedItems().value(0));
+    auto const & bm = m_framework.GetBookmarkManager();
+    QString hint, gpxHint;
+    if (category == m_categories.end())
+      hint = gpxHint = Tr("select_bookmark_category_to_export");
+    else if (bm.IsCategoryEmpty(category->second))
+      hint = gpxHint = Tr("bookmarks_empty_list_title");
+    else if (!bm.CanExportGpx(category->second))
+      gpxHint = Tr("gpx_export_areas_hint");
+
+    for (auto * button : {exportKmzButton, exportGpxButton, exportGeoJsonButton})
+    {
+      auto const & reason = button == exportGpxButton ? gpxHint : hint;
+      button->setEnabled(reason.isEmpty());
+      button->setToolTip(reason);
+    }
+  });
+
   QHBoxLayout * horizontalLayout = new QHBoxLayout();
   horizontalLayout->addStretch();
   horizontalLayout->addWidget(importButton);
@@ -158,36 +179,24 @@ void BookmarkDialog::OnImportClick()
 
 void BookmarkDialog::OnExportClick(FileType exportedFileType)
 {
-  auto const selected = m_tree->selectedItems();
-  if (selected.empty())
-  {
-    QMessageBox ask(this);
-    ask.setIcon(QMessageBox::Information);
-    ask.setText(Tr("select_bookmark_category_to_export"));
-    ask.addButton(Tr("ok"), QMessageBox::NoRole);
-    ask.exec();
-    return;
-  }
-
-  auto const categoryIt = m_categories.find(selected.front());
-  if (categoryIt == m_categories.cend())
-  {
-    QMessageBox ask(this);
-    ask.setIcon(QMessageBox::Warning);
-    ask.setText(Tr("selected_item_not_bookmark_category"));
-    ask.addButton(Tr("ok"), QMessageBox::NoRole);
-    ask.exec();
-    return;
-  }
-
-  // The save dialog runs an event loop that can rebuild the category tree.
-  auto const categoryId = categoryIt->second;
+  auto & bm = m_framework.GetBookmarkManager();
+  // Modal dialogs run an event loop that can rebuild the category tree.
+  auto const categoryId = m_categories.at(m_tree->selectedItems().constFirst());
   QString caption, filter;
   switch (exportedFileType)
   {
   case FileType::Gpx:
     caption = Tr("export_file_gpx");
     filter = Tr("gpx_filter");
+    if (!bm.GetAreaIds(categoryId).empty())
+    {
+      QMessageBox warning(QMessageBox::Warning, caption, Tr("gpx_export_areas_hint"), QMessageBox::NoButton, this);
+      auto * exportButton = warning.addButton(caption, QMessageBox::AcceptRole);
+      warning.setDefaultButton(warning.addButton(Tr("cancel"), QMessageBox::RejectRole));
+      warning.exec();
+      if (warning.clickedButton() != exportButton)
+        return;
+    }
     break;
   case FileType::GeoJson:
     caption = Tr("export_file_geojson");
@@ -197,11 +206,11 @@ void BookmarkDialog::OnExportClick(FileType exportedFileType)
   }
 
   auto const name = QFileDialog::getSaveFileName(this /* parent */, caption, QString() /* dir */, filter);
-  if (name.isEmpty())
+  if (name.isEmpty() || !bm.HasBmCategory(categoryId))
     return;
 
-  m_framework.GetBookmarkManager().PrepareFileForSharing(
-      {categoryId}, [self = QPointer<BookmarkDialog>(this), name](BookmarkManager::SharingResult const & result)
+  bm.PrepareFileForSharing({categoryId},
+                           [self = QPointer<BookmarkDialog>(this), name](BookmarkManager::SharingResult const & result)
   {
     bool const prepared = result.m_code == BookmarkManager::SharingResult::Code::Success;
     bool const success = prepared && SaveExportedFile(QString::fromStdString(result.m_sharingPath), name);
