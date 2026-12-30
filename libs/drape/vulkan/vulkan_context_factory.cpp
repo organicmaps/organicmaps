@@ -209,11 +209,13 @@ VulkanContextFactory::VulkanContextFactory(uint32_t appVersionCode, int sdkVersi
 
   VkPhysicalDeviceFeatures availableFeatures;
   vkGetPhysicalDeviceFeatures(m_gpu, &availableFeatures);
+  // SupportManager exposes this range to line builders. Without wideLines only width 1 is legal.
   if (!availableFeatures.wideLines)
-    LOG(LWARNING, ("Widelines Vulkan feature is not supported."));
+    gpuProperties.limits.lineWidthRange[0] = gpuProperties.limits.lineWidthRange[1] = 1.0f;
 
   VkPhysicalDeviceFeatures enabledFeatures = {};
   enabledFeatures.wideLines = availableFeatures.wideLines;
+  enabledFeatures.robustBufferAccess = enableDiagnostics;
 
   VkDeviceCreateInfo deviceCreateInfo = {};
   deviceCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
@@ -224,12 +226,7 @@ VulkanContextFactory::VulkanContextFactory(uint32_t appVersionCode, int sdkVersi
   deviceCreateInfo.ppEnabledLayerNames = m_layers->GetDeviceLayers();
   deviceCreateInfo.enabledExtensionCount = m_layers->GetDeviceExtensionsCount();
   deviceCreateInfo.ppEnabledExtensionNames = m_layers->GetDeviceExtensions();
-  deviceCreateInfo.pEnabledFeatures = nullptr;
-  if (enableDiagnostics)
-  {
-    enabledFeatures.robustBufferAccess = VK_TRUE;
-    deviceCreateInfo.pEnabledFeatures = &enabledFeatures;
-  }
+  deviceCreateInfo.pEnabledFeatures = &enabledFeatures;
 
   VkPhysicalDeviceSwapchainMaintenance1FeaturesKHR maintenanceFeatures = {};
   if (m_layers->IsSwapchainMaintenanceEnabled())
