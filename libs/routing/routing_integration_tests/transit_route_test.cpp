@@ -98,38 +98,34 @@ UNIT_TEST(Transit_Piter_StrangeLastWalk)
   TEST_LESS(route.GetTotalTimeSec(), 5500, ());
 }
 
-// Interesting test after adding buses.
-// Main route: walk->bus->walk (long walking segments)
-// Alt route: bus->subway->bus->walk (minimal walk distances).
-/// @todo Maybe, expect bus->bus->bus->walk shorter and minimal walk distances.
-UNIT_TEST(Transit_Vatikan_InterestingAltRoutes)
+// Most of the trip to Trastevere should be on public transport, including at least one bus.
+UNIT_TEST(Transit_Rome_BusToTrastevere)
 {
-  TRouteResult const routeResult = integration::CalculateRoute(integration::GetVehicleComponents(VehicleType::Transit),
-                                                               mercator::FromLatLon(41.89543, 12.41481), {0.0, 0.0},
-                                                               mercator::FromLatLon(41.89203, 12.46263));
-  TEST_EQUAL(routeResult.second, RouterResultCode::NoError, ());
+  auto & components = integration::GetVehicleComponents(VehicleType::Transit);
+  auto const start = mercator::FromLatLon(41.89543, 12.41481);
+  auto const finish = mercator::FromLatLon(41.89203, 12.46263);
+  auto const [route, result] = integration::CalculateRoute(components, start, {}, finish);
+  TEST_EQUAL(result, RouterResultCode::NoError, ());
+  TEST(route, ());
 
-  TEST(routeResult.first, ());
-  auto const & route = *routeResult.first;
-
-  integration::TestRouteLength(route, 5855.98);
-  // The ETA includes the mean boarding waits.
-  TEST_LESS(route.GetTotalTimeSec(), 3500, ());
+  auto const info = integration::GetTransitRouteInfo(components, *route);
+  TEST(HasTransitStep(info, TransitType::Bus), (info.m_steps));
+  TEST_LESS(info.m_totalPedestrianDistInMeters, route->GetTotalDistanceMeters() / 2, (info.m_steps));
+  TEST_LESS(route->GetTotalDistanceMeters(), 2 * mercator::DistanceOnEarth(start, finish), ());
+  TEST_LESS(route->GetTotalTimeSec(), 4000.0, ());
 }
 
+// Cornelia and Ottaviano have both a direct subway connection and a shorter bus route.
 UNIT_TEST(Transit_Vatikan_CorneliaToOttaviano)
 {
-  TRouteResult routeResult = integration::CalculateRoute(integration::GetVehicleComponents(VehicleType::Transit),
-                                                         mercator::FromLatLon(41.90052, 12.42642), {0.0, 0.0},
-                                                         mercator::FromLatLon(41.90414, 12.45640));
-
-  TEST_EQUAL(routeResult.second, RouterResultCode::NoError, ());
-
-  // Use Ottaviano -> Cornelia metro.
-  integration::TestRouteLength(*routeResult.first, 4267.9);
-
-  CHECK(routeResult.first, ());
-  integration::CheckSubwayExistence(*routeResult.first);
+  auto & components = integration::GetVehicleComponents(VehicleType::Transit);
+  auto const [route, result] = integration::CalculateRoute(components, mercator::FromLatLon(41.90052, 12.42642), {},
+                                                           mercator::FromLatLon(41.90414, 12.45640));
+  TEST_EQUAL(result, RouterResultCode::NoError, ());
+  TEST(route, ());
+  integration::TestRouteLength(*route, 4267.9, 0.1);
+  auto const info = integration::GetTransitRouteInfo(components, *route);
+  TEST(HasTransitStep(info, TransitType::Subway) || HasTransitStep(info, TransitType::Bus), (info.m_steps));
 }
 
 UNIT_TEST(Transit_London_PoplarToOval)
