@@ -5374,10 +5374,45 @@ zh-Hant:陵墓
 
 man_made-cross
 en:Cross
+ar:صليب
+be:Крыж
+bg:Кръст
+cs:Kříž
 cy:Croes
+da:Kors
+de:Kreuz
+el:Σταυρός
+es:Cruz
+et:Rist
+eu:Gurutze
+fa:صلیب
+fi:Risti
+fr:Croix
+he:צלב
+hu:Kereszt
+id:Salib
+it:Croce
+ja:十字架
+ko:십자가
 lt:5Kryžius
+lv:Krusts
+mr:क्रॉस
+nb:Kors
+nl:Kruis
+pl:Krzyż
+pt:Cruz
+ro:Cruce
+ru:Крест
+sk:Kríž
 sl:4Križ
 sv:Kors
+sw:Msalaba
+th:ไม้กางเขน
+tr:Haç
+uk:Хрест
+vi:Thánh giá
+zh-Hans:十字架
+zh-Hant:十字架
 
 historic-wayside_cross
 en:Wayside cross
