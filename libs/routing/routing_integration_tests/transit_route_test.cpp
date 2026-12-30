@@ -343,11 +343,8 @@ UNIT_TEST(Transit_SPb_StartEndSnapping)
   TestTransitStartEndWalk(*res.first[0], cp.GetStart(), cp.GetFinish(), 2.0 /* maxFactor */);
 }
 
-// Singapore: the start is ~60 m from a bus 82 stop, 650 m from the NEL subway. The primary route is
-// subway + bus 22; the alternative (less-walking / fewer-transfers) route rides bus 82 and transfers
-// to bus 22, walking a quarter of what the primary walks. Verifies the alternative is generated and
-// that its bus legs are, in order, bus 82 then bus 22; the second leg also lists the parallel 853
-// and 853M on the shared segment, see GetSharedLineNumbers.
+// Bus 82 stops much closer to the start than the subway, so the bus alternative requires less walking.
+// The second ride also lists lines 853 and 853M, which serve the same stops.
 UNIT_TEST(Transit_Singapore_Bus82To22Alternative)
 {
   auto & components = integration::GetVehicleComponents(VehicleType::Transit);
