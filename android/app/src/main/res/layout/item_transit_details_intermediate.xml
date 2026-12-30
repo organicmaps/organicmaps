@@ -20,6 +20,7 @@
 
     <app.organicmaps.routing.TransitStepView
       android:id="@+id/intermediate_badge"
+      android:importantForAccessibility="no"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_gravity="center"

@@ -109,18 +109,22 @@ public class TransitStepView extends View implements MultilineLayoutManager.Sque
       mDrawable = ResourcesCompat.getDrawable(getResources(), mStepType.getDrawable(), null);
       mText = number;
     }
-    setContentDescription(getAccessibilityText(getContext(), mStepType, mText));
+    setContentDescription(getAccessibilityText(getContext(), info, mText));
     invalidate();
     requestLayout();
   }
 
   @Nullable
-  private static String getAccessibilityText(@NonNull Context context, @NonNull TransitStepType type,
+  private static String getAccessibilityText(@NonNull Context context, @NonNull TransitStepInfo info,
                                              @Nullable String text)
   {
+    if (info.getType() == TransitStepType.INTERMEDIATE_POINT)
+      return context.getString(R.string.transit_waypoint_label, info.getIntermediateIndex() + 1);
+
     @StringRes
-    final int typeName = switch (type)
+    final int typeName = switch (info.getType())
     {
+      case PEDESTRIAN -> R.string.routing_options_walking;
       case SUBWAY -> R.string.button_layer_subway;
       case TRAIN -> R.string.transit_type_train;
       case TRAM, CABLE_TRAM -> R.string.transit_type_tram;
