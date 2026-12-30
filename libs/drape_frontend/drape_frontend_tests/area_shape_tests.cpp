@@ -6,7 +6,6 @@
 #include "shaders/programs.hpp"
 
 #include <cmath>
-#include <string>
 
 namespace
 {
@@ -82,11 +81,9 @@ UNIT_TEST(AreaPatterns_SolidFillsDrawBeforeTranslucentGeometry)
 {
   auto const state = [](gpu::Program p) { return df::CreateRenderState(p, df::DepthLayer::GeometryLayer); };
 
-  // gpu::DebugPrint returns string_view, which base::Message can't concatenate; wrap names in std::string.
   for (auto fill : {gpu::Program::AreaStipple, gpu::Program::AreaSpeckle, gpu::Program::AreaGrid})
     for (auto overlay :
          {gpu::Program::Line, gpu::Program::DashedLine, gpu::Program::PathSymbol, gpu::Program::TransparentArea,
           gpu::Program::CapJoin, gpu::Program::HatchingArea, gpu::Program::HatchingAreaDash})
-      TEST(state(fill) < state(overlay),
-           (std::string{DebugPrint(fill)}, "must sort before", std::string{DebugPrint(overlay)}));
+      TEST(state(fill) < state(overlay), (fill, "must sort before", overlay));
 }

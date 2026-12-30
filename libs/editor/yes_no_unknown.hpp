@@ -16,7 +16,7 @@ enum YesNoUnknown
   No = 2
 };
 
-inline consteval std::string_view DebugPrint(YesNoUnknown value)
+constexpr std::string_view DebugPrint(YesNoUnknown value)
 {
   switch (value)
   {

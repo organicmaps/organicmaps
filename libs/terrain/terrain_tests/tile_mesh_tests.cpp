@@ -67,9 +67,9 @@ UNIT_TEST(TileMesh_DedupAndTrace)
       TEST(!isoline.m_closed, (isoline.m_altitude));
       TEST_EQUAL(isoline.m_points.size(), 3, (isoline.m_altitude));
     });
-    TEST_EQUAL(chains.size(), e.m_levels.size(), (static_cast<int>(e.m_units)));
+    TEST_EQUAL(chains.size(), e.m_levels.size(), (e.m_units));
     for (int32_t const level : e.m_levels)
-      TEST_EQUAL(chains[level], 1, (static_cast<int>(e.m_units), level));
+      TEST_EQUAL(chains[level], 1, (e.m_units, level));
   }
 }
 UNIT_TEST(TerrainData_ElevationTin)

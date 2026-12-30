@@ -49,23 +49,23 @@ UNIT_TEST(TerrainIsolinesStyle)
         if (isolinesStyle.GetLineRule(0) != nullptr)
           seenZero = true;
         else
-          TEST(!seenZero, (static_cast<int>(style), static_cast<int>(units), zoom));
+          TEST(!seenZero, (style, units, zoom));
         if (auto const * zeroText = isolinesStyle.GetPathTextRule(0))
           TEST(zeroText->primary.has_value(), (zoom));
 
         if (step == 0)
         {
           // Once the isolines appear, they never disappear on the deeper zooms.
-          TEST(!seenVisible, (static_cast<int>(style), static_cast<int>(units), zoom));
+          TEST(!seenVisible, (style, units, zoom));
           continue;
         }
         seenVisible = true;
 
-        TEST_EQUAL(step % 10, 0, (static_cast<int>(units), zoom, step));
+        TEST_EQUAL(step % 10, 0, (units, zoom, step));
         if (prevStep != 0)
         {
-          TEST_LESS_OR_EQUAL(step, prevStep, (static_cast<int>(units), zoom));
-          TEST_EQUAL(prevStep % step, 0, (static_cast<int>(units), zoom, prevStep, step));
+          TEST_LESS_OR_EQUAL(step, prevStep, (units, zoom));
+          TEST_EQUAL(prevStep % step, 0, (units, zoom, prevStep, step));
         }
         prevStep = step;
 
@@ -74,7 +74,7 @@ UNIT_TEST(TerrainIsolinesStyle)
         {
           int32_t const altitude = k * step;
           // Every traced level draws, and the depths mirror the land.
-          TEST(isolinesStyle.GetLineRule(altitude) != nullptr, (static_cast<int>(units), zoom, altitude));
+          TEST(isolinesStyle.GetLineRule(altitude) != nullptr, (units, zoom, altitude));
           TEST_EQUAL(isolinesStyle.GetLineRule(altitude), isolinesStyle.GetLineRule(-altitude), (zoom, altitude));
           TEST_EQUAL(isolinesStyle.GetPathTextRule(altitude), isolinesStyle.GetPathTextRule(-altitude),
                      (zoom, altitude));
@@ -86,8 +86,8 @@ UNIT_TEST(TerrainIsolinesStyle)
         }
       }
       // Both tested styles do show isolines (and the zero line) somewhere in the range.
-      TEST(seenVisible, (static_cast<int>(style), static_cast<int>(units)));
-      TEST(seenZero, (static_cast<int>(style), static_cast<int>(units)));
+      TEST(seenVisible, (style, units));
+      TEST(seenZero, (style, units));
     }
 
     // The imperial ladder pairs 1:1 with the metric classes (see kClassDefs in

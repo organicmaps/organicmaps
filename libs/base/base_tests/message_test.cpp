@@ -2,10 +2,14 @@
 
 #include "base/internal/message.hpp"
 
+#include <array>
 #include <chrono>
 #include <ctime>
+#include <deque>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 UNIT_TEST(DebugPrint_Char)
 {
@@ -33,6 +37,35 @@ UNIT_TEST(DebugPrint_StringView)
   TEST_EQUAL(base::Message("value", slice), std::string("value a\0b", 9), ());
   TEST_EQUAL(DebugPrint(std::string_view{}), "", ());
 }
+
+namespace message_test
+{
+enum class Status
+{
+  Ready
+};
+
+std::string_view DebugPrint(Status)
+{
+  return "ready";
+}
+
+UNIT_TEST(Message_CustomStringView)
+{
+  TEST_EQUAL(base::Message(Status::Ready), "ready", ());
+  TEST_EQUAL(base::Message(Status::Ready, "", Status::Ready), "ready  ready", ());
+  TEST_EQUAL(base::Message(std::string_view{}, Status::Ready, std::string{}), " ready ", ());
+}
+
+UNIT_TEST(Message_NestedContainers)
+{
+  std::vector<std::optional<std::array<int, 2>>> const values = {std::array{1, 2}, std::nullopt};
+  TEST_EQUAL(base::Message(values), "[2: optional([2: 1 2 ]) nullopt ]", ());
+  std::optional<std::deque<Status>> const queue = std::deque{Status::Ready};
+  TEST_EQUAL(base::Message(queue), "optional([1: ready ])", ());
+}
+
+}  // namespace message_test
 
 UNIT_TEST(Message_LocalTime)
 {

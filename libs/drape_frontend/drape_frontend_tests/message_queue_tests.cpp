@@ -227,9 +227,8 @@ UNIT_TEST(MessageQueue_TraceCountsAllRemovalAndRejectionPaths)
   TEST_EQUAL(trace.m_types.at(Type::FlushTile).m_cleared, 1, ());
   for (auto const & [type, counts] : trace.m_types)
   {
-    TEST_EQUAL(counts.m_size, 0, (static_cast<int>(type)));
-    TEST_EQUAL(counts.m_enqueued, counts.m_size + counts.m_popped + counts.m_filtered + counts.m_cleared,
-               (static_cast<int>(type)));
+    TEST_EQUAL(counts.m_size, 0, (type));
+    TEST_EQUAL(counts.m_enqueued, counts.m_size + counts.m_popped + counts.m_filtered + counts.m_cleared, (type));
   }
 }
 
@@ -267,7 +266,7 @@ UNIT_TEST(MessageQueue_TraceRecordsAreBoundedAndComplete)
     size_t found = 0;
     for (auto const & part : parts)
       found += part.find(key) != std::string::npos;
-    TEST_EQUAL(found, 1, (static_cast<int>(type)));
+    TEST_EQUAL(found, 1, (type));
   }
 }
 #endif

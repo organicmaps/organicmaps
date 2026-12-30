@@ -14,6 +14,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -50,6 +51,12 @@ std::string DebugPrint(char32_t * t) = delete;
 
 template <typename U, typename V>
 inline std::string DebugPrint(std::pair<U, V> const & p);
+template <typename T>
+inline std::string DebugPrint(std::optional<T> const & p);
+template <typename T, size_t N>
+inline std::string DebugPrint(std::array<T, N> const & v);
+template <typename T>
+inline std::string DebugPrint(std::deque<T> const & d);
 template <typename T>
 inline std::string DebugPrint(std::list<T> const & v);
 template <typename T>
@@ -243,6 +250,21 @@ inline std::string DebugPrint(std::unique_ptr<T> const & v)
   return out.str();
 }
 
+namespace internal
+{
+template <typename T>
+void AppendMessageArg(std::string & out, T const & value)
+{
+  using ::DebugPrint;
+  out += ' ';
+  if constexpr (std::is_same_v<T, std::string> || std::is_same_v<T, std::string_view> ||
+                (std::is_array_v<T> && std::is_same_v<std::remove_extent_t<T>, char>))
+    out += value;
+  else
+    out += DebugPrint(value);
+}
+}  // namespace internal
+
 namespace base
 {
 inline std::string Message()
@@ -250,17 +272,12 @@ inline std::string Message()
   return {};
 }
 
-template <typename T>
-std::string Message(T const & t)
+template <typename First, typename... Rest>
+std::string Message(First const & first, Rest const &... rest)
 {
   using ::DebugPrint;
-  return DebugPrint(t);
-}
-
-template <typename T, typename... Args>
-std::string Message(T const & t, Args const &... others)
-{
-  using ::DebugPrint;
-  return DebugPrint(t) + " " + Message(others...);
+  std::string out(DebugPrint(first));
+  (::internal::AppendMessageArg(out, rest), ...);
+  return out;
 }
 }  // namespace base

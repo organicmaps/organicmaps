@@ -13,6 +13,7 @@ set(SRC
   server_api_test.cpp
   ui2oh_test.cpp
   xml_feature_test.cpp
+  yes_no_unknown_test.cpp
 )
 
 omim_add_test(${PROJECT_NAME} ${SRC})
