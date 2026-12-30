@@ -1091,7 +1091,7 @@
 /* move track or bookmark from the list button text */
 "move" = "ຍ້າຍ";
 
-/* edit track screen title */
+/* GPS track editor title and default file name and email subject when sharing an unnamed track */
 "track_title" = "ເສັ້ນທາງ";
 
 /* Text for the editing the Track's color button. */

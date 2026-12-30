@@ -746,6 +746,11 @@
 <source>Follow the system</source>
 <translation>시스템 설정 따름</translation>
 </message>
+<message id="track_title">
+<extracomment>GPS track editor title and default file name and email subject when sharing an unnamed track</extracomment>
+<source>Track</source>
+<translation>트랙</translation>
+</message>
 <message id="clear">
 <extracomment>Title for the &quot;Clear&quot; button on the Recently Deleted Lists screen.</extracomment>
 <source>Clear</source>

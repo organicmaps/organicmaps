@@ -9,6 +9,10 @@
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">Abrir em outro aplicativo</string>
 
+    <!-- SECTION: Bookmark types used for sorting -->
+    <!-- GPS track editor title and default file name and email subject when sharing an unnamed track -->
+    <string name="track_title">Trilha</string>
+
     <!-- SECTION: Uncategorized -->
     <!-- A text for current gps location point/arrow selected on the map -->
     <string name="core_my_position">Minha posição</string>

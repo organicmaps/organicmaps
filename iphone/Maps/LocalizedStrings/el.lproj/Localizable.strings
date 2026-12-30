@@ -1091,8 +1091,8 @@
 /* move track or bookmark from the list button text */
 "move" = "Μετακίνηση";
 
-/* edit track screen title */
-"track_title" = "Ίχνος";
+/* GPS track editor title and default file name and email subject when sharing an unnamed track */
+"track_title" = "Διαδρομή";
 
 /* Text for the editing the Track's color button. */
 "change_color" = "Αλλαγή χρώματος";

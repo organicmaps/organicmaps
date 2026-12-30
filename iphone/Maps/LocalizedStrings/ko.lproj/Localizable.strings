@@ -1091,8 +1091,8 @@
 /* move track or bookmark from the list button text */
 "move" = "이동";
 
-/* edit track screen title */
-"track_title" = "길";
+/* GPS track editor title and default file name and email subject when sharing an unnamed track */
+"track_title" = "트랙";
 
 /* Text for the editing the Track's color button. */
 "change_color" = "색상 변경";
