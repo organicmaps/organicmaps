@@ -6,7 +6,9 @@
 
 #include "coding/url.hpp"
 
+#include "base/logging.hpp"
 #include "base/macros.hpp"
+#include "base/scope_guard.hpp"
 
 #include <random>
 #include <string>
@@ -674,4 +676,38 @@ UNIT_TEST(StressTestRandomTest)
   generateRandomTest(10000, 100);
 }
 
+UNIT_TEST(RejectedLinksAreNotLogged)
+{
+  static string log;
+  log.clear();
+  auto const previousFn = base::SetLogMessageFn([](base::LogLevel, base::SrcPoint const &, string const & message)
+  { log += message + '\n'; });
+  SCOPE_GUARD(restoreLog, [&] { base::SetLogMessageFn(previousFn); });
+
+  // Private parts of the links contain "Demo" or 12.345.
+  string const links[] = {
+      "om://map?ll=Demo",
+      "om://map?ll=Demo,12.345",
+      "om://map?ll=12.345,1234",
+      "om://route?sll=1,1&saddr=a&dll=Demo&daddr=Demo&type=vehicle",
+      "om://route?sll=1,1&saddr=a&dll=2,2&daddr=b&type=Demo",
+      "om://search?query=Demo&cll=Demo",
+      "om://menu?highlight=Demo",
+      "mapsme://Demo?ll=12.345,1",
+      "geo:Demo",
+      "geo:12.345,1234",
+      "geo:0,0?q=12.345,1234",
+      "geo:1,1?z=Demo",
+      "https://2gis.ru/demo/firm/Demo?m=1234,12.345/17",
+  };
+
+  for (auto const & link : links)
+  {
+    log.clear();
+    ParsedMapApi const api(link);
+    TEST(!log.empty(), (link, "should log the reason"));
+    TEST_EQUAL(log.find("Demo"), string::npos, (link, log));
+    TEST_EQUAL(log.find("12.345"), string::npos, (link, log));
+  }
+}
 }  // namespace mwm_url_tests

@@ -136,6 +136,35 @@ final class DeepLinkHandlerTests: XCTestCase {
     XCTAssertNil(handler.getInAppFeatureHighlightData())
   }
 
+  func testLinkDetailsAreNotWrittenToTheLogFile() throws {
+    let wasFileLoggingEnabled = Settings.isFileLoggingEnabled()
+    Logger.setFileLoggingEnabled(true)
+    defer {
+      MWMRouter.stopRouting()
+      Logger.setFileLoggingEnabled(wasFileLoggingEnabled)
+    }
+    _ = try prepareMapViewController()
+
+    let links = [
+      "om://route?sll=1,1&saddr=Depot&dll=1,1&daddr=Order-DEMO&type=vehicle",
+      "om://map?ll=Order-DEMO&n=Order-DEMO",
+      "om://map?ll=1,2&backurl=delivery%3A%2F%2Fstop%3Forder%3DOrder-DEMO",
+      "om://invalid?backurl=delivery%3A%2F%2Fstop%3Forder%3DOrder-DEMO",
+      "geo-navigation:///directions?source=Order-DEMO&destination=Order-DEMO",
+    ]
+    for link in links {
+      _ = try handler.applicationDidOpenUrl(XCTUnwrap(URL(string: link)))
+    }
+    _ = try handler.applicationDidReceiveUniversalLink(XCTUnwrap(URL(string: "https://omaps.app/Order-DEMO/Order-DEMO")))
+
+    // Reading the size waits for the pending writes.
+    XCTAssertGreaterThan(Logger.getLogFileSize(), 0)
+    let documents = try XCTUnwrap(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first)
+    let log = try String(contentsOf: documents.appendingPathComponent("log.txt"), encoding: .utf8)
+    XCTAssertTrue(log.contains("URL type:"))
+    XCTAssertFalse(log.contains("Order-DEMO"))
+  }
+
   func testOpeningMapLinkWithPlacePageOpenKeepsNewPlacePageVisible() throws {
     let mapViewController = try prepareMapViewController()
     try openMapPoint(named: "First")
