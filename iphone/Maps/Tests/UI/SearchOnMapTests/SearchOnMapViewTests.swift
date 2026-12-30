@@ -325,6 +325,36 @@ final class MapPointPickerViewControllerTests: XCTestCase {
     wait(for: [detached], timeout: 3)
     XCTAssertFalse(didCancel)
   }
+
+  func test_GivenShortHint_WhenPickerIsPresented_ThenShowsTheWholeHint() throws {
+    let (_, hintScrollView) = try presentPicker(hint: "Move the map")
+
+    XCTAssertEqual(hintScrollView.bounds.height, hintScrollView.contentSize.height, accuracy: 1)
+  }
+
+  func test_GivenLongHint_WhenPickerIsPresented_ThenScrollsItAboveTheCrosshair() throws {
+    let hint = String(repeating: "Move the map to place the cross at the location of the place. ", count: 40)
+    let (picker, hintScrollView) = try presentPicker(hint: hint)
+
+    let crosshairCenterY = (picker.view.bounds.height - picker.view.safeAreaInsets.bottom) / 2
+    XCTAssertLessThan(hintScrollView.superview?.frame.maxY ?? .infinity, crosshairCenterY - 20)
+    XCTAssertGreaterThan(hintScrollView.bounds.height, 0)
+    XCTAssertGreaterThan(hintScrollView.contentSize.height, hintScrollView.bounds.height)
+  }
+
+  private func presentPicker(hint: String) throws -> (MapPointPickerViewController, UIScrollView) {
+    let mapViewController = try XCTUnwrap(MapViewController.shared())
+    mapViewController.loadViewIfNeeded()
+    let picker = MapPointPickerViewController(title: "Choose point",
+                                              hint: hint,
+                                              enableBounds: false,
+                                              initialMercatorPosition: nil,
+                                              shouldChangeViewport: false)
+    picker.present(in: mapViewController)
+    addTeardownBlock { @MainActor in picker.close() }
+    picker.view.layoutIfNeeded()
+    return try (picker, XCTUnwrap(picker.view.firstDescendant { $0 is UIScrollView } as? UIScrollView))
+  }
 }
 
 extension UIView {

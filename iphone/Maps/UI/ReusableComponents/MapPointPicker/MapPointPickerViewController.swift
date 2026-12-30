@@ -4,6 +4,8 @@ final class MapPointPickerViewController: UIViewController {
     static let navigationBarHeight: CGFloat = 44
     static let buttonHorizontalInset: CGFloat = 16
     static let hintInsets = UIEdgeInsets(top: 12, left: 20, bottom: 12, right: 20)
+    /// Half of the 40 pt crosshair and a small gap.
+    static let crosshairCenterSpacing: CGFloat = 28
   }
 
   var doneHandler: ((CGPoint) -> Void)?
@@ -18,6 +20,7 @@ final class MapPointPickerViewController: UIViewController {
   private let headerView = UIView()
   private let navigationBarView = UIView()
   private let titleLabel = UILabel()
+  private let hintScrollView = UIScrollView()
   private let hintLabel = UILabel()
   private let cancelButton = UIButton(type: .system)
   private let doneButton = UIButton(type: .system)
@@ -72,6 +75,7 @@ final class MapPointPickerViewController: UIViewController {
     UIView.animate(withDuration: AppConstants.defaultAnimationDuration) {
       self.headerView.transform = .identity
     }
+    hintScrollView.flashScrollIndicators()
     parentViewController.setNeedsStatusBarAppearanceUpdate()
   }
 
@@ -109,12 +113,13 @@ final class MapPointPickerViewController: UIViewController {
   private func layoutViews() {
     view.addSubview(headerView)
     headerView.addSubview(navigationBarView)
-    headerView.addSubview(hintLabel)
+    headerView.addSubview(hintScrollView)
+    hintScrollView.addSubview(hintLabel)
     navigationBarView.addSubview(cancelButton)
     navigationBarView.addSubview(titleLabel)
     navigationBarView.addSubview(doneButton)
 
-    for item in [headerView, navigationBarView, hintLabel, cancelButton, titleLabel, doneButton] {
+    for item in [headerView, navigationBarView, hintScrollView, hintLabel, cancelButton, titleLabel, doneButton] {
       item.translatesAutoresizingMaskIntoConstraints = false
     }
 
@@ -122,6 +127,10 @@ final class MapPointPickerViewController: UIViewController {
       headerView.topAnchor.constraint(equalTo: view.topAnchor),
       headerView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       headerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      // Stay above the crosshair, which is halfway between the top of the view and the bottom safe area.
+      NSLayoutConstraint(item: headerView, attribute: .bottom, relatedBy: .lessThanOrEqual,
+                         toItem: view.safeAreaLayoutGuide, attribute: .bottom,
+                         multiplier: 0.5, constant: -Constants.crosshairCenterSpacing),
 
       navigationBarView.topAnchor.constraint(equalTo: headerView.topAnchor),
       navigationBarView.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
@@ -146,10 +155,24 @@ final class MapPointPickerViewController: UIViewController {
       titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: cancelButton.trailingAnchor, constant: 8),
       titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: doneButton.leadingAnchor, constant: -8),
 
-      hintLabel.topAnchor.constraint(equalTo: navigationBarView.bottomAnchor, constant: Constants.hintInsets.top),
-      hintLabel.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: Constants.hintInsets.left),
-      hintLabel.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -Constants.hintInsets.right),
-      hintLabel.bottomAnchor.constraint(equalTo: headerView.bottomAnchor, constant: -Constants.hintInsets.bottom),
+      hintScrollView.topAnchor.constraint(equalTo: navigationBarView.bottomAnchor),
+      hintScrollView.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
+      hintScrollView.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
+      hintScrollView.bottomAnchor.constraint(equalTo: headerView.bottomAnchor),
+      // Fit the hint. Keep this below the label's compression resistance (750) so a long hint scrolls, not truncates.
+      hintScrollView.heightAnchor.constraint(equalTo: hintScrollView.contentLayoutGuide.heightAnchor)
+        .withPriority(.defaultLow),
+
+      hintLabel.topAnchor.constraint(equalTo: hintScrollView.contentLayoutGuide.topAnchor,
+                                     constant: Constants.hintInsets.top),
+      hintLabel.leadingAnchor.constraint(equalTo: hintScrollView.contentLayoutGuide.leadingAnchor,
+                                         constant: Constants.hintInsets.left),
+      hintLabel.trailingAnchor.constraint(equalTo: hintScrollView.contentLayoutGuide.trailingAnchor,
+                                          constant: -Constants.hintInsets.right),
+      hintLabel.bottomAnchor.constraint(equalTo: hintScrollView.contentLayoutGuide.bottomAnchor,
+                                        constant: -Constants.hintInsets.bottom),
+      hintLabel.widthAnchor.constraint(equalTo: hintScrollView.frameLayoutGuide.widthAnchor,
+                                       constant: -(Constants.hintInsets.left + Constants.hintInsets.right)),
     ])
   }
 
