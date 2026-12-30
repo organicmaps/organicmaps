@@ -1252,7 +1252,6 @@ void FrontendRenderer::OnResize(ScreenBase const & screen)
   m_context->Resize(sx, sy);
   m_buildingsFramebuffer->SetSize(m_context, sx, sy);
   m_postprocessRenderer->Resize(m_context, sx, sy);
-  m_needRestoreSize = false;
 
   RefreshProjection(screen);
   RefreshPivotTransform(screen);
@@ -1830,20 +1829,19 @@ void FrontendRenderer::RenderFrame()
 
   bool modelViewChanged, viewportChanged, needActiveFrame;
   ScreenBase const & modelView = ProcessEvents(modelViewChanged, viewportChanged, needActiveFrame);
-  m_needRestoreSize |= viewportChanged;
+  if (viewportChanged || m_needRestoreSize)
+    needActiveFrame = true;
 
   bool const zoomChanged = modelViewChanged && ResolveZoomLevel(modelView);
 
-  if (!ValidateContext())
+  auto const skipFrame = [this](dp::FrameStatus status)
   {
     m_frameData.m_forceFullRedrawNextFrame = true;
     m_frameData.m_inactiveFramesCounter = 0;
-    return;
-  }
-
-  // A resize event may have been consumed while the surface was unavailable.
-  if (m_needRestoreSize)
-    OnResize(modelView);
+    ProcessFrameFailure(status);
+  };
+  if (!PrepareFrameViewport(m_context, viewportChanged, m_needRestoreSize, [&] { OnResize(modelView); }))
+    return skipFrame(dp::FrameStatus::Suspended);
 
 #ifdef SCENARIO_ENABLE
   if (m_scenarioViewportRequest)
@@ -1868,15 +1866,9 @@ void FrontendRenderer::RenderFrame()
 
   auto const frameStatus = m_context->BeginRendering();
   if (frameStatus != dp::FrameStatus::Ready)
-  {
-    m_frameData.m_forceFullRedrawNextFrame = true;
-    m_frameData.m_inactiveFramesCounter = 0;
-    ProcessFrameFailure(frameStatus);
-    return;
-  }
+    return skipFrame(frameStatus);
 
-  // Check for a frame is active.
-  bool isActiveFrame = modelViewChanged || viewportChanged || needActiveFrame;
+  bool isActiveFrame = modelViewChanged || needActiveFrame;
 
   if (isActiveFrame)
     PrepareScene(modelView);

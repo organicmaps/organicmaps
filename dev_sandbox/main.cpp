@@ -300,10 +300,9 @@ int main(int argc, char * argv[])
   drapeParams.m_widgetsInitInfo[gui::WIDGET_SCALE_FPS_LABEL] = gui::Position(dp::LeftTop);
 
   drape_ptr<dp::GraphicsContextFactory> contextFactory;
-  auto CreateDrapeEngine = [&]()
+  auto CreateDrapeEngine = [&](dp::ApiVersion version)
   {
     m2::PointU const size(static_cast<uint32_t>(fbWidth), static_cast<uint32_t>(fbHeight));
-    auto version = GetApiVersion(apiLabels[currentAPI]);
     contextFactory = CreateContextFactory(window, version, size);
 #if !defined(OMIM_OS_WINDOWS)
     if (!contextFactory)
@@ -331,7 +330,7 @@ int main(int argc, char * argv[])
     framework.MakeFrameActive();
     return true;
   };
-  if (!CreateDrapeEngine())
+  if (!CreateDrapeEngine(GetApiVersion(apiLabels[currentAPI])))
   {
     LOG(LWARNING, ("No supported graphics API available"));
     ImGui::DestroyContext();
@@ -580,12 +579,16 @@ int main(int argc, char * argv[])
     // Drape controls
     if (ImGui::Combo("API", &currentAPI, apiLabels.data(), static_cast<int>(apiLabels.size())))
     {
-      DestroyDrapeEngine();
-      CHECK(CreateDrapeEngine(), ());
-      framework.EnableDebugRectRendering(enableDebugRectRendering);
-      framework.GetDrapeEngine()->SetPosteffectEnabled(df::PostprocessRenderer::Antialiasing, enableAA);
-      framework.GetDrapeEngine()->SetTileBackgroundMode(static_cast<dp::BackgroundMode>(currentTileBackground),
-                                                        0.5f /* satelliteAreaOpacity */);
+      auto const apiVersion = GetApiVersion(apiLabels[currentAPI]);
+      if (framework.GetDrapeEngine()->GetApiVersion() != apiVersion)
+      {
+        DestroyDrapeEngine();
+        CHECK(CreateDrapeEngine(apiVersion), ());
+        framework.EnableDebugRectRendering(enableDebugRectRendering);
+        framework.GetDrapeEngine()->SetPosteffectEnabled(df::PostprocessRenderer::Antialiasing, enableAA);
+        framework.GetDrapeEngine()->SetTileBackgroundMode(static_cast<dp::BackgroundMode>(currentTileBackground),
+                                                          0.5f /* satelliteAreaOpacity */);
+      }
     }
     if (ImGui::Checkbox("Debug rect rendering", &enableDebugRectRendering))
       framework.EnableDebugRectRendering(enableDebugRectRendering);

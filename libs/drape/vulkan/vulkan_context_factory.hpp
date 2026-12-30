@@ -31,8 +31,7 @@ public:
 
 protected:
   // Takes ownership of the platform surface, including on failure.
-  bool InitSurface(VkSurfaceKHR surface, m2::PointU const & framebufferSize,
-                   VkPresentModeKHR presentMode = VK_PRESENT_MODE_FIFO_KHR);
+  bool InitSurface(VkSurfaceKHR surface, m2::PointU framebufferSize);
 
   VkInstance m_vulkanInstance = nullptr;
 

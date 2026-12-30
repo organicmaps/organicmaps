@@ -77,8 +77,8 @@ public:
   void ApplyParamDescriptor(ParamDescriptor && descriptor);
   void ClearParamDescriptors();
 
-  m2::PointU SetSurface(VkSurfaceKHR surface, VkSurfaceFormatKHR surfaceFormat, m2::PointU const & framebufferSize,
-                        VkPresentModeKHR presentMode);
+  // On success, framebufferSize receives the initial viewport extent.
+  bool SetSurface(VkSurfaceKHR surface, VkSurfaceFormatKHR surfaceFormat, m2::PointU & framebufferSize);
   void ResetSurface(bool allowPipelineDump);
 
   VkPhysicalDevice GetPhysicalDevice() const { return m_gpu; }
@@ -154,7 +154,7 @@ protected:
 
   void RecreateDepthTexture();
 
-  FrameStatus RecreateSwapchainAndDependencies();
+  FrameStatus CreateSwapchainAndDependencies();
   void ResetSwapchainAndDependencies();
 
   AttachmentsOperations GetAttachmensOperations();
@@ -192,8 +192,7 @@ protected:
   VkSurfaceKHR m_surface = VK_NULL_HANDLE;
 
   VkSurfaceCapabilitiesKHR m_surfaceCapabilities = {};
-  m2::PointU m_framebufferSize;
-  VkPresentModeKHR m_presentMode = VK_PRESENT_MODE_FIFO_KHR;
+  m2::PointU m_framebufferSize = {};
   VkSurfaceFormatKHR m_surfaceFormat = {};
 
   VkSwapchainKHR m_swapchain = {};

@@ -1,6 +1,7 @@
 #include "android_vulkan_context_factory.hpp"
 
 #include "base/assert.hpp"
+#include "base/scope_guard.hpp"
 
 #include <android/native_window_jni.h>
 
@@ -12,15 +13,17 @@ void AndroidVulkanContextFactory::SetSurface(JNIEnv * env, jobject jsurface)
   auto * window = jsurface ? ANativeWindow_fromSurface(env, jsurface) : nullptr;
   if (!window)
   {
-    LOG_ERROR_VK("Can't get native window from Java surface.");
+    LOG(LWARNING, ("Cannot get native window from Java surface"));
     return;
   }
 
+  // Vulkan acquires its own reference when surface creation succeeds.
+  SCOPE_GUARD(releaseWindow, [window] { ANativeWindow_release(window); });
   auto const width = ANativeWindow_getWidth(window);
   auto const height = ANativeWindow_getHeight(window);
   if (width <= 0 || height <= 0)
   {
-    ANativeWindow_release(window);
+    LOG(LWARNING, ("Invalid native window size", width, height));
     return;
   }
 
@@ -30,11 +33,9 @@ void AndroidVulkanContextFactory::SetSurface(JNIEnv * env, jobject jsurface)
 
   VkSurfaceKHR surface;
   auto const status = vkCreateAndroidSurfaceKHR(m_vulkanInstance, &createInfo, nullptr, &surface);
-  // A successful Vulkan surface holds its own reference until vkDestroySurfaceKHR.
-  ANativeWindow_release(window);
   if (status != VK_SUCCESS)
   {
-    LOG_ERROR_VK_CALL(vkCreateAndroidSurfaceKHR, status);
+    LOG(LWARNING, ("Cannot create Android Vulkan surface", dp::vulkan::GetVulkanResultString(status)));
     return;
   }
 

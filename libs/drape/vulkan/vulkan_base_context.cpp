@@ -104,20 +104,25 @@ void VulkanBaseContext::DoneCurrent()
   m_currentFramebuffer = nullptr;
 }
 
-m2::PointU VulkanBaseContext::SetSurface(VkSurfaceKHR surface, VkSurfaceFormatKHR surfaceFormat,
-                                         m2::PointU const & framebufferSize, VkPresentModeKHR presentMode)
+bool VulkanBaseContext::SetSurface(VkSurfaceKHR surface, VkSurfaceFormatKHR surfaceFormat, m2::PointU & framebufferSize)
 {
   ASSERT(m_surface == VK_NULL_HANDLE && surface != VK_NULL_HANDLE, ());
   m_surface = surface;
   m_surfaceFormat = surfaceFormat;
   m_framebufferSize = framebufferSize;
-  m_presentMode = presentMode;
+  auto const status = CreateSwapchainAndDependencies();
+  if (status == FrameStatus::RetryLater)
+  {
+    // A lost surface cannot be reused by the platform's next attach attempt.
+    m_surface = VK_NULL_HANDLE;
+    return false;
+  }
+
+  // Keep the native viewport while a zero surface extent suspends allocation.
+  if (status == FrameStatus::Ready)
+    framebufferSize = {m_surfaceCapabilities.currentExtent.width, m_surfaceCapabilities.currentExtent.height};
   CreateSyncPrimitives();
-  RecreateSwapchainAndDependencies();
-  // Drape needs a viewport even when the surface cannot allocate a swapchain yet.
-  if (m_swapchain == VK_NULL_HANDLE)
-    return framebufferSize;
-  return {m_surfaceCapabilities.currentExtent.width, m_surfaceCapabilities.currentExtent.height};
+  return true;
 }
 
 void VulkanBaseContext::ResetSurface(bool allowPipelineDump)
@@ -130,10 +135,8 @@ void VulkanBaseContext::ResetSurface(bool allowPipelineDump)
     m_pipeline->Dump(m_device);
 }
 
-FrameStatus VulkanBaseContext::RecreateSwapchainAndDependencies()
+FrameStatus VulkanBaseContext::CreateSwapchainAndDependencies()
 {
-  ResetSwapchainAndDependencies();
-
   auto const res = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_gpu, m_surface, &m_surfaceCapabilities);
   if (res == VK_ERROR_SURFACE_LOST_KHR)
     return FrameStatus::RetryLater;
@@ -148,7 +151,7 @@ FrameStatus VulkanBaseContext::RecreateSwapchainAndDependencies()
     return FrameStatus::RetryLater;
   CreateCommandBuffers();
   RecreateDepthTexture();
-  return FrameStatus::Retry;
+  return FrameStatus::Ready;
 }
 
 void VulkanBaseContext::ResetSwapchainAndDependencies()
@@ -170,10 +173,11 @@ void VulkanBaseContext::SetRenderingQueue(VkQueue queue)
 
 void VulkanBaseContext::Resize(uint32_t w, uint32_t h)
 {
-  if (m_framebufferSize == m2::PointU(w, h))
-    return;
   m_framebufferSize = {w, h};
-  RecreateSwapchainAndDependencies();
+  // The platform can report a different extent on recreation. Defer allocation until presentation resumes.
+  auto const & extent = m_surfaceCapabilities.currentExtent;
+  if (m_swapchain != VK_NULL_HANDLE && (extent.width != w || extent.height != h))
+    ResetSwapchainAndDependencies();
 }
 
 FrameStatus VulkanBaseContext::BeginRendering()
@@ -183,8 +187,8 @@ FrameStatus VulkanBaseContext::BeginRendering()
 
   if (m_swapchain == VK_NULL_HANDLE)
   {
-    auto const status = RecreateSwapchainAndDependencies();
-    if (status != FrameStatus::Retry)
+    auto const status = CreateSwapchainAndDependencies();
+    if (status != FrameStatus::Ready)
       return status;
   }
 
@@ -201,16 +205,18 @@ FrameStatus VulkanBaseContext::BeginRendering()
 
   res = vkAcquireNextImageKHR(m_device, m_swapchain, m_imageAcquireTimeoutNanoseconds,
                               m_acquireSemaphores[m_inflightFrameIndex], VK_NULL_HANDLE, &m_imageIndex);
-  // Failed acquisition submits no GPU work and leaves this frame's synchronization reusable.
   if (res == VK_TIMEOUT || res == VK_ERROR_SURFACE_LOST_KHR)
     return FrameStatus::RetryLater;
   if (res == VK_ERROR_OUT_OF_DATE_KHR)
-    return RecreateSwapchainAndDependencies();
+  {
+    ResetSwapchainAndDependencies();
+    return FrameStatus::RetryLater;
+  }
   // SUBOPTIMAL delivers a usable image and signals the acquisition semaphore.
   if (res != VK_SUBOPTIMAL_KHR)
     CHECK_RESULT_VK_CALL(vkAcquireNextImageKHR, res);
 
-  // Keep the fence signaled when image acquisition fails, so the same inflight frame can be retried safely.
+  // Only a successful acquisition guarantees a submission that will signal this fence.
   CHECK_VK_CALL(vkResetFences(m_device, 1, &m_fences[m_inflightFrameIndex]));
 
   // Clear resources for the finished inflight frame.
@@ -312,6 +318,14 @@ void VulkanBaseContext::ApplyFramebuffer(std::string const & framebufferLabel)
   vkCmdSetStencilReference(m_renderingCommandBuffers[m_inflightFrameIndex], VK_STENCIL_FRONT_AND_BACK,
                            m_stencilReferenceValue);
 
+  // Resizing a texture releases its cached framebuffer, so resolve the extent before consulting the cache.
+  if (m_currentFramebuffer)
+  {
+    ref_ptr<dp::Framebuffer> framebuffer = m_currentFramebuffer;
+    auto const & extent = m_surfaceCapabilities.currentExtent;
+    framebuffer->SetSize(this, extent.width, extent.height);
+  }
+
   // Calculate attachment operations.
   auto attachmentsOp = GetAttachmensOperations();
   if (m_currentFramebuffer == nullptr)
@@ -406,8 +420,6 @@ void VulkanBaseContext::ApplyFramebuffer(std::string const & framebufferLabel)
     else
     {
       ref_ptr<dp::Framebuffer> framebuffer = m_currentFramebuffer;
-      framebuffer->SetSize(this, m_surfaceCapabilities.currentExtent.width, m_surfaceCapabilities.currentExtent.height);
-
       auto const depthStencilRef = framebuffer->GetDepthStencilRef();
       auto const attachmentsCount = (depthStencilRef != nullptr) ? 2 : 1;
       std::vector<VkImageView> attachmentsViews(attachmentsCount);
@@ -851,7 +863,7 @@ bool VulkanBaseContext::CreateSwapchain()
   swapchainCI.pQueueFamilyIndices = nullptr;
 
   swapchainCI.compositeAlpha = ChooseCompositeAlpha(m_surfaceCapabilities.supportedCompositeAlpha);
-  swapchainCI.presentMode = m_presentMode;
+  swapchainCI.presentMode = VK_PRESENT_MODE_FIFO_KHR;  // V-sync.
   swapchainCI.oldSwapchain = VK_NULL_HANDLE;
   swapchainCI.clipped = VK_TRUE;
 
@@ -897,9 +909,8 @@ bool VulkanBaseContext::CreateSwapchain()
 
 void VulkanBaseContext::DestroySwapchain()
 {
-  // Presentation fences guarantee that image and semaphore payloads can be retired.
-  // Unextended Vulkan provides no presentation-completion fence, so teardown uses
-  // the conventional device-idle fallback on devices without maintenance support.
+  // ResetPipelineCache has drained the device. Presentation can still own images
+  // and wait semaphores, so also wait for present fences when supported.
   DestroyPresentFences();
   for (auto const & imageView : m_swapchainImageViews)
     vkDestroyImageView(m_device, imageView, nullptr);
@@ -1057,7 +1068,7 @@ void VulkanBaseContext::DestroyPresentFences()
   if (m_presentFences.empty())
     return;
   CHECK_VK_CALL(vkWaitForFences(m_device, static_cast<uint32_t>(m_presentFences.size()), m_presentFences.data(),
-                                VK_TRUE, UINT64_MAX));
+                                VK_TRUE, kFenceTimeoutNanoseconds));
   for (auto const fence : m_presentFences)
     vkDestroyFence(m_device, fence, nullptr);
   m_presentFences.clear();

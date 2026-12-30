@@ -2,6 +2,8 @@
 
 #include "drape/drape_tests/vulkan_test_helpers.hpp"
 
+#include "drape/drape_routine.hpp"
+#include "drape/framebuffer.hpp"
 #include "drape/vulkan/vulkan_base_context.hpp"
 #include "drape/vulkan/vulkan_object_manager.hpp"
 
@@ -24,6 +26,7 @@ struct Calls
   VkResult m_capabilitiesResult = VK_SUCCESS;
   VkResult m_createResult = VK_SUCCESS;
   VkExtent2D m_createSize = {};
+  VkImageView m_framebufferView = VK_NULL_HANDLE;
   VkResult m_acquireResult = VK_TIMEOUT;
   VkResult m_fenceResult = VK_SUCCESS;
   VkResult m_submitResult = VK_SUCCESS;
@@ -184,12 +187,15 @@ VKAPI_ATTR VkResult VKAPI_CALL CreateImageView(VkDevice, VkImageViewCreateInfo c
 
 VKAPI_ATTR void VKAPI_CALL DestroyImageView(VkDevice, VkImageView, VkAllocationCallbacks const *) {}
 
-VKAPI_ATTR VkResult VKAPI_CALL CreateFence(VkDevice, VkFenceCreateInfo const *, VkAllocationCallbacks const *,
+VKAPI_ATTR VkResult VKAPI_CALL CreateFence(VkDevice, VkFenceCreateInfo const * info, VkAllocationCallbacks const *,
                                            VkFence * fence)
 {
   *fence = Handle<VkFence>(g_calls.m_nextHandle++);
-  g_calls.m_createdFences.push_back(*fence);
-  g_calls.m_fenceStatus[*fence] = VK_NOT_READY;
+  if (!(info->flags & VK_FENCE_CREATE_SIGNALED_BIT))
+  {
+    g_calls.m_createdFences.push_back(*fence);
+    g_calls.m_fenceStatus[*fence] = VK_NOT_READY;
+  }
   return VK_SUCCESS;
 }
 
@@ -241,6 +247,64 @@ VKAPI_ATTR VkResult VKAPI_CALL MapMemory(VkDevice, VkDeviceMemory, VkDeviceSize,
 
 VKAPI_ATTR void VKAPI_CALL UnmapMemory(VkDevice, VkDeviceMemory) {}
 
+VKAPI_ATTR VkResult VKAPI_CALL AllocateCommands(VkDevice, VkCommandBufferAllocateInfo const * info,
+                                                VkCommandBuffer * commands)
+{
+  for (uint32_t i = 0; i < info->commandBufferCount; ++i)
+    commands[i] = Handle<VkCommandBuffer>(g_calls.m_nextHandle++);
+  return VK_SUCCESS;
+}
+
+VKAPI_ATTR void VKAPI_CALL DestroyCommandPool(VkDevice, VkCommandPool, VkAllocationCallbacks const *) {}
+
+VKAPI_ATTR void VKAPI_CALL FormatProperties(VkPhysicalDevice, VkFormat, VkFormatProperties * properties)
+{
+  properties->optimalTilingFeatures = VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT |
+                                      VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT;
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL CreateImage(VkDevice, VkImageCreateInfo const *, VkAllocationCallbacks const *,
+                                           VkImage * image)
+{
+  *image = Handle<VkImage>(g_calls.m_nextHandle++);
+  return VK_SUCCESS;
+}
+
+VKAPI_ATTR void VKAPI_CALL DestroyImage(VkDevice, VkImage, VkAllocationCallbacks const *) {}
+
+VKAPI_ATTR void VKAPI_CALL ImageRequirements(VkDevice, VkImage, VkMemoryRequirements * requirements)
+{
+  *requirements = {.size = 1024 * 1024 * 4, .alignment = 64, .memoryTypeBits = 1};
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL BindImageMemory(VkDevice, VkImage, VkDeviceMemory, VkDeviceSize)
+{
+  return VK_SUCCESS;
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL CreateRenderPass(VkDevice, VkRenderPassCreateInfo const *, VkAllocationCallbacks const *,
+                                                VkRenderPass * pass)
+{
+  *pass = Handle<VkRenderPass>(g_calls.m_nextHandle++);
+  return VK_SUCCESS;
+}
+VKAPI_ATTR void VKAPI_CALL DestroyRenderPass(VkDevice, VkRenderPass, VkAllocationCallbacks const *) {}
+
+VKAPI_ATTR VkResult VKAPI_CALL CreateFramebuffer(VkDevice, VkFramebufferCreateInfo const * info,
+                                                 VkAllocationCallbacks const *, VkFramebuffer * framebuffer)
+{
+  *framebuffer = Handle<VkFramebuffer>(g_calls.m_nextHandle++);
+  g_calls.m_framebufferView = info->pAttachments[0];
+  return VK_SUCCESS;
+}
+VKAPI_ATTR void VKAPI_CALL DestroyFramebuffer(VkDevice, VkFramebuffer, VkAllocationCallbacks const *) {}
+VKAPI_ATTR void VKAPI_CALL BeginRenderPass(VkCommandBuffer, VkRenderPassBeginInfo const *, VkSubpassContents) {}
+VKAPI_ATTR void VKAPI_CALL StencilReference(VkCommandBuffer, VkStencilFaceFlags, uint32_t) {}
+VKAPI_ATTR void VKAPI_CALL PipelineBarrier(VkCommandBuffer, VkPipelineStageFlags, VkPipelineStageFlags,
+                                           VkDependencyFlags, uint32_t, VkMemoryBarrier const *, uint32_t,
+                                           VkBufferMemoryBarrier const *, uint32_t, VkImageMemoryBarrier const *)
+{}
+
 class VulkanCalls
 {
 public:
@@ -266,6 +330,22 @@ private:
   ScopedEntryPoint<PFN_vkQueuePresentKHR> m_present{vkQueuePresentKHR, &QueuePresent};
   ScopedEntryPoint<PFN_vkCreateSemaphore> m_createSemaphore{vkCreateSemaphore, &CreateSemaphore};
   ScopedEntryPoint<PFN_vkDestroySemaphore> m_destroySemaphore{vkDestroySemaphore, &DestroySemaphore};
+  ScopedEntryPoint<PFN_vkAllocateCommandBuffers> m_allocateCommands{vkAllocateCommandBuffers, &AllocateCommands};
+  ScopedEntryPoint<PFN_vkDestroyCommandPool> m_destroyCommandPool{vkDestroyCommandPool, &DestroyCommandPool};
+  ScopedEntryPoint<PFN_vkGetPhysicalDeviceFormatProperties> m_formatProperties{vkGetPhysicalDeviceFormatProperties,
+                                                                               &FormatProperties};
+  ScopedEntryPoint<PFN_vkCreateImage> m_createImage{vkCreateImage, &CreateImage};
+  ScopedEntryPoint<PFN_vkDestroyImage> m_destroyImage{vkDestroyImage, &DestroyImage};
+  ScopedEntryPoint<PFN_vkGetImageMemoryRequirements> m_imageRequirements{vkGetImageMemoryRequirements,
+                                                                         &ImageRequirements};
+  ScopedEntryPoint<PFN_vkBindImageMemory> m_bindImageMemory{vkBindImageMemory, &BindImageMemory};
+  ScopedEntryPoint<PFN_vkCreateRenderPass> m_createRenderPass{vkCreateRenderPass, &CreateRenderPass};
+  ScopedEntryPoint<PFN_vkDestroyRenderPass> m_destroyRenderPass{vkDestroyRenderPass, &DestroyRenderPass};
+  ScopedEntryPoint<PFN_vkCreateFramebuffer> m_createFramebuffer{vkCreateFramebuffer, &CreateFramebuffer};
+  ScopedEntryPoint<PFN_vkDestroyFramebuffer> m_destroyFramebuffer{vkDestroyFramebuffer, &DestroyFramebuffer};
+  ScopedEntryPoint<PFN_vkCmdBeginRenderPass> m_beginRenderPass{vkCmdBeginRenderPass, &BeginRenderPass};
+  ScopedEntryPoint<PFN_vkCmdSetStencilReference> m_stencilReference{vkCmdSetStencilReference, &StencilReference};
+  ScopedEntryPoint<PFN_vkCmdPipelineBarrier> m_pipelineBarrier{vkCmdPipelineBarrier, &PipelineBarrier};
   ScopedEntryPoint<PFN_vkFreeCommandBuffers> m_freeCommands{vkFreeCommandBuffers, &FreeCommandBuffers};
   ScopedEntryPoint<PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR> m_caps{vkGetPhysicalDeviceSurfaceCapabilitiesKHR,
                                                                          &GetSurfaceCapabilities};
@@ -331,7 +411,8 @@ VkPhysicalDeviceMemoryProperties MemoryProperties()
 {
   VkPhysicalDeviceMemoryProperties properties = {};
   properties.memoryTypeCount = 1;
-  properties.memoryTypes[0].propertyFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+  properties.memoryTypes[0].propertyFlags =
+      VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT | VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
   properties.memoryHeapCount = 1;
   return properties;
 }
@@ -343,40 +424,38 @@ public:
     : VulkanBaseContext(VK_NULL_HANDLE, VK_NULL_HANDLE, {}, VK_NULL_HANDLE, 0, manager, nullptr, false, 250'000'000,
                         maintenance)
   {
-    m_surface = Handle<VkSurfaceKHR>(1);
-    m_surfaceFormat = {VK_FORMAT_R8G8B8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR};
-    m_framebufferSize = {640, 480};
-    m_surfaceCapabilities = g_calls.m_capabilities;
-    for (uint32_t i = 0; i < dp::vulkan::kMaxInflightFrames; ++i)
-    {
-      m_fences[i] = Handle<VkFence>(10 + i);
-      m_acquireSemaphores[i] = Handle<VkSemaphore>(20 + i);
-      m_memoryCommandBuffers[i] = Handle<VkCommandBuffer>(30 + i);
-      m_renderingCommandBuffers[i] = Handle<VkCommandBuffer>(40 + i);
-    }
-    TEST(CreateSwapchain(), ());
+    m_commandPool = Handle<VkCommandPool>(1);
+  }
+
+  bool Attach()
+  {
+    m2::PointU size(640, 480);
+    return SetSurface(Handle<VkSurfaceKHR>(1), {VK_FORMAT_R8G8B8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR}, size);
   }
 
   void MakeCurrent() override {}
-  void StartRenderPass() { m_isActiveRenderPass = true; }
+  void StartRenderPass()
+  {
+    SetFramebuffer(nullptr);
+    ApplyFramebuffer("Screen");
+  }
   VkFence FrameFence() const { return m_fences[m_inflightFrameIndex]; }
   VkSemaphore AcquireSemaphore() const { return m_acquireSemaphores[m_inflightFrameIndex]; }
-
-  void ReplaceSwapchain(uint32_t imageCount)
-  {
-    DestroySwapchain();
-    g_calls.m_imageCount = imageCount;
-    TEST(CreateSwapchain(), ());
-  }
 };
 
 struct Frame
 {
   explicit Frame(bool maintenance = false) : m_context(make_ref(&m_manager), maintenance)
   {
+    dp::DrapeRoutine::Init();
     m_manager.RegisterThread(dp::vulkan::VulkanObjectManager::Frontend);
+    TEST(dp::vulkan::VulkanFormatUnpacker::Init(VK_NULL_HANDLE), ());
+    TEST(m_context.Attach(), ());
     m_context.Init(dp::ApiVersion::Vulkan);
   }
+
+  // The object manager dispatches retired image destruction to Drape workers.
+  ~Frame() { dp::DrapeRoutine::Shutdown(); }
 
   VulkanCalls m_calls;
   dp::vulkan::VulkanObjectManager m_manager{VK_NULL_HANDLE, Limits(), MemoryProperties(), 0};
@@ -408,6 +487,7 @@ UNIT_TEST(VulkanFrame_ResizeSurvivesSuspensionAndSurfaceLoss)
   auto const semaphore = context.AcquireSemaphore();
   g_calls.m_acquireResult = VK_ERROR_OUT_OF_DATE_KHR;
   g_calls.m_capabilities.currentExtent = {};
+  TEST(context.BeginRendering() == FrameStatus::RetryLater, ());
   TEST(context.BeginRendering() == FrameStatus::Suspended, ());
   TEST_EQUAL(g_calls.m_idleWaits, 1, ());
   TEST(context.FrameFence() == fence, ());
@@ -416,9 +496,9 @@ UNIT_TEST(VulkanFrame_ResizeSurvivesSuspensionAndSurfaceLoss)
   // The pending framebuffer size must survive a temporarily lost surface.
   g_calls.m_capabilitiesResult = VK_ERROR_SURFACE_LOST_KHR;
   context.SetPresentAvailable(false);
+  context.Resize(800, 600);
   TEST(context.BeginRendering() == FrameStatus::Suspended, ());
   context.SetPresentAvailable(true);
-  context.Resize(800, 600);
   TEST(context.BeginRendering() == FrameStatus::RetryLater, ());
   g_calls.m_capabilitiesResult = VK_SUCCESS;
   g_calls.m_capabilities.currentExtent = {UINT32_MAX, UINT32_MAX};
@@ -505,15 +585,78 @@ UNIT_TEST(VulkanFrame_TimeoutThenSuboptimalAcquisitionPresentsTheImage)
   TEST_EQUAL(context.GetCurrentInflightFrameIndex(), 1, ());
 }
 
-UNIT_TEST(VulkanFrame_PresentationSemaphoresFollowImageCount)
+UNIT_TEST(VulkanFrame_LostSurfaceDoesNotAttach)
 {
   Frame frame;
   auto & context = frame.m_context;
+  context.ResetSurface(false);
+  g_calls.m_capabilitiesResult = VK_ERROR_SURFACE_LOST_KHR;
+  TEST(!context.Attach(), ());
+  g_calls.m_capabilitiesResult = VK_SUCCESS;
+  g_calls.m_createResult = VK_ERROR_SURFACE_LOST_KHR;
+  TEST(!context.Attach(), ());
+  g_calls.m_createResult = VK_SUCCESS;
+  TEST(context.Attach(), ());
+}
+
+UNIT_TEST(VulkanFrame_OutOfDateRecoversWithFreshExtentAndImages)
+{
+  Frame frame;
+  auto & context = frame.m_context;
+  auto const commands = context.GetCurrentRenderingCommandBuffer();
   auto const previous = g_calls.m_createdSemaphores;
-  TEST_EQUAL(previous.size(), 3, ());
-  context.ReplaceSwapchain(4);
-  TEST(g_calls.m_destroyedSemaphores == previous, ());
-  TEST_EQUAL(g_calls.m_createdSemaphores.size(), 7, ());
+  g_calls.m_imageCount = 4;
+  g_calls.m_capabilities.currentExtent = {800, 600};
+  g_calls.m_acquireResult = VK_ERROR_OUT_OF_DATE_KHR;
+  TEST(context.BeginRendering() == FrameStatus::RetryLater, ());
+  g_calls.m_acquireResult = VK_SUCCESS;
+  TEST(context.BeginRendering() == FrameStatus::Ready, ());
+  TEST_EQUAL(g_calls.m_createSize.width, 800, ());
+  TEST_EQUAL(g_calls.m_createSize.height, 600, ());
+  TEST(context.GetCurrentRenderingCommandBuffer() != commands, ());
+  TEST_EQUAL(g_calls.m_destroyedSemaphores.size(), 3, ());
+  TEST_EQUAL(g_calls.m_createdSemaphores.size(), previous.size() + 4, ());
+  context.StartRenderPass();
+  context.EndRendering();
+  context.Present();
+  TEST(g_calls.m_presentWaitSemaphore == g_calls.m_createdSemaphores[previous.size() + 2], ());
+
+  // The requested size is unchanged, but the replacement swapchain used a temporary native extent.
+  context.SetPresentAvailable(false);
+  g_calls.m_capabilities.currentExtent = {640, 480};
+  context.Resize(640, 480);
+  TEST(context.BeginRendering() == FrameStatus::Suspended, ());
+  TEST_EQUAL(g_calls.m_createSize.width, 800, ());
+  context.SetPresentAvailable(true);
+  TEST(context.BeginRendering() == FrameStatus::Ready, ());
+  TEST_EQUAL(g_calls.m_createSize.width, 640, ());
+  TEST_EQUAL(g_calls.m_createSize.height, 480, ());
+  context.StartRenderPass();
+  context.EndRendering();
+  context.Present();
+}
+
+UNIT_TEST(VulkanFrame_OffscreenAttachmentsFollowResizes)
+{
+  Frame frame;
+  auto & context = frame.m_context;
+  dp::Framebuffer framebuffer(dp::TextureFormat::RGBA8);
+  g_calls.m_acquireResult = VK_SUCCESS;
+  // A postprocessing change can reapply the requested size while the surface still reports 640x480.
+  context.Resize(800, 600);
+  for (int i = 0; i < 2; ++i)
+  {
+    framebuffer.SetSize(&context, 800, 600);
+    TEST(context.BeginRendering() == FrameStatus::Ready, ());
+    context.SetFramebuffer(make_ref(&framebuffer));
+    context.ApplyFramebuffer("Offscreen");
+    ref_ptr<dp::vulkan::VulkanTexture> texture = framebuffer.GetTexture()->GetHardwareTexture();
+    TEST(g_calls.m_framebufferView == texture->GetTextureView(), ());
+    context.StartRenderPass();
+    context.EndRendering();
+    context.Present();
+  }
+  context.ForgetFramebuffer(make_ref(&framebuffer));
 }
 
 UNIT_TEST(VulkanFrame_PresentationSurfaceLossCompletesFrameAndRemainsRetryable)
@@ -585,6 +728,7 @@ UNIT_TEST(VulkanFrame_PresentationFencesReuseOnlyCompletedOperationsAndRetireRes
   TEST(g_calls.m_presentFence != first, ());
   TEST_EQUAL(g_calls.m_createdFences.size(), 2, ());
   g_calls.m_fenceStatus[first] = VK_SUCCESS;
+  g_calls.m_presentResult = VK_ERROR_OUT_OF_DATE_KHR;
   draw();
   TEST(g_calls.m_presentFence == first, ());
   TEST_EQUAL(g_calls.m_createdFences.size(), 2, ());
@@ -592,6 +736,7 @@ UNIT_TEST(VulkanFrame_PresentationFencesReuseOnlyCompletedOperationsAndRetireRes
   g_calls.m_retirement.clear();
   context.ResetSurface(false /* allowPipelineDump */);
   TEST_EQUAL(g_calls.m_idleWaits, 1, ());
+  TEST(g_calls.m_fenceTimeout > 0 && g_calls.m_fenceTimeout < UINT64_MAX, ());
   auto const waited = std::find(g_calls.m_retirement.begin(), g_calls.m_retirement.end(), "fences waited");
   auto const semaphore = std::find(g_calls.m_retirement.begin(), g_calls.m_retirement.end(), "semaphore destroyed");
   auto const swapchain = std::find(g_calls.m_retirement.begin(), g_calls.m_retirement.end(), "swapchain destroyed");

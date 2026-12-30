@@ -18,15 +18,15 @@ namespace vulkan
 {
 namespace
 {
-uint64_t constexpr kImageAcquireTimeoutNanoseconds = 250'000'000;
-
-// Android implemented finite vkAcquireNextImageKHR timeouts in API 30.
-constexpr uint64_t AndroidImageAcquireTimeoutNanoseconds(int sdkVersion)
+uint64_t ImageAcquireTimeoutNanoseconds([[maybe_unused]] int sdkVersion)
 {
-  return sdkVersion >= 30 ? kImageAcquireTimeoutNanoseconds : UINT64_MAX;
+#if defined(OMIM_OS_ANDROID)
+  // Android implemented finite vkAcquireNextImageKHR timeouts in API 30.
+  if (sdkVersion < 30)
+    return UINT64_MAX;
+#endif
+  return 250'000'000;
 }
-static_assert(AndroidImageAcquireTimeoutNanoseconds(29) == UINT64_MAX);
-static_assert(AndroidImageAcquireTimeoutNanoseconds(30) == kImageAcquireTimeoutNanoseconds);
 
 class DrawVulkanContext : public dp::vulkan::VulkanBaseContext
 {
@@ -130,6 +130,7 @@ VulkanContextFactory::VulkanContextFactory(uint32_t appVersionCode, int sdkVersi
     instanceCreateInfo.pNext = &validationFeatures;
   }
 
+  // Failed Vulkan calls leave output handles undefined. Teardown relies on null members.
   VkInstance instance;
   auto statusCode = vkCreateInstance(&instanceCreateInfo, nullptr, &instance);
   if (statusCode != VK_SUCCESS)
@@ -254,16 +255,11 @@ VulkanContextFactory::VulkanContextFactory(uint32_t appVersionCode, int sdkVersi
 
   bool const hasPartialTextureUpdates = !dp::SupportManager::Instance().IsVulkanTexturePartialUpdateBuggy(
       sdkVersion, gpuProperties.deviceName, apiVersion, driverVersion);
-#if defined(OMIM_OS_ANDROID)
-  auto const imageAcquireTimeoutNanoseconds = AndroidImageAcquireTimeoutNanoseconds(sdkVersion);
-#else
-  auto constexpr imageAcquireTimeoutNanoseconds = kImageAcquireTimeoutNanoseconds;
-#endif
 
-  m_drawContext =
-      make_unique_dp<DrawVulkanContext>(m_vulkanInstance, m_gpu, gpuProperties, m_device, renderingQueueFamilyIndex,
-                                        make_ref(m_objectManager), appVersionCode, hasPartialTextureUpdates,
-                                        imageAcquireTimeoutNanoseconds, m_layers->IsSwapchainMaintenanceEnabled());
+  m_drawContext = make_unique_dp<DrawVulkanContext>(
+      m_vulkanInstance, m_gpu, gpuProperties, m_device, renderingQueueFamilyIndex, make_ref(m_objectManager),
+      appVersionCode, hasPartialTextureUpdates, ImageAcquireTimeoutNanoseconds(sdkVersion),
+      m_layers->IsSwapchainMaintenanceEnabled());
   m_uploadContext =
       make_unique_dp<UploadVulkanContext>(m_vulkanInstance, m_gpu, gpuProperties, m_device, renderingQueueFamilyIndex,
                                           make_ref(m_objectManager), hasPartialTextureUpdates);
@@ -328,8 +324,7 @@ void VulkanContextFactory::ResetSurface(bool allowPipelineDump)
   m_surfaceSize = {};
 }
 
-bool VulkanContextFactory::InitSurface(VkSurfaceKHR surface, m2::PointU const & framebufferSize,
-                                       VkPresentModeKHR presentMode)
+bool VulkanContextFactory::InitSurface(VkSurfaceKHR surface, m2::PointU framebufferSize)
 {
   ASSERT(IsVulkanSupported() && !HasSurface() && surface != VK_NULL_HANDLE, ());
   SCOPE_GUARD(destroySurface, [&] { vkDestroySurfaceKHR(m_vulkanInstance, surface, nullptr); });
@@ -339,12 +334,12 @@ bool VulkanContextFactory::InitSurface(VkSurfaceKHR surface, m2::PointU const & 
   auto statusCode = vkGetPhysicalDeviceSurfaceSupportKHR(m_gpu, queue, surface, &supportsPresent);
   if (statusCode != VK_SUCCESS)
   {
-    LOG_ERROR_VK_CALL(vkGetPhysicalDeviceSurfaceSupportKHR, statusCode);
+    LOG(LWARNING, ("Cannot query Vulkan presentation support", GetVulkanResultString(statusCode)));
     return false;
   }
   if (!supportsPresent)
   {
-    LOG_ERROR_VK("Graphics queue cannot present to this surface.");
+    LOG(LWARNING, ("Graphics queue cannot present to this Vulkan surface", framebufferSize));
     return false;
   }
 
@@ -352,7 +347,7 @@ bool VulkanContextFactory::InitSurface(VkSurfaceKHR surface, m2::PointU const & 
   statusCode = vkGetPhysicalDeviceSurfaceFormatsKHR(m_gpu, surface, &formatCount, nullptr);
   if (statusCode != VK_SUCCESS)
   {
-    LOG_ERROR_VK_CALL(vkGetPhysicalDeviceSurfaceFormatsKHR, statusCode);
+    LOG(LWARNING, ("Cannot query Vulkan surface formats", GetVulkanResultString(statusCode)));
     return false;
   }
 
@@ -360,7 +355,7 @@ bool VulkanContextFactory::InitSurface(VkSurfaceKHR surface, m2::PointU const & 
   statusCode = vkGetPhysicalDeviceSurfaceFormatsKHR(m_gpu, surface, &formatCount, formats.data());
   if (statusCode != VK_SUCCESS)
   {
-    LOG_ERROR_VK_CALL(vkGetPhysicalDeviceSurfaceFormatsKHR, statusCode);
+    LOG(LWARNING, ("Cannot query Vulkan surface formats", GetVulkanResultString(statusCode)));
     return false;
   }
 
@@ -372,13 +367,19 @@ bool VulkanContextFactory::InitSurface(VkSurfaceKHR surface, m2::PointU const & 
   auto const format = std::ranges::find(formats, kFormat, &VkSurfaceFormatKHR::format);
   if (format == formats.end())
   {
-    LOG_ERROR_VK("No supported surface format.");
+    LOG(LWARNING, ("Vulkan surface does not support the requested format", kFormat));
+    return false;
+  }
+
+  if (!m_drawContext->SetSurface(surface, *format, framebufferSize))
+  {
+    LOG(LWARNING, ("Vulkan surface lost during setup", framebufferSize));
     return false;
   }
 
   destroySurface.release();
   m_surface = surface;
-  m_surfaceSize = m_drawContext->SetSurface(surface, *format, framebufferSize, presentMode);
+  m_surfaceSize = framebufferSize;
   return true;
 }
 }  // namespace vulkan

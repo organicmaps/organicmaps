@@ -57,6 +57,21 @@ class ScreenQuadRenderer;
 class SelectionShape;
 class SelectObjectMessage;
 
+// The event stream consumes resizes even when the context cannot apply them yet.
+inline bool PrepareFrameViewport(ref_ptr<dp::GraphicsContext> context, bool viewportChanged, bool & resizePending,
+                                 auto && resize)
+{
+  resizePending |= viewportChanged;
+  if (!context->Validate())
+    return false;
+  if (resizePending)
+  {
+    resize();
+    resizePending = false;
+  }
+  return true;
+}
+
 struct TapInfo
 {
   m2::PointD const m_mercator;

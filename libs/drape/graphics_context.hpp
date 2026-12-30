@@ -51,7 +51,6 @@ enum class FrameStatus
 {
   Ready,
   Suspended,  // A surface event must wake the renderer.
-  Retry,      // Recovery made progress; another attempt can start immediately.
   RetryLater  // A transient failure still needs a bounded retry wait.
 };
 
