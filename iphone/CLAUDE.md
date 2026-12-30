@@ -44,7 +44,7 @@ Swift services/UI or legacy ObjC -> ObjC/ObjC++ wrappers (`MWM*`) -> CoreApi -> 
 - Categories/Extensions: `ClassName+Extension.swift` or `ClassName+Category.m`
 
 ## UI patterns
-- UIKit is the default. SwiftUI is currently limited to `OMapsWidgetExtension` Live Activity code.
+- UIKit is the default. SwiftUI is currently limited to `OMapsWidgetExtension` Live Activity code and the hosted translation view in `Maps/UI/Translator/`.
 - Prefer programmatic UIKit for new screens; keep existing storyboards/XIBs when editing legacy flows.
 - Validate UI approaches for iPhone, iPad, and “Designed for iPad” on macOS.
 - Common screen patterns:
@@ -112,4 +112,4 @@ Swift services/UI or legacy ObjC -> ObjC/ObjC++ wrappers (`MWM*`) -> CoreApi -> 
   2. Add it to `data/strings/strings.txt` with the `apple-maps` tag, value, and description
   3. Regenerate with `./tools/unix/generate_localizations.sh`
   4. Add translations only when explicitly requested by the user
-- When editing store metadata in `metadata/` or localized strings, follow the translation rules in [data/CLAUDE.md](../data/CLAUDE.md)
+- When editing store metadata in `metadata/` or localized strings, follow "When translating content from English" in [CLAUDE.md](../CLAUDE.md) and the workflow in [data/CLAUDE.md](../data/CLAUDE.md)

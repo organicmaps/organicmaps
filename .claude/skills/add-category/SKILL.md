@@ -73,7 +73,7 @@ zh-Hant:Traditional Chinese
 - Other languages sorted **alphabetically** by language code
 - Each entry ends with a **blank line**
 - Insert near related categories (same group or alphabetically by OSM type)
-- Supported language codes: ar, be, bg, ca, cs, da, de, el, en, es, et, eu, fa, fi, fr, he, hi, hu, id, it, ja, ko, lt, lv, mr, nb, nl, pl, pt, pt-BR, ro, ru, sk, sl, sr, sv, sw, th, tr, uk, vi, zh-Hans, zh-Hant
+- Supported language codes: ar, be, bg, ca, cs, cy, da, de, el, en, es, et, eu, fa, fi, fr, he, hi, hu, id, it, ja, ko, lt, lv, mr, nb, nl, pl, pt, pt-BR, ro, ru, sk, sl, sr, sv, sw, th, tr, uk, vi, zh-Hans, zh-Hant
 
 ## 5. Displayed Category (@category_*)
 
