@@ -9,7 +9,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ImageView
-import androidx.activity.result.ActivityResultLauncher
 import androidx.annotation.ColorInt
 import androidx.appcompat.widget.Toolbar
 import androidx.core.os.BundleCompat
@@ -28,7 +27,6 @@ import app.organicmaps.dialog.DeleteConfirmationDialogFragment
 import app.organicmaps.sdk.bookmarks.data.BookmarkCategory
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager
 import app.organicmaps.sdk.bookmarks.data.FileType
-import app.organicmaps.util.SharingUtils
 import app.organicmaps.util.UiUtils
 import app.organicmaps.widget.colorpicker.ColorPickerFragment
 import com.google.android.material.textfield.TextInputEditText
@@ -46,18 +44,13 @@ class EditBookmarkFragment :
     private lateinit var nestedScrollView: NestedScrollView
     private lateinit var toolbar: Toolbar
     private lateinit var bookmarkCategory: BookmarkCategory
-    private lateinit var shareLauncher: ActivityResultLauncher<SharingUtils.SharingIntent>
+    private val sharing = BookmarksSharingHelper(this)
 
     private var target: EditTarget? = null
     private var deleted: Boolean = false
 
     private val trackTarget: TrackEditTarget? get() = target as? TrackEditTarget
     private val hideableTarget: HideableEditTarget? get() = target as? HideableEditTarget
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        shareLauncher = SharingUtils.RegisterLauncher(this)
-    }
 
     override fun getCustomTheme(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         fullscreenTheme
@@ -201,8 +194,8 @@ class EditBookmarkFragment :
     }
 
     private fun exportTrack(fileType: FileType) {
-        val t = trackTarget ?: return
-        BookmarksSharingHelper.INSTANCE.prepareTrackForSharing(requireActivity(), shareLauncher, t.id, fileType)
+        val track = trackTarget?.data ?: return
+        sharing.shareTrack(track, fileType)
     }
 
     private fun confirmDelete() {

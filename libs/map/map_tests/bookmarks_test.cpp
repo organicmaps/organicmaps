@@ -252,7 +252,7 @@ FileType GetActiveFileType()
   return FileType::Kml;
 }
 
-class AreasTestFixture : public Runner
+class GuiQueueTestFixture : public Runner
 {
   class GuiQueue final : public base::TaskLoop
   {
@@ -263,6 +263,12 @@ class AreasTestFixture : public Runner
       return {true, kNoId};
     }
     PushResult Push(Task const & task) override { return Push(Task(task)); }
+    void RunPending()
+    {
+      Task task;
+      while (m_tasks.TryPop(task))
+        task();
+    }
     void RunNext()
     {
       Task task;
@@ -275,7 +281,7 @@ class AreasTestFixture : public Runner
   };
 
 public:
-  AreasTestFixture()
+  GuiQueueTestFixture()
   {
     // Pump only this fixture's callbacks, leaving unrelated Qt callbacks untouched.
     auto queue = std::make_unique<GuiQueue>();
@@ -283,9 +289,28 @@ public:
     GetPlatform().SetGuiThread(std::move(queue));
   }
 
-  ~AreasTestFixture() { GetPlatform().SetGuiThread(std::make_unique<platform::GuiThread>()); }
+  ~GuiQueueTestFixture() { GetPlatform().SetGuiThread(std::make_unique<platform::GuiThread>()); }
 
   void RunNextGuiTask() { m_gui->RunNext(); }
+
+  using Code = BookmarkManager::SharingResult::Code;
+
+  // Test mode writes synchronously, but SafeCallback still queues the result.
+  std::string Export(auto start, Code expected = Code::Success)
+  {
+    bool finished = false;
+    std::string path;
+    start([&](BookmarkManager::SharingResult const & result)
+    {
+      TEST(result.m_code == expected, (result.m_errorString, result.m_sharingPath));
+      path = result.m_sharingPath;
+      finished = true;
+    });
+    m_gui->RunPending();
+    TEST(finished, ("Missing export result"));
+    TEST_EQUAL(path.empty(), expected != Code::Success, (path));
+    return path;
+  }
 
 private:
   GuiQueue * m_gui;
@@ -327,7 +352,7 @@ std::pair<kml::AreaId, kml::AreaId> GetSquareAndTriangle(BookmarkManager const &
   return {*ids.begin(), *std::next(ids.begin())};
 }
 
-UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_AreasImportSaveRestartAndDelete)
+UNIT_CLASS_TEST(GuiQueueTestFixture, Bookmarks_AreasImportSaveRestartAndDelete)
 {
   std::string const input = R"(<kml><Document><name>Survey areas</name>
     <Placemark><name>First</name><Polygon><outerBoundaryIs><LinearRing>
@@ -413,7 +438,7 @@ UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_AreasImportSaveRestartAndDelete)
   }
 }
 
-UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_AreaChangesForDrape)
+UNIT_CLASS_TEST(GuiQueueTestFixture, Bookmarks_AreaChangesForDrape)
 {
   std::string const input = R"(<kml><Document><name>Pending areas</name>
     <Placemark><Polygon><outerBoundaryIs><LinearRing>
@@ -469,11 +494,11 @@ UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_AreaChangesForDrape)
   TEST(changes.GetCreatedAreaIds().empty() && changes.GetRemovedAreaIds().empty(), ("Never reached the drape engine"));
 }
 
-UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_AreaExportCapabilitiesAndSnapshots)
+UNIT_CLASS_TEST(GuiQueueTestFixture, Bookmarks_AreaExportCapabilitiesAndSnapshots)
 {
   std::string const input = R"(<kml><Document><name>Sharing areas</name>
     <Placemark><name>Point</name><Point><coordinates>2,2</coordinates></Point></Placemark>
-    <Placemark><name>Line</name><LineString><coordinates>1,1 3,3</coordinates></LineString></Placemark>
+    <Placemark><LineString><coordinates>1,1 3,3</coordinates></LineString></Placemark>
     <Placemark><name>Zone</name><Polygon><outerBoundaryIs><LinearRing>
       <coordinates>1,1 4,1 4,4 1,4 1,1</coordinates>
     </LinearRing></outerBoundaryIs></Polygon></Placemark>
@@ -490,67 +515,30 @@ UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_AreaExportCapabilitiesAndSnapshots)
   TEST_NOT_EQUAL(group, kml::kInvalidMarkGroupId, ());
   TEST(manager.GetCategoryFileName(group).empty(), ());
 
-  bool finished = false;
-  manager.PrepareFileForSharing({group}, [&](BookmarkManager::SharingResult const & result)
-  {
-    TEST(result.m_code == BookmarkManager::SharingResult::Code::FileError, ());
-    TEST(result.m_sharingPath.empty(), ());
-    finished = true;
-  }, FileType::Gpx);
-  while (!finished)
-    RunNextGuiTask();
+  Export([&](auto callback) { manager.PrepareFileForSharing({group}, callback, FileType::Gpx); }, Code::FileError);
   // Preparing a snapshot assigns a file name, so this also detects work before rejection.
   TEST(manager.GetCategoryFileName(group).empty(), ());
 
   auto const trackId = *manager.GetTrackIds(group).begin();
   for (auto const type : {FileType::Kml, FileType::Gpx, FileType::GeoJson})
   {
-    bool finished = false;
-    manager.PrepareTrackFileForSharing(trackId, [&](BookmarkManager::SharingResult const & result)
-    {
-      TEST(result.m_code == BookmarkManager::SharingResult::Code::Success, (result.m_errorString));
-      TEST(base::DeleteFileX(result.m_sharingPath), ());
-      finished = true;
-    }, type);
-    while (!finished)
-      RunNextGuiTask();
+    auto const path = Export([&](auto callback) { manager.PrepareTrackFileForSharing(trackId, callback, type); });
+    TEST_EQUAL(base::GetNameFromFullPathWithoutExt(path), platform::GetLocalizedString("track_title"), (path));
+    TEST(base::DeleteFileX(path), (path));
   }
 
-  finished = false;
-  manager.PrepareFileForSharing({group}, [&](BookmarkManager::SharingResult const & result)
+  for (auto const type : {FileType::GeoJson, FileType::Kml})
   {
-    TEST(result.m_code == BookmarkManager::SharingResult::Code::Success, (result.m_errorString));
-    SCOPE_GUARD(deleteFile, [&] { base::DeleteFileX(result.m_sharingPath); });
-    auto const loaded = LoadKmlFile(result.m_sharingPath, FileType::GeoJson);
-    TEST(loaded != nullptr, ());
-    TEST_EQUAL(loaded->m_areasData, expectedAreas, ());
-    TEST_EQUAL(loaded->m_bookmarksData.size(), 1, ());
-    TEST_EQUAL(loaded->m_tracksData.size(), 1, ());
-    finished = true;
-  }, FileType::GeoJson);
-  while (!finished)
-    RunNextGuiTask();
-
-  finished = false;
-  manager.PrepareFileForSharing({group}, [&](BookmarkManager::SharingResult const & result)
-  {
-    TEST(result.m_code == BookmarkManager::SharingResult::Code::Success, (result.m_errorString));
-    SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(result.m_sharingPath); });
-    ZipFileReader::FileList files;
-    ZipFileReader::FilesList(result.m_sharingPath, files);
-    TEST_EQUAL(files.size(), 1, ());
-    auto const path = base::JoinPath(GetPlatform().SettingsDir(), "exported-areas.kml");
+    auto const path = Export([&](auto callback) { manager.PrepareFileForSharing({group}, callback, type); });
     SCOPE_GUARD(deleteFile, [&] { base::DeleteFileX(path); });
-    ZipFileReader::UnzipFile(result.m_sharingPath, files.front().first, path);
-    auto const loaded = LoadKmlFile(path, FileType::Kml);
-    TEST(loaded != nullptr, ());
+    auto const loaded = type == FileType::Kml
+                          ? LoadKmlData(*ZipFileReader::CreateModelReader(path, "Sharing areas.kml"), type)
+                          : LoadKmlFile(path, type);
+    TEST(loaded, (path));
     TEST_EQUAL(loaded->m_areasData, expectedAreas, ());
     TEST_EQUAL(loaded->m_bookmarksData.size(), 1, ());
     TEST_EQUAL(loaded->m_tracksData.size(), 1, ());
-    finished = true;
-  }, FileType::Kml);
-  while (!finished)
-    RunNextGuiTask();
+  }
 }
 
 UNIT_CLASS_TEST(Runner, Bookmarks_AreaEditsReachDrape)
@@ -3687,7 +3675,7 @@ UNIT_CLASS_TEST(Runner, Bookmarks_AutoSave)
   TEST_EQUAL(kml::GetDefaultStr(kmlData2->m_bookmarksData.front().m_name), "name 3", ());
 }
 
-UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_BackupPreservesDistinctCategories)
+UNIT_CLASS_TEST(GuiQueueTestFixture, Bookmarks_BackupPreservesDistinctCategories)
 {
   std::vector<std::string> const names = {"survey.one", "survey.two", "A/B",           "AB",
                                           "doc",        "Doc",        "OrganicMaps_1", "東京"};
@@ -3708,38 +3696,31 @@ UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_BackupPreservesDistinctCategories)
   BookmarkManager manager(BM_CALLBACKS);
   manager.EnableTestMode(true);
   manager.CreateCategories(std::move(collection));
-  bool finished = false;
-  manager.PrepareAllFilesForSharing([&](BookmarkManager::SharingResult const & result)
+  auto const archive = Export([&](auto callback) { manager.PrepareAllFilesForSharing(callback); });
+  SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(archive); });
+  ZipFileReader::FileList files;
+  ZipFileReader::FilesList(archive, files);
+  TEST_EQUAL(files.size(), names.size() + 1, ());
+  std::set<std::string> portableNames;
+  std::map<std::string, std::string> recovered;
+  for (auto const & [entry, size] : files)
   {
-    TEST(result.m_code == BookmarkManager::SharingResult::Code::Success, (result.m_errorString));
-    SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(result.m_sharingPath); });
-    ZipFileReader::FileList files;
-    ZipFileReader::FilesList(result.m_sharingPath, files);
-    TEST_EQUAL(files.size(), names.size() + 1, ());
-    std::set<std::string> portableNames;
-    std::map<std::string, std::string> recovered;
-    for (auto const & [entry, size] : files)
-    {
-      TEST(portableNames.insert(strings::MakeLowerCase(entry)).second, (entry));
-      if (entry == "doc.kml")
-        continue;
-      auto reader = ZipFileReader::CreateModelReader(result.m_sharingPath, entry);
-      auto data = LoadKmlData(*reader, FileType::Kml);
-      TEST(data != nullptr, (entry));
-      TEST_EQUAL(data->m_bookmarksData.size(), 1, (entry));
-      auto const name = kml::GetDefaultStr(data->m_categoryData.m_name);
-      TEST(recovered.emplace(name, kml::GetDefaultStr(data->m_bookmarksData.front().m_name)).second, (entry, name));
-    }
-    TEST(portableNames.contains("files/survey.one.kml"), ());
-    TEST(portableNames.contains("files/survey.two.kml"), ());
-    TEST_EQUAL(recovered, expected, ());
-    finished = true;
-  });
-  while (!finished)
-    RunNextGuiTask();
+    TEST(portableNames.insert(strings::MakeLowerCase(entry)).second, (entry));
+    if (entry == "doc.kml")
+      continue;
+    auto reader = ZipFileReader::CreateModelReader(archive, entry);
+    auto data = LoadKmlData(*reader, FileType::Kml);
+    TEST(data != nullptr, (entry));
+    TEST_EQUAL(data->m_bookmarksData.size(), 1, (entry));
+    auto const name = kml::GetDefaultStr(data->m_categoryData.m_name);
+    TEST(recovered.emplace(name, kml::GetDefaultStr(data->m_bookmarksData.front().m_name)).second, (entry, name));
+  }
+  TEST(portableNames.contains("files/survey.one.kml"), ());
+  TEST(portableNames.contains("files/survey.two.kml"), ());
+  TEST_EQUAL(recovered, expected, ());
 }
 
-UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_BackupEscapesIndexText)
+UNIT_CLASS_TEST(GuiQueueTestFixture, Bookmarks_BackupEscapesIndexText)
 {
   BookmarkManager manager(BM_CALLBACKS);
   manager.EnableTestMode(true);
@@ -3753,41 +3734,33 @@ UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_BackupEscapesIndexText)
     collection.emplace_back(name + ".kml", std::move(data));
   }
   manager.CreateCategories(std::move(collection));
-  bool finished = false;
-  manager.PrepareAllFilesForSharing([&](BookmarkManager::SharingResult const & result)
+  auto const archive = Export([&](auto callback) { manager.PrepareAllFilesForSharing(callback); });
+  SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(archive); });
+  auto reader = ZipFileReader::CreateModelReader(archive, "doc.kml");
+  std::string content;
+  reader->ReadAsString(content);
+  TEST(LoadKmlData(MemReader(content.data(), content.size()), FileType::Kml) != nullptr, (content));
+  pugi::xml_document index;
+  auto const parsed = index.load_string(content.c_str());
+  TEST(parsed, (parsed.description(), content));
+  ZipFileReader::FileList files;
+  ZipFileReader::FilesList(archive, files);
+  std::set<std::string> linkedFiles;
+  for (auto const & link : index.child("kml").child("Document").children("NetworkLink"))
   {
-    TEST(result.m_code == BookmarkManager::SharingResult::Code::Success, (result.m_errorString));
-    SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(result.m_sharingPath); });
-    auto reader = ZipFileReader::CreateModelReader(result.m_sharingPath, "doc.kml");
-    std::string content;
-    reader->ReadAsString(content);
-    TEST(LoadKmlData(MemReader(content.data(), content.size()), FileType::Kml) != nullptr, (content));
-    pugi::xml_document index;
-    auto const parsed = index.load_string(content.c_str());
-    TEST(parsed, (parsed.description(), content));
-    ZipFileReader::FileList files;
-    ZipFileReader::FilesList(result.m_sharingPath, files);
-    std::set<std::string> linkedFiles;
-    for (auto const & link : index.child("kml").child("Document").children("NetworkLink"))
-    {
-      std::string const href = link.child("Link").child("href").text().as_string();
-      TEST(href.starts_with("files/"), (href));
-      TEST_EQUAL(href.find_first_of("#? &"), std::string::npos, (href));
-      url::Url const reference("https://example.com/" + href);
-      auto const path = url::UrlDecode(reference.GetPath());
-      TEST_EQUAL(link.child("name").text().as_string(), base::GetNameFromFullPathWithoutExt(path), ());
-      TEST(linkedFiles.insert(path).second, (path));
-      TEST(std::any_of(files.begin(), files.end(), [&](auto const & file) { return file.first == path; }),
-           (href, path));
-    }
-    TEST_EQUAL(linkedFiles.size(), 3, (content));
-    finished = true;
-  });
-  while (!finished)
-    RunNextGuiTask();
+    std::string const href = link.child("Link").child("href").text().as_string();
+    TEST(href.starts_with("files/"), (href));
+    TEST_EQUAL(href.find_first_of("#? &"), std::string::npos, (href));
+    url::Url const reference("https://example.com/" + href);
+    auto const path = url::UrlDecode(reference.GetPath());
+    TEST_EQUAL(link.child("name").text().as_string(), base::GetNameFromFullPathWithoutExt(path), ());
+    TEST(linkedFiles.insert(path).second, (path));
+    TEST(std::any_of(files.begin(), files.end(), [&](auto const & file) { return file.first == path; }), (href, path));
+  }
+  TEST_EQUAL(linkedFiles.size(), 3, (content));
 }
 
-UNIT_CLASS_TEST(Runner, ExportAll)
+UNIT_CLASS_TEST(GuiQueueTestFixture, ExportAll)
 {
   std::string const gpxFiles[] = {GetPlatform().TestsDataPathForFile("test_data/gpx/route.gpx"),
                                   GetPlatform().TestsDataPathForFile("test_data/gpx/points.gpx"),
@@ -3803,65 +3776,43 @@ UNIT_CLASS_TEST(Runner, ExportAll)
   bmManager.CreateCategories(std::move(kmlDataCollection));
   TEST_EQUAL(bmManager.GetBmGroupsCount(), 4, ());
 
-  auto categories = bmManager.GetUnsortedBmGroupsIdList();
-  auto const checker = [](BookmarkManager::SharingResult const & result)
+  auto const kmz = Export([&](auto callback) { bmManager.PrepareAllFilesForSharing(callback); });
+  SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(kmz); });
+  ZipFileReader::FileList files;
+  ZipFileReader::FilesList(kmz, files);
+  TEST_EQUAL(files.size(), 5, ());
+  for (auto const * name : {"doc.kml", "files/new.kml", "files/Some random route.kml", "files/OrganicMaps_1.kml",
+                            "files/OrganicMaps_2.kml"})
   {
-    auto kmz = result.m_sharingPath;
-    ZipFileReader::FileList files;
-    ZipFileReader::FilesList(kmz, files);
-    TEST_EQUAL(files.size(), 5, ("5 files are expected in kmz"));
-    auto index = "doc.kml";
-    std::vector<std::string> expectedFiles = {"doc.kml", "files/new.kml", "files/Some random route.kml",
-                                              "files/OrganicMaps_1.kml", "files/OrganicMaps_2.kml"};
-    for (auto const & file : files)
-      TEST(std::find(expectedFiles.begin(), expectedFiles.end(), file.first) != expectedFiles.end(), ());
-    auto indexPath = base::JoinPath(GetPlatform().TmpDir(), index);
-    ZipFileReader::UnzipFile(kmz, index, indexPath);
-    std::string indexContent;
-    FileReader(indexPath).ReadAsString(indexContent);
-    std::string expectedIndexContent;
-    FileReader(GetPlatform().TestsDataPathForFile("test_data/kml/kmz_index.kml")).ReadAsString(expectedIndexContent);
-    TEST_EQUAL(expectedIndexContent, indexContent, ("Index content doesnt match expected value"));
-    auto tmpPath = base::JoinPath(GetPlatform().TmpDir(), "tmp.xml");
-    for (auto const & file : files)
-    {
-      base::DeleteFileX(tmpPath);
-      ZipFileReader::UnzipFile(kmz, file.first, tmpPath);
-    }
-    TEST(base::DeleteFileX(kmz), ());
-    TEST(base::DeleteFileX(indexPath), ());
-    TEST(base::DeleteFileX(tmpPath), ());
-  };
-  // We use FileType::Kml for both single and all tracks export. File structure is determined based on categories
-  // size
-  bmManager.PrepareFileForSharing(std::move(categories), checker, FileType::Kml);
+    auto const reader = ZipFileReader::CreateModelReader(kmz, name);
+    TEST_GREATER(reader->Size(), 0, (name));
+  }
+  std::string indexContent;
+  ZipFileReader::CreateModelReader(kmz, "doc.kml")->ReadAsString(indexContent);
+  std::string expectedIndexContent;
+  FileReader(GetPlatform().TestsDataPathForFile("test_data/kml/kmz_index.kml")).ReadAsString(expectedIndexContent);
+  TEST_EQUAL(indexContent, expectedIndexContent, ());
 }
 
-UNIT_CLASS_TEST(Runner, ExportSingleUnicode)
+UNIT_CLASS_TEST(GuiQueueTestFixture, ExportSingleUnicode)
 {
-  string file = GetPlatform().TestsDataPathForFile("test_data/gpx/Üφήが1.gpx");
-  BookmarkManager bmManager(BM_CALLBACKS);
-  bmManager.EnableTestMode(true);
-  BookmarkManager::KMLDataCollection kmlDataCollection;
-  kmlDataCollection.emplace_back(file, LoadKmlFile(file, FileType::Gpx));
-  bmManager.CreateCategories(std::move(kmlDataCollection));
-  auto categories = bmManager.GetUnsortedBmGroupsIdList();
-  auto const checker = [](BookmarkManager::SharingResult const & result)
-  {
-    auto kmz = result.m_sharingPath;
-    ZipFileReader::FileList files;
-    ZipFileReader::FilesList(kmz, files);
-    TEST_EQUAL(1, files.size(), ());
-    TEST_EQUAL("OrganicMaps.kml", files.at(0).first, ());
-    auto tmpPath = base::JoinPath(GetPlatform().TmpDir(), "tmp.xml");
-    ZipFileReader::UnzipFile(kmz, files.at(0).first, tmpPath);
-    TEST(base::DeleteFileX(kmz), ());
-    TEST(base::DeleteFileX(tmpPath), ());
-  };
-  bmManager.PrepareFileForSharing(std::move(categories), checker, FileType::Kml);
+  auto const file = GetPlatform().TestsDataPathForFile("test_data/gpx/Üφήが1.gpx");
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  BookmarkManager::KMLDataCollection collection;
+  collection.emplace_back(file, LoadKmlFile(file, FileType::Gpx));
+  manager.CreateCategories(std::move(collection));
+
+  auto const kmz = Export([&](auto callback) { manager.PrepareAllFilesForSharing(callback); });
+  SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(kmz); });
+  ZipFileReader::FileList files;
+  ZipFileReader::FilesList(kmz, files);
+  TEST_EQUAL(files.size(), 1, ());
+  TEST_EQUAL(files.front().first, "OrganicMaps.kml", ());
+  TEST_GREATER(ZipFileReader::CreateModelReader(kmz, files.front().first)->Size(), 0, ());
 }
 
-UNIT_CLASS_TEST(Runner, ExportSingleMultilingualCategoryName)
+UNIT_CLASS_TEST(GuiQueueTestFixture, ExportSingleMultilingualCategoryName)
 {
   BookmarkManager bmManager(BM_CALLBACKS);
   bmManager.EnableTestMode(true);
@@ -3876,93 +3827,62 @@ UNIT_CLASS_TEST(Runner, ExportSingleMultilingualCategoryName)
   kml::SetDefaultStr(bookmark.m_name, "Bookmark");
   bmManager.GetEditSession().CreateBookmark(std::move(bookmark), categoryId);
 
-  auto const checker = [](BookmarkManager::SharingResult const & result)
-  {
-    TEST(result.m_code == BookmarkManager::SharingResult::Code::Success, (result.m_errorString));
-    TEST_EQUAL(base::FileNameFromFullPath(result.m_sharingPath), "Kategorie.geojson", ());
-    TEST(base::DeleteFileX(result.m_sharingPath), ());
-  };
-  bmManager.PrepareFileForSharing(kml::GroupIdCollection{categoryId}, checker, FileType::GeoJson);
+  auto const path =
+      Export([&](auto callback) { bmManager.PrepareFileForSharing({categoryId}, callback, FileType::GeoJson); });
+  TEST_EQUAL(base::FileNameFromFullPath(path), "Kategorie.geojson", ());
+  TEST(base::DeleteFileX(path), ());
 }
 
-UNIT_CLASS_TEST(Runner, ExportSingleTrackKmz)
+UNIT_CLASS_TEST(GuiQueueTestFixture, ExportSingleTrack)
 {
-  std::string const file = GetPlatform().TestsDataPathForFile("test_data/gpx/export_test.gpx");
-  BookmarkManager bmManager(BM_CALLBACKS);
-  bmManager.EnableTestMode(true);
-  BookmarkManager::KMLDataCollection kmlDataCollection;
-  kmlDataCollection.emplace_back(file, LoadKmlFile(file, FileType::Gpx));
-  bmManager.CreateCategories(std::move(kmlDataCollection));
+  auto const file = GetPlatform().TestsDataPathForFile("test_data/gpx/export_test.gpx");
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  BookmarkManager::KMLDataCollection collection;
+  collection.emplace_back(file, LoadKmlFile(file, FileType::Gpx));
+  manager.CreateCategories(std::move(collection));
 
-  auto const kmzChecker = [](BookmarkManager::SharingResult const & result)
-  {
-    auto filePath = result.m_sharingPath;
-    TEST(filePath.find("Some random route.kmz") != std::string::npos, ());
-    ZipFileReader::FileList files;
-    ZipFileReader::FilesList(filePath, files);
-    std::string kmlFileName = "Some random route.kml";
-    auto kmlFilePath = base::JoinPath(GetPlatform().TmpDir(), kmlFileName);
-    ZipFileReader::UnzipFile(filePath, kmlFileName, kmlFilePath);
-    auto fileData = LoadKmlFile(kmlFilePath, FileType::Kml);
-    TEST_EQUAL(1, fileData->m_tracksData.size(), ());
-    TEST(base::DeleteFileX(filePath), ());
-    TEST(base::DeleteFileX(kmlFilePath), ());
-  };
+  auto const & tracks = manager.GetTrackIds(manager.GetUnsortedBmGroupsIdList().front());
+  auto const it =
+      std::ranges::find_if(tracks, [&](auto id) { return manager.GetTrack(id)->GetName() == "Some random route"; });
+  TEST(it != tracks.end(), ());
+  auto const id = *it;
+  auto const exportTrack = [&](FileType type)
+  { return Export([&](auto callback) { manager.PrepareTrackFileForSharing(id, callback, type); }); };
 
-  auto category = bmManager.GetUnsortedBmGroupsIdList()[0];
-  auto tracks = bmManager.GetTrackIds(category);
-  for (auto const & trackId : tracks)
-  {
-    auto track = bmManager.GetTrack(trackId);
-    if (track->GetName().find("Some random route") != std::string::npos)
-      bmManager.PrepareTrackFileForSharing(track->GetId(), kmzChecker, FileType::Kml);
-  }
+  auto const kmz = exportTrack(FileType::Kml);
+  SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(kmz); });
+  TEST_EQUAL(base::FileNameFromFullPath(kmz), "Some random route.kmz", ());
+  auto const kml = LoadKmlData(*ZipFileReader::CreateModelReader(kmz, "Some random route.kml"), FileType::Kml);
+  TEST(kml, ());
+  TEST_EQUAL(kml->m_tracksData.size(), 1, ());
+  TEST(kml->m_bookmarksData.empty(), ());
+
+  manager.GetEditSession().GetTrackForEdit(id)->SetName(".A/B");
+  auto const gpx = exportTrack(FileType::Gpx);
+  SCOPE_GUARD(deleteGpx, [&] { base::DeleteFileX(gpx); });
+  TEST_EQUAL(base::FileNameFromFullPath(gpx), "AB.gpx", ());
+  auto const data = LoadKmlFile(gpx, FileType::Gpx);
+  TEST(data, ());
+  TEST_EQUAL(data->m_tracksData.size(), 1, ());
+  TEST_EQUAL(kml::GetDefaultStr(data->m_tracksData.front().m_name), ".A/B", ());
+  TEST(data->m_bookmarksData.empty(), ());
+
+  manager.GetEditSession().GetTrackForEdit(id)->SetName("   ");
+  auto const unnamed = exportTrack(FileType::Gpx);
+  TEST_EQUAL(base::GetNameFromFullPathWithoutExt(unnamed), platform::GetLocalizedString("track_title"), ());
+  TEST(base::DeleteFileX(unnamed), ());
 }
 
-UNIT_CLASS_TEST(Runner, ExportSingleTrackGpx)
+UNIT_CLASS_TEST(GuiQueueTestFixture, ExportSingleGpx)
 {
-  std::string const file = GetPlatform().TestsDataPathForFile("test_data/gpx/export_test.gpx");
-  BookmarkManager bmManager(BM_CALLBACKS);
-  bmManager.EnableTestMode(true);
-  BookmarkManager::KMLDataCollection kmlDataCollection;
-  kmlDataCollection.emplace_back(file, LoadKmlFile(file, FileType::Gpx));
-  bmManager.CreateCategories(std::move(kmlDataCollection));
-
-  auto const gpxChecker = [](BookmarkManager::SharingResult const & result)
-  {
-    auto filePath = result.m_sharingPath;
-    TEST(filePath.find("Some random route.gpx") != std::string::npos, ());
-    auto fileData = LoadKmlFile(filePath, FileType::Gpx);
-    TEST_EQUAL(1, fileData->m_tracksData.size(), ());
-    TEST(base::DeleteFileX(filePath), ());
-  };
-
-  auto category = bmManager.GetUnsortedBmGroupsIdList()[0];
-  auto tracks = bmManager.GetTrackIds(category);
-  for (auto const & trackId : tracks)
-  {
-    auto track = bmManager.GetTrack(trackId);
-    if (track->GetName().find("Some random route") != std::string::npos)
-      bmManager.PrepareTrackFileForSharing(track->GetId(), gpxChecker, FileType::Gpx);
-  }
-}
-
-UNIT_CLASS_TEST(Runner, ExportSingleGpx)
-{
-  std::string const file = GetPlatform().TestsDataPathForFile("test_data/gpx/route.gpx");
-  BookmarkManager bmManager(BM_CALLBACKS);
-  bmManager.EnableTestMode(true);
-  BookmarkManager::KMLDataCollection kmlDataCollection;
-  kmlDataCollection.emplace_back(file, LoadKmlFile(file, FileType::Gpx));
-  bmManager.CreateCategories(std::move(kmlDataCollection));
-  auto categories = bmManager.GetUnsortedBmGroupsIdList();
-  auto const checker = [](BookmarkManager::SharingResult const & result)
-  {
-    auto const filePath = result.m_sharingPath;
-    TEST(filePath.find("Some random route.gpx") != std::string::npos, ());
-    TEST(base::DeleteFileX(filePath), ());
-  };
-  bmManager.PrepareFileForSharing(std::move(categories), checker, FileType::Gpx);
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const group = manager.CreateBookmarkCategory(".Morning", false /* autoSave */);
+  CreateLineTrack(manager, group);
+  auto const path = Export([&](auto callback) { manager.PrepareFileForSharing({group}, callback, FileType::Gpx); });
+  TEST_EQUAL(base::FileNameFromFullPath(path), "Morning.gpx", ());
+  TEST(base::DeleteFileX(path), ());
 }
 
 UNIT_TEST(Bookmarks_SaveToMissingDirectory)
@@ -3972,7 +3892,7 @@ UNIT_TEST(Bookmarks_SaveToMissingDirectory)
   TEST(!SaveKmlFileSafe({}, path, FileType::Kml), (path));
 }
 
-UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_BackupWriteFailure)
+UNIT_CLASS_TEST(GuiQueueTestFixture, Bookmarks_BackupWriteFailure)
 {
   BookmarkManager manager(BM_CALLBACKS);
   manager.EnableTestMode(true);
@@ -3981,22 +3901,13 @@ UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_BackupWriteFailure)
   for (auto const & path : {first, second})
     manager.CreateBookmarkCategory(base::GetNameFromFullPathWithoutExt(path), false /* autoSave */);
 
-  using Code = BookmarkManager::SharingResult::Code;
   auto const check = [&](std::string const & blocked, Code expected)
   {
     // A directory blocks the list's atomic rename or the index file's open.
     TEST_EQUAL(Platform::MkDir(blocked), Platform::ERR_OK, (blocked));
     SCOPE_GUARD(remove, [&] { Platform::RmDir(blocked); });
     base::ScopedLogAbortLevelChanger const expectedError(LCRITICAL);
-    bool finished = false;
-    manager.PrepareAllFilesForSharing([&](BookmarkManager::SharingResult const & result)
-    {
-      TEST(result.m_code == expected, (result.m_sharingPath, result.m_errorString));
-      TEST(result.m_sharingPath.empty(), (result.m_sharingPath));
-      finished = true;
-    });
-    while (!finished)
-      RunNextGuiTask();
+    Export([&](auto callback) { manager.PrepareAllFilesForSharing(callback); }, expected);
     TEST(!Platform::IsFileExistsByFullPath(first), (first));
   };
   check(second, Code::FileError);
@@ -4099,7 +4010,7 @@ UNIT_CLASS_TEST(Runner, Bookmarks_RecentlyDeleted)
   TEST(!Platform::IsFileExistsByFullPath(deletedFilePath), ());
 }
 
-UNIT_CLASS_TEST(Runner, Bookmarks_EditReloadedTrackWithMissingAltitude)
+UNIT_CLASS_TEST(GuiQueueTestFixture, Bookmarks_EditReloadedTrackWithMissingAltitude)
 {
   kml::FileData source;
   auto & data = source.m_tracksData.emplace_back();
@@ -4147,14 +4058,13 @@ UNIT_CLASS_TEST(Runner, Bookmarks_EditReloadedTrackWithMissingAltitude)
   };
   checkMetadata(*checkFile(path));
 
-  manager.PrepareTrackFileForSharing(trackId, [&](BookmarkManager::SharingResult const & result)
-  {
-    TEST(result.m_code == BookmarkManager::SharingResult::Code::Success, (result.m_errorString));
-    SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(result.m_sharingPath); });
-    auto const files = GetKMLOrGPXFilesPathsToLoad(result.m_sharingPath);
-    TEST_EQUAL(files.size(), 1, ());
-    checkMetadata(*checkFile(files.front()));
-  }, FileType::Kml);
+  auto const archive =
+      Export([&](auto callback) { manager.PrepareTrackFileForSharing(trackId, callback, FileType::Kml); });
+  SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(archive); });
+  auto const files = GetKMLOrGPXFilesPathsToLoad(archive);
+  TEST_EQUAL(files.size(), 1, ());
+  SCOPE_GUARD(deleteFile, [&] { base::DeleteFileX(files.front()); });
+  checkMetadata(*checkFile(files.front()));
 }
 
 UNIT_CLASS_TEST(Runner, Bookmarks_TestSaveRoute)

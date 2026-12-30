@@ -352,25 +352,14 @@ public:
       FileError
     };
 
-    SharingResult(kml::GroupIdCollection && categoriesIds, std::string && sharingPath, std::string_view mimeType)
-      : m_categoriesIds(categoriesIds)
-      , m_code(Code::Success)
-      , m_sharingPath(std::move(sharingPath))
+    SharingResult(std::string && path, std::string_view mimeType)
+      : m_code(Code::Success)
+      , m_sharingPath(std::move(path))
       , m_mimeType(mimeType)
     {}
 
-    SharingResult(kml::GroupIdCollection && categoriesIds, Code code)
-      : m_categoriesIds(std::move(categoriesIds))
-      , m_code(code)
-    {}
+    SharingResult(Code code, std::string error = {}) : m_code(code), m_errorString(std::move(error)) {}
 
-    SharingResult(kml::GroupIdCollection && categoriesIds, Code code, std::string && errorString)
-      : m_categoriesIds(std::move(categoriesIds))
-      , m_code(code)
-      , m_errorString(std::move(errorString))
-    {}
-
-    kml::MarkIdCollection m_categoriesIds;
     Code m_code;
     std::string m_sharingPath;
     std::string m_mimeType;
@@ -378,7 +367,7 @@ public:
   };
 
   using SharingHandler = platform::SafeCallback<void(SharingResult const & result)>;
-  void PrepareFileForSharing(kml::GroupIdCollection && categoriesIds, SharingHandler && handler, FileType fileType);
+  void PrepareFileForSharing(kml::GroupIdCollection const & categoryIds, SharingHandler && handler, FileType fileType);
   void PrepareTrackFileForSharing(kml::TrackId trackId, SharingHandler && handler, FileType fileType);
   void PrepareAllFilesForSharing(SharingHandler && handler);
 
@@ -700,7 +689,7 @@ private:
 
   std::unique_ptr<kml::FileData> CollectBmGroupKMLData(BookmarkCategory const * group) const;
   KMLDataCollectionPtr PrepareToSaveBookmarks(kml::GroupIdCollection const & groupIdCollection);
-  KMLDataCollectionPtr PrepareToSaveBookmarksForTrack(kml::TrackId trackId);
+  void ShareFiles(KMLDataCollectionPtr collection, SharingHandler && handler, FileType fileType);
 
   bool HasDuplicatedIds(kml::FileData const & fileData) const;
   void SetUniqueName(kml::CategoryData & data, kml::MarkGroupId excludedGroupId);

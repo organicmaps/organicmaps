@@ -77,7 +77,7 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
   private static final String OPTIONS_MENU_ID = "OPTIONS_MENU_BOTTOM_SHEET";
   private static final String DELETE_SELECTED_REQUEST_KEY = "DeleteSelectedBookmarksConfirmation";
 
-  private ActivityResultLauncher<SharingUtils.SharingIntent> shareLauncher;
+  private final BookmarksSharingHelper mSharing = new BookmarksSharingHelper(this);
   private final ActivityResultLauncher<Intent> startBookmarkSettingsForResult = registerForActivityResult(
       new ActivityResultContracts.StartActivityForResult(), activityResult -> { handleActivityResult(); });
 
@@ -204,8 +204,6 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     if (mViewModel.isFromEarlierLoad(loadingGeneration))
       mViewModel.dropState();
     mViewModel.bindToLoad(loadingGeneration);
-
-    shareLauncher = SharingUtils.RegisterLauncher(this);
   }
 
   @NonNull
@@ -1117,9 +1115,7 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
 
   private void onShareOptionSelected(FileType fileType)
   {
-    long catId = mCategoryDataSource.getData().getId();
-    BookmarksSharingHelper.INSTANCE.prepareBookmarkCategoryForSharing(requireActivity(), shareLauncher, catId,
-                                                                      fileType);
+    mSharing.shareCategory(mCategoryDataSource.getData().getId(), fileType);
   }
 
   private void onSettingsOptionSelected()
@@ -1438,7 +1434,7 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     items.add(new MenuBottomSheetItem(visible ? R.string.hide_track : R.string.show_track,
                                       visible ? R.drawable.ic_hide : R.drawable.ic_show,
                                       () -> onToggleVisibility(track.getTrackId(), BookmarkListAdapter.TYPE_TRACK)));
-    items.addAll(ExportMenuItems.create(fileType -> onShareTrackSelected(track.getTrackId(), fileType)));
+    items.addAll(ExportMenuItems.create(fileType -> mSharing.shareTrack(track, fileType)));
     items.add(new MenuBottomSheetItem(R.string.delete, R.drawable.ic_delete, this::onDeleteFocusedItemSelected));
     return items;
   }
@@ -1453,11 +1449,6 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
                                       () -> onToggleVisibility(area.getAreaId(), BookmarkListAdapter.TYPE_AREA)));
     items.add(new MenuBottomSheetItem(R.string.delete, R.drawable.ic_delete, this::onDeleteFocusedItemSelected));
     return items;
-  }
-
-  private void onShareTrackSelected(long trackId, FileType fileType)
-  {
-    BookmarksSharingHelper.INSTANCE.prepareTrackForSharing(requireActivity(), shareLauncher, trackId, fileType);
   }
 
   private void handleActivityResult()

@@ -26,7 +26,6 @@ import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
-import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -173,7 +172,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   // Downloader`s stuff
   private DownloaderStatusIcon mDownloaderIcon;
   private TextView mDownloaderInfo;
-  private ActivityResultLauncher<SharingUtils.SharingIntent> shareLauncher;
+  private final BookmarksSharingHelper mSharing = new BookmarksSharingHelper(this);
   private int mStorageCallbackSlot;
   @Nullable
   private CountryItem mCurrentCountry;
@@ -247,7 +246,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
                            @Nullable Bundle savedInstanceState)
   {
     mViewModel = new ViewModelProvider(requireActivity()).get(PlacePageViewModel.class);
-    shareLauncher = SharingUtils.RegisterLauncher(this);
     return inflater.inflate(R.layout.place_page, container, false);
   }
 
@@ -1194,8 +1192,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   {
     if (!(mMapObject instanceof Track track))
       return;
-    BookmarksSharingHelper.INSTANCE.prepareTrackForSharing(requireActivity(), shareLauncher, track.getTrackId(),
-                                                           fileType);
+    mSharing.shareTrack(track, fileType);
   }
 
   @Nullable

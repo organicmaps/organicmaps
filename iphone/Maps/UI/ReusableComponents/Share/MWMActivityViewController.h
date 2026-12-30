@@ -1,5 +1,10 @@
 NS_ASSUME_NONNULL_BEGIN
 
+typedef NS_ENUM(NSInteger, MWMFileShareType) {
+  MWMFileShareTypeTrack,
+  MWMFileShareTypeBookmarks
+} NS_SWIFT_NAME(FileShareType);
+
 NS_SWIFT_NAME(ActivityViewController)
 @interface MWMActivityViewController : UIActivityViewController
 
@@ -9,8 +14,8 @@ NS_SWIFT_NAME(ActivityViewController)
 
 + (instancetype)shareControllerForCurrentPlacePage;
 
-+ (instancetype)shareControllerForURL:(nullable NSURL *)url
-                              message:(NSString *)message
++ (instancetype)shareControllerForURL:(NSURL *)url
+                                 type:(MWMFileShareType)type
                           displayName:(nullable NSString *)displayName
                     completionHandler:(nullable UIActivityViewControllerCompletionWithItemsHandler)completionHandler;
 

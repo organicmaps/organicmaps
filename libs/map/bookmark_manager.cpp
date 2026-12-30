@@ -85,7 +85,7 @@ public:
   m2::PointD m_globalCenter;
 };
 
-std::string GetFileNameForExport(BookmarkManager::KMLDataCollectionPtr::element_type::value_type const & kmlToShare)
+std::string GetFileNameForExport(BookmarkManager::KMLDataCollection::value_type const & kmlToShare)
 {
   // Same name resolution as the exported file content, so a category named in one language only
   // is not shared under its on-disk file name.
@@ -99,49 +99,6 @@ std::string GetFileNameForExport(BookmarkManager::KMLDataCollectionPtr::element_
 std::string CategoryFileName(BookmarkCategory const & category)
 {
   return base::FileNameFromFullPath(category.GetFileName());
-}
-
-BookmarkManager::SharingResult ExportSingleFileKml(
-    BookmarkManager::KMLDataCollectionPtr::element_type::value_type const & kmlToShare)
-{
-  std::string const fileName = GetFileNameForExport(kmlToShare);
-
-  auto const filePath = base::JoinPath(GetPlatform().TmpDir(), fileName + std::string{kKmlExtension});
-  SCOPE_GUARD(fileGuard, std::bind(&base::DeleteFileX, filePath));
-
-  auto const categoryId = kmlToShare.second->m_categoryData.m_id;
-
-  if (!SaveKmlFileSafe(*kmlToShare.second, filePath, FileType::Kml))
-    return {{categoryId}, BookmarkManager::SharingResult::Code::FileError, "Bookmarks file does not exist."};
-
-  auto tmpFilePath = base::JoinPath(GetPlatform().TmpDir(), fileName + std::string{kKmzExtension});
-
-  if (!CreateZipFromFiles({filePath}, tmpFilePath))
-    return {{categoryId}, BookmarkManager::SharingResult::Code::ArchiveError, "Could not create archive."};
-
-  return {{categoryId}, std::move(tmpFilePath), kKMZMimeType};
-}
-
-BookmarkManager::SharingResult ExportSingleFileGpx(
-    BookmarkManager::KMLDataCollectionPtr::element_type::value_type const & kmlToShare)
-{
-  std::string const fileName = GetFileNameForExport(kmlToShare);
-  auto filePath = base::JoinPath(GetPlatform().TmpDir(), fileName + std::string{kGpxExtension});
-  auto const categoryId = kmlToShare.second->m_categoryData.m_id;
-  if (!SaveKmlFileSafe(*kmlToShare.second, filePath, FileType::Gpx))
-    return {{categoryId}, BookmarkManager::SharingResult::Code::FileError, "Bookmarks file does not exist."};
-  return {{categoryId}, std::move(filePath), kGPXMimeType};
-}
-
-BookmarkManager::SharingResult ExportSingleFileGeoJson(
-    BookmarkManager::KMLDataCollectionPtr::element_type::value_type const & kmlToShare)
-{
-  std::string const fileName = GetFileNameForExport(kmlToShare);
-  auto filePath = base::JoinPath(GetPlatform().TmpDir(), fileName + std::string(kGeoJsonExtension));
-  auto const categoryId = kmlToShare.second->m_categoryData.m_id;
-  if (!SaveKmlFileSafe(*kmlToShare.second, filePath, FileType::GeoJson))
-    return {{categoryId}, BookmarkManager::SharingResult::Code::FileError, "Could not export the list as GeoJSON."};
-  return {{categoryId}, std::move(filePath), kGeoJsonMimeType};
 }
 
 void WriteIndexFile(Writer & fileWriter, BookmarkManager::KMLDataCollection const & collection,
@@ -172,14 +129,11 @@ void WriteIndexFile(Writer & fileWriter, BookmarkManager::KMLDataCollection cons
   fileWriter.Write(content.data(), content.size());
 }
 
-BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataCollectionPtr collection)
+BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataCollection const & collection)
 {
   auto const kmzFileName = "OrganicMapsBackup_" + std::to_string(base::GenerateYYMMDD(time(nullptr)));
   auto kmzFilePath = base::JoinPath(GetPlatform().TmpDir(), kmzFileName + std::string{kKmzExtension});
   auto const filesDir = "files/";
-  kml::GroupIdCollection categoriesIds;
-  for (auto const & kmlToExport : *collection)
-    categoriesIds.push_back(kmlToExport.second->m_categoryData.m_id);
   std::vector<std::string> filesInArchive;
   std::vector<std::string> pathsForArchive;
 
@@ -192,7 +146,7 @@ BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataColle
   int suffix = 1;
   // Reserve the index name and keep temporary files distinct on case-insensitive filesystems.
   std::unordered_set<std::string> reservedNames{"doc"};
-  for (auto const & kmlToExport : *collection)
+  for (auto const & kmlToExport : collection)
   {
     std::string fileName = GetFileNameForExport(kmlToExport);
     if (!strings::IsASCIIString(fileName))
@@ -202,9 +156,7 @@ BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataColle
       fileName = stem + std::to_string(counter);
     auto const kmlPath = base::JoinPath(GetPlatform().TmpDir(), fileName + std::string{kKmlExtension});
     if (!SaveKmlFileSafe(*kmlToExport.second, kmlPath, FileType::Kml))
-      return {{kmlToExport.second->m_categoryData.m_id},
-              BookmarkManager::SharingResult::Code::FileError,
-              "Could not save the list."};
+      return {BookmarkManager::SharingResult::Code::FileError, "Could not save the list."};
     pathsForArchive.push_back(kmlPath);
     filesInArchive.push_back(filesDir + fileName + std::string{kKmlExtension});
   }
@@ -214,34 +166,53 @@ BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataColle
   {
     FileWriter writer(indexFilePath);
     pathsForArchive.insert(pathsForArchive.begin(), indexFilePath);
-    WriteIndexFile(writer, *collection, filesInArchive);
+    WriteIndexFile(writer, collection, filesInArchive);
   }
   catch (Writer::Exception const & e)
   {
     LOG(LWARNING, ("Could not write backup index", indexFilePath, e.what()));
-    return {std::move(categoriesIds), BookmarkManager::SharingResult::Code::ArchiveError, "Could not create archive."};
+    return {BookmarkManager::SharingResult::Code::ArchiveError, "Could not create archive."};
   }
   filesInArchive.insert(filesInArchive.begin(), "doc.kml");
   if (!CreateZipFromFiles(pathsForArchive, filesInArchive, kmzFilePath))
-    return {std::move(categoriesIds), BookmarkManager::SharingResult::Code::ArchiveError, "Could not create archive."};
-  return {std::move(categoriesIds), std::move(kmzFilePath), kKMZMimeType};
+    return {BookmarkManager::SharingResult::Code::ArchiveError, "Could not create archive."};
+  return {std::move(kmzFilePath), kKMZMimeType};
 }
 
-BookmarkManager::SharingResult GetFileForSharing(BookmarkManager::KMLDataCollectionPtr collection, FileType fileType)
+BookmarkManager::SharingResult GetFileForSharing(BookmarkManager::KMLDataCollection const & collection,
+                                                 FileType fileType)
 {
-  if (collection->size() > 1)
+  if (collection.size() > 1)
     return ExportMultipleFiles(collection);
+
+  using Code = BookmarkManager::SharingResult::Code;
+  std::string_view mimeType;
   switch (fileType)
   {
-  case FileType::Kml: return ExportSingleFileKml(collection->front());
-  case FileType::Gpx: return ExportSingleFileGpx(collection->front());
-  case FileType::GeoJson: return ExportSingleFileGeoJson(collection->front());
-  default:
-    LOG(LERROR, ("Unexpected file type", fileType));
-    return {{collection->front().second->m_categoryData.m_id},
-            BookmarkManager::SharingResult::Code::FileError,
-            "Unexpected file type"};
+  case FileType::Kml: mimeType = kKMZMimeType; break;
+  case FileType::Gpx: mimeType = kGPXMimeType; break;
+  case FileType::GeoJson: mimeType = kGeoJsonMimeType; break;
+  default: UNREACHABLE();
   }
+
+  auto const & file = collection.front();
+  auto name = GetFileNameForExport(file);
+  // A leading dot hides the attachment in file browsers.
+  name.erase(0, name.find_first_not_of(" ."));
+  if (name.empty())
+    name = file.first.empty() ? platform::GetLocalizedString("track_title") : kDefaultBookmarksFileName;
+  auto path = base::JoinPath(GetPlatform().TmpDir(), name + std::string(GetFileTypeExtension(fileType)));
+  if (!SaveKmlFileSafe(*file.second, path, fileType))
+    return {Code::FileError, "Could not save the file."};
+
+  if (fileType != FileType::Kml)
+    return {std::move(path), mimeType};
+
+  SCOPE_GUARD(removeKml, [&] { base::DeleteFileX(path); });
+  auto kmz = base::JoinPath(GetPlatform().TmpDir(), name + std::string(kKmzExtension));
+  if (!CreateZipFromFiles({path}, kmz))
+    return {Code::ArchiveError, "Could not create archive."};
+  return {std::move(kmz), mimeType};
 }
 
 std::string ToString(BookmarkManager::SortingType type)
@@ -3015,20 +2986,6 @@ bool BookmarkManager::SaveBookmarkCategory(kml::MarkGroupId groupId, Writer & wr
   return SaveKmlData(*kmlData, writer, fileType);
 }
 
-BookmarkManager::KMLDataCollectionPtr BookmarkManager::PrepareToSaveBookmarksForTrack(kml::TrackId trackId)
-{
-  CHECK_THREAD_CHECKER(m_threadChecker, ());
-  auto const & track = GetTrack(trackId);
-
-  auto fileData = std::make_unique<kml::FileData>();
-  kml::SetDefaultStr(fileData->m_categoryData.m_name, track->GetName());
-  fileData->m_tracksData.push_back(track->GetData());
-
-  auto collection = std::make_shared<KMLDataCollection>();
-  collection->emplace_back("", std::move(fileData));
-  return collection;
-}
-
 BookmarkManager::KMLDataCollectionPtr BookmarkManager::PrepareToSaveBookmarks(
     kml::GroupIdCollection const & groupIdCollection)
 {
@@ -3096,24 +3053,32 @@ void BookmarkManager::SaveBookmarks(kml::GroupIdCollection const & groupIdCollec
   });
 }
 
+void BookmarkManager::ShareFiles(KMLDataCollectionPtr collection, SharingHandler && handler, FileType fileType)
+{
+  auto task = [collection = std::move(collection), handler = std::move(handler), fileType]
+  { handler(GetFileForSharing(*collection, fileType)); };
+  if (m_testModeEnabled)
+    task();
+  else
+    GetPlatform().RunTask(Platform::Thread::File, std::move(task));
+}
+
 void BookmarkManager::PrepareTrackFileForSharing(kml::TrackId trackId, SharingHandler && handler, FileType fileType)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   ASSERT(handler, ());
-  auto collection = PrepareToSaveBookmarksForTrack(trackId);
-  if (m_testModeEnabled)
-  {
-    handler(GetFileForSharing(std::move(collection), fileType));
-  }
-  else
-  {
-    GetPlatform().RunTask(Platform::Thread::File, [collection = std::move(collection), handler = std::move(handler),
-                                                   fileType = fileType]() mutable
-    { handler(GetFileForSharing(std::move(collection), fileType)); });
-  }
+  auto const * track = GetTrack(trackId);
+  ASSERT(track, (trackId));
+  auto fileData = std::make_unique<kml::FileData>();
+  kml::SetDefaultStr(fileData->m_categoryData.m_name, track->GetName());
+  fileData->m_tracksData.push_back(track->GetData());
+
+  auto collection = std::make_shared<KMLDataCollection>();
+  collection->emplace_back("", std::move(fileData));
+  ShareFiles(std::move(collection), std::move(handler), fileType);
 }
 
-void BookmarkManager::PrepareFileForSharing(kml::GroupIdCollection && categoriesIds, SharingHandler && handler,
+void BookmarkManager::PrepareFileForSharing(kml::GroupIdCollection const & categoryIds, SharingHandler && handler,
                                             FileType fileType)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
@@ -3121,46 +3086,34 @@ void BookmarkManager::PrepareFileForSharing(kml::GroupIdCollection && categories
   // Reject unsupported exports before copying polygon geometry or creating files.
   if (fileType == FileType::Gpx)
   {
-    for (auto const groupId : categoriesIds)
+    for (auto const groupId : categoryIds)
     {
       if (!GetAreaIds(groupId).empty())
       {
-        handler(SharingResult({groupId}, SharingResult::Code::FileError, "Polygon areas cannot be exported as GPX."));
+        handler({SharingResult::Code::FileError, "Polygon areas cannot be exported as GPX."});
         return;
       }
     }
   }
-  if (categoriesIds.size() == 1 && IsCategoryEmpty(categoriesIds.front()))
+  if (categoryIds.size() == 1 && IsCategoryEmpty(categoryIds.front()))
   {
-    handler(SharingResult(std::move(categoriesIds), SharingResult::Code::EmptyCategory));
+    handler({SharingResult::Code::EmptyCategory});
     return;
   }
 
-  auto collection = PrepareToSaveBookmarks(categoriesIds);
+  auto collection = PrepareToSaveBookmarks(categoryIds);
   if (!collection || collection->empty())
   {
-    handler(SharingResult(std::move(categoriesIds), SharingResult::Code::FileError));
+    handler({SharingResult::Code::FileError});
     return;
   }
 
-  if (m_testModeEnabled)
-  {
-    handler(GetFileForSharing(std::move(collection), fileType));
-  }
-  else
-  {
-    GetPlatform().RunTask(Platform::Thread::File, [collection = std::move(collection), handler = std::move(handler),
-                                                   fileType = fileType]() mutable
-    { handler(GetFileForSharing(std::move(collection), fileType)); });
-  }
+  ShareFiles(std::move(collection), std::move(handler), fileType);
 }
 
 void BookmarkManager::PrepareAllFilesForSharing(SharingHandler && handler)
 {
-  CHECK_THREAD_CHECKER(m_threadChecker, ());
-  ASSERT(handler, ());
-  PrepareFileForSharing(decltype(m_unsortedBmGroupsIdList){m_unsortedBmGroupsIdList}, std::move(handler),
-                        FileType::Kml);
+  PrepareFileForSharing(m_unsortedBmGroupsIdList, std::move(handler), FileType::Kml);
 }
 
 bool BookmarkManager::AreAllCategoriesEmpty() const

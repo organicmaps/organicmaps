@@ -79,7 +79,8 @@ final class BMCViewController: MWMViewController {
         guard let self else { return }
         switch status {
         case .success:
-          let shareController = ActivityViewController.share(for: url, message: L("share_bookmarks_email_body"),
+          guard let url else { fatalError("Invalid sharing url") }
+          let shareController = ActivityViewController.share(for: url, type: .bookmarks,
                                                              displayName: displayName) { [weak self] _, _, _, _ in
             self?.viewModel?.finishShareCategory()
           }
