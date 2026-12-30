@@ -33,6 +33,7 @@
 
 #include "base/cancellable.hpp"
 #include "base/file_name_utils.hpp"
+#include "base/logging.hpp"
 #include "base/scope_guard.hpp"
 #include "base/thread_safe_queue.hpp"
 #include "base/timer.hpp"
@@ -2427,18 +2428,7 @@ bool SaveBookmarkUsingCorePipeline(string const & categoryName)
   kml::FileData kmlData;
   kml::SetDefaultStr(kmlData.m_categoryData.m_name, categoryName);
 
-  try
-  {
-    if (!SaveKmlFileSafe(kmlData, filePath, FileType::Kml))
-      return false;
-  }
-  catch (std::exception const & ex)
-  {
-    LOG(LWARNING, ("SaveKmlFileSafe threw on long file name (basename bytes:",
-                   filePath.size() - GetBookmarksDirectory().size() - 1, "):", ex.what()));
-    return false;
-  }
-  return Platform::IsFileExistsByFullPath(filePath);
+  return SaveKmlFileSafe(kmlData, filePath, FileType::Kml) && Platform::IsFileExistsByFullPath(filePath);
 }
 }  // namespace
 
@@ -3871,6 +3861,45 @@ UNIT_CLASS_TEST(Runner, ExportSingleGpx)
     TEST(base::DeleteFileX(filePath), ());
   };
   bmManager.PrepareFileForSharing(std::move(categories), checker, FileType::Gpx);
+}
+
+UNIT_TEST(Bookmarks_SaveToMissingDirectory)
+{
+  auto const path = base::JoinPath(GetPlatform().TmpPathForFile(), "list.kml");
+  base::ScopedLogAbortLevelChanger const expectedError(LCRITICAL);
+  TEST(!SaveKmlFileSafe({}, path, FileType::Kml), (path));
+}
+
+UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_BackupWriteFailure)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const first = GetPlatform().TmpPathForFile("first-", ".kml");
+  auto const second = GetPlatform().TmpPathForFile("second-", ".kml");
+  for (auto const & path : {first, second})
+    manager.CreateBookmarkCategory(base::GetNameFromFullPathWithoutExt(path), false /* autoSave */);
+
+  using Code = BookmarkManager::SharingResult::Code;
+  auto const check = [&](std::string const & blocked, Code expected)
+  {
+    // A directory blocks the list's atomic rename or the index file's open.
+    TEST_EQUAL(Platform::MkDir(blocked), Platform::ERR_OK, (blocked));
+    SCOPE_GUARD(remove, [&] { Platform::RmDir(blocked); });
+    base::ScopedLogAbortLevelChanger const expectedError(LCRITICAL);
+    bool finished = false;
+    manager.PrepareAllFilesForSharing([&](BookmarkManager::SharingResult const & result)
+    {
+      TEST(result.m_code == expected, (result.m_sharingPath, result.m_errorString));
+      TEST(result.m_sharingPath.empty(), (result.m_sharingPath));
+      finished = true;
+    });
+    while (!finished)
+      RunNextGuiTask();
+    TEST(!Platform::IsFileExistsByFullPath(first), (first));
+  };
+  check(second, Code::FileError);
+  check(GetPlatform().TmpPathForFile("doc.kml"), Code::ArchiveError);
+  TEST(!Platform::IsFileExistsByFullPath(second), (second));
 }
 
 UNIT_CLASS_TEST(Runner, Bookmarks_MM_BrokenFile)

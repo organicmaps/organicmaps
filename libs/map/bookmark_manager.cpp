@@ -143,10 +143,8 @@ BookmarkManager::SharingResult ExportSingleFileGeoJson(
   return {{categoryId}, std::move(filePath), kGeoJsonMimeType};
 }
 
-std::string BuildIndexFile(std::vector<std::string> const & filesForIndex)
+void WriteIndexFile(Writer & fileWriter, std::vector<std::string> const & filesForIndex)
 {
-  std::string const filePath = base::JoinPath(GetPlatform().TmpDir(), "doc.kml");
-  FileWriter fileWriter(filePath);
   std::string content =
       "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
       "<kml xmlns=\"http://earth.google.com/kml/2.0\">\n"
@@ -163,8 +161,7 @@ std::string BuildIndexFile(std::vector<std::string> const & filesForIndex)
   content.append(
       "</Document>\n"
       "</kml>");
-  fileWriter.Write(content.c_str(), content.length());
-  return filePath;
+  fileWriter.Write(content.data(), content.size());
 }
 
 BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataCollectionPtr collection)
@@ -191,24 +188,27 @@ BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataColle
     if (!strings::IsASCIIString(fileName))
       fileName = "OrganicMaps_" + std::to_string(suffix++);
     auto const kmlPath = base::JoinPath(GetPlatform().TmpDir(), fileName + std::string{kKmlExtension});
-    auto const filePathInArchive = filesDir + fileName + std::string{kKmlExtension};
     if (!SaveKmlFileSafe(*kmlToExport.second, kmlPath, FileType::Kml))
-      continue;
+      return {{kmlToExport.second->m_categoryData.m_id},
+              BookmarkManager::SharingResult::Code::FileError,
+              "Could not save the list."};
     pathsForArchive.push_back(kmlPath);
-    filesInArchive.push_back(filePathInArchive);
+    filesInArchive.push_back(filesDir + fileName + std::string{kKmlExtension});
   }
-  std::string indexFilePath;
+
+  auto const indexFilePath = base::JoinPath(GetPlatform().TmpDir(), "doc.kml");
   try
   {
-    indexFilePath = BuildIndexFile(filesInArchive);
+    FileWriter writer(indexFilePath);
+    pathsForArchive.insert(pathsForArchive.begin(), indexFilePath);
+    WriteIndexFile(writer, filesInArchive);
   }
-  catch (Writer::WriteException const & e)
+  catch (Writer::Exception const & e)
   {
-    LOG(LERROR, ("Error creating index file ", indexFilePath, " error ", e.Msg(), " cause ", e.what()));
+    LOG(LWARNING, ("Could not write backup index", indexFilePath, e.what()));
     return {std::move(categoriesIds), BookmarkManager::SharingResult::Code::ArchiveError, "Could not create archive."};
   }
   filesInArchive.insert(filesInArchive.begin(), "doc.kml");
-  pathsForArchive.insert(pathsForArchive.begin(), indexFilePath);
   if (!CreateZipFromFiles(pathsForArchive, filesInArchive, kmzFilePath))
     return {std::move(categoriesIds), BookmarkManager::SharingResult::Code::ArchiveError, "Could not create archive."};
   return {std::move(categoriesIds), std::move(kmzFilePath), kKMZMimeType};
