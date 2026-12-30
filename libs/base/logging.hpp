@@ -98,24 +98,17 @@ using base::LINFO;
 using base::LWARNING;
 using base::NUM_LOG_LEVELS;
 
-// Logging macro.
-// Example usage: LOG(LINFO, (Calc(), m_Var, "Some string constant"));
-#define LOG(level, msg)                                      \
-  do                                                         \
-  {                                                          \
-    if ((level) >= ::base::g_LogLevel)                       \
-      ::base::LogMessage(level, SRC(), ::base::Message msg); \
-  }                                                          \
+#define OM_LOG_IMPL(level, src, msg)                                                   \
+  do                                                                                   \
+  {                                                                                    \
+    if (::base::LogLevel const omLogLevel = (level); omLogLevel >= ::base::g_LogLevel) \
+      ::base::LogMessage(omLogLevel, src, ::base::Message msg);                        \
+  }                                                                                    \
   while (false)
 
-// Logging macro with short info (without entry point)
-#define LOG_SHORT(level, msg)                                           \
-  do                                                                    \
-  {                                                                     \
-    if ((level) >= ::base::g_LogLevel)                                  \
-      ::base::LogMessage(level, base::SrcPoint(), ::base::Message msg); \
-  }                                                                     \
-  while (false)
+// Example: LOG(LINFO, ("Loaded", count, "items"));
+#define LOG(level, msg)       OM_LOG_IMPL(level, SRC(), msg)
+#define LOG_SHORT(level, msg) OM_LOG_IMPL(level, ::base::SrcPoint(), msg)
 
 // Provides logging despite of |g_LogLevel|.
 #define LOG_FORCE(level, msg)                              \
@@ -126,10 +119,10 @@ using base::NUM_LOG_LEVELS;
   while (false)
 
 // Conditional log. Logs @msg with level @level in case when @X returns false.
-#define CLOG(level, X, msg)                                     \
-  do                                                            \
-  {                                                             \
-    if (!(X))                                                   \
-      LOG(level, (SRC(), "CLOG(" #X ")", ::base::Message msg)); \
-  }                                                             \
+#define CLOG(level, X, msg)                              \
+  do                                                     \
+  {                                                      \
+    if (!(X))                                            \
+      LOG(level, ("CLOG(" #X ")", ::base::Message msg)); \
+  }                                                      \
   while (false)
