@@ -24,6 +24,7 @@
 #include "coding/file_writer.hpp"
 #include "coding/internal/file_data.hpp"
 #include "coding/serdes_json.hpp"
+#include "coding/url.hpp"
 #include "coding/zip_creator.hpp"
 
 #include "base/file_name_utils.hpp"
@@ -143,24 +144,31 @@ BookmarkManager::SharingResult ExportSingleFileGeoJson(
   return {{categoryId}, std::move(filePath), kGeoJsonMimeType};
 }
 
-void WriteIndexFile(Writer & fileWriter, std::vector<std::string> const & filesForIndex)
+void WriteIndexFile(Writer & fileWriter, BookmarkManager::KMLDataCollection const & collection,
+                    std::vector<std::string> const & filesForIndex)
 {
-  std::string content =
-      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-      "<kml xmlns=\"http://earth.google.com/kml/2.0\">\n"
-      "<Document>\n"
-      "<name>Organic Maps Bookmarks and Tracks</name>\n";
-  for (auto const & fileName : filesForIndex)
+  // Write once so a failed write cannot leave earlier buffered data to flush during unwinding.
+  std::string content;
+  MemWriter writer(content);
+  writer << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            "<kml xmlns=\"http://earth.google.com/kml/2.0\">\n"
+            "<Document>\n"
+            "<name>Organic Maps Bookmarks and Tracks</name>\n";
+  ASSERT_EQUAL(collection.size(), filesForIndex.size(), ());
+  for (size_t i = 0; i < filesForIndex.size(); ++i)
   {
-    content.append("<NetworkLink><name>");
-    content.append(base::GetNameFromFullPathWithoutExt(fileName));
-    content.append("</name><Link><href>");
-    content.append(fileName);
-    content.append("</href></Link></NetworkLink>\n");
+    auto const & fileName = filesForIndex[i];
+    writer << "<NetworkLink><name>";
+    // The archive path can be sanitized or ASCII-only. Keep the original list name in the index.
+    kml::SaveStringWithCDATA(writer, kml::GetStringForExport(collection[i].second->m_categoryData.m_name));
+    writer << "</name><Link><href>";
+    // The archive path is files/<filename>. Only the filename needs URI encoding.
+    std::string_view const path = fileName;
+    auto const nameStart = fileName.rfind('/') + 1;
+    writer << path.substr(0, nameStart) << url::UrlEncode(path.substr(nameStart)) << "</href></Link></NetworkLink>\n";
   }
-  content.append(
-      "</Document>\n"
-      "</kml>");
+  writer << "</Document>\n"
+            "</kml>";
   fileWriter.Write(content.data(), content.size());
 }
 
@@ -182,11 +190,16 @@ BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataColle
   });
 
   int suffix = 1;
+  // Reserve the index name and keep temporary files distinct on case-insensitive filesystems.
+  std::unordered_set<std::string> reservedNames{"doc"};
   for (auto const & kmlToExport : *collection)
   {
-    std::string fileName = base::FilenameWithoutExt(GetFileNameForExport(kmlToExport));
+    std::string fileName = GetFileNameForExport(kmlToExport);
     if (!strings::IsASCIIString(fileName))
       fileName = "OrganicMaps_" + std::to_string(suffix++);
+    auto const stem = fileName;
+    for (size_t counter = 1; !reservedNames.insert(strings::MakeLowerCase(fileName)).second; ++counter)
+      fileName = stem + std::to_string(counter);
     auto const kmlPath = base::JoinPath(GetPlatform().TmpDir(), fileName + std::string{kKmlExtension});
     if (!SaveKmlFileSafe(*kmlToExport.second, kmlPath, FileType::Kml))
       return {{kmlToExport.second->m_categoryData.m_id},
@@ -201,7 +214,7 @@ BookmarkManager::SharingResult ExportMultipleFiles(BookmarkManager::KMLDataColle
   {
     FileWriter writer(indexFilePath);
     pathsForArchive.insert(pathsForArchive.begin(), indexFilePath);
-    WriteIndexFile(writer, filesInArchive);
+    WriteIndexFile(writer, *collection, filesInArchive);
   }
   catch (Writer::Exception const & e)
   {
