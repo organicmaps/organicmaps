@@ -1,124 +1,63 @@
 #include "android_vulkan_context_factory.hpp"
 
-#include "app/organicmaps/sdk/platform/AndroidPlatform.hpp"
-
 #include "base/assert.hpp"
-#include "base/logging.hpp"
-#include "base/macros.hpp"
-#include "base/src_point.hpp"
+
+#include <android/native_window_jni.h>
 
 namespace android
 {
-AndroidVulkanContextFactory::AndroidVulkanContextFactory(uint32_t appVersionCode, int sdkVersion, bool isCustomROM)
-  : dp::vulkan::VulkanContextFactory(appVersionCode, sdkVersion, isCustomROM)
-{}
+AndroidVulkanContextFactory::~AndroidVulkanContextFactory()
+{
+  ResetSurface(false /* allowPipelineDump */);
+}
 
 void AndroidVulkanContextFactory::SetSurface(JNIEnv * env, jobject jsurface)
 {
-  if (!jsurface)
-  {
-    LOG_ERROR_VK("Java surface is not found.");
-    return;
-  }
-
-  m_nativeWindow = ANativeWindow_fromSurface(env, jsurface);
-  if (!m_nativeWindow)
+  ASSERT(!IsValid(), ());
+  auto * window = jsurface ? ANativeWindow_fromSurface(env, jsurface) : nullptr;
+  if (!window)
   {
     LOG_ERROR_VK("Can't get native window from Java surface.");
     return;
   }
 
-  SetVulkanSurface();
-}
-
-void AndroidVulkanContextFactory::SetVulkanSurface()
-{
-  if (m_windowSurfaceValid)
-    return;
-
   VkAndroidSurfaceCreateInfoKHR createInfo = {};
   createInfo.sType = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
-  createInfo.pNext = nullptr;
-  createInfo.flags = 0;
-  createInfo.window = m_nativeWindow;
+  createInfo.window = window;
 
-  VkResult statusCode;
-  statusCode = vkCreateAndroidSurfaceKHR(m_vulkanInstance, &createInfo, nullptr, &m_surface);
-  if (statusCode != VK_SUCCESS)
+  VkSurfaceKHR surface;
+  auto status = vkCreateAndroidSurfaceKHR(m_vulkanInstance, &createInfo, nullptr, &surface);
+  // A successful Vulkan surface holds its own reference until vkDestroySurfaceKHR.
+  ANativeWindow_release(window);
+  if (status != VK_SUCCESS)
   {
-    LOG_ERROR_VK_CALL(vkCreateAndroidSurfaceKHR, statusCode);
+    LOG_ERROR_VK_CALL(vkCreateAndroidSurfaceKHR, status);
     return;
   }
 
-  uint32_t const renderingQueueIndex = m_drawContext->GetRenderingQueueFamilyIndex();
+  m_surface = surface;
   VkBool32 supportsPresent;
-  statusCode = vkGetPhysicalDeviceSurfaceSupportKHR(m_gpu, renderingQueueIndex, m_surface, &supportsPresent);
-  if (statusCode != VK_SUCCESS)
+  status = vkGetPhysicalDeviceSurfaceSupportKHR(m_gpu, m_drawContext->GetRenderingQueueFamilyIndex(), m_surface,
+                                                &supportsPresent);
+  if (status != VK_SUCCESS || !supportsPresent || !QuerySurfaceSize() || m_surfaceWidth <= 0 || m_surfaceHeight <= 0)
   {
-    LOG_ERROR_VK_CALL(vkGetPhysicalDeviceSurfaceSupportKHR, statusCode);
+    if (status != VK_SUCCESS)
+      LOG_ERROR_VK_CALL(vkGetPhysicalDeviceSurfaceSupportKHR, status);
+    vkDestroySurfaceKHR(m_vulkanInstance, m_surface, nullptr);
+    m_surface = VK_NULL_HANDLE;
     return;
   }
-  CHECK_EQUAL(supportsPresent, VK_TRUE, ());
 
-  CHECK(QuerySurfaceSize(), ());
-
-  if (m_drawContext)
-    m_drawContext->SetSurface(m_surface, m_surfaceFormat, m_surfaceCapabilities);
-
-  m_windowSurfaceValid = true;
+  m_drawContext->SetSurface(m_surface, m_surfaceFormat, m_surfaceCapabilities);
 }
 
 void AndroidVulkanContextFactory::ResetSurface(bool allowPipelineDump)
 {
-  ResetVulkanSurface(allowPipelineDump);
-
-  if (m_nativeWindow != nullptr)
-  {
-    ANativeWindow_release(m_nativeWindow);
-    m_nativeWindow = nullptr;
-  }
-}
-
-void AndroidVulkanContextFactory::ResetVulkanSurface(bool allowPipelineDump)
-{
-  if (!m_windowSurfaceValid)
+  if (!IsValid())
     return;
 
-  if (m_drawContext)
-    m_drawContext->ResetSurface(allowPipelineDump);
-
+  m_drawContext->ResetSurface(allowPipelineDump);
   vkDestroySurfaceKHR(m_vulkanInstance, m_surface, nullptr);
-  m_surface = 0;
-  m_windowSurfaceValid = false;
-}
-
-void AndroidVulkanContextFactory::ChangeSurface(JNIEnv * env, jobject jsurface, int w, int h)
-{
-  if (w == m_surfaceWidth && m_surfaceHeight == h)
-    return;
-
-  auto nativeWindow = ANativeWindow_fromSurface(env, jsurface);
-  if (m_nativeWindow == nullptr)
-  {
-    CHECK(!m_windowSurfaceValid, ());
-    m_nativeWindow = nativeWindow;
-  }
-  else
-  {
-    ResetVulkanSurface(false /* allowPipelineDump */);
-    if (nativeWindow != m_nativeWindow)
-    {
-      ANativeWindow_release(m_nativeWindow);
-      m_nativeWindow = nativeWindow;
-    }
-  }
-
-  SetVulkanSurface();
-  LOG(LINFO, ("Surface changed", m_surfaceWidth, m_surfaceHeight));
-}
-
-bool AndroidVulkanContextFactory::IsValid() const
-{
-  return IsVulkanSupported() && m_windowSurfaceValid;
+  m_surface = VK_NULL_HANDLE;
 }
 }  // namespace android

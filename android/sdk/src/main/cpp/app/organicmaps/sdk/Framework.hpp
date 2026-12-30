@@ -99,7 +99,7 @@ public:
   routing::RouterType GetRouter() const { return m_work.GetRoutingManager().GetRouter(); }
   routing::RouterType GetLastUsedRouter() const { return m_work.GetRoutingManager().GetLastUsedRouter(); }
 
-  void Resize(JNIEnv * env, jobject jSurface, int w, int h);
+  bool Resize(JNIEnv * env, jobject jSurface, int w, int h);
 
   struct Finger
   {
