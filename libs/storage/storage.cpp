@@ -636,10 +636,7 @@ bool Storage::EnqueueTerrain(CountryId const & countryId, CountriesSet & changed
                               m_diffsDataSource);
     queuedBlock.Subscribe(m_terrainSubscriber);
     if (HasDownloadedFile(queuedBlock.GetFileDownloadPath(), MapFileType::Terrain))
-    {
-      request.m_bytesDownloaded = block.m_size;
       queuedBlock.OnDownloadFinished(downloader::DownloadStatus::Completed);
-    }
     else
       m_downloader->DownloadMapFile(std::move(queuedBlock));
     ++scheduled;
@@ -896,6 +893,9 @@ void Storage::OnTerrainBlockDownloaded(QueuedCountry const & queuedCountry, down
     OnFinishDownloading();
     return;
   }
+
+  // Restored transfers and existing ready files can complete without a final progress callback.
+  request.m_bytesDownloaded = queuedCountry.GetDownloadSize();
 
   // A cancel can remove the ready file and a restarted download can replace it before this hash
   // runs: the GUI part publishes only the attempt that is still active.

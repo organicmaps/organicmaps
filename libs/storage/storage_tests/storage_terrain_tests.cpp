@@ -426,7 +426,6 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, UpdateProgressKeepsMapsAndTerrainInO
   pending.Start();
   pending.Progress(content.size() / 2);
   check(100 + content.size() / 2);
-  pending.Progress(content.size());
   pending.Complete(content);
   check(total);  // Validation still belongs to the same batch.
   RunEventLoopOrFail();
