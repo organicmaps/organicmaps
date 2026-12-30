@@ -27,6 +27,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cassert>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -1678,6 +1679,8 @@ template <class L>
   requires Localize<L>
 std::optional<NaiveDate> weekday_next_change_hint(Context<L> const & ctx, WeekDayRange const & w, NaiveDate date)
 {
+  if (w == WeekDayRange::make_fixed(Weekday::Mon, Weekday::Sun))
+    return DATE_END_DATE;
   if (w.kind != WeekDayRangeKind::Holiday)
     return std::nullopt;
 
@@ -1973,6 +1976,13 @@ public:
 
     while (curr_schedule_.peek() && !range_contains(*curr_schedule_.peek(), start_time))
       curr_schedule_.next();
+  }
+
+  RuleKind current_kind() const
+  {
+    auto const * current = curr_schedule_.peek();
+    assert(current);
+    return current->kind;
   }
 
   std::optional<DateTimeRange<NaiveDateTime>> next()

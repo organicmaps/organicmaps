@@ -11,6 +11,7 @@
 #include <chrono>
 #include <ctime>
 #include <iomanip>
+#include <limits>
 #include <sstream>
 #include <string>
 
@@ -64,7 +65,7 @@ time_t MakeTimestamp(std::string const & dateTime, char const * fmt = "%Y-%m-%d 
   return mktime(&time);
 }
 
-time_t MakeUtcTimestamp(int year, int month, int day, int hour, int minute)
+constexpr time_t MakeUtcTimestamp(int year, int month, int day, int hour, int minute)
 {
   auto const time = std::chrono::sys_days{std::chrono::year{year} / month / day} + std::chrono::hours{hour} +
                     std::chrono::minutes{minute};
@@ -490,7 +491,6 @@ UNIT_TEST(OpeningHours_TestMonthDay)
     md.SetYear(1990);
     TEST(!md.IsEmpty(), ());
     TEST(md.HasYear(), ());
-    TEST(md.HasYear(), ());
     TEST_EQUAL(ToString(md), "1990 Jul", ());
 
     md.SetDayNum(17);
@@ -634,15 +634,6 @@ UNIT_TEST(OpeningHours_WeekRange)
   }
 }
 
-UNIT_TEST(OpeningHours_RuleSequence)
-{
-  using namespace osmoh;
-
-  {
-    RuleSequence s;
-  }
-}
-
 UNIT_TEST(OpeningHoursTimerange_TestParseUnparse)
 {
   CheckRoundTrip("06:00+");
@@ -703,12 +694,6 @@ UNIT_TEST(OpeningHoursMonthdayRanges_TestParseUnparse)
 
 UNIT_TEST(OpeningHoursYearRanges_TestParseUnparse)
 {
-  /// @todo Single year was removed here:
-  /// https://github.com/organicmaps/organicmaps/commit/ebe26a41da0744b3bc81d6b213406361f14d39b2
-  /*
-  CheckRoundTrip("1995");
-  */
-
   // The port materializes the open end; the meaning is unchanged.
   CheckRoundTrip("1997+", "1997-9999");
   CheckRoundTrip("2018-2019");
@@ -826,7 +811,7 @@ UNIT_TEST(OpeningHours_TestIsOpen)
     TEST(IsClosed(rules, "2010-05-05 12:15"), ());
 
     TEST(IsClosed(rules, "2010-04-10 15:15"), ());  // Saturday
-    /// If no selectors with `open' modifier match than state is closed.
+    // No opening rule matches Saturday morning.
     TEST(IsClosed(rules, "2010-04-10 11:15"), ());
 
     TEST(IsOpen(rules, "2010-04-11 14:15"), ());
@@ -871,21 +856,9 @@ UNIT_TEST(OpeningHours_TestIsOpen)
     TEST(IsClosed(rules, "2020-12-27 12:00"), ());  // Sunday
 
     TEST(IsOpen(rules, "2021-05-07 13:50"), ());    // Friday
-    TEST(IsOpen(rules, "2021-05-08 19:40"), ());    // Saturdaya
+    TEST(IsOpen(rules, "2021-05-08 19:40"), ());    // Saturday
     TEST(IsClosed(rules, "2021-05-09 12:00"), ());  // Sunday
   }
-
-  /// @todo Synthetic example with ill-formed OH, but documented behaviour.
-  /// @see rules_evaluation.cpp/IsR1IncludesR2
-  /*
-  {
-    OpeningHours rules;
-    TEST(Parse("Mo-Sa 08:00-20:00; Fr 08:00-14:00", rules), ());
-
-    TEST(IsOpen(rules, "2021-05-07 13:50"), ());     // Friday
-    TEST(IsClosed(rules, "2021-05-07 14:10"), ());   // Friday
-  }
-  */
 
   {
     OpeningHours rules;
@@ -1224,35 +1197,75 @@ UNIT_TEST(OpeningHours_GetInfoHorizonAndDst)
   using namespace osmoh;
 
   {
-    // A schedule pinned to a future year must not report "never opens" just
-    // because it lies beyond the default seasonal scan window.
-    OpeningHours const oh("2028 Jan 01 10:00-11:00");
-    TEST(oh.IsValid(), ());
-    auto const info = oh.GetInfo(MakeTimestamp("2026-07-30 12:00"));
+    // A distant opening extends the seasonal horizon but may exceed 32-bit time_t.
+    OpeningHours const oh("2054 May 06 09:00-11:00");
+    auto const info = oh.GetInfo(MakeTimestamp("2027-01-01 12:00"));
     TEST_EQUAL(info.state, RuleState::Closed, ());
-    TEST_EQUAL(FormatTime(info.nextTimeOpen, "%Y-%m-%d %H:%M"), "2028-01-01 10:00", ());
+    if constexpr (sizeof(time_t) == 4)
+      TEST_EQUAL(info.nextTimeOpen, std::numeric_limits<time_t>::max(), ());
+    else
+      TEST_EQUAL(info.nextTimeOpen, MakeTimestamp("2054-05-06 09:00"), ());
   }
   {
-    // Crossing a DST transition must not shift the reported opening time:
-    // UTC+1 with a one-hour jump at 2026-03-29 01:00 UTC models Europe/Berlin's
-    // 02:00 -> 03:00 transition. Keeping it here makes the test independent of
-    // the generated timezone database's year range.
-    om::tz::TimeZone const timeZone{.base_offset = 68, .dst_delta = 60, .transitions = {{87, 60}}};
+    // Berlin in 2026, independent of the generated database's year range.
+    om::tz::TimeZone const timeZone{.base_offset = 68, .dst_delta = 60, .transitions = {{87, 60}, {210, 60}}};
     {
       OpeningHours const oh("Mo-Su 10:00-18:00");
       auto const info = oh.GetInfo(MakeUtcTimestamp(2026, 3, 28, 22, 0), timeZone);
       TEST_EQUAL(info.nextTimeOpen, MakeUtcTimestamp(2026, 3, 29, 8, 0), ());
     }
     {
-      // An opening boundary inside the gap snaps to the first valid instant:
-      // nonexistent 02:30 becomes 03:00, exactly where the evaluated state flips.
+      // At the spring jump, the clock skips 02:30 and the shop is open at 03:00.
       OpeningHours const oh("Su 02:30-04:00");
       auto const info = oh.GetInfo(MakeUtcTimestamp(2026, 3, 28, 11, 0), timeZone);
       TEST_EQUAL(info.nextTimeOpen, MakeUtcTimestamp(2026, 3, 29, 1, 0), ());
       TEST_EQUAL(oh.GetInfo(info.nextTimeOpen, timeZone).state, RuleState::Open, ());
       TEST_EQUAL(oh.GetInfo(info.nextTimeOpen - 60, timeZone).state, RuleState::Closed, ());
     }
+    {
+      // The entire opening interval is skipped on Sunday.
+      OpeningHours const oh("02:15-02:45");
+      auto const info = oh.GetInfo(MakeUtcTimestamp(2026, 3, 28, 11, 0), timeZone);
+      TEST_EQUAL(info.nextTimeOpen, MakeUtcTimestamp(2026, 3, 30, 0, 15), ());
+    }
   }
+}
+
+UNIT_TEST(OpeningHours_GetInfoRepeatedHour)
+{
+  // Sydney on 4 April 2027. At 16:00 UTC the local clock goes from 02:59 back to 02:00.
+  om::tz::TimeZone const zone{
+      .generation_year_offset = 1, .base_offset = 104, .dst_delta = 60, .transitions = {{0, 0}, {92, 960}}};
+  auto const before = MakeUtcTimestamp(2027, 4, 3, 15, 55);
+  auto const rollback = MakeUtcTimestamp(2027, 4, 3, 16, 0);
+
+  OpeningHours const morning("02:00-02:30");
+  TEST_EQUAL(morning.GetInfo(before, zone).nextTimeOpen, rollback, ());
+  TEST_EQUAL(morning.GetInfo(rollback, zone).nextTimeClosed, rollback + 30 * 60, ());
+  TEST_EQUAL(OpeningHours("02:15-02:30").GetInfo(before, zone).nextTimeOpen, rollback + 15 * 60, ());
+  TEST_EQUAL(OpeningHours("02:30-03:30").GetInfo(before, zone).nextTimeClosed, rollback, ());
+  TEST_EQUAL(OpeningHours("24/7").GetInfo(before, zone).nextTimeClosed, std::numeric_limits<time_t>::max(), ());
+}
+
+UNIT_TEST(OpeningHours_GetInfoDeviceZone)
+{
+  // The device supplies offsets but no transition table. Model New York in 2027.
+  constexpr auto jump = MakeUtcTimestamp(2027, 3, 14, 7, 0);
+  constexpr auto rollback = MakeUtcTimestamp(2027, 11, 7, 6, 0);
+  auto const offset = [](time_t t) -> int64_t { return (t >= jump && t < rollback ? -4 : -5) * 3600; };
+
+  auto const closing = OpeningHours("01:30-02:30").GetInfo(rollback - 300, std::nullopt, offset);
+  TEST_EQUAL(closing.state, osmoh::RuleState::Open, ());
+  TEST_EQUAL(closing.nextTimeClosed, rollback, ());
+
+  // Winter offset at both endpoints. The first occurrence is still in summer time.
+  OpeningHours const once("2027 Nov 07 01:00-01:30");
+  TEST_EQUAL(once.GetInfo(MakeUtcTimestamp(2027, 1, 1, 12, 0), std::nullopt, offset).nextTimeOpen, rollback - 3600, ());
+  TEST_EQUAL(once.GetInfo(rollback - 300, std::nullopt, offset).nextTimeOpen, rollback, ());
+
+  TEST_EQUAL(OpeningHours("02:30-04:00").GetInfo(jump - 300, std::nullopt, offset).nextTimeOpen, jump, ());
+  TEST_EQUAL(OpeningHours("02:15-02:45").GetInfo(jump - 300, std::nullopt, offset).nextTimeOpen,
+             MakeUtcTimestamp(2027, 3, 15, 6, 15), ());
 }
 
 UNIT_TEST(OpeningHours_RulesCtorRoundTrip)
@@ -1262,8 +1275,7 @@ UNIT_TEST(OpeningHours_RulesCtorRoundTrip)
   // Rebuilding from rules (the editor path) must preserve semantics for month
   // endpoints without a day and for open-ended spans.
   {
-    // "Jan 05 - Feb": the day-less end month means through the end of
-    // February: a day-less end month means through the end of that month.
+    // "Jan 05 - Feb" includes all of February.
     MonthDay from;
     from.SetMonth(MonthDay::Month::Jan);
     from.SetDayNum(5);

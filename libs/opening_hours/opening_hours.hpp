@@ -27,8 +27,10 @@
 #include "timezone/timezone.hpp"
 
 #include <chrono>
+#include <ctime>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -751,7 +753,10 @@ public:
     time_t nextTimeClosed;
   };
 
-  InfoT GetInfo(time_t dateTime, std::optional<om::tz::TimeZone> const & timeZone = std::nullopt) const;
+  // With no map zone, look up the device UTC offset in seconds at each instant.
+  using OffsetAt = int64_t (*)(time_t);
+  InfoT GetInfo(time_t dateTime, std::optional<om::tz::TimeZone> const & timeZone = std::nullopt,
+                OffsetAt deviceOffset = DeviceUtcOffset) const;
 
   bool IsValid() const;
 
@@ -765,6 +770,9 @@ public:
   bool operator==(OpeningHours const & rhs) const;
 
 private:
+  static int64_t DeviceUtcOffset(time_t t);
+  RuleState EvalState(time_t dateTime) const;
+
   TRuleSequences m_rule;
   // Parsed port expression, used for evaluation (IsOpen/GetInfo). Null when
   // invalid -- also the validity flag.
