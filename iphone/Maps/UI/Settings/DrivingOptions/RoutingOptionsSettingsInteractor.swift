@@ -1,11 +1,13 @@
 final class RoutingOptionsSettingsInteractor {
   var presenter: RoutingOptionsSettingsPresenter?
+  let routerType: MWMRouterType
 
   private let routingOptionsProvider: () -> RoutingOptions
   private var state: RoutingOptionsSettingsState?
   private var optimizationEnabledOnLoad = false
 
   init(routerType: MWMRouterType, routingOptionsProvider: (() -> RoutingOptions)? = nil) {
+    self.routerType = routerType
     self.routingOptionsProvider = routingOptionsProvider ?? { RoutingOptions(routerType: routerType) }
   }
 

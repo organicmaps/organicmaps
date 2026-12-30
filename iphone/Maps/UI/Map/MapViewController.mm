@@ -830,8 +830,8 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
 - (void)openDrivingOptions
 {
-  [self.navigationController pushViewController:[SettingsBuilder buildRoutingOptionsWithRouterType:MWMRouter.renderType]
-                                       animated:YES];
+  if (auto * navigationController = self.navigationController)
+    [SettingsBuilder showRoutingOptionsForRouterType:MWMRouter.renderType inNavigationController:navigationController];
 }
 
 - (void)processMyPositionStateModeEvent:(MWMMyPositionMode)mode

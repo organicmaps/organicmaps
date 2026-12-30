@@ -1,8 +1,10 @@
 #import <XCTest/XCTest.h>
 
 #import "MWMAlertViewController.h"
+#import "MWMDefaultAlert.h"
 #import "MWMFrameworkListener.h"
 #import "MWMFrameworkObservers.h"
+#import "MWMMacros.h"
 #import "MWMRouter.h"
 #import "MWMRoutingManager.h"
 #import "MWMRoutingOptions.h"
@@ -77,6 +79,15 @@ private:
 };
 }  // namespace
 
+@interface MWMRouter (RoutingOptionsRecoveryTests)
++ (id<MWMFrameworkRouteBuilderObserver>)router;
+@end
+
+@interface MWMDefaultAlert (RoutingOptionsRecoveryTests)
+@property(nonatomic, readonly) UILabel * titleLabel;
+@property(nonatomic, readonly) UIButton * rightButton;
+@end
+
 @interface MWMRoutingOptionsRecoveryTests : XCTestCase <MWMFrameworkRouteBuilderObserver>
 {
   MWMRouterType m_previousRouter;
@@ -137,6 +148,11 @@ private:
   [self waitForExpectations:@[self.completed] timeout:5];
   self.completed = nil;
   XCTAssertTrue(m_result == code, @"%s", routing::ToString(m_result).c_str());
+  [self closeRouteAlert];
+}
+
+- (void)closeRouteAlert
+{
   MWMAlertViewController * alerts = MWMAlertViewController.activeAlertController;
   if (alerts.isAlertDisplayed)
   {
@@ -165,6 +181,31 @@ private:
   finish.m_position = {2, 2};
   manager.AddRoutePoint(std::move(finish), false);
   [self expectResult:routing::RouterResultCode::NoError action:^{ [MWMRouter rebuildWithBestRouter:NO]; }];
+}
+
+- (void)testEndpointAlertsOfferSettingsWithActiveAvoidance
+{
+  using routing::RouterResultCode;
+  using routing::RoutingOptions;
+  storage::CountriesSet const absentCountries;
+  [MWMRouter setType:MWMRouterTypePedestrian];
+  std::pair<RouterResultCode, NSString *> const failures[] = {
+      {RouterResultCode::StartPointNotFound, @"dialog_routing_change_start"},
+      {RouterResultCode::EndPointNotFound, @"dialog_routing_change_end"},
+      {RouterResultCode::IntermediatePointNotFound, @"dialog_routing_change_intermediate"}};
+  for (bool const avoidSteps : {false, true})
+  {
+    RoutingOptions::SaveToSettings(routing::VehicleType::Pedestrian,
+                                   RoutingOptions(avoidSteps ? RoutingOptions::Steps : 0));
+    for (auto const & [failure, title] : failures)
+    {
+      [MWMRouter.router processRouteBuilderEvent:failure countries:absentCountries];
+      auto * alert = (MWMDefaultAlert *)MWMAlertViewController.activeAlertController.view.subviews.lastObject;
+      XCTAssertEqualObjects(alert.titleLabel.text, L(avoidSteps ? @"unable_to_calc_alert_title" : title));
+      XCTAssertEqualObjects(alert.rightButton.currentTitle, avoidSteps ? L(@"settings") : L(@"ok"));
+      [self closeRouteAlert];
+    }
+  }
 }
 
 - (void)testChangedAvoidanceRetriesFailedRoutes
@@ -339,6 +380,43 @@ private:
   NSUInteger const events = self.eventsCount;
   [MWMRouter updateRoute];
   XCTAssertEqual(self.eventsCount, events);
+}
+
+- (void)testEndpointSettingsReusesTheOpenPageForTheSameProfile
+{
+  using routing::RoutingOptions;
+  MapViewController * map = MapViewController.sharedController;
+  UINavigationController * navigation = map.navigationController;
+  XCTAssertNotNil(navigation);
+  NSArray<UIViewController *> * originalStack = navigation.viewControllers;
+  [self addTeardownBlock:^{ [navigation setViewControllers:originalStack animated:NO]; }];
+
+  [MWMRouter setType:MWMRouterTypePedestrian];
+  RoutingOptions::SaveToSettings(routing::VehicleType::Pedestrian, RoutingOptions(RoutingOptions::Steps));
+  [UIView performWithoutAnimation:^{ [map openDrivingOptions]; }];
+  NSArray<UIViewController *> * walkingOptionsStack = navigation.viewControllers;
+  XCTAssertEqual(walkingOptionsStack.count, originalStack.count + 1);
+  [navigation.topViewController loadViewIfNeeded];
+  XCTAssertEqualObjects(navigation.topViewController.title, L(@"routing_options_walking"));
+
+  MWMAlertViewController * alerts = MWMAlertViewController.activeAlertController;
+  [MWMRouter.router processRouteBuilderEvent:routing::RouterResultCode::StartPointNotFound
+                                   countries:storage::CountriesSet{}];
+  auto * alert = (MWMDefaultAlert *)alerts.view.subviews.lastObject;
+  XCTAssertNotNil(alert.rightButton);
+  [UIView performWithoutAnimation:^{ [alert.rightButton sendActionsForControlEvents:UIControlEventTouchUpInside]; }];
+  XCTNSPredicateExpectation * closed =
+      [[XCTNSPredicateExpectation alloc] initWithPredicate:[NSPredicate predicateWithFormat:@"isAlertDisplayed == NO"]
+                                                    object:alerts];
+  [self waitForExpectations:@[closed] timeout:2];
+  XCTAssertEqualObjects(navigation.viewControllers, walkingOptionsStack);
+
+  NSUInteger const stackDepth = navigation.viewControllers.count;
+  [MWMRouter setType:MWMRouterTypeBicycle];
+  [UIView performWithoutAnimation:^{ [map openDrivingOptions]; }];
+  XCTAssertEqual(navigation.viewControllers.count, stackDepth + 1);
+  [navigation.topViewController loadViewIfNeeded];
+  XCTAssertEqualObjects(navigation.topViewController.title, L(@"routing_options_cycling"));
 }
 
 @end
