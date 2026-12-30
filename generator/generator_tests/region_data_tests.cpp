@@ -109,6 +109,17 @@ UNIT_TEST(RegionData_TimeZone)
   checkTimeZone("Canada_Nova Scotia_Sydney", "America/Halifax");
   checkTimeZone("Canada_Ontario_Toronto", "America/Toronto");
   checkTimeZone("Canada_Prince Edward Island", "America/Halifax");
+  checkTimeZone("France_French Guiana", "America/Cayenne");
+  checkTimeZone("France_New Caledonia", "Pacific/Noumea");
+  checkTimeZone("Indonesia_Nusa Tenggara", "Asia/Makassar");
+  checkTimeZone("Russia_Altai Krai", "Asia/Barnaul");
+  checkTimeZone("Russia_Amur Oblast", "Asia/Yakutsk");
+  checkTimeZone("Russia_Buryatia", "Asia/Irkutsk");
+  checkTimeZone("Russia_Perm Krai_North", "Asia/Yekaterinburg");
+  checkTimeZone("Russia_Primorsky Krai", "Asia/Vladivostok");
+  checkTimeZone("Russia_Sverdlovsk Oblast_Ekaterinburg", "Asia/Yekaterinburg");
+  checkTimeZone("Russia_Udmurt Republic", "Europe/Samara");
+  checkTimeZone("Russia_Yugra_Surgut", "Asia/Yekaterinburg");
 
   for (auto uk : {"UK_England_Greater London", "UK_Wales"})
   {

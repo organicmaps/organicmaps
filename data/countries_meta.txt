@@ -1099,6 +1099,18 @@
     ],
     "timezone": "Europe/Paris"
   },
+  "France_French Guiana": {
+    "iso3166-2": [
+      "FR-973"
+    ],
+    "timezone": "America/Cayenne"
+  },
+  "France_New Caledonia": {
+    "iso3166-2": [
+      "FR-NC"
+    ],
+    "timezone": "Pacific/Noumea"
+  },
   "French Polynesia": {
     "iso3166-1": {
       "alpha-2": "PF",
@@ -1437,6 +1449,12 @@
   },
   "Indonesia_East": {
     "timezone": "Asia/Jayapura"
+  },
+  "Indonesia_Nusa Tenggara": {
+    "iso3166-2": [
+      "ID-NU"
+    ],
+    "timezone": "Asia/Makassar"
   },
   "Iran": {
     "iso3166-1": {
@@ -2294,6 +2312,30 @@
     ],
     "timezone": "Europe/Moscow"
   },
+  "Russia_Altai Krai": {
+    "iso3166-2": [
+      "RU-ALT"
+    ],
+    "timezone": "Asia/Barnaul"
+  },
+  "Russia_Altai Republic": {
+    "iso3166-2": [
+      "RU-AL"
+    ],
+    "timezone": "Asia/Barnaul"
+  },
+  "Russia_Amur Oblast": {
+    "iso3166-2": [
+      "RU-AMU"
+    ],
+    "timezone": "Asia/Yakutsk"
+  },
+  "Russia_Astrakhan Oblast": {
+    "iso3166-2": [
+      "RU-AST"
+    ],
+    "timezone": "Europe/Astrakhan"
+  },
   "Russia_Bashkortostan": {
     "iso3166-2": [
       "RU-BA"
@@ -2304,6 +2346,12 @@
     ],
     "timezone": "Asia/Yekaterinburg"
   },
+  "Russia_Buryatia": {
+    "iso3166-2": [
+      "RU-BU"
+    ],
+    "timezone": "Asia/Irkutsk"
+  },
   "Russia_Chechen Republic": {
     "iso3166-2": [
       "RU-CE"
@@ -2313,6 +2361,12 @@
       "ce"
     ],
     "timezone": "Europe/Moscow"
+  },
+  "Russia_Chelyabinsk Oblast": {
+    "iso3166-2": [
+      "RU-CHE"
+    ],
+    "timezone": "Asia/Yekaterinburg"
   },
   "Russia_Chukotka Autonomous Okrug": {
     "iso3166-2": [
@@ -2330,6 +2384,18 @@
     ],
     "timezone": "Europe/Moscow"
   },
+  "Russia_Irkutsk Oblast": {
+    "iso3166-2": [
+      "RU-IRK"
+    ],
+    "timezone": "Asia/Irkutsk"
+  },
+  "Russia_Jewish Autonomous Oblast": {
+    "iso3166-2": [
+      "RU-YEV"
+    ],
+    "timezone": "Asia/Vladivostok"
+  },
   "Russia_Kaliningrad Oblast": {
     "iso3166-2": [
       "RU-KGD"
@@ -2341,6 +2407,24 @@
       "RU-KAM"
     ],
     "timezone": "Asia/Kamchatka"
+  },
+  "Russia_Kemerov Oblast": {
+    "iso3166-2": [
+      "RU-KEM"
+    ],
+    "timezone": "Asia/Novokuznetsk"
+  },
+  "Russia_Khabarovsk Krai": {
+    "iso3166-2": [
+      "RU-KHA"
+    ],
+    "timezone": "Asia/Vladivostok"
+  },
+  "Russia_Khakassia": {
+    "iso3166-2": [
+      "RU-KK"
+    ],
+    "timezone": "Asia/Krasnoyarsk"
   },
   "Russia_Komi Republic": {
     "iso3166-2": [
@@ -2363,6 +2447,12 @@
       "RU-KYA"
     ],
     "timezone": "Asia/Krasnoyarsk"
+  },
+  "Russia_Kurgan Oblast": {
+    "iso3166-2": [
+      "RU-KGN"
+    ],
+    "timezone": "Asia/Yekaterinburg"
   },
   "Russia_Magadan Oblast": {
     "iso3166-2": [
@@ -2401,6 +2491,24 @@
     ],
     "timezone": "Asia/Omsk"
   },
+  "Russia_Orenburg Oblast": {
+    "iso3166-2": [
+      "RU-ORE"
+    ],
+    "timezone": "Asia/Yekaterinburg"
+  },
+  "Russia_Perm Krai": {
+    "iso3166-2": [
+      "RU-PER"
+    ],
+    "timezone": "Asia/Yekaterinburg"
+  },
+  "Russia_Primorsky Krai": {
+    "iso3166-2": [
+      "RU-PRI"
+    ],
+    "timezone": "Asia/Vladivostok"
+  },
   "Russia_Republic of Dagestan": {
     "iso3166-2": [
       "RU-DA"
@@ -2425,6 +2533,24 @@
     ],
     "timezone": "Asia/Sakhalin"
   },
+  "Russia_Samara Oblast": {
+    "iso3166-2": [
+      "RU-SAM"
+    ],
+    "timezone": "Europe/Samara"
+  },
+  "Russia_Saratov Oblast": {
+    "iso3166-2": [
+      "RU-SAR"
+    ],
+    "timezone": "Europe/Saratov"
+  },
+  "Russia_Sverdlovsk Oblast": {
+    "iso3166-2": [
+      "RU-SVE"
+    ],
+    "timezone": "Asia/Yekaterinburg"
+  },
   "Russia_Tatarstan": {
     "iso3166-2": [
       "RU-TA"
@@ -2441,17 +2567,47 @@
     ],
     "timezone": "Asia/Novosibirsk"
   },
+  "Russia_Tuva": {
+    "iso3166-2": [
+      "RU-TY"
+    ],
+    "timezone": "Asia/Krasnoyarsk"
+  },
   "Russia_Tyumen Oblast": {
     "iso3166-2": [
       "RU-TYU"
     ],
     "timezone": "Asia/Yekaterinburg"
   },
-  "Russia_Vladivostok": {
+  "Russia_Udmurt Republic": {
     "iso3166-2": [
-      "RU-PRI"
+      "RU-UD"
     ],
-    "timezone": "Asia/Vladivostok"
+    "timezone": "Europe/Samara"
+  },
+  "Russia_Ulyanovsk Oblast": {
+    "iso3166-2": [
+      "RU-ULY"
+    ],
+    "timezone": "Europe/Ulyanovsk"
+  },
+  "Russia_Yamalo-Nenets Autonomous Okrug": {
+    "iso3166-2": [
+      "RU-YAN"
+    ],
+    "timezone": "Asia/Yekaterinburg"
+  },
+  "Russia_Yugra": {
+    "iso3166-2": [
+      "RU-KHM"
+    ],
+    "timezone": "Asia/Yekaterinburg"
+  },
+  "Russia_Zabaykalsky Krai": {
+    "iso3166-2": [
+      "RU-ZAB"
+    ],
+    "timezone": "Asia/Chita"
   },
   "Rwanda": {
     "iso3166-1": {

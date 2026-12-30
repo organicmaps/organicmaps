@@ -276,6 +276,11 @@
       "dst_delta": 0,
       "transitions": []
     },
+    "America/Cayenne": {
+      "base_offset": 52,
+      "dst_delta": 0,
+      "transitions": []
+    },
     "America/Chicago": {
       "base_offset": 40,
       "dst_delta": 60,
@@ -892,6 +897,11 @@
       "dst_delta": 0,
       "transitions": []
     },
+    "Asia/Barnaul": {
+      "base_offset": 92,
+      "dst_delta": 0,
+      "transitions": []
+    },
     "Asia/Beirut": {
       "base_offset": 72,
       "dst_delta": 60,
@@ -921,6 +931,11 @@
     },
     "Asia/Brunei": {
       "base_offset": 96,
+      "dst_delta": 0,
+      "transitions": []
+    },
+    "Asia/Chita": {
+      "base_offset": 100,
       "dst_delta": 0,
       "transitions": []
     },
@@ -978,6 +993,11 @@
     },
     "Asia/Ho_Chi_Minh": {
       "base_offset": 92,
+      "dst_delta": 0,
+      "transitions": []
+    },
+    "Asia/Irkutsk": {
+      "base_offset": 96,
       "dst_delta": 0,
       "transitions": []
     },
@@ -1079,6 +1099,11 @@
           "minute_of_day": 60
         }
       ]
+    },
+    "Asia/Novokuznetsk": {
+      "base_offset": 92,
+      "dst_delta": 0,
+      "transitions": []
     },
     "Asia/Novosibirsk": {
       "base_offset": 92,
@@ -1411,6 +1436,11 @@
           "minute_of_day": 60
         }
       ]
+    },
+    "Europe/Astrakhan": {
+      "base_offset": 80,
+      "dst_delta": 0,
+      "transitions": []
     },
     "Europe/Athens": {
       "base_offset": 72,
@@ -1894,6 +1924,16 @@
         }
       ]
     },
+    "Europe/Samara": {
+      "base_offset": 80,
+      "dst_delta": 0,
+      "transitions": []
+    },
+    "Europe/Saratov": {
+      "base_offset": 80,
+      "dst_delta": 0,
+      "transitions": []
+    },
     "Europe/Sofia": {
       "base_offset": 72,
       "dst_delta": 60,
@@ -1981,6 +2021,11 @@
           "minute_of_day": 60
         }
       ]
+    },
+    "Europe/Ulyanovsk": {
+      "base_offset": 80,
+      "dst_delta": 0,
+      "transitions": []
     },
     "Europe/Vienna": {
       "base_offset": 68,
@@ -2167,6 +2212,11 @@
     },
     "Pacific/Niue": {
       "base_offset": 20,
+      "dst_delta": 0,
+      "transitions": []
+    },
+    "Pacific/Noumea": {
+      "base_offset": 108,
       "dst_delta": 0,
       "transitions": []
     },
