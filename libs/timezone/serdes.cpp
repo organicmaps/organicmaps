@@ -9,39 +9,9 @@ namespace om::tz
 {
 namespace
 {
-constexpr bool IsTimeZoneFormatVersionValid(TimeZoneFormatVersion const version)
+constexpr bool FitsInBits(size_t value, size_t bits)
 {
-  return base::E2I(version) == base::E2I(TimeZoneFormatVersion::Count) - 1;
-}
-
-constexpr bool IsGenerationYearOffsetValid(uint16_t const generationYearOffset)
-{
-  return generationYearOffset <= (1 << TimeZone::kGenerationYearBitSize) - 1;
-}
-
-constexpr bool IsBaseOffsetValid(uint8_t const baseOffset)
-{
-  return baseOffset <= (1 << TimeZone::kBaseOffsetBitSize) - 1;
-}
-
-constexpr bool IsDstDeltaValid(uint16_t const dstDelta)
-{
-  return dstDelta <= (1 << TimeZone::kDstDeltaBitSize) - 1;
-}
-
-constexpr bool IsTransitionsLengthValid(uint8_t const transitionsLength)
-{
-  return transitionsLength <= (1 << TimeZone::kTransitionsLengthBitSize) - 1;
-}
-
-constexpr bool IsDayDeltaValid(uint16_t const dayDelta)
-{
-  return dayDelta <= (1 << Transition::kDayDeltaBitSize) - 1;
-}
-
-constexpr bool IsMinuteOfDayValid(uint16_t const minuteOfDay)
-{
-  return minuteOfDay <= (1 << Transition::kMinuteOfDayBitSize) - 1;
+  return value < (size_t{1} << bits);
 }
 }  // namespace
 
@@ -52,26 +22,24 @@ std::expected<std::string, SerializationError> Serialize(TimeZone const & timeZo
     MemWriter w(buf);
     BitWriter bw(w);
 
-    if (!IsTimeZoneFormatVersionValid(timeZone.format_version))
+    if (timeZone.format_version != TimeZoneFormatVersion::V1)
       return std::unexpected{SerializationError::UnsupportedTimeZoneFormat};
     bw.Write(base::E2I(timeZone.format_version), TimeZone::kFormatVersionBitSize);
 
-    if (!IsGenerationYearOffsetValid(timeZone.generation_year_offset))
+    if (!FitsInBits(timeZone.generation_year_offset, TimeZone::kGenerationYearBitSize))
       return std::unexpected{SerializationError::IncorrectGenerationYearOffsetFormat};
     bw.Write(timeZone.generation_year_offset, TimeZone::kGenerationYearBitSize);
 
-    if (!IsBaseOffsetValid(timeZone.base_offset))
+    if (!FitsInBits(timeZone.base_offset, TimeZone::kBaseOffsetBitSize))
       return std::unexpected{SerializationError::IncorrectBaseOffsetFormat};
     bw.Write(timeZone.base_offset, TimeZone::kBaseOffsetBitSize);
 
-    if (!IsDstDeltaValid(timeZone.dst_delta))
-      return std::unexpected{SerializationError::IncorrectDstDeltaFormat};
-    bw.WriteAtMost32Bits(timeZone.dst_delta, TimeZone::kDstDeltaBitSize);
+    bw.Write(timeZone.dst_delta, TimeZone::kDstDeltaBitSize);
 
-    if (!IsTransitionsLengthValid(timeZone.transitions.size()))
+    if (!FitsInBits(timeZone.transitions.size(), TimeZone::kTransitionsLengthBitSize))
       return std::unexpected{SerializationError::IncorrectTransitionsLengthFormat};
 
-    // The number of transitions must always be even. Otherwise, we may have a case with infinite dst
+    // Each pair restores the base offset after the higher offset ends.
     if (timeZone.transitions.size() % 2 != 0)
       return std::unexpected{SerializationError::IncorrectTransitionsAmount};
 
@@ -79,11 +47,11 @@ std::expected<std::string, SerializationError> Serialize(TimeZone const & timeZo
 
     for (auto const [dayDelta, minuteOfDay] : timeZone.transitions)
     {
-      if (!IsDayDeltaValid(dayDelta))
+      if (!FitsInBits(dayDelta, Transition::kDayDeltaBitSize))
         return std::unexpected{SerializationError::IncorrectDayDeltaFormat};
       bw.WriteAtMost32Bits(dayDelta, Transition::kDayDeltaBitSize);
 
-      if (!IsMinuteOfDayValid(minuteOfDay))
+      if (!FitsInBits(minuteOfDay, Transition::kMinuteOfDayBitSize))
         return std::unexpected{SerializationError::IncorrectMinuteOfDayFormat};
       bw.WriteAtMost32Bits(minuteOfDay, Transition::kMinuteOfDayBitSize);
     }
@@ -103,12 +71,12 @@ std::expected<TimeZone, SerializationError> Deserialize(std::string_view const d
   TimeZone tz;
 
   tz.format_version = static_cast<TimeZoneFormatVersion>(br.Read(TimeZone::kFormatVersionBitSize));
-  if (!IsTimeZoneFormatVersionValid(tz.format_version))
+  if (tz.format_version != TimeZoneFormatVersion::V1)
     return std::unexpected{SerializationError::UnsupportedTimeZoneFormat};
 
   tz.generation_year_offset = br.Read(TimeZone::kGenerationYearBitSize);
-  tz.base_offset = static_cast<uint8_t>(br.ReadAtMost32Bits(TimeZone::kBaseOffsetBitSize));
-  tz.dst_delta = static_cast<uint8_t>(br.ReadAtMost32Bits(TimeZone::kDstDeltaBitSize));
+  tz.base_offset = br.Read(TimeZone::kBaseOffsetBitSize);
+  tz.dst_delta = br.Read(TimeZone::kDstDeltaBitSize);
   tz.transitions.resize(br.Read(TimeZone::kTransitionsLengthBitSize));
 
   if (tz.transitions.size() % 2 != 0)
@@ -138,7 +106,6 @@ std::string DebugPrint(SerializationError const error)
   case UnsupportedTimeZoneFormat: return "UnsupportedTimeZoneFormat";
   case IncorrectGenerationYearOffsetFormat: return "IncorrectGenerationYearOffsetFormat";
   case IncorrectBaseOffsetFormat: return "IncorrectBaseOffsetFormat";
-  case IncorrectDstDeltaFormat: return "IncorrectDstDeltaFormat";
   case IncorrectTransitionsLengthFormat: return "IncorrectTransitionsLengthFormat";
   case IncorrectTransitionsAmount: return "IncorrectTransitionsAmount";
   case IncorrectDayDeltaFormat: return "IncorrectDayDeltaFormat";

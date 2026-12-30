@@ -1,11 +1,22 @@
 #include "timezone.hpp"
 
-#include <glaze/json.hpp>
-#include <ranges>
-
 #include "platform/platform.hpp"
 
+#include "base/assert.hpp"
+
 #include "defines.hpp"
+
+#include <glaze/json.hpp>
+
+#include <ranges>
+
+// The format and generation year are shared by all zones in the JSON file.
+template <>
+struct glz::meta<om::tz::TimeZone>
+{
+  using T = om::tz::TimeZone;
+  static constexpr auto value = glz::object(&T::base_offset, &T::dst_delta, &T::transitions);
+};
 
 namespace om::tz
 {
@@ -110,9 +121,8 @@ TimeZoneDb::TimeZoneDb()
 {
   std::string buffer;
   GetPlatform().GetReader(TIMEZONE_INFO_FILE)->ReadAsString(buffer);
-  if (auto const ec = glz::read_json(m_impl, buffer); ec.ec != glz::error_code::none)
-    LOG(LERROR, ("Failed to load timezone database. ec:", glz::format_error(ec.ec),
-                 "custom_error_message:", ec.custom_error_message));
+  auto const error = glz::read<glz::opts{.error_on_missing_keys = true}>(m_impl, buffer);
+  CHECK(!error, (TIMEZONE_INFO_FILE, glz::format_error(error, buffer)));
 
   for (auto & tz : m_impl.timezones | std::views::values)
   {

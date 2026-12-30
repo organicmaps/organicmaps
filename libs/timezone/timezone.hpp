@@ -10,9 +10,7 @@ namespace om::tz
 {
 enum class TimeZoneFormatVersion : uint8_t
 {
-  V1 = 0,
-
-  Count
+  V1 = 0
 };
 
 struct Transition
@@ -20,7 +18,6 @@ struct Transition
   static constexpr size_t kDayDeltaBitSize = 9;
   static constexpr size_t kMinuteOfDayBitSize = 11;
   static constexpr size_t kTotalSizeInBits = kDayDeltaBitSize + kMinuteOfDayBitSize;
-  static constexpr size_t kTotalSizeInBytes = (kTotalSizeInBits + CHAR_BIT - 1) / CHAR_BIT;
 
   uint16_t day_delta{};
   uint16_t minute_of_day{};
@@ -65,7 +62,6 @@ public:
 private:
   TimeZoneDb();
 
-private:
   struct Impl
   {
     std::string tzdb_version;
