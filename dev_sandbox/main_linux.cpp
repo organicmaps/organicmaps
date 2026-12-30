@@ -34,7 +34,7 @@ class LinuxVulkanContextFactory : public dp::vulkan::VulkanContextFactory
 public:
   LinuxVulkanContextFactory() : dp::vulkan::VulkanContextFactory(1, 33, false) {}
 
-  bool SetSurface(Display * display, Window window)
+  bool SetSurface(Display * display, Window window, m2::PointU const & size)
   {
     if (!IsVulkanSupported())
       return false;
@@ -50,34 +50,8 @@ public:
         .dpy = display,
         .window = window,
     };
-    auto status = createSurface(m_vulkanInstance, &createInfo, nullptr, &m_surface);
-    if (status != VK_SUCCESS)
-    {
-      LOG(LWARNING, ("vkCreateXlibSurfaceKHR failed", dp::vulkan::GetVulkanResultString(status)));
-      return false;
-    }
-
-    VkBool32 supportsPresent;
-    status = vkGetPhysicalDeviceSurfaceSupportKHR(m_gpu, m_drawContext->GetRenderingQueueFamilyIndex(), m_surface,
-                                                  &supportsPresent);
-    bool const canPresent = status == VK_SUCCESS && supportsPresent;
-    if (!canPresent || !QuerySurfaceSize())
-    {
-      LOG(LWARNING, ("Unusable Vulkan surface. Presentation query:", dp::vulkan::GetVulkanResultString(status),
-                     "present:", canPresent));
-      vkDestroySurfaceKHR(m_vulkanInstance, m_surface, nullptr);
-      return false;
-    }
-
-    m_drawContext->SetSurface(m_surface, m_surfaceFormat, m_surfaceCapabilities);
-    return true;
-  }
-
-  void ResetSurface()
-  {
-    m_drawContext->ResetSurface(false);
-
-    vkDestroySurfaceKHR(m_vulkanInstance, m_surface, nullptr);
+    VkSurfaceKHR surface;
+    return createSurface(m_vulkanInstance, &createInfo, nullptr, &surface) == VK_SUCCESS && InitSurface(surface, size);
   }
 };
 
@@ -373,7 +347,7 @@ drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GLFWwindow * window, 
   if (api == dp::ApiVersion::Vulkan)
   {
     auto contextFactory = make_unique_dp<LinuxVulkanContextFactory>();
-    if (!contextFactory->SetSurface(glfwGetX11Display(), glfwGetX11Window(window)))
+    if (!contextFactory->SetSurface(glfwGetX11Display(), glfwGetX11Window(window), size))
       return nullptr;
     return contextFactory;
   }
@@ -383,28 +357,4 @@ drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GLFWwindow * window, 
 
   ASSERT(false, ("API is not available yet"));
   return nullptr;
-}
-
-void OnCreateDrapeEngine(GLFWwindow * window, dp::ApiVersion api, ref_ptr<dp::GraphicsContextFactory> contextFactory)
-{
-  // Do nothing
-}
-
-void PrepareDestroyContextFactory(ref_ptr<dp::GraphicsContextFactory> contextFactory)
-{
-  if (contextFactory->GetDrawContext()->GetApiVersion() == dp::ApiVersion::Vulkan)
-  {
-    ref_ptr<LinuxVulkanContextFactory> linuxContextFactory = contextFactory;
-    linuxContextFactory->ResetSurface();
-  }
-}
-
-void UpdateContentScale(GLFWwindow * window, float scale)
-{
-  // Do nothing
-}
-
-void UpdateSize(ref_ptr<dp::GraphicsContextFactory> contextFactory, int w, int h)
-{
-  // Do nothing
 }

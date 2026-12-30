@@ -30,7 +30,12 @@ set(SRC
   testing_graphics_context.hpp
   uniform_value_tests.cpp
   vertex_buffer_tests.cpp
+  vulkan_frame_tests.cpp
+  vulkan_framebuffer_tests.cpp
+  vulkan_layers_tests.cpp
   vulkan_memory_manager_tests.cpp
+  vulkan_surface_tests.cpp
+  vulkan_test_helpers.hpp
 )
 
 omim_add_test(${PROJECT_NAME} ${SRC})

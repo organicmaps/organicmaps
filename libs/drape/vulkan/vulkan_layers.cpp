@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <utility>
 
 namespace dp
 {
@@ -18,6 +19,10 @@ char const * kValidationFeaturesExtension = "VK_EXT_validation_features";
 
 char const * const kInstanceExtensions[] = {
     "VK_KHR_surface",
+    VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME,
+    VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME,
+    VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME,
+    VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME,
     "VK_KHR_android_surface",
     kDebugReportExtension,
     kValidationFeaturesExtension,
@@ -27,7 +32,6 @@ char const * const kInstanceExtensions[] = {
 #if defined(OMIM_OS_MAC)
     "VK_KHR_portability_enumeration",
     "VK_MVK_macos_surface",
-    "VK_KHR_get_physical_device_properties2",
 #endif
 #if defined(OMIM_OS_LINUX)
     "VK_KHR_xlib_surface",
@@ -259,7 +263,7 @@ Layers::Layers(bool enableDiagnostics)
   }
 
   if (m_enableDiagnostics && !IsContained(kDebugReportExtension, m_instanceExtensions))
-    LOG(LWARNING, ("Vulkan diagnostics in not available on this device."));
+    LOG(LWARNING, ("Vulkan diagnostics are unavailable on this device."));
 }
 
 uint32_t Layers::GetInstanceLayersCount() const
@@ -367,6 +371,34 @@ bool Layers::Initialize(VkInstance instance, VkPhysicalDevice physicalDevice)
 
   m_deviceExtensions =
       CheckExtensions(extensionsProperties, m_enableDiagnostics, kDeviceExtensions, ARRAY_SIZE(kDeviceExtensions));
+  if (IsContained(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME, m_instanceExtensions))
+  {
+    // Both versions use the same feature structure and present fence API. Prefer KHR.
+    std::pair<char const *, char const *> constexpr kMaintenance[] = {
+        {VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME, VK_KHR_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME},
+        {VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME, VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME}};
+    for (auto const & [surface, swapchain] : kMaintenance)
+    {
+      if (!IsContained(surface, m_instanceExtensions) || std::ranges::none_of(extensionsProperties, [&](auto const & p)
+      { return strcmp(p.extensionName, swapchain) == 0; }))
+        continue;
+
+      auto const getFeatures = reinterpret_cast<PFN_vkGetPhysicalDeviceFeatures2KHR>(
+          vkGetInstanceProcAddr(instance, "vkGetPhysicalDeviceFeatures2KHR"));
+      CHECK(getFeatures, ());
+      VkPhysicalDeviceSwapchainMaintenance1FeaturesKHR maintenanceFeatures = {};
+      maintenanceFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_KHR;
+      VkPhysicalDeviceFeatures2KHR features = {};
+      features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2_KHR;
+      features.pNext = &maintenanceFeatures;
+      getFeatures(physicalDevice, &features);
+      m_swapchainMaintenanceEnabled = maintenanceFeatures.swapchainMaintenance1 == VK_TRUE;
+      if (m_swapchainMaintenanceEnabled)
+        m_deviceExtensions.push_back(swapchain);
+      break;
+    }
+  }
+
   for (auto ext : m_deviceExtensions)
     LOG(LINFO, ("Vulkan device extension prepared", ext));
 
@@ -442,6 +474,11 @@ char const * const * Layers::GetDeviceExtensions() const
 bool Layers::IsValidationFeaturesEnabled() const
 {
   return m_validationFeaturesEnabled;
+}
+
+bool Layers::IsSwapchainMaintenanceEnabled() const
+{
+  return m_swapchainMaintenanceEnabled;
 }
 }  // namespace vulkan
 }  // namespace dp
