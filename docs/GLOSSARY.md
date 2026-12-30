@@ -23,7 +23,10 @@ In reports, name the platform and quote the label you see.
 ## Bookmarks and tracks
 
 - **List** — a collection in “Bookmarks and Tracks”. The core calls it a **category** ([`BookmarkCategory`](../libs/map/bookmark.hpp), [`kml::CategoryData`](../libs/kml/types.hpp)).
-- **Bookmark** — a saved point. A **saved area** ([`kml::AreaData`](../libs/kml/area_data.hpp)) contains one or more polygons.
+- **Bookmark** — a saved point.
+- **Saved area** ([`kml::AreaData`](../libs/kml/area_data.hpp)) — one or more polygons saved as a single item in a bookmark list.
+- **Polygon** ([`kml::AreaPolygon`](../libs/kml/area_data.hpp)) — a shape with an outer boundary and optional holes.
+  See the [translation guide](TRANSLATIONS.md#saved-areas-and-polygons) for terms in other languages.
 - **Track** — a path defined by ordered points, possibly with gaps. A [**track stop**](../libs/kml/types.hpp) is an intermediate point saved with it.
 - **Route relation** — an OSM object grouping the parts of a route, such as a hiking trail.
   Selecting it can create a temporary [**relation track**](../libs/map/relation_track.hpp).

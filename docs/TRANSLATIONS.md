@@ -15,6 +15,22 @@ If you skip regeneration, a maintainer should run the script and commit the gene
 
 Please make sure to add a [Developers Certificate of Origin](CONTRIBUTING.md#legal-requirements) to your commit descriptions (`git commit -s ...`).
 
+## Saved areas and polygons
+
+A [saved area](GLOSSARY.md#bookmarks-and-tracks) imported from KML, KMZ or GeoJSON can contain several polygons. For example, a GeoJSON `MultiPolygon` saved as one item counts as one area in the bookmark list.
+
+For UI text, store descriptions and release notes, check [strings.txt](../data/strings/strings.txt) for the **Areas** section title (`areas_title`) and plural forms (`areas`). When describing a polygon’s outline or holes, use the local GIS term for **polygon**.
+
+| Language | Areas section | Polygon |
+| --- | --- | --- |
+| German | Gebiete | Polygon |
+| French | Zones | polygone |
+| Polish | Obszary | poligon |
+| Russian | Зоны | полигон |
+| Ukrainian | Зони | полігон |
+
+In Russian and Ukrainian, “область” can suggest an administrative region. Use “зона” for a saved area. Translate geographic areas, download regions and measurements of surface area according to context.
+
 ## Translation entry order
 
 In each `[key]` definition in `data/strings/`, put metadata first: `comment`, optional `ref`, and `tags` (when present). English (`en`, including plural forms) comes next. List all other languages after English, sorted alphabetically by language code. Keep each language's plural forms together in the order `zero`, `one`, `two`, `few`, `many`, `other`, omitting unused forms.
