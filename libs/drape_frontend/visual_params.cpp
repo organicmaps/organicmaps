@@ -146,6 +146,23 @@ m2::RectD GetWorldRect()
   return mercator::Bounds::FullRect();
 }
 
+bool PrepareViewportForRestore(m2::AnyRectD & viewport)
+{
+  auto const bounds = viewport.GetGlobalRect();
+  auto const world = GetWorldRect();
+  // A rotated viewport can round just outside the world when saved at 12 significant digits.
+  double constexpr kEps = 1e-8;
+  if (bounds.IsEmptyInterior() || bounds.SizeX() > world.SizeX() + kEps || bounds.minY() < world.minY() - kEps ||
+      bounds.maxY() > world.maxY() + kEps)
+    return false;
+
+  // Keep the entire view together when wrapping the center across the antimeridian.
+  double const x = bounds.Center().x;
+  if (x < world.minX() || x > world.maxX())
+    viewport.Offset({mercator::WrapX(x) - x, 0.0});
+  return true;
+}
+
 namespace
 {
 double GetTileScaleBase(m2::RectD const & r)

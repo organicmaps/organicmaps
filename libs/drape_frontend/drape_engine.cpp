@@ -52,22 +52,9 @@ DrapeEngine::DrapeEngine(Params && params)
   using namespace settings;
 
   EMyPositionMode mode = PendingPosition;
-  if (Get(kLocationStateMode, mode) && mode == FollowAndRotate)
-  {
-    // If the screen rect setting in follow and rotate mode is missing or invalid, it could cause
-    // invalid animations, so the follow and rotate mode should be discarded.
-    // Only validate Y bounds — X is unconstrained (world wraps horizontally at the antimeridian).
-    m2::AnyRectD rect;
-    bool valid = Get("ScreenClipRect", rect);
-    if (valid)
-    {
-      m2::RectD const gr = rect.GetGlobalRect();
-      m2::RectD const & wr = df::GetWorldRect();
-      valid = (gr.minY() >= wr.minY() && gr.maxY() <= wr.maxY());
-    }
-    if (!valid)
-      mode = Follow;
-  }
+  // Follow-and-rotate needs a restored viewport for the first camera animation.
+  if (Get(kLocationStateMode, mode) && mode == FollowAndRotate && !params.m_hasSavedViewport)
+    mode = Follow;
 
   if (!Get(kLastEnterBackground, m_startBackgroundTime))
     m_startBackgroundTime = base::Timer::LocalTime();

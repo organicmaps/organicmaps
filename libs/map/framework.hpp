@@ -479,8 +479,6 @@ public:
 private:
   /// Depends on initialized Drape engine.
   void SaveViewport();
-  /// Depends on initialized Drape engine.
-  void LoadViewport();
 
   df::OnGraphicsContextInitialized m_onGraphicsContextInitialized;
 
