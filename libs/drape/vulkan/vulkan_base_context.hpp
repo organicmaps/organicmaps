@@ -17,7 +17,6 @@
 #include <cstdint>
 #include <functional>
 #include <map>
-#include <optional>
 #include <vector>
 
 namespace dp
@@ -29,16 +28,17 @@ class VulkanBaseContext : public dp::GraphicsContext
 public:
   VulkanBaseContext(VkInstance vulkanInstance, VkPhysicalDevice gpu, VkPhysicalDeviceProperties const & gpuProperties,
                     VkDevice device, uint32_t renderingQueueFamilyIndex, ref_ptr<VulkanObjectManager> objectManager,
-                    drape_ptr<VulkanPipeline> && pipeline, bool hasPartialTextureUpdates);
+                    drape_ptr<VulkanPipeline> && pipeline, bool hasPartialTextureUpdates,
+                    uint64_t imageAcquireTimeoutNanoseconds = UINT64_MAX, bool swapchainMaintenanceEnabled = false);
   ~VulkanBaseContext() override;
 
   using ContextHandler = std::function<void(uint32_t inflightFrameIndex)>;
 
-  bool BeginRendering() override;
+  FrameStatus BeginRendering() override;
   void EndRendering() override;
   void Present() override;
   void CollectMemory() override;
-  void DoneCurrent() override {}
+  void DoneCurrent() override;
   bool Validate() override { return true; }
   void Resize(uint32_t w, uint32_t h) override;
   void SetFramebuffer(ref_ptr<dp::BaseFramebuffer> framebuffer) override;
@@ -77,8 +77,9 @@ public:
   void ApplyParamDescriptor(ParamDescriptor && descriptor);
   void ClearParamDescriptors();
 
-  void SetSurface(VkSurfaceKHR surface, VkSurfaceFormatKHR surfaceFormat,
-                  VkSurfaceCapabilitiesKHR const & surfaceCapabilities);
+  // On success, framebufferSize receives the initial viewport extent.
+  bool SetSurface(VkSurfaceKHR surface, VkSurfaceFormatKHR surfaceFormat, m2::PointU & framebufferSize);
+  bool HasSurface() const { return m_surface != VK_NULL_HANDLE; }
   void ResetSurface(bool allowPipelineDump);
 
   VkPhysicalDevice GetPhysicalDevice() const { return m_gpu; }
@@ -135,7 +136,7 @@ public:
 protected:
   void SetRenderingQueue(VkQueue queue);
 
-  void RecreateSwapchain();
+  bool CreateSwapchain();
   void DestroySwapchain();
 
   void CreateCommandPool();
@@ -146,13 +147,16 @@ protected:
 
   void CreateSyncPrimitives();
   void DestroySyncPrimitives();
+  VkFence GetPresentFence();
+  void DestroyPresentFences();
 
   void DestroyRenderPassAndFramebuffers();
   void DestroyRenderPassAndFramebuffer(ref_ptr<BaseFramebuffer> framebuffer);
 
   void RecreateDepthTexture();
 
-  void RecreateSwapchainAndDependencies();
+  bool HandleSurfaceLoss(VkResult result);
+  bool CreateSwapchainAndDependencies();
   void ResetSwapchainAndDependencies();
 
   AttachmentsOperations GetAttachmensOperations();
@@ -167,6 +171,8 @@ protected:
   VkDevice const m_device;
   uint32_t const m_renderingQueueFamilyIndex;
   bool const m_hasPartialTextureUpdates;
+  uint64_t const m_imageAcquireTimeoutNanoseconds;
+  bool const m_swapchainMaintenanceEnabled;
 
   VkQueue m_queue = {};
   VkCommandPool m_commandPool = {};
@@ -179,15 +185,18 @@ protected:
   std::array<VkSemaphore, kMaxInflightFrames> m_acquireSemaphores = {};
   // One semaphore per image; its next acquisition wait makes presentation semaphore reuse safe.
   std::vector<VkSemaphore> m_renderSemaphores;
+  std::vector<VkFence> m_presentFences;
   // All rendering tasks completion.
   std::array<VkFence, kMaxInflightFrames> m_fences = {};
 
   ref_ptr<VulkanObjectManager> m_objectManager;
   drape_ptr<VulkanPipeline> m_pipeline;
-  std::optional<VkSurfaceKHR> m_surface;
+  // The render thread can invalidate this borrowed handle while the platform checks whether to reattach.
+  std::atomic<VkSurfaceKHR> m_surface = VK_NULL_HANDLE;
 
-  VkSurfaceCapabilitiesKHR m_surfaceCapabilities;
-  std::optional<VkSurfaceFormatKHR> m_surfaceFormat;
+  VkSurfaceCapabilitiesKHR m_surfaceCapabilities = {};
+  m2::PointU m_framebufferSize = {};
+  VkSurfaceFormatKHR m_surfaceFormat = {};
 
   VkSwapchainKHR m_swapchain = {};
   std::vector<VkImageView> m_swapchainImageViews;
@@ -219,7 +228,6 @@ protected:
   std::array<drape_ptr<VulkanStagingBuffer>, kMaxInflightFrames> m_defaultStagingBuffers = {};
   std::atomic<bool> m_presentAvailable;
   uint32_t m_frameCounter = 0;
-  bool m_needPresent = true;
   uint32_t m_inflightFrameIndex = 0;
 };
 }  // namespace vulkan

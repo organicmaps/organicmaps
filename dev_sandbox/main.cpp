@@ -1,6 +1,10 @@
+#include "dev_sandbox/context_factory.hpp"
+#include "dev_sandbox/glfw.hpp"
 #include "dev_sandbox/imgui_renderer.hpp"
 
 #include "map/framework.hpp"
+
+#include "drape_frontend/visual_params.hpp"
 
 #include "platform/platform.hpp"
 #include "platform/preferred_languages.hpp"
@@ -11,29 +15,27 @@
 
 #include "std/target_os.hpp"
 
+#if defined(OMIM_OS_LINUX)
+#include "dev_sandbox/tests/graphics_smoke.hpp"
+#endif
+
+#include <algorithm>
 #include <chrono>
+#include <clocale>
 #include <functional>
+#include <iostream>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <thread>
+#include <utility>
 #include <vector>
 
 #include <gflags/gflags.h>
 
-#if defined(OMIM_OS_WINDOWS)
-#define GLFW_EXPOSE_NATIVE_WIN32
-#elif defined(OMIM_OS_LINUX)
-#define GLFW_EXPOSE_NATIVE_X11
-#elif defined(OMIM_OS_MAC)
-#define GLFW_EXPOSE_NATIVE_COCOA
-#else
-#error Unsupported plaform
-#endif
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
-#include <GLFW/glfw3native.h>
 #include <imgui/backends/imgui_impl_glfw.h>
 #include <imgui/imgui.h>
 
@@ -42,19 +44,8 @@ DEFINE_string(log_abort_level, base::ToString(base::GetDefaultLogAbortLevel()),
               "Log messages severity that causes termination.");
 DEFINE_string(resources_path, "", "Path to resources directory.");
 DEFINE_string(lang, "", "Preferred language override.");
-
-#if defined(OMIM_OS_MAC) || defined(OMIM_OS_LINUX) || defined(OMIM_OS_WINDOWS)
-drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GLFWwindow * window, dp::ApiVersion api, m2::PointU size);
-void PrepareDestroyContextFactory(ref_ptr<dp::GraphicsContextFactory> contextFactory);
-void OnCreateDrapeEngine(GLFWwindow * window, dp::ApiVersion api, ref_ptr<dp::GraphicsContextFactory> contextFactory);
-void UpdateContentScale(GLFWwindow * window, float scale);
-void UpdateSize(ref_ptr<dp::GraphicsContextFactory> contextFactory, int w, int h);
-#endif
-
 #if defined(OMIM_OS_LINUX)
-// Workaround for storage::Status compilation issue:
-// /usr/include/X11/Xlib.h:83:16: note: expanded from macro 'Status'
-#undef Status
+DEFINE_bool(smoke_test, false, "Render both APIs, exercise window transitions and exit (requires a display).");
 #endif
 
 namespace
@@ -87,10 +78,10 @@ void errorCallback(int error, char const * description)
 struct WindowHandlers
 {
   std::function<void(int w, int h)> onResize;
+  std::function<void()> onIconify;
   std::function<void(double x, double y, int button, int action, int mods)> onMouseButton;
   std::function<void(double x, double y)> onMouseMove;
   std::function<void(double x, double y, double xOffset, double yOffset)> onScroll;
-  std::function<void(int key, int scancode, int action, int mods)> onKeyboardButton;
   std::function<void(float xscale, float yscale)> onContentScale;
 } handlers;
 
@@ -142,7 +133,7 @@ void FormatMapSize(uint64_t sizeInBytes, std::string & units, size_t & sizeToDow
   }
 }
 
-std::string_view GetMyPoisitionText(location::EMyPositionMode mode)
+std::string_view GetMyPositionText(location::EMyPositionMode mode)
 {
   switch (mode)
   {
@@ -155,16 +146,24 @@ std::string_view GetMyPoisitionText(location::EMyPositionMode mode)
   return "";
 }
 
-dp::ApiVersion GetApiVersion(char const * apiLabel)
+char const * ApiLabel(dp::ApiVersion api)
 {
-  std::string_view v(apiLabel);
-  if (v == "Metal")
-    return dp::ApiVersion::Metal;
-  if (v == "Vulkan")
-    return dp::ApiVersion::Vulkan;
-  if (v == "OpenGL")
-    return dp::ApiVersion::OpenGLES3;
-  return dp::ApiVersion::Invalid;
+  switch (api)
+  {
+  case dp::ApiVersion::Metal: return "Metal";
+  case dp::ApiVersion::Vulkan: return "Vulkan";
+  case dp::ApiVersion::OpenGLES3: return "OpenGL";
+  case dp::ApiVersion::Invalid: UNREACHABLE();
+  }
+  UNREACHABLE();
+}
+
+float MapScale(GLFWwindow * window)
+{
+  float x, y;
+  glfwGetWindowContentScale(window, &x, &y);
+  // A compositor may request a scale outside Drape's resource range.
+  return std::clamp(std::max(x, y), 1.0f, static_cast<float>(df::kMaxVisualScale));
 }
 
 #if defined(OMIM_OS_LINUX)
@@ -200,10 +199,7 @@ private:
 
 int main(int argc, char * argv[])
 {
-  // Our double parsing code (base/string_utils.hpp) needs dots as a floating point delimiters, not commas.
-  // TODO: Refactor our doubles parsing code to use locale-independent delimiters.
-  // For example, https://github.com/google/double-conversion can be used.
-  // See http://dbaron.org/log/20121222-locale for more details.
+  // Settings and map coordinates use a decimal point.
   std::setlocale(LC_NUMERIC, "C");
 
   Platform & platform = GetPlatform();
@@ -233,30 +229,78 @@ int main(int argc, char * argv[])
   platform.SetGuiThread(std::move(guiThread));
 #endif
 
-  // Init GLFW.
   glfwSetErrorCallback(errorCallback);
+#if defined(OMIM_OS_LINUX)
+  if (InitVulkan())
+    glfwInitVulkanLoader(vkGetInstanceProcAddr);
+#endif
   if (!glfwInit())
     return -1;
-  glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-#if defined(OMIM_OS_WINDOWS)
-  glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
+
+  std::vector<dp::ApiVersion> apis{
+#if defined(OMIM_OS_MAC)
+      dp::ApiVersion::Metal,
 #endif
-  auto monitor = glfwGetPrimaryMonitor();
-  auto mode = glfwGetVideoMode(monitor);
-  GLFWwindow * window =
-      glfwCreateWindow(mode->width, mode->height, "Organic Maps: Developer Sandbox", nullptr, nullptr);
-  int fbWidth = 0, fbHeight = 0;
-  glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
-  float xs = 1.0f, ys = 1.0f;
-  glfwGetWindowContentScale(window, &xs, &ys);
-  float visualScale = std::max(xs, ys);
+      dp::ApiVersion::Vulkan,
+#if !defined(OMIM_OS_WINDOWS)
+      dp::ApiVersion::OpenGLES3,
+#endif
+  };
+  auto selectedApi = apis.front();
+  SandboxWindow windowOwner(1280, 720);
+  GLFWwindow * window = nullptr;
+  int windowWidth, windowHeight, fbWidth, fbHeight;
+  drape_ptr<dp::GraphicsContextFactory> contextFactory;
+  auto ReadSize = [&]
+  {
+    glfwGetWindowSize(window, &windowWidth, &windowHeight);
+    glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
+  };
+  auto OpenWindow = [&]
+  {
+    while (true)
+    {
+      windowOwner.Create(selectedApi);
+      window = windowOwner.GetWindows().m_visible;
+      ReadSize();
+      // No renderer is running while GLFW probes the optional Vulkan driver.
+      if (selectedApi == dp::ApiVersion::Vulkan)
+        glfwSetErrorCallback([](int code, char const * message) { LOG(LWARNING, ("GLFW", code, message)); });
+      contextFactory = CreateContextFactory(windowOwner.GetWindows(), selectedApi, m2::PointU(fbWidth, fbHeight));
+      glfwSetErrorCallback(errorCallback);
+      if (contextFactory)
+        return true;
+
+      windowOwner.Destroy();
+      if (selectedApi != dp::ApiVersion::Vulkan || apis.size() == 1)
+        return false;
+#if defined(OMIM_OS_LINUX)
+      if (FLAGS_smoke_test)
+        return false;
+#endif
+      std::erase(apis, dp::ApiVersion::Vulkan);
+      selectedApi = apis.front();
+      LOG(LWARNING, ("Vulkan unavailable, using", selectedApi));
+    }
+  };
+  if (!OpenWindow())
+  {
+    LOG(LWARNING, ("Cannot initialize", selectedApi));
+    glfwTerminate();
+    return 1;
+  }
+  float visualScale = MapScale(window);
+#if !defined(OMIM_OS_LINUX)
+  auto * monitor = glfwGetPrimaryMonitor();
+  CHECK(monitor, ("No primary monitor"));
   glfwSetGamma(monitor, 1.0f);
+#endif
 
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
   ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+  ImGui::GetIO().IniFilename = nullptr;
   ImGui::StyleColorsClassic();
-  glfwMaximizeWindow(window);
 
   platform.SetupMeasurementSystem();
 
@@ -264,120 +308,141 @@ int main(int argc, char * argv[])
   if (!settings::Get(settings::kDeveloperMode, outvalue))
     settings::Set(settings::kDeveloperMode, true);
 
-  FrameworkParams frameworkParams;
-  Framework framework(frameworkParams);
+  m2::AnyRectD viewport;
+  Framework framework;
+  framework.SetViewportListener([&](ScreenBase const & screen) { viewport = screen.GlobalRect(); });
 
-  std::vector<char const *> apiLabels = {
-#if defined(OMIM_OS_MAC)
-      "Metal", "Vulkan", "OpenGL"
-#elif defined(OMIM_OS_LINUX)
-      "Vulkan", "OpenGL"
-#elif defined(OMIM_OS_WINDOWS)
-      "Vulkan"
-#endif
-  };
-  int currentAPI = 0;
   ImguiRenderer imguiRenderer;
-  Framework::DrapeCreationParams drapeParams{
-      .m_visualScale = visualScale,
-      .m_surfaceWidth = fbWidth,
-      .m_surfaceHeight = fbHeight,
-      .m_widgetsInitInfo = {},
-      .m_hints = {},
-      .m_renderInjectionHandler = [&](ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManager> textureManager,
-                                      ref_ptr<gpu::ProgramManager> programManager, bool shutdown)
-  {
-    if (shutdown)
-      imguiRenderer.Reset();
-    else
-      imguiRenderer.Render(context, textureManager, programManager);
-  }};
-  gui::Skin guiSkin(gui::ResolveGuiSkinFile("default"), visualScale);
-  guiSkin.Resize(fbWidth, fbHeight);
-  guiSkin.ForEach([&](gui::EWidget widget, gui::Position const & pos) { drapeParams.m_widgetsInitInfo[widget] = pos; });
-  drapeParams.m_widgetsInitInfo[gui::WIDGET_SCALE_FPS_LABEL] = gui::Position(dp::LeftTop);
-
-  drape_ptr<dp::GraphicsContextFactory> contextFactory;
-  auto CreateDrapeEngine = [&]()
-  {
-    m2::PointU const size(static_cast<uint32_t>(fbWidth), static_cast<uint32_t>(fbHeight));
-    auto version = GetApiVersion(apiLabels[currentAPI]);
-    contextFactory = CreateContextFactory(window, version, size);
 #if defined(OMIM_OS_LINUX)
-    if (!contextFactory)
-    {
-      ASSERT_EQUAL(version, dp::ApiVersion::Vulkan, ());
-      LOG(LWARNING, ("Vulkan is unavailable, using OpenGL."));
-      apiLabels = {"OpenGL"};
-      currentAPI = 0;
-      version = dp::ApiVersion::OpenGLES3;
-      contextFactory = CreateContextFactory(window, version, size);
-    }
+  auto const smoke =
+      FLAGS_smoke_test ? std::make_unique<GraphicsSmokeTest>(framework, windowOwner, selectedApi) : nullptr;
 #endif
-    drapeParams.m_apiVersion = version;
-    drapeParams.m_visualScale = visualScale;
-    drapeParams.m_surfaceWidth = fbWidth;
-    drapeParams.m_surfaceHeight = fbHeight;
-    auto params = drapeParams;
-    framework.CreateDrapeEngine(make_ref(contextFactory), std::move(params));
-    OnCreateDrapeEngine(window, version, make_ref(contextFactory));
-    framework.SetRenderingEnabled(nullptr);
+  gui::Skin skin(gui::ResolveGuiSkinFile("default"), visualScale);
+  bool enableDebugRectRendering = false;
+  bool enableAntialiasing = false;
+  int currentTileBackground = Framework::IsBackgroundTilesEnabled() && !Framework::GetBackgroundTilesURL().empty();
+  auto const ApplyTileBackground = [&]
+  {
+    framework.GetDrapeEngine()->SetTileBackgroundMode(static_cast<dp::BackgroundMode>(currentTileBackground),
+                                                      Framework::GetBackgroundTilesAreaOpacity() / 100.0f);
   };
-  CreateDrapeEngine();
+#if defined(OMIM_OS_LINUX)
+  enableDebugRectRendering = enableAntialiasing = FLAGS_smoke_test;
+#endif
+  auto CreateDrapeEngine = [&]
+  {
+    visualScale = MapScale(window);
+    skin.SetVisualScale(visualScale);
+    Framework::DrapeCreationParams params;
+    params.m_apiVersion = selectedApi;
+    params.m_visualScale = visualScale;
+    params.m_surfaceWidth = fbWidth;
+    params.m_surfaceHeight = fbHeight;
+    skin.Resize(fbWidth, fbHeight);
+    skin.ForEach([&](gui::EWidget widget, gui::Position const & pos) { params.m_widgetsInitInfo[widget] = pos; });
+    params.m_widgetsInitInfo[gui::WIDGET_SCALE_FPS_LABEL] = gui::Position(dp::LeftTop);
+    params.m_renderInjectionHandler = [&](ref_ptr<dp::GraphicsContext> context,
+                                          ref_ptr<dp::TextureManager> textureManager,
+                                          ref_ptr<gpu::ProgramManager> programManager, bool shutdown)
+    {
+      if (shutdown)
+        imguiRenderer.Reset();
+      else
+        imguiRenderer.Render(context, textureManager, programManager);
+    };
+    framework.CreateDrapeEngine(make_ref(contextFactory), std::move(params));
+#if defined(OMIM_OS_MAC)
+    OnCreateDrapeEngine(window, selectedApi, make_ref(contextFactory));
+#endif
+    framework.SetRenderingEnabled();
+    if (!viewport.GetLocalRect().IsEmptyInterior())
+      framework.ShowRect(viewport, false);
+    if (enableDebugRectRendering)
+      framework.EnableDebugRectRendering(true);
+    if (enableAntialiasing)
+      framework.GetDrapeEngine()->SetAntialiasingEnabled(true);
+    framework.MakeFrameActive();
+  };
 
-  auto DestroyDrapeEngine = [&]()
+  auto DestroyDrapeEngine = [&]
   {
     framework.SetRenderingDisabled(true);
     framework.DestroyDrapeEngine();
-    PrepareDestroyContextFactory(make_ref(contextFactory));
     contextFactory.reset();
   };
 
-  // Process resizing.
-  handlers.onResize = [&](int w, int h)
+  auto UpdatePresentAvailability = [&]
   {
-    fbWidth = w;
-    fbHeight = h;
-    if (fbWidth > 0 && fbHeight > 0)
-    {
-      UpdateSize(make_ref(contextFactory), fbWidth, fbHeight);
-      framework.OnSize(fbWidth, fbHeight);
-
-      guiSkin.Resize(w, h);
-      gui::TWidgetsLayoutInfo layout;
-      guiSkin.ForEach([&layout](gui::EWidget w, gui::Position const & pos) { layout[w] = pos.m_pixelPivot; });
-      framework.SetWidgetLayout(std::move(layout));
+    bool const available = fbWidth > 0 && fbHeight > 0 && !glfwGetWindowAttrib(window, GLFW_ICONIFIED);
+    contextFactory->SetPresentAvailable(available);
+    if (available)
       framework.MakeFrameActive();
-    }
   };
-  glfwSetFramebufferSizeCallback(window, [](GLFWwindow * wnd, int w, int h) { handlers.onResize(w, h); });
+  handlers.onIconify = UpdatePresentAvailability;
 
-  // Process change content scale.
-  handlers.onContentScale = [&](float xscale, float yscale)
+  bool resizePending = false;
+  bool scalePending = false;
+  auto ApplyWindowChanges = [&]
   {
-    visualScale = std::max(xscale, yscale);
-    framework.UpdateVisualScale(visualScale);
-
-    int w = 0, h = 0;
-    glfwGetWindowSize(window, &w, &h);
-#if defined(OMIM_OS_MAC)
-    w *= xscale;
-    h *= yscale;
-#endif
-
-    if (w != fbWidth || h != fbHeight)
+    if (!resizePending && !scalePending)
+      return;
+    resizePending = false;
+    bool const refit = std::exchange(scalePending, false);
+    ReadSize();
+    if (refit)
     {
-#if defined(OMIM_OS_MAC)
-      UpdateContentScale(window, xscale);
-#endif
-      fbWidth = w;
-      fbHeight = h;
-      UpdateSize(make_ref(contextFactory), fbWidth, fbHeight);
-      framework.OnSize(fbWidth, fbHeight);
+      auto const previous = visualScale;
+      visualScale = MapScale(window);
+      skin.SetVisualScale(visualScale);
+      if (previous != visualScale)
+        framework.UpdateVisualScale(visualScale);
     }
+    UpdatePresentAvailability();
+    if (fbWidth <= 0 || fbHeight <= 0)
+      return;
+
+#if defined(OMIM_OS_MAC)
+    UpdateSize(make_ref(contextFactory), fbWidth, fbHeight);
+#endif
+    framework.OnSize(fbWidth, fbHeight);
+    // Wayland reports the monitor scale after the replacement window's first frame.
+    if (refit && !viewport.GetLocalRect().IsEmptyInterior())
+      framework.ShowRect(viewport, false);
+    skin.Resize(fbWidth, fbHeight);
+    gui::TWidgetsLayoutInfo layout;
+    skin.ForEach([&](gui::EWidget widget, gui::Position const & pos) { layout[widget] = pos.m_pixelPivot; });
+    framework.SetWidgetLayout(std::move(layout));
   };
-  glfwSetWindowContentScaleCallback(
-      window, [](GLFWwindow *, float xscale, float yscale) { handlers.onContentScale(xscale, yscale); });
+
+  // Cocoa and Win32 can run a modal live resize inside glfwPollEvents.
+  // On Wayland, release the EGL lock before waiting for a renderer restart.
+  handlers.onResize = [&](int, int)
+  {
+    resizePending = true;
+#if !defined(OMIM_OS_LINUX)
+    ApplyWindowChanges();
+#endif
+  };
+
+  handlers.onContentScale = [&](float xscale, float)
+  {
+#if defined(OMIM_OS_MAC)
+    UpdateContentScale(window, xscale);
+#endif
+    scalePending = true;
+#if !defined(OMIM_OS_LINUX)
+    ApplyWindowChanges();
+#endif
+  };
+
+  auto ToFramebuffer = [&](double & x, double & y)
+  {
+    if (windowWidth <= 0 || windowHeight <= 0 || fbWidth <= 0 || fbHeight <= 0)
+      return false;
+    x *= static_cast<double>(fbWidth) / windowWidth;
+    y *= static_cast<double>(fbHeight) / windowHeight;
+    return true;
+  };
 
   // Location handler
   std::optional<ms::LatLon> lastLatLon;
@@ -469,19 +534,14 @@ int main(int argc, char * argv[])
   bool setUpLocationByLeftClick = false;
   handlers.onMouseButton = [&](double x, double y, int button, int action, int mods)
   {
-#if defined(OMIM_OS_LINUX)
-    ImGui::GetIO().MousePos = ImVec2(x / visualScale, y / visualScale);
-#endif
     if (ImGui::GetIO().WantCaptureMouse)
     {
       framework.MakeFrameActive();
       return;
     }
 
-#if defined(OMIM_OS_MAC)
-    x *= visualScale;
-    y *= visualScale;
-#endif
+    if (!ToFramebuffer(x, y))
+      return;
     lastLatLon = mercator::ToLatLon(framework.PtoG(m2::PointD(x, y)));
 
     if (setUpLocationByLeftClick)
@@ -504,81 +564,47 @@ int main(int argc, char * argv[])
       touchMods = 0;
     }
   };
-  glfwSetMouseButtonCallback(window, [](GLFWwindow * wnd, int button, int action, int mods)
-  {
-    double x, y;
-    glfwGetCursorPos(wnd, &x, &y);
-    handlers.onMouseButton(x, y, button, action, mods);
-  });
 
   // Handle mouse moving.
   handlers.onMouseMove = [&](double x, double y)
   {
-#if defined(OMIM_OS_LINUX)
-    ImGui::GetIO().MousePos = ImVec2(x / visualScale, y / visualScale);
-#endif
     if (ImGui::GetIO().WantCaptureMouse)
       framework.MakeFrameActive();
 
-#if defined(OMIM_OS_MAC)
-    x *= visualScale;
-    y *= visualScale;
-#endif
+    if (!ToFramebuffer(x, y))
+      return;
     if (touchActive)
       framework.TouchEvent(GetTouchEvent(framework, x, y, touchMods, df::TouchEvent::TOUCH_MOVE));
   };
-  glfwSetCursorPosCallback(window, [](GLFWwindow *, double x, double y) { handlers.onMouseMove(x, y); });
 
   // Handle scroll.
   handlers.onScroll = [&](double x, double y, double xOffset, double yOffset)
   {
-#if defined(OMIM_OS_LINUX)
-    ImGui::GetIO().MousePos = ImVec2(x / visualScale, y / visualScale);
-#endif
     if (ImGui::GetIO().WantCaptureMouse)
     {
       framework.MakeFrameActive();
       return;
     }
 
-#if defined(OMIM_OS_MAC)
-    x *= visualScale;
-    y *= visualScale;
-#endif
+    if (!ToFramebuffer(x, y))
+      return;
     constexpr double kSensitivity = 0.01;
     double const factor = yOffset * kSensitivity;
     framework.Scale(exp(factor), m2::PointD(x, y), false);
   };
-  glfwSetScrollCallback(window, [](GLFWwindow * wnd, double xoffset, double yoffset)
-  {
-    double x, y;
-    glfwGetCursorPos(wnd, &x, &y);
-    handlers.onScroll(x, y, xoffset, yoffset);
-  });
 
-  // Keys.
-  handlers.onKeyboardButton = [&](int key, int scancode, int action, int mods) {};
-  glfwSetKeyCallback(window, [](GLFWwindow *, int key, int scancode, int action, int mods)
-  { handlers.onKeyboardButton(key, scancode, action, mods); });
-
-  // imGui UI
-  static bool enableDebugRectRendering = false;
-  static bool enableAntialiasing = false;
-  static int currentTileBackground = 0;
   auto imGuiUI = [&]()
   {
     ImGui::SetNextWindowPos(ImVec2(5, 20), ImGuiCond_Appearing);
     ImGui::Begin("Controls", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 
     // Drape controls
-    if (ImGui::Combo("API", &currentAPI, apiLabels.data(), static_cast<int>(apiLabels.size())))
+    if (ImGui::BeginCombo("API", ApiLabel(selectedApi)))
     {
-      DestroyDrapeEngine();
-      CreateDrapeEngine();
-      framework.EnableDebugRectRendering(enableDebugRectRendering);
-      framework.GetDrapeEngine()->SetAntialiasingEnabled(enableAntialiasing);
-      framework.GetDrapeEngine()->SetTileBackgroundMode(static_cast<dp::BackgroundMode>(currentTileBackground),
-                                                        0.5f /* satelliteAreaOpacity */);
+      for (auto api : apis)
+        if (ImGui::Selectable(ApiLabel(api), selectedApi == api))
+          selectedApi = api;
+      ImGui::EndCombo();
     }
     if (ImGui::Checkbox("Debug rect rendering", &enableDebugRectRendering))
       framework.EnableDebugRectRendering(enableDebugRectRendering);
@@ -603,7 +629,7 @@ int main(int argc, char * argv[])
       if (ImGui::SliderFloat(" ", &bearing, 0.0f, 360.0f, "%.1f"))
         setUserLocation();
     }
-    ImGui::Text("My positon mode: %s", GetMyPoisitionText(framework.GetMyPositionMode()).data());
+    ImGui::Text("My position mode: %s", GetMyPositionText(framework.GetMyPositionMode()).data());
     if (ImGui::Button("Next Position Mode"))
       framework.SwitchMyPositionNextMode();
     ImGui::NewLine();
@@ -636,10 +662,7 @@ int main(int argc, char * argv[])
     char const * tileBackgroundLabels[] = {"Default", "Satellite"};
     if (ImGui::Combo("Tile Background", &currentTileBackground, tileBackgroundLabels,
                      IM_ARRAYSIZE(tileBackgroundLabels)))
-    {
-      framework.GetDrapeEngine()->SetTileBackgroundMode(static_cast<dp::BackgroundMode>(currentTileBackground),
-                                                        0.5f /* satelliteAreaOpacity */);
-    }
+      ApplyTileBackground();
     ImGui::NewLine();
     ImGui::Separator();
     ImGui::NewLine();
@@ -647,42 +670,78 @@ int main(int argc, char * argv[])
     ImGui::End();
   };
 
-  ImGui_ImplGlfw_InitForOther(window, true);
+  auto AttachWindow = [&]
+  {
+    glfwSetFramebufferSizeCallback(window, [](GLFWwindow *, int w, int h) { handlers.onResize(w, h); });
+    glfwSetWindowIconifyCallback(window, [](GLFWwindow *, int) { handlers.onIconify(); });
+    glfwSetWindowContentScaleCallback(
+        window, [](GLFWwindow *, float xscale, float yscale) { handlers.onContentScale(xscale, yscale); });
+    glfwSetMouseButtonCallback(window, [](GLFWwindow * wnd, int button, int action, int mods)
+    {
+      double x, y;
+      glfwGetCursorPos(wnd, &x, &y);
+      handlers.onMouseButton(x, y, button, action, mods);
+    });
+    glfwSetCursorPosCallback(window, [](GLFWwindow *, double x, double y) { handlers.onMouseMove(x, y); });
+    glfwSetScrollCallback(window, [](GLFWwindow * wnd, double xoffset, double yoffset)
+    {
+      double x, y;
+      glfwGetCursorPos(wnd, &x, &y);
+      handlers.onScroll(x, y, xoffset, yoffset);
+    });
+    CHECK(ImGui_ImplGlfw_InitForOther(window, true), ("Failed to initialize ImGui GLFW backend"));
+    CreateDrapeEngine();
+  };
+  AttachWindow();
 
-  // Main loop.
   while (!glfwWindowShouldClose(window))
   {
-    glfwPollEvents();
-
+    windowOwner.PollEvents();
 #if defined(OMIM_OS_LINUX)
     guiThreadPtr->ExecuteTasks();
+    ApplyWindowChanges();
 #endif
-
-    // Render imGui UI
     ImGui_ImplGlfw_NewFrame();
-    ImGuiIO & io = ImGui::GetIO();
-#if defined(OMIM_OS_LINUX)
-    // Apply correct visual scale on Linux
-    // In glfw for Linux, window size and framebuffer size are the same,
-    // even if visual scale is not 1.0. It's different from behaviour on Mac.
-    io.DisplaySize = ImVec2(fbWidth / visualScale, fbHeight / visualScale);
-    io.DisplayFramebufferScale = ImVec2(visualScale, visualScale);
-    double mouseX, mouseY;
-    glfwGetCursorPos(window, &mouseX, &mouseY);
-    io.AddMousePosEvent((float)mouseX / visualScale, (float)mouseY / visualScale);
-#endif
-    io.IniFilename = nullptr;
     imguiRenderer.Update(imGuiUI);
+#if defined(OMIM_OS_LINUX)
+    if (smoke)
+      smoke->Advance();
+#endif
+    // GLFW callbacks and ImGui must finish using the old window before replacement.
+    if (selectedApi != framework.GetDrapeEngine()->GetApiVersion())
+    {
+      touchActive = false;
+      touchMods = 0;
+      DestroyDrapeEngine();
+      ImGui_ImplGlfw_Shutdown();
+      windowOwner.Destroy();
+      if (!OpenWindow())
+      {
+        ImGui::DestroyContext();
+        glfwTerminate();
+        return 1;
+      }
+      AttachWindow();
+      ApplyTileBackground();
+    }
     std::this_thread::sleep_for(std::chrono::milliseconds(1000 / 30));
   }
 
+#if defined(OMIM_OS_LINUX)
+  if (smoke)
+    CHECK(smoke->Finished(), ("Sandbox closed before completing the graphics smoke test"));
+#endif
   framework.EnterBackground();
   DestroyDrapeEngine();
 
   ImGui_ImplGlfw_Shutdown();
   ImGui::DestroyContext();
 
-  glfwDestroyWindow(window);
+  windowOwner.Destroy();
+#if defined(OMIM_OS_LINUX)
+  if (FLAGS_smoke_test)
+    LOG(LINFO, ("Sandbox graphics smoke test passed"));
+#endif
   glfwTerminate();
   return 0;
 }

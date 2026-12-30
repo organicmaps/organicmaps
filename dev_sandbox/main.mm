@@ -1,12 +1,12 @@
+#include "dev_sandbox/context_factory.hpp"
+#include "dev_sandbox/glfw.hpp"
+
 #include "iphone/Maps/Core/MapRendering/MetalContextFactory.h"
 
 #include "drape/gl_functions.hpp"
 #include "drape/metal/metal_base_context.hpp"
 #include "drape/oglcontext.hpp"
 #include "drape/vulkan/vulkan_context_factory.hpp"
-
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
 
 #if __APPLE__
 #define GLFW_EXPOSE_NATIVE_COCOA
@@ -30,46 +30,30 @@ class MacOSVulkanContextFactory : public dp::vulkan::VulkanContextFactory
 public:
   MacOSVulkanContextFactory() : dp::vulkan::VulkanContextFactory(1, 33, false) {}
 
-  void SetSurface(CAMetalLayer * layer)
+  bool SetSurface(CAMetalLayer * layer, m2::PointU const & size)
   {
+    m_layer = layer;
+    UpdateSize(size.x, size.y);
     VkMacOSSurfaceCreateInfoMVK createInfo = {
         .sType = VK_STRUCTURE_TYPE_MACOS_SURFACE_CREATE_INFO_MVK,
         .flags = 0,
         .pView = (__bridge void const *)layer,
     };
 
-    VkResult statusCode;
-    CHECK(vkCreateMacOSSurfaceMVK, ());
-    statusCode = vkCreateMacOSSurfaceMVK(m_vulkanInstance, &createInfo, nullptr, &m_surface);
-    if (statusCode != VK_SUCCESS)
-    {
-      LOG_ERROR_VK_CALL(vkCreateMacOSSurfaceMVK, statusCode);
-      return;
-    }
-
-    uint32_t const renderingQueueIndex = m_drawContext->GetRenderingQueueFamilyIndex();
-    VkBool32 supportsPresent;
-    statusCode = vkGetPhysicalDeviceSurfaceSupportKHR(m_gpu, renderingQueueIndex, m_surface, &supportsPresent);
-    if (statusCode != VK_SUCCESS)
-    {
-      LOG_ERROR_VK_CALL(vkGetPhysicalDeviceSurfaceSupportKHR, statusCode);
-      return;
-    }
-    CHECK_EQUAL(supportsPresent, VK_TRUE, ());
-
-    CHECK(QuerySurfaceSize(), ());
-
-    if (m_drawContext)
-      m_drawContext->SetSurface(m_surface, m_surfaceFormat, m_surfaceCapabilities);
+    VkSurfaceKHR surface;
+    if (!IsVulkanSupported() || !vkCreateMacOSSurfaceMVK)
+      return false;
+    return vkCreateMacOSSurfaceMVK(m_vulkanInstance, &createInfo, nullptr, &surface) == VK_SUCCESS &&
+           InitSurface(surface, size);
   }
 
-  void ResetSurface()
+  void UpdateSize(uint32_t w, uint32_t h)
   {
-    if (m_drawContext)
-      m_drawContext->ResetSurface(false);
-
-    vkDestroySurfaceKHR(m_vulkanInstance, m_surface, nullptr);
+    m_layer.drawableSize = CGSize{static_cast<float>(w), static_cast<float>(h)};
   }
+
+private:
+  CAMetalLayer * m_layer = nil;
 };
 
 class MacGLContext : public dp::OGLContext
@@ -108,7 +92,7 @@ public:
     }
   }
 
-  bool BeginRendering() override { return m_viewSet; }
+  dp::FrameStatus BeginRendering() override { return m_viewSet ? dp::FrameStatus::Ready : dp::FrameStatus::Suspended; }
 
   void Present() override
   {
@@ -267,9 +251,10 @@ private:
   std::mutex m_viewSetMutex;
 };
 
-drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GLFWwindow * window, dp::ApiVersion api, m2::PointU size)
+drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GlfwWindows const & windows, dp::ApiVersion api,
+                                                           m2::PointU size)
 {
-  NSWindow * nswindow = glfwGetCocoaWindow(window);
+  NSWindow * nswindow = glfwGetCocoaWindow(windows.m_visible);
   if (api == dp::ApiVersion::OpenGLES3)
   {
     [nswindow.contentView setWantsBestResolutionOpenGLSurface:YES];
@@ -290,7 +275,8 @@ drape_ptr<dp::GraphicsContextFactory> CreateContextFactory(GLFWwindow * window, 
       return make_unique_dp<MetalContextFactory>(layer, size);
 
     auto contextFactory = make_unique_dp<MacOSVulkanContextFactory>();
-    contextFactory->SetSurface(layer);
+    if (!contextFactory->SetSurface(layer, size))
+      return nullptr;
     return contextFactory;
   }
 
@@ -308,15 +294,6 @@ void OnCreateDrapeEngine(GLFWwindow * window, dp::ApiVersion api, ref_ptr<dp::Gr
   }
 }
 
-void PrepareDestroyContextFactory(ref_ptr<dp::GraphicsContextFactory> contextFactory)
-{
-  if (contextFactory->GetDrawContext()->GetApiVersion() == dp::ApiVersion::Vulkan)
-  {
-    ref_ptr<MacOSVulkanContextFactory> macosContextFactory = contextFactory;
-    macosContextFactory->ResetSurface();
-  }
-}
-
 void UpdateContentScale(GLFWwindow * window, float scale)
 {
   NSWindow * nswindow = glfwGetCocoaWindow(window);
@@ -326,13 +303,15 @@ void UpdateContentScale(GLFWwindow * window, float scale)
 
 void UpdateSize(ref_ptr<dp::GraphicsContextFactory> contextFactory, int w, int h)
 {
-  if (!contextFactory || !contextFactory->GetDrawContext())
-    return;
-
   auto const api = contextFactory->GetDrawContext()->GetApiVersion();
   if (api == dp::ApiVersion::OpenGLES3)
   {
     ref_ptr<MacGLContextFactory> macosContextFactory = contextFactory;
+    macosContextFactory->UpdateSize(w, h);
+  }
+  else if (api == dp::ApiVersion::Vulkan)
+  {
+    ref_ptr<MacOSVulkanContextFactory> macosContextFactory = contextFactory;
     macosContextFactory->UpdateSize(w, h);
   }
 }

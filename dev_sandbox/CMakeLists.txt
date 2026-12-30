@@ -1,6 +1,17 @@
 project(dev_sandbox)
 
+if (PLATFORM_LINUX)
+  include(linux_backend.cmake)
+  if (NOT DEV_SANDBOX_WAYLAND_AVAILABLE)
+    return()
+  endif()
+endif()
+
 set(SRC
+  context_factory.hpp
+  glfw.hpp
+  glfw_window.cpp
+  glfw_window.hpp
   main.cpp
   imgui_renderer.cpp
   imgui_renderer.hpp
@@ -49,11 +60,6 @@ set(GLFW_BUILD_EXAMPLES OFF)
 set(GLFW_BUILD_TESTS OFF)
 set(GLFW_INSTALL OFF)
 set(GLFW_VULKAN_STATIC OFF)
-set(GLFW_BUILD_WAYLAND OFF)
-if (PLATFORM_LINUX)
-  # The native Linux context factories still require GLFW's X11 backend.
-  set(GLFW_BUILD_X11 ON)
-endif()
 
 function(add_sandbox_glfw)
   # Function scope disables ARC for GLFW without changing the sandbox's flags.
@@ -62,11 +68,19 @@ function(add_sandbox_glfw)
   set_target_properties(glfw PROPERTIES UNITY_BUILD OFF XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC NO)
 endfunction()
 add_sandbox_glfw()
+if (PLATFORM_MAC AND BUILD_TESTING AND BUILD_OPENGL_TESTS)
+  omim_add_test(sandbox_window_tests NO_PLATFORM_INIT glfw_window.cpp tests/window_geometry_tests.cpp)
+  target_link_libraries(sandbox_window_tests PRIVATE glfw vulkan_wrapper)
+endif()
+
 add_subdirectory(${OMIM_ROOT}/3party/imgui ${CMAKE_CURRENT_BINARY_DIR}/imgui)
 
-if (${PLATFORM_LINUX})
+if (PLATFORM_LINUX)
+  target_sources(glfw PRIVATE glfw_wayland_viewport.c)
   append(SRC
     main_linux.cpp
+    tests/graphics_smoke.cpp
+    tests/graphics_smoke.hpp
   )
 endif()
 
@@ -112,7 +126,6 @@ endif()
 
 target_compile_definitions(${PROJECT_NAME}
   PRIVATE
-    $<$<BOOL:${PLATFORM_LINUX}>:VK_USE_PLATFORM_XLIB_KHR>
     $<$<BOOL:${PLATFORM_WIN}>:VK_USE_PLATFORM_WIN32_KHR>
     $<$<BOOL:${PLATFORM_ANDROID}>:VK_USE_PLATFORM_ANDROID_KHR>
 )

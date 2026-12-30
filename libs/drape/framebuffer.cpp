@@ -107,6 +107,8 @@ void Framebuffer::SetSize(ref_ptr<dp::GraphicsContext> context, uint32_t width, 
   if (m_width == width && m_height == height)
     return;
 
+  if (m_colorTexture)
+    context->ForgetFramebuffer(make_ref(this));
   m_width = width;
   m_height = height;
 
