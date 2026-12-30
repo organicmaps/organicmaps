@@ -2207,16 +2207,6 @@
     ],
     "timezone": "America/Asuncion"
   },
-  "People's Republic of China": {
-    "iso3166-1": {
-      "alpha-2": "CN",
-      "alpha-3": "CHN"
-    },
-    "languages": [
-      "zh"
-    ],
-    "timezone": "Asia/Shanghai"
-  },
   "Peru": {
     "iso3166-1": {
       "alpha-2": "PE",
