@@ -169,7 +169,7 @@ final class BMCViewController: MWMViewController {
 
   private func setupLoadingPlaceholderView() {
     guard viewModel.shouldShowLoadingPlaceholder() else { return }
-    let loadingPlaceholderView = PlaceholderView(subtitle: L("load_kmz_title"), hasActivityIndicator: true)
+    let loadingPlaceholderView = PlaceholderView(subtitle: L("please_wait"), hasActivityIndicator: true)
     view.addSubview(loadingPlaceholderView)
     loadingPlaceholderView.translatesAutoresizingMaskIntoConstraints = false
     loadingPlaceholderView.isHidden = true
