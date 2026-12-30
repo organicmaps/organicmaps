@@ -27,10 +27,9 @@ UNIT_TEST(Transit_Moscow_CenterToKotelniki_CrossMwm)
                                                          mercator::FromLatLon(55.75018, 37.60971), {0.0, 0.0},
                                                          mercator::FromLatLon(55.67245, 37.86130));
   TEST_EQUAL(routeResult.second, RouterResultCode::NoError, ());
+  TEST(routeResult.first, ());
 
   integration::TestRouteLength(*routeResult.first, 22968.6);
-
-  CHECK(routeResult.first, ());
   integration::CheckSubwayExistence(*routeResult.first);
 }
 
@@ -40,10 +39,9 @@ UNIT_TEST(Transit_Moscow_DubrovkaToTrtykovskya)
                                                          mercator::FromLatLon(55.71813, 37.67756), {0.0, 0.0},
                                                          mercator::FromLatLon(55.74089, 37.62831));
   TEST_EQUAL(routeResult.second, RouterResultCode::NoError, ());
+  TEST(routeResult.first, ());
 
   integration::TestRouteLength(*routeResult.first, 7622.19);
-
-  CHECK(routeResult.first, ());
   integration::CheckSubwayExistence(*routeResult.first);
 }
 
@@ -53,10 +51,9 @@ UNIT_TEST(Transit_Moscow_NoSubwayTest)
                                                          mercator::FromLatLon(55.73893, 37.62438), {0.0, 0.0},
                                                          mercator::FromLatLon(55.73470, 37.62617));
   TEST_EQUAL(routeResult.second, RouterResultCode::NoError, ());
+  TEST(routeResult.first, ());
 
   integration::TestRouteLength(*routeResult.first, 604.86);
-
-  CHECK(routeResult.first, ());
   integration::CheckSubwayAbsent(*routeResult.first);
 }
 
@@ -135,10 +132,9 @@ UNIT_TEST(Transit_London_PoplarToOval)
                                                          mercator::FromLatLon(51.48041, -0.10843));
 
   TEST_EQUAL(routeResult.second, RouterResultCode::NoError, ());
+  TEST(routeResult.first, ());
 
   integration::TestRouteLength(*routeResult.first, 9421.72);
-
-  CHECK(routeResult.first, ());
   integration::CheckSubwayExistence(*routeResult.first);
 }
 
@@ -149,11 +145,9 @@ UNIT_TEST(Transit_London_DeptfordBridgeToCyprus)
                                                          mercator::FromLatLon(51.51242, 0.07101));
 
   TEST_EQUAL(routeResult.second, RouterResultCode::NoError, ());
+  TEST(routeResult.first, ());
 
-  // I don't see any bad routing sections here. Make actual value.
   integration::TestRouteLength(*routeResult.first, 12882.2);
-
-  CHECK(routeResult.first, ());
   integration::CheckSubwayExistence(*routeResult.first);
 }
 
@@ -179,11 +173,9 @@ UNIT_TEST(Transit_NewYork_GrassmereToPleasantPlains)
                                                          mercator::FromLatLon(40.53015, -74.21559));
 
   TEST_EQUAL(routeResult.second, RouterResultCode::NoError, ());
+  TEST(routeResult.first, ());
 
-  // I don't see any bad routing sections here. Make actual value.
   integration::TestRouteLength(*routeResult.first, 17223.2);
-
-  CHECK(routeResult.first, ());
   integration::CheckSubwayExistence(*routeResult.first);
 }
 
