@@ -110,17 +110,12 @@ bool VulkanBaseContext::SetSurface(VkSurfaceKHR surface, VkSurfaceFormatKHR surf
   m_surface = surface;
   m_surfaceFormat = surfaceFormat;
   m_framebufferSize = framebufferSize;
-  auto const status = CreateSwapchainAndDependencies();
-  if (status == FrameStatus::RetryLater)
-  {
-    // A lost surface cannot be reused by the platform's next attach attempt.
-    m_surface = VK_NULL_HANDLE;
-    return false;
-  }
-
-  // Keep the native viewport while a zero surface extent suspends allocation.
-  if (status == FrameStatus::Ready)
+  // A zero extent defers allocation. A lost surface requires a new platform attachment.
+  if (CreateSwapchainAndDependencies())
     framebufferSize = {m_surfaceCapabilities.currentExtent.width, m_surfaceCapabilities.currentExtent.height};
+  else if (!HasSurface())
+    return false;
+
   CreateSyncPrimitives();
   return true;
 }
@@ -135,23 +130,33 @@ void VulkanBaseContext::ResetSurface(bool allowPipelineDump)
     m_pipeline->Dump(m_device);
 }
 
-FrameStatus VulkanBaseContext::CreateSwapchainAndDependencies()
+bool VulkanBaseContext::HandleSurfaceLoss(VkResult result)
+{
+  if (result != VK_ERROR_SURFACE_LOST_KHR)
+    return false;
+
+  // The factory retains ownership until the platform resets the surface.
+  m_surface = VK_NULL_HANDLE;
+  return true;
+}
+
+bool VulkanBaseContext::CreateSwapchainAndDependencies()
 {
   auto const res = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_gpu, m_surface, &m_surfaceCapabilities);
-  if (res == VK_ERROR_SURFACE_LOST_KHR)
-    return FrameStatus::RetryLater;
+  if (HandleSurfaceLoss(res))
+    return false;
   CHECK_RESULT_VK_CALL(vkGetPhysicalDeviceSurfaceCapabilitiesKHR, res);
   m_surfaceCapabilities.currentExtent =
       ChooseSurfaceExtent(m_surfaceCapabilities, {m_framebufferSize.x, m_framebufferSize.y});
   if (m_surfaceCapabilities.currentExtent.width == 0 || m_surfaceCapabilities.currentExtent.height == 0)
-    return FrameStatus::Suspended;
+    return false;
 
   // A native window can disappear between the capabilities query and creation.
   if (!CreateSwapchain())
-    return FrameStatus::RetryLater;
+    return false;
   CreateCommandBuffers();
   RecreateDepthTexture();
-  return FrameStatus::Ready;
+  return true;
 }
 
 void VulkanBaseContext::ResetSwapchainAndDependencies()
@@ -182,15 +187,11 @@ void VulkanBaseContext::Resize(uint32_t w, uint32_t h)
 
 FrameStatus VulkanBaseContext::BeginRendering()
 {
-  if (!m_presentAvailable || !m_surface)
+  if (!m_presentAvailable || !HasSurface())
     return FrameStatus::Suspended;
 
-  if (m_swapchain == VK_NULL_HANDLE)
-  {
-    auto const status = CreateSwapchainAndDependencies();
-    if (status != FrameStatus::Ready)
-      return status;
-  }
+  if (m_swapchain == VK_NULL_HANDLE && !CreateSwapchainAndDependencies())
+    return FrameStatus::Suspended;
 
   // Let the renderer service surface transitions even if the frame has not finished.
   auto res = vkWaitForFences(m_device, 1, &m_fences[m_inflightFrameIndex], VK_TRUE, kFenceTimeoutNanoseconds);
@@ -205,7 +206,9 @@ FrameStatus VulkanBaseContext::BeginRendering()
 
   res = vkAcquireNextImageKHR(m_device, m_swapchain, m_imageAcquireTimeoutNanoseconds,
                               m_acquireSemaphores[m_inflightFrameIndex], VK_NULL_HANDLE, &m_imageIndex);
-  if (res == VK_TIMEOUT || res == VK_ERROR_SURFACE_LOST_KHR)
+  if (HandleSurfaceLoss(res))
+    return FrameStatus::Suspended;
+  if (res == VK_TIMEOUT)
     return FrameStatus::RetryLater;
   if (res == VK_ERROR_OUT_OF_DATE_KHR)
   {
@@ -538,8 +541,7 @@ void VulkanBaseContext::Present()
   }
 
   auto const res = vkQueuePresentKHR(m_queue, &presentInfo);
-  if (res != VK_SUCCESS && res != VK_SUBOPTIMAL_KHR && res != VK_ERROR_OUT_OF_DATE_KHR &&
-      res != VK_ERROR_SURFACE_LOST_KHR)
+  if (res != VK_SUBOPTIMAL_KHR && res != VK_ERROR_OUT_OF_DATE_KHR && !HandleSurfaceLoss(res))
     CHECK_RESULT_VK_CALL(vkQueuePresentKHR, res);
 
   m_inflightFrameIndex = (m_inflightFrameIndex + 1) % kMaxInflightFrames;
@@ -869,7 +871,7 @@ bool VulkanBaseContext::CreateSwapchain()
 
   VkSwapchainKHR swapchain;
   auto const result = vkCreateSwapchainKHR(m_device, &swapchainCI, nullptr, &swapchain);
-  if (result == VK_ERROR_SURFACE_LOST_KHR)
+  if (HandleSurfaceLoss(result))
     return false;
   CHECK_RESULT_VK_CALL(vkCreateSwapchainKHR, result);
   m_swapchain = swapchain;

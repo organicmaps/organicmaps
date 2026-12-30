@@ -79,6 +79,7 @@ public:
 
   // On success, framebufferSize receives the initial viewport extent.
   bool SetSurface(VkSurfaceKHR surface, VkSurfaceFormatKHR surfaceFormat, m2::PointU & framebufferSize);
+  bool HasSurface() const { return m_surface != VK_NULL_HANDLE; }
   void ResetSurface(bool allowPipelineDump);
 
   VkPhysicalDevice GetPhysicalDevice() const { return m_gpu; }
@@ -154,7 +155,8 @@ protected:
 
   void RecreateDepthTexture();
 
-  FrameStatus CreateSwapchainAndDependencies();
+  bool HandleSurfaceLoss(VkResult result);
+  bool CreateSwapchainAndDependencies();
   void ResetSwapchainAndDependencies();
 
   AttachmentsOperations GetAttachmensOperations();
@@ -189,7 +191,8 @@ protected:
 
   ref_ptr<VulkanObjectManager> m_objectManager;
   drape_ptr<VulkanPipeline> m_pipeline;
-  VkSurfaceKHR m_surface = VK_NULL_HANDLE;
+  // The render thread can invalidate this borrowed handle while the platform checks whether to reattach.
+  std::atomic<VkSurfaceKHR> m_surface = VK_NULL_HANDLE;
 
   VkSurfaceCapabilitiesKHR m_surfaceCapabilities = {};
   m2::PointU m_framebufferSize = {};

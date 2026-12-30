@@ -315,7 +315,7 @@ void VulkanContextFactory::SetPresentAvailable(bool available)
 
 void VulkanContextFactory::ResetSurface(bool allowPipelineDump)
 {
-  if (!HasSurface())
+  if (m_surface == VK_NULL_HANDLE)
     return;
 
   m_drawContext->ResetSurface(allowPipelineDump);
@@ -326,7 +326,7 @@ void VulkanContextFactory::ResetSurface(bool allowPipelineDump)
 
 bool VulkanContextFactory::InitSurface(VkSurfaceKHR surface, m2::PointU framebufferSize)
 {
-  ASSERT(IsVulkanSupported() && !HasSurface() && surface != VK_NULL_HANDLE, ());
+  ASSERT(IsVulkanSupported() && m_surface == VK_NULL_HANDLE && surface != VK_NULL_HANDLE, ());
   SCOPE_GUARD(destroySurface, [&] { vkDestroySurfaceKHR(m_vulkanInstance, surface, nullptr); });
 
   VkBool32 supportsPresent;

@@ -23,7 +23,7 @@ public:
   bool IsDrawContextCreated() const override;
   bool IsUploadContextCreated() const override;
   void SetPresentAvailable(bool available) override;
-  bool HasSurface() const { return m_surface != VK_NULL_HANDLE; }
+  bool HasSurface() const { return m_drawContext && m_drawContext->HasSurface(); }
   void ResetSurface(bool allowPipelineDump);
 
   int GetWidth() const { return static_cast<int>(m_surfaceSize.x); }

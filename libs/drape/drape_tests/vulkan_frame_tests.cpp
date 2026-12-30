@@ -479,7 +479,7 @@ UNIT_TEST(VulkanFrame_FenceTimeoutRemainsRetryable)
   TEST_EQUAL(g_calls.m_acquires, 0, ());
 }
 
-UNIT_TEST(VulkanFrame_ResizeSurvivesSuspensionAndSurfaceLoss)
+UNIT_TEST(VulkanFrame_ResizeSurvivesSuspension)
 {
   Frame frame;
   auto & context = frame.m_context;
@@ -493,23 +493,22 @@ UNIT_TEST(VulkanFrame_ResizeSurvivesSuspensionAndSurfaceLoss)
   TEST(context.FrameFence() == fence, ());
   TEST(context.AcquireSemaphore() == semaphore, ());
 
-  // The pending framebuffer size must survive a temporarily lost surface.
-  g_calls.m_capabilitiesResult = VK_ERROR_SURFACE_LOST_KHR;
+  TEST(context.HasSurface(), ());
   context.SetPresentAvailable(false);
   context.Resize(800, 600);
   TEST(context.BeginRendering() == FrameStatus::Suspended, ());
   context.SetPresentAvailable(true);
-  TEST(context.BeginRendering() == FrameStatus::RetryLater, ());
-  g_calls.m_capabilitiesResult = VK_SUCCESS;
   g_calls.m_capabilities.currentExtent = {UINT32_MAX, UINT32_MAX};
   g_calls.m_capabilities.minImageExtent = {1, 1};
   g_calls.m_capabilities.maxImageExtent = {1024, 1024};
-  g_calls.m_createResult = VK_ERROR_SURFACE_LOST_KHR;
-  TEST(context.BeginRendering() == FrameStatus::RetryLater, ());
+  g_calls.m_acquireResult = VK_SUCCESS;
+  TEST(context.BeginRendering() == FrameStatus::Ready, ());
   TEST_EQUAL(g_calls.m_createSize.width, 800, ());
   TEST_EQUAL(g_calls.m_createSize.height, 600, ());
-  TEST_EQUAL(g_calls.m_acquires, 1, ());
   TEST_EQUAL(g_calls.m_idleWaits, 1, ());
+  context.StartRenderPass();
+  context.EndRendering();
+  context.Present();
 }
 
 UNIT_TEST(VulkanFrame_AcquisitionTimeoutPreservesFrameAndSynchronization)
@@ -524,6 +523,7 @@ UNIT_TEST(VulkanFrame_AcquisitionTimeoutPreservesFrameAndSynchronization)
   for (unsigned attempt = 0; attempt < 3; ++attempt)
     TEST(context.BeginRendering() == FrameStatus::RetryLater, ());
 
+  TEST(context.HasSurface(), ());
   TEST_EQUAL(g_calls.m_acquires, 3, ());
   TEST_EQUAL(g_calls.m_acquireTimeout, 250'000'000, ());
   TEST_EQUAL(g_calls.m_idleWaits, 0, ());
@@ -536,24 +536,36 @@ UNIT_TEST(VulkanFrame_AcquisitionTimeoutPreservesFrameAndSynchronization)
   TEST(g_calls.m_destroyedSemaphores.empty(), ());
 }
 
-UNIT_TEST(VulkanFrame_SurfaceLossPreservesSynchronization)
+UNIT_TEST(VulkanFrame_LostSurfaceParksUntilReplacement)
 {
-  Frame frame;
-  auto & context = frame.m_context;
-  auto const frameFence = context.FrameFence();
-  auto const acquireSemaphore = context.AcquireSemaphore();
-  auto const semaphores = g_calls.m_createdSemaphores;
-  g_calls.m_acquireResult = VK_ERROR_SURFACE_LOST_KHR;
+  for (auto result : {&Calls::m_capabilitiesResult, &Calls::m_createResult, &Calls::m_acquireResult})
+  {
+    Frame frame;
+    auto & context = frame.m_context;
+    if (result != &Calls::m_acquireResult)
+      context.Resize(800, 600);
 
-  for (unsigned attempt = 0; attempt < 3; ++attempt)
-    TEST(context.BeginRendering() == FrameStatus::RetryLater, ());
+    g_calls.*result = VK_ERROR_SURFACE_LOST_KHR;
+    TEST(context.BeginRendering() == FrameStatus::Suspended, ());
+    TEST(!context.HasSurface(), ());
+    TEST_EQUAL(g_calls.m_fenceResets, 0, ());
 
-  TEST_EQUAL(g_calls.m_idleWaits, 0, ());
-  TEST_EQUAL(g_calls.m_fenceResets, 0, ());
-  TEST(context.FrameFence() == frameFence, ());
-  TEST(context.AcquireSemaphore() == acquireSemaphore, ());
-  TEST(g_calls.m_createdSemaphores == semaphores, ());
-  TEST(g_calls.m_destroyedSemaphores.empty(), ());
+    // Even a resume notification must not retry the lost handle.
+    g_calls.*result = VK_SUCCESS;
+    g_calls.m_acquireResult = VK_SUCCESS;
+    auto const acquires = g_calls.m_acquires;
+    context.SetPresentAvailable(true);
+    TEST(context.BeginRendering() == FrameStatus::Suspended, ());
+    TEST_EQUAL(g_calls.m_acquires, acquires, ());
+
+    context.ResetSurface(false);
+    TEST(context.Attach(), ());
+    TEST(context.HasSurface(), ());
+    TEST(context.BeginRendering() == FrameStatus::Ready, ());
+    context.StartRenderPass();
+    context.EndRendering();
+    context.Present();
+  }
 }
 
 UNIT_TEST(VulkanFrame_TimeoutThenSuboptimalAcquisitionPresentsTheImage)
@@ -659,7 +671,7 @@ UNIT_TEST(VulkanFrame_OffscreenAttachmentsFollowResizes)
   context.ForgetFramebuffer(make_ref(&framebuffer));
 }
 
-UNIT_TEST(VulkanFrame_PresentationSurfaceLossCompletesFrameAndRemainsRetryable)
+UNIT_TEST(VulkanFrame_PresentationSurfaceLossCompletesFrameAndParks)
 {
   Frame frame;
   auto & context = frame.m_context;
@@ -672,8 +684,9 @@ UNIT_TEST(VulkanFrame_PresentationSurfaceLossCompletesFrameAndRemainsRetryable)
   TEST_EQUAL(g_calls.m_presentImage, 2, ());
   TEST_EQUAL(context.GetCurrentInflightFrameIndex(), 1, ());
 
-  g_calls.m_acquireResult = VK_ERROR_SURFACE_LOST_KHR;
-  TEST(context.BeginRendering() == FrameStatus::RetryLater, ());
+  TEST(!context.HasSurface(), ());
+  TEST(context.BeginRendering() == FrameStatus::Suspended, ());
+  TEST_EQUAL(g_calls.m_acquires, 1, ());
   TEST_EQUAL(g_calls.m_idleWaits, 0, ());
 }
 
