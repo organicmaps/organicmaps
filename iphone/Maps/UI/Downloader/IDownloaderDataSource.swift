@@ -14,6 +14,6 @@ protocol IDownloaderDataSource {
   func dataSourceFor(_ childId: String) -> IDownloaderDataSource
   @discardableResult
   func reload() -> Bool
-  func search(_ query: String, locale: String, update: @escaping (_ completed: Bool) -> Void)
+  func search(_ query: String, locale: String, update: @escaping () -> Void)
   func cancelSearch()
 }
