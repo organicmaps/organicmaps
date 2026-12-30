@@ -366,6 +366,7 @@ public enum BookmarkManager {
 
   @WorkerThread
   static @Nullable String getBookmarksFilenameFromUri(@NonNull ContentResolver resolver, @NonNull Uri uri)
+      throws IOException
   {
     String filename = null;
     final String scheme = uri.getScheme();
@@ -440,14 +441,14 @@ public enum BookmarkManager {
   }
 
   @WorkerThread
-  private static String guessExtensionByContent(@NonNull ContentResolver resolver, @NonNull Uri uri)
+  private static String guessExtensionByContent(@NonNull ContentResolver resolver, @NonNull Uri uri) throws IOException
   {
     // If first symbol is '{' -> GeoJson
     // If first symbols 'PK' -> Zip archive, probably KMZ
     // If first symbol is '<' and contains '<kml'  -> KML
     // If first symbol is '<' and contains '<gpx'  -> GPX
 
-    try (InputStream is = resolver.openInputStream(uri))
+    try (InputStream is = StorageUtils.openInputStream(resolver, uri))
     {
       byte[] buf = new byte[512];
       int len = is.read(buf);
@@ -483,10 +484,6 @@ public enum BookmarkManager {
 
       return null;
     }
-    catch (IOException e)
-    {
-      return null;
-    }
   }
 
   @WorkerThread
@@ -508,13 +505,14 @@ public enum BookmarkManager {
 
       Logger.d(TAG, "Downloading bookmarks file from " + uri + " into " + filename);
       final File tempFile = new File(tempDir, filename);
-      StorageUtils.copyFile(resolver, uri, tempFile);
+      StorageUtils.copyFile(resolver, uri, Uri.fromFile(tempFile));
       Logger.d(TAG, "Downloaded bookmarks file from " + uri + " into " + filename);
       UiThread.run(() -> loadBookmarksFile(tempFile.getAbsolutePath(), true));
       return true;
     }
-    catch (IOException | SecurityException e)
+    catch (IOException | RuntimeException e)
     {
+      // Android forwards unchecked exceptions from remote document providers.
       Logger.e(TAG, "Could not download bookmarks file from " + uri, e);
       UiThread.run(() -> {
         for (BookmarksLoadingListener listener : mListeners)

@@ -33,6 +33,7 @@ import app.organicmaps.util.bottomsheet.create as exportMenuItems
 import app.organicmaps.widget.recycler.CardSectionDividerDecoration
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
+import java.io.IOException
 
 class BookmarkCategoriesFragment :
     BaseMwmRecyclerFragment<BookmarkCategoriesAdapter>(),
@@ -215,15 +216,20 @@ class BookmarkCategoriesFragment :
         val tempDir = File(StorageUtils.getTempPath(MwmApplication.from(appContext)))
         val resolver = appContext.contentResolver
         ThreadPool.getStorage().execute {
-            var found = 0
-            StorageUtils.listContentProviderFilesRecursively(resolver, rootUri) { uri ->
-                if (BookmarkManager.INSTANCE.importBookmarksFile(resolver, uri, tempDir)) {
-                    found++
+            val message = try {
+                var found = 0
+                StorageUtils.listContentProviderFilesRecursively(resolver, rootUri) { uri ->
+                    if (BookmarkManager.INSTANCE.importBookmarksFile(resolver, uri, tempDir)) {
+                        found++
+                    }
                 }
+                appContext.resources.getQuantityString(R.plurals.bookmarks_detect_message, found, found)
+            } catch (e: IOException) {
+                Logger.e(TAG, "Could not list $rootUri", e)
+                appContext.getString(R.string.dialog_error_storage_title)
             }
             UiThread.run {
                 dismissImportDialog()
-                val message = appContext.resources.getQuantityString(R.plurals.bookmarks_detect_message, found, found)
                 Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
             }
         }
