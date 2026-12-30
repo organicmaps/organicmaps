@@ -9,17 +9,15 @@
 #include "platform/http_request.hpp"
 #include "platform/platform.hpp"
 
+#include "coding/blake3.hpp"
 #include "coding/internal/file_data.hpp"
-#include "coding/reader_streambuf.hpp"
+#include "coding/reader.hpp"
 
-#include "base/file_name_utils.hpp"
 #include "base/logging.hpp"
-#include "base/string_utils.hpp"
 
 #include "app/organicmaps/sdk/core/jni_helper.hpp"
 
 #include <functional>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -40,10 +38,21 @@ namespace
 
 static std::vector<platform::CountryFile> g_filesToDownload;
 static uint64_t g_totalDownloadedBytes;
-static uint64_t g_totalBytesToDownload;
 static std::shared_ptr<downloader::HttpRequest> g_currentRequest;
-// The destination is reserved while waiting for the server list too.
+// Reserve the destination also while waiting for the servers or verifying a staged file.
 static std::shared_ptr<jobject> g_pendingRequest;
+
+std::string WorldStagingPath(std::string const & finalPath)
+{
+  // Keep the setup transfer separate from Storage's regular downloader.
+  return finalPath + ".setup" READY_FILE_EXTENSION;
+}
+
+bool HasStagedWorldFile(std::string const & path, uint64_t expectedSize)
+{
+  uint64_t size = 0;
+  return Platform::GetFileSizeByFullPath(path, size) && size == expectedSize;
+}
 
 }  // namespace
 
@@ -55,16 +64,21 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGe
   if (g_currentRequest || g_pendingRequest)
     return ERR_FILE_IN_PROGRESS;
 
-  // clear all
   g_filesToDownload.clear();
-  g_totalBytesToDownload = 0;
   g_totalDownloadedBytes = 0;
 
   auto const & storage = g_framework->GetStorage();
   auto const status = storage.GetForceDownloadWorlds(g_filesToDownload);
 
+  uint64_t bytesToDownload = 0;
+  uint64_t bytesNeeded = 0;
   for (auto const & cf : g_filesToDownload)
-    g_totalBytesToDownload += cf.GetRemoteSize();
+  {
+    bytesToDownload += cf.GetRemoteSize();
+    auto const finalPath = storage.GetFilePath(cf.GetName(), MapFileType::Map);
+    if (!HasStagedWorldFile(WorldStagingPath(finalPath), cf.GetRemoteSize()))
+      bytesNeeded += cf.GetRemoteSize();
+  }
 
   // Only World and WorldCoasts are downloaded here, so the total always fits into jint.
   jint res;
@@ -74,7 +88,7 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGe
   else
   {
     auto const & pl = GetPlatform();
-    switch (pl.GetWritableStorageStatus(g_totalBytesToDownload))
+    switch (pl.GetWritableStorageStatus(bytesNeeded))
     {
     case Platform::STORAGE_DISCONNECTED:
       res = ERR_STORAGE_DISCONNECTED;
@@ -83,10 +97,10 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGe
 
     case Platform::NOT_ENOUGH_SPACE:
       res = ERR_NOT_ENOUGH_FREE_SPACE;
-      LOG(LWARNING, ("Not enough space to download files of", g_totalBytesToDownload, "bytes"));
+      LOG(LWARNING, ("Not enough space to download files of", bytesNeeded, "bytes"));
       break;
 
-    default: res = static_cast<jint>(g_totalBytesToDownload);
+    default: res = static_cast<jint>(bytesToDownload);
     }
   }
 
@@ -99,24 +113,14 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGe
   return res;
 }
 
-static void DownloadFileFinished(std::shared_ptr<jobject> obj, downloader::HttpRequest const & req)
+static void NotifyDownloadFileFinished(jobject listener, int errorCode)
 {
-  using downloader::DownloadStatus;
-
-  auto const status = req.GetStatus();
-  ASSERT_NOT_EQUAL(status, DownloadStatus::InProgress, ());
-
-  int errorCode = ERR_DOWNLOAD_ERROR;
-  if (status == DownloadStatus::Completed)
-    errorCode = ERR_DOWNLOAD_SUCCESS;
-
-  g_currentRequest.reset();
-
   if (errorCode == ERR_DOWNLOAD_SUCCESS)
   {
-    auto const & curFile = g_filesToDownload.back();
-    size_t const sz = curFile.GetRemoteSize();
-    LOG(LDEBUG, ("finished downloading", curFile.GetName(), "size", sz, "bytes"));
+    CHECK(!g_filesToDownload.empty(), ());
+    auto const & file = g_filesToDownload.back();
+    uint64_t const sz = file.GetRemoteSize();
+    LOG(LDEBUG, ("finished downloading", file.GetName(), "size", sz, "bytes"));
 
     g_totalDownloadedBytes += sz;
     LOG(LDEBUG, ("totalDownloadedBytes:", g_totalDownloadedBytes));
@@ -126,8 +130,68 @@ static void DownloadFileFinished(std::shared_ptr<jobject> obj, downloader::HttpR
 
   JNIEnv * env = jni::GetEnv();
 
-  jmethodID methodID = jni::GetMethodID(env, *obj, "onFinish", "(I)V");
-  env->CallVoidMethod(*obj, methodID, errorCode);
+  jmethodID methodID = jni::GetMethodID(env, listener, "onFinish", "(I)V");
+  env->CallVoidMethod(listener, methodID, errorCode);
+}
+
+static void VerifyStagedWorldFile(std::shared_ptr<jobject> listener, std::string const & finalPath)
+{
+  CHECK(!g_filesToDownload.empty(), ());
+  auto const & file = g_filesToDownload.back();
+  g_pendingRequest = std::move(listener);
+  GetPlatform().RunTask(Platform::Thread::File,
+                        [pending = std::weak_ptr(g_pendingRequest), hash = file.GetHash(), size = file.GetRemoteSize(),
+                         path = WorldStagingPath(finalPath), finalPath]()
+  {
+    if (pending.expired())
+      return;
+    bool verified = false;
+    std::string readError;
+    try
+    {
+      verified = HasStagedWorldFile(path, size) && (hash.empty() || coding::Blake3::CalculateMwmBase64(path) == hash);
+    }
+    catch (Reader::Exception const & ex)
+    {
+      readError = ex.what();
+    }
+    GetPlatform().RunTask(Platform::Thread::Gui,
+                          [pending, path, finalPath, verified, readError = std::move(readError)]()
+    {
+      auto const listener = pending.lock();
+      if (!listener)
+        return;
+      g_pendingRequest.reset();
+      if (!verified)
+      {
+        base::DeleteFileX(path);
+        // Notify before error logging can abort a Debug build.
+        NotifyDownloadFileFinished(*listener, ERR_DOWNLOAD_ERROR);
+        LOG(LERROR, ("Integrity check error for", path, readError));
+        return;
+      }
+      if (!base::RenameFileX(path, finalPath))
+      {
+        NotifyDownloadFileFinished(*listener, ERR_DISK_ERROR);
+        return;
+      }
+      NotifyDownloadFileFinished(*listener, ERR_DOWNLOAD_SUCCESS);
+    });
+  });
+}
+
+static void DownloadFileFinished(std::shared_ptr<jobject> listener, std::string finalPath,
+                                 downloader::HttpRequest const & req)
+{
+  using downloader::DownloadStatus;
+
+  auto const status = req.GetStatus();
+  ASSERT_NOT_EQUAL(status, DownloadStatus::InProgress, ());
+  g_currentRequest.reset();
+  if (status == DownloadStatus::Completed)
+    VerifyStagedWorldFile(std::move(listener), finalPath);
+  else
+    NotifyDownloadFileFinished(*listener, ERR_DOWNLOAD_ERROR);
 }
 
 static void DownloadFileProgress(std::shared_ptr<jobject> listener, downloader::HttpRequest const & req)
@@ -148,13 +212,23 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeSt
   if (g_filesToDownload.empty())
     return ERR_NO_MORE_FILES;
 
+  auto const & storage = g_framework->GetStorage();
+  auto const & file = g_filesToDownload.back();
+  auto const finalPath = storage.GetFilePath(file.GetName(), MapFileType::Map);
+  auto const stagingPath = WorldStagingPath(finalPath);
+  auto const ptr = jni::make_global_ref(listener);
+  if (HasStagedWorldFile(stagingPath, file.GetRemoteSize()))
+  {
+    VerifyStagedWorldFile(ptr, finalPath);
+    return ERR_FILE_IN_PROGRESS;
+  }
+
   /// @todo One downloader instance with cached servers. All this routine will be refactored some time.
   static auto downloader = storage::GetDownloader();
-  auto const & storage = g_framework->GetStorage();
   downloader->SetDataVersion(storage.GetCurrentDataVersion());
 
-  g_pendingRequest = jni::make_global_ref(listener);
-  downloader->EnsureMetaConfigReady([&storage, pending = std::weak_ptr(g_pendingRequest)]()
+  g_pendingRequest = ptr;
+  downloader->EnsureMetaConfigReady([pending = std::weak_ptr(g_pendingRequest), finalPath, stagingPath]()
   {
     auto const ptr = pending.lock();
     if (!ptr)
@@ -165,16 +239,11 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeSt
     LOG(LINFO, ("Downloading file", fileName));
 
     g_currentRequest.reset(downloader::HttpRequest::GetFile(
-        downloader->MakeUrlListLegacy(fileName), storage.GetFilePath(curFile.GetName(), MapFileType::Map),
-        curFile.GetRemoteSize(), std::bind(&DownloadFileFinished, ptr, _1), std::bind(&DownloadFileProgress, ptr, _1),
-        false));
+        downloader->MakeUrlListLegacy(fileName), stagingPath, curFile.GetRemoteSize(),
+        std::bind(&DownloadFileFinished, ptr, finalPath, _1), std::bind(&DownloadFileProgress, ptr, _1), false));
     // Until #14553 guarantees completion, an open failure can return null without a callback.
     if (!g_currentRequest)
-    {
-      auto * env = jni::GetEnv();
-      auto const onFinish = jni::GetMethodID(env, *ptr, "onFinish", "(I)V");
-      env->CallVoidMethod(*ptr, onFinish, ERR_DISK_ERROR);
-    }
+      NotifyDownloadFileFinished(*ptr, ERR_DISK_ERROR);
   });
 
   return ERR_FILE_IN_PROGRESS;
