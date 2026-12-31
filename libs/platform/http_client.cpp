@@ -150,12 +150,6 @@ HttpClient & HttpClient::SetRawHeader(string const & key, string const & value)
   return *this;
 }
 
-HttpClient & HttpClient::SetRawHeaders(Headers const & headers)
-{
-  m_headers.insert(headers.begin(), headers.end());
-  return *this;
-}
-
 HttpClient & HttpClient::SetTimeout(double timeoutSec)
 {
   m_timeoutSec = timeoutSec;
