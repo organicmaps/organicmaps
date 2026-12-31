@@ -9471,7 +9471,7 @@ zh-Hans = 已加入到下载队列
 zh-Hant = 已加入到下載清單
 
 [downloader_near_me_subtitle]
-tags = android-app,apple-maps
+tags = android-app,android-libs-car,apple-maps
 en = Near me
 af = Naby my
 ar = قريب مني

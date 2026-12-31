@@ -1,5 +1,6 @@
 package app.organicmaps.car.screens.maps.view;
 
+import android.location.Location;
 import android.text.TextUtils;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
@@ -137,10 +138,7 @@ final class MapsViewer
         hasBack || isPaginated ? createControls(hasBack, hasPrev, hasNext, endIndex) : null;
     if (controls != null)
       builder.addSectionedList(controls);
-    final ItemList.Builder mapsList = new ItemList.Builder();
-    for (final CountryItem item : items.subList(folder.startIndex, endIndex))
-      mapsList.addItem(createRow(item, isNavigating));
-    builder.addSectionedList(SectionedItemList.create(mapsList.build(), folder.name));
+    addMapSections(builder, items.subList(folder.startIndex, endIndex), folder.name, isNavigating);
     if (isPaginated)
       builder.addSectionedList(controls);
 
@@ -167,11 +165,45 @@ final class MapsViewer
   private List<CountryItem> loadItems(@NonNull String root)
   {
     final List<CountryItem> items = new ArrayList<>();
-    MapManager.nativeListItems(root, 0, 0, false /* hasLocation */, mType != Type.All, items);
+    // Maps near the current location that are not downloaded yet are listed first, like in the phone downloader.
+    final Location location = mType == Type.All && CountryItem.isRoot(root)
+                                ? mOrganicMapsContext.getLocationHelper().getSavedLocation()
+                                : null;
+    final boolean hasLocation = location != null;
+    MapManager.nativeListItems(root, hasLocation ? location.getLatitude() : 0,
+                               hasLocation ? location.getLongitude() : 0, hasLocation, mType != Type.All, items);
     if (mType == Type.Updatable)
       items.removeIf(item -> !isUpdatable(item.status));
     items.sort(CountryItem::compareTo);
     return items;
+  }
+
+  /** Splits the page into the near me maps and the maps of the folder. */
+  private void addMapSections(@NonNull ListTemplate.Builder builder, @NonNull List<CountryItem> page,
+                              @NonNull String folderName, boolean isNavigating)
+  {
+    final ItemList.Builder nearMe = new ItemList.Builder();
+    final ItemList.Builder maps = new ItemList.Builder();
+    boolean hasNearMe = false;
+    boolean hasMaps = false;
+    for (final CountryItem item : page)
+    {
+      if (item.category == CountryItem.CATEGORY_NEAR_ME)
+      {
+        nearMe.addItem(createRow(item, isNavigating));
+        hasNearMe = true;
+      }
+      else
+      {
+        maps.addItem(createRow(item, isNavigating));
+        hasMaps = true;
+      }
+    }
+    if (hasNearMe)
+      builder.addSectionedList(
+          SectionedItemList.create(nearMe.build(), mCarContext.getString(R.string.downloader_near_me_subtitle)));
+    if (hasMaps)
+      builder.addSectionedList(SectionedItemList.create(maps.build(), folderName));
   }
 
   @NonNull

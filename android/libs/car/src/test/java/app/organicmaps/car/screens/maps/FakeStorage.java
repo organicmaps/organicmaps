@@ -35,6 +35,8 @@ public final class FakeStorage
   private static final Map<String, Node> sNodes = new LinkedHashMap<>();
   /** Maps with the latest version, while their status may still be outdated because of terrain. */
   public static final Set<String> latest = new HashSet<>();
+  /** Maps around any location. */
+  public static final List<String> nearMe = new ArrayList<>();
   public static final List<String> downloaded = new ArrayList<>();
   public static final List<String> updated = new ArrayList<>();
   public static final List<String> cancelled = new ArrayList<>();
@@ -45,6 +47,7 @@ public final class FakeStorage
   {
     sNodes.clear();
     latest.clear();
+    nearMe.clear();
     downloaded.clear();
     updated.clear();
     cancelled.clear();
@@ -125,10 +128,22 @@ public final class FakeStorage
   protected static void nativeListItems(String root, double lat, double lon, boolean hasLocation, boolean myMapsMode,
                                         List<CountryItem> result)
   {
+    if (hasLocation && !myMapsMode)
+    {
+      for (final String id : nearMe)
+      {
+        final CountryItem item = new CountryItem(id);
+        nativeGetAttributes(item);
+        item.category = CountryItem.CATEGORY_NEAR_ME;
+        if (!item.present)
+          result.add(item);
+      }
+    }
     for (final String child : getChildren(root))
     {
       final CountryItem item = new CountryItem(child);
       nativeGetAttributes(item);
+      item.category = myMapsMode ? CountryItem.CATEGORY_DOWNLOADED : CountryItem.CATEGORY_AVAILABLE;
       if (!myMapsMode || item.present)
         result.add(item);
     }

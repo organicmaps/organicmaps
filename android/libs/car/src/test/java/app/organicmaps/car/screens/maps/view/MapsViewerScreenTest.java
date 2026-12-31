@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import android.location.Location;
 import androidx.annotation.NonNull;
 import androidx.car.app.AppManager;
 import androidx.car.app.OnDoneCallback;
@@ -32,6 +33,7 @@ import app.organicmaps.car.screens.maps.FakeStorage;
 import app.organicmaps.car.screens.maps.download.DownloadMapsScreen;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.downloader.CountryItem;
+import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.ArrayList;
@@ -53,6 +55,8 @@ public class MapsViewerScreenTest
 {
   private final RoutingController mRouting = mock(RoutingController.class);
   private final ConstraintManager mConstraints = mock(ConstraintManager.class);
+  private final LocationHelper mLocation = mock(LocationHelper.class);
+  private final OrganicMaps mOrganicMaps = mock(OrganicMaps.class);
   private final List<MockedStatic<?>> mStatics = new ArrayList<>();
   private TestCarContext mContext;
   private ScreenManager mScreens;
@@ -66,6 +70,7 @@ public class MapsViewerScreenTest
     controller.when(RoutingController::get).thenReturn(mRouting);
     mStatics.add(controller);
     mStatics.add(mockStatic(Logger.class));
+    when(mOrganicMaps.getLocationHelper()).thenReturn(mLocation);
     FakeStorage.add("France", FakeStorage.ROOT, CountryItem.STATUS_DONE, false);
     FakeStorage.add("France_Lyon", "France", CountryItem.STATUS_DOWNLOADABLE, false);
     FakeStorage.add("France_Paris", "France", CountryItem.STATUS_DONE, true);
@@ -286,6 +291,46 @@ public class MapsViewerScreenTest
   }
 
   @Test
+  public void nearMeMapsAreListedFirst()
+  {
+    FakeStorage.nearMe.addAll(List.of("Italy", "Germany"));
+    when(mLocation.getSavedLocation()).thenReturn(new Location("test"));
+    final MapsViewerScreen viewer = openViewer();
+    ListTemplate list = content(viewer);
+    assertEquals(List.of("Near me", "Maps"), headers(list));
+    assertEquals("Downloaded maps are not near me", List.of("Italy"), titles(list.getSectionedLists().get(0)));
+    assertEquals(List.of("France", "Germany", "Italy", "World"), titles(list.getSectionedLists().get(1)));
+
+    click(row(list, "France"));
+    assertEquals("Only the top folder has maps near me", List.of("Controls", "France"), headers(content(viewer)));
+    back();
+    selectTab(viewer, MapsViewer.Type.Mine);
+    assertEquals(List.of("Maps"), headers(content(viewer)));
+    selectTab(viewer, MapsViewer.Type.All);
+
+    click(row(content(viewer), "Italy"));
+    assertEquals(DownloadMapsScreen.MARKER, mScreens.getTop().getMarker());
+  }
+
+  @Test
+  public void nearMeMapsArePaginated()
+  {
+    FakeStorage.nearMe.add("Italy");
+    when(mLocation.getSavedLocation()).thenReturn(new Location("test"));
+    when(mConstraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)).thenReturn(4);
+    final MapsViewerScreen viewer = openViewer();
+    ListTemplate list = content(viewer);
+    assertEquals(List.of("Controls", "Near me", "Maps", "Controls"), headers(list));
+    assertEquals(List.of("Italy"), titles(list.getSectionedLists().get(1)));
+    assertEquals(List.of("France"), titles(list.getSectionedLists().get(2)));
+
+    click(row(list, mContext.getString(R.string.next_button)));
+    list = content(viewer);
+    assertEquals(List.of("Controls", "Maps", "Controls"), headers(list));
+    assertEquals(List.of("Germany"), titles(list.getSectionedLists().get(1)));
+  }
+
+  @Test
   public void backTabNavigatesBack()
   {
     final MapsViewerScreen viewer = openViewer();
@@ -319,7 +364,7 @@ public class MapsViewerScreenTest
   @NonNull
   private MapsViewerScreen openViewer()
   {
-    final MapsViewerScreen viewer = new MapsViewerScreen(mContext, mock(OrganicMaps.class));
+    final MapsViewerScreen viewer = new MapsViewerScreen(mContext, mOrganicMaps);
     mScreens.push(viewer);
     return viewer;
   }
@@ -360,6 +405,15 @@ public class MapsViewerScreenTest
     for (final Item item : list.getSectionedLists().get(0).getItemList().getItems())
       rows.add((Row) item);
     return rows;
+  }
+
+  @NonNull
+  private static List<String> headers(@NonNull ListTemplate list)
+  {
+    final List<String> headers = new ArrayList<>();
+    for (final SectionedItemList section : list.getSectionedLists())
+      headers.add(text(section.getHeader()));
+    return headers;
   }
 
   @NonNull
