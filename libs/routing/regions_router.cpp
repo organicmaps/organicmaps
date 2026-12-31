@@ -8,8 +8,6 @@
 
 #include "geometry/mercator.hpp"
 
-#include "base/scope_guard.hpp"
-
 namespace routing
 {
 RegionsRouter::RegionsRouter(CountryFileGetterFn const & countryFileGetter, std::shared_ptr<NumMwmIds> numMwmIds,
@@ -36,25 +34,15 @@ RouterResultCode RegionsRouter::ConvertResult(typename AStarAlgorithm<Vertex, Ed
 }
 
 RouterResultCode RegionsRouter::CalculateSubrouteNoLeapsMode(IndexGraphStarter & starter,
-                                                             std::vector<Segment> & subroute,
-                                                             m2::PointD const & startCheckpoint,
-                                                             m2::PointD const & finishCheckpoint)
+                                                             std::vector<Segment> & subroute)
 {
   using Vertex = IndexGraphStarter::Vertex;
   using Edge = IndexGraphStarter::Edge;
   using Weight = IndexGraphStarter::Weight;
 
-  double constexpr almostZeroContribution = 1e-7;
-  auto progress = std::make_shared<AStarProgress>();
-  AStarSubProgress subProgress(mercator::ToLatLon(startCheckpoint), mercator::ToLatLon(finishCheckpoint),
-                               almostZeroContribution);
-
-  progress->AppendSubProgress(subProgress);
-  SCOPE_GUARD(eraseProgress, [&progress]() { progress->PushAndDropLastSubProgress(); });
-
   using Visitor = JunctionVisitor<IndexGraphStarter>;
   uint32_t constexpr kVisitPeriod = 40;
-  Visitor visitor(starter, m_delegate, kVisitPeriod, progress);
+  Visitor visitor(starter, m_delegate, kVisitPeriod);
 
   AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor, AStarLengthChecker> params(
       starter, starter.GetStartSegment(), starter.GetFinishSegment(), m_delegate.GetCancellable(), std::move(visitor),
@@ -92,8 +80,7 @@ void RegionsRouter::Do()
 
   for (size_t i = 0; i < m_checkpoints.GetNumSubroutes(); ++i)
   {
-    // equal mwm ids
-    if (GetCheckpointRegion(i).second == GetCheckpointRegion(i + 1).second)
+    if (m_countryFileGetterFn(m_checkpoints.GetPoint(i)) == m_countryFileGetterFn(m_checkpoints.GetPoint(i + 1)))
       continue;
 
     std::optional<FakeEnding> const startFakeEnding = sparseGraph->GetFakeEnding(m_checkpoints.GetPoint(i));
@@ -113,8 +100,7 @@ void RegionsRouter::Do()
 
     std::vector<Segment> subroute;
 
-    auto const result = CalculateSubrouteNoLeapsMode(subrouteStarter, subroute, m_checkpoints.GetPoint(i),
-                                                     m_checkpoints.GetPoint(i + 1));
+    auto const result = CalculateSubrouteNoLeapsMode(subrouteStarter, subroute);
 
     if (result != RouterResultCode::NoError)
       return;
@@ -134,12 +120,5 @@ void RegionsRouter::Do()
       }
     }
   }
-}
-
-std::pair<m2::PointD, std::string> RegionsRouter::GetCheckpointRegion(size_t index) const
-{
-  m2::PointD const & point = m_checkpoints.GetPoint(index);
-  std::string const mwm = m_countryFileGetterFn(point);
-  return {point, mwm};
 }
 }  // namespace routing
