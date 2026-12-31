@@ -52,6 +52,8 @@ UNIT_TEST(OSGrid_Parse_Invalid)
 {
   TEST(!OSGridToLatLon(""), ());
   TEST(!OSGridToLatLon("S"), ());
+  // Metre offsets within a square have at most five digits.
+  TEST(!OSGridToLatLon("SH 609891 543791"), ());
   TEST(!OSGridToLatLon("II 123 456"), ());  // 'I' is not a valid grid letter.
   TEST(!OSGridToLatLon("SW 123 45"), ());   // Mismatched easting/northing lengths.
   TEST(!OSGridToLatLon("SW 12X 456"), ());  // Non-digit.

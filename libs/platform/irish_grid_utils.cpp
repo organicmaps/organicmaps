@@ -1,9 +1,10 @@
 #include "platform/irish_grid_utils.hpp"
 
+#include "platform/grid_reference.hpp"
+
 #include "geometry/geodesy.hpp"
 
 #include "base/math.hpp"
-#include "base/string_utils.hpp"
 
 #include <cmath>
 #include <optional>
@@ -67,33 +68,13 @@ std::string ENToIrishGridRef(geodesy::EN const & en, int figures)
   if (letter >= 8)                       // 'I' is the 9th letter (index 8).
     ++letter;
 
-  long const divisor = math::PowUint(10L, static_cast<uint64_t>(5 - figures));
-  long const eWithin = static_cast<long>(en.easting) % 100000 / divisor;
-  long const nWithin = static_cast<long>(en.northing) % 100000 / divisor;
-
-  std::string res;
-  res += static_cast<char>('A' + letter);
-  res += ' ';
-  res += strings::to_string_width(eWithin, figures);
-  res += ' ';
-  res += strings::to_string_width(nWithin, figures);
-  return res;
+  return grid_reference::Format({static_cast<char>('A' + letter)}, en, figures);
 }
 
 // "O 152 345" / "O152345" -> easting/northing. Nullopt if malformed or outside the grid.
 std::optional<geodesy::EN> IrishGridRefToEN(std::string_view gridRef)
 {
-  std::string s;
-  s.reserve(gridRef.size());
-  for (char c : gridRef)
-  {
-    if (c == ' ' || c == '\t')
-      continue;
-    if (c >= 'a' && c <= 'z')
-      c -= 'a' - 'A';
-    s += c;
-  }
-
+  auto const s = grid_reference::Normalize(gridRef);
   if (s.empty())
     return {};
 
@@ -107,31 +88,12 @@ std::optional<geodesy::EN> IrishGridRefToEN(std::string_view gridRef)
   int const e100k = letter % 5;
   int const n100k = 4 - letter / 5;
 
-  std::string_view digits(s);
-  digits.remove_prefix(1);
-  if (digits.empty() || digits.size() % 2 != 0 || digits.size() > 10)
-    return {};
-
-  size_t const figures = digits.size() / 2;
-  long e = 0, nn = 0;
-  for (size_t i = 0; i < figures; ++i)
-  {
-    if (digits[i] < '0' || digits[i] > '9' || digits[figures + i] < '0' || digits[figures + i] > '9')
-      return {};
-    e = e * 10 + (digits[i] - '0');
-    nn = nn * 10 + (digits[figures + i] - '0');
-  }
-
-  // Scale the partial reference up to metres within the 100 km square (refers to its SW corner).
-  long const multiplier = math::PowUint(10L, static_cast<uint64_t>(5 - figures));
-  return geodesy::EN{static_cast<double>(e100k * 100000 + e * multiplier),
-                     static_cast<double>(n100k * 100000 + nn * multiplier)};
+  return grid_reference::ParseCoordinates(std::string_view(s).substr(1), e100k, n100k);
 }
 }  // namespace
 
 std::string FormatIrishGrid(double lat, double lon, int figures)
 {
-  figures = math::Clamp(figures, 1, 5);
   if (!InIrelandBBox({lat, lon}))
     return {};
 
