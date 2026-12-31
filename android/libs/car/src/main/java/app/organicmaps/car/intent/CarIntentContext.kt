@@ -75,17 +75,21 @@ class CarIntentContext(
         // PlaceScreen plans a new route. It can't replace the guidance or a followed track.
         endRoute()
         screenManager.popToRoot()
-        screenManager.push(createPlaceScreen(place, autoStart))
+        screenManager.push(placeScreenBuilder(place, autoStart).build())
     }
 
-    /** Shows the preview of the planned route, unless it is shown already. */
-    internal fun showRoutePlan(autoStart: Boolean) {
+    /**
+     * Shows the preview of the planned route, unless it is shown already.
+     *
+     * @param resumesNavigation whether the preview interrupts the navigation, e.g. for the route overview.
+     */
+    internal fun showRoutePlan(autoStart: Boolean, resumesNavigation: Boolean) {
         val destination = RoutingController.get().endPoint
         if (destination == null || screenManager.top is PlaceScreen) {
             return
         }
         screenManager.popToRoot()
-        screenManager.push(createPlaceScreen(destination, autoStart))
+        screenManager.push(placeScreenBuilder(destination, autoStart).setResumesNavigation(resumesNavigation).build())
     }
 
     /**
@@ -126,12 +130,11 @@ class CarIntentContext(
         CarToast.makeText(carContext, textId, CarToast.LENGTH_LONG).show()
     }
 
-    private fun createPlaceScreen(place: MapObject, autoStart: Boolean): PlaceScreen =
+    private fun placeScreenBuilder(place: MapObject, autoStart: Boolean): PlaceScreen.Builder =
         PlaceScreen.Builder(carContext, organicMaps, surfaceRenderer)
             .setMapObject(place)
             .setAutoStart(autoStart)
             .setDebugMode(isDebug)
-            .build()
 
     private companion object {
         val TAG: String = CarIntentContext::class.java.simpleName

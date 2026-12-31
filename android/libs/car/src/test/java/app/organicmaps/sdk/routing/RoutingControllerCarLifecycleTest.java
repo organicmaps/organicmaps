@@ -73,6 +73,7 @@ public class RoutingControllerCarLifecycleTest
     final PlaceScreen screen = mock(PlaceScreen.class);
     setField(screen, PlaceScreen.class, "mRoutingController", controller);
     setField(screen, PlaceScreen.class, "mMapObject", destination);
+    setField(screen, PlaceScreen.class, "mMyPositionStart", mock(MyPositionStart.class));
     doCallRealMethod().when(screen).onCreate(any());
     doCallRealMethod().when(screen).onResume(any());
     final LifecycleOwner owner = mock(LifecycleOwner.class);

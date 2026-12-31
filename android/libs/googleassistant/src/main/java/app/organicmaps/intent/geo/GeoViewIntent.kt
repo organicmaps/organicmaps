@@ -19,7 +19,6 @@ class GeoViewIntent private constructor(
         const val ASSISTANT_ENTRY = "assistant"
 
         private val SUPPORTED_SCHEMES = setOf("geo", "geo.offline")
-        private const val QUERY_KEY = "q"
         private const val ENTRY_KEY = "entry"
 
         fun fromIntent(intent: Intent): GeoViewIntent? {
@@ -27,13 +26,11 @@ class GeoViewIntent private constructor(
 
             if (!SUPPORTED_SCHEMES.contains(intent.scheme)) return null
 
-            val latLon = getCoordinates(intent)
-            val queryParameters = getQueryParameters(intent)
+            // A position in q isn't a search.
+            val geoUri = parseGeoUri(intent)
+            val query = geoUri.query ?: return null
 
-            val query = queryParameters[QUERY_KEY]
-            if (query.isNullOrBlank()) return null
-
-            return GeoViewIntent(latLon[0], latLon[1], query, queryParameters[ENTRY_KEY])
+            return GeoViewIntent(geoUri.lat, geoUri.lon, query, getQueryParameters(intent)[ENTRY_KEY])
         }
     }
 }

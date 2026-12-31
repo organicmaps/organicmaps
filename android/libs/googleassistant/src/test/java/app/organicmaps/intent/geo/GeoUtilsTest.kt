@@ -60,89 +60,103 @@ class GeoUtilsTest {
     }
 
     @Test
-    fun getCoordinates_returnsValidCoordinatesWhenOnlyLatIsZero() {
+    fun parseGeoUri_returnsValidCoordinatesWhenOnlyLatIsZero() {
         // 0 latitude (the equator) is a legitimate coordinate on its own and must not be treated as unresolved.
         val uri = Uri.parse("geo:0,1.1")
         ApiControllerMock.mockLatLon(
             uri.toString(),
             listOf(0.0, 1.1).toDoubleArray(),
         )
-        val coordinates = getCoordinates(
+        val coordinates = parseGeoUri(
             Intent(Intent.ACTION_VIEW).apply { data = uri },
         )
 
-        assertEquals(0.0, coordinates[0], 0.0)
-        assertEquals(1.1, coordinates[1], 0.0)
+        assertEquals(0.0, coordinates.lat, 0.0)
+        assertEquals(1.1, coordinates.lon, 0.0)
     }
 
     @Test
-    fun getCoordinates_returnsValidCoordinatesWhenOnlyLonIsZero() {
+    fun parseGeoUri_returnsValidCoordinatesWhenOnlyLonIsZero() {
         // 0 longitude (the prime meridian) is a legitimate coordinate on its own and must not be treated as unresolved.
         val uri = Uri.parse("geo:1.1,0")
         ApiControllerMock.mockLatLon(
             uri.toString(),
             listOf(1.1, 0.0).toDoubleArray(),
         )
-        val coordinates = getCoordinates(
+        val coordinates = parseGeoUri(
             Intent(Intent.ACTION_VIEW).apply { data = uri },
         )
 
-        assertEquals(1.1, coordinates[0], 0.0)
-        assertEquals(0.0, coordinates[1], 0.0)
+        assertEquals(1.1, coordinates.lat, 0.0)
+        assertEquals(0.0, coordinates.lon, 0.0)
     }
 
     @Test
-    fun getCoordinates_returnsInvalidCoordinatesWhenLatLonAreZeros() {
+    fun parseGeoUri_returnsInvalidCoordinatesWhenLatLonAreZeros() {
         // (0, 0) is the sentinel used for "no coordinates provided", e.g. `geo:0,0?q=...`.
         val uri = Uri.parse("geo:0,0?q=Main%20Street")
         ApiControllerMock.mockLatLon(
             uri.toString(),
             doubleArrayOf(Double.NaN, Double.NaN),
         )
-        val coordinates = getCoordinates(
+        val coordinates = parseGeoUri(
             Intent(Intent.ACTION_VIEW).apply { data = uri },
         )
 
-        assertTrue(coordinates[0].isNaN())
-        assertTrue(coordinates[1].isNaN())
+        assertTrue(coordinates.lat.isNaN())
+        assertTrue(coordinates.lon.isNaN())
     }
 
     @Test
-    fun getCoordinates_returnsInvalidCoordinatesWhenNoData() {
-        val coordinates = getCoordinates(
+    fun parseGeoUri_returnsInvalidCoordinatesWhenNoData() {
+        val coordinates = parseGeoUri(
             Intent(Intent.ACTION_VIEW),
         )
 
-        assertTrue(coordinates[0].isNaN())
-        assertTrue(coordinates[1].isNaN())
+        assertTrue(coordinates.lat.isNaN())
+        assertTrue(coordinates.lon.isNaN())
     }
 
     @Test
-    fun getCoordinates_returnsInvalidCoordinatesForBadInput() {
+    fun parseGeoUri_returnsInvalidCoordinatesForBadInput() {
         val uri = Uri.parse("geo:broken")
         ApiControllerMock.mockLatLon(
             uri.toString(),
             listOf(Double.NaN, Double.NaN).toDoubleArray(),
         )
-        val invalid = getCoordinates(
+        val invalid = parseGeoUri(
             Intent(Intent.ACTION_VIEW).apply {
                 data = uri
             },
         )
 
-        assertTrue(invalid[0].isNaN())
-        assertTrue(invalid[1].isNaN())
+        assertTrue(invalid.lat.isNaN())
+        assertTrue(invalid.lon.isNaN())
     }
 
     @Test
-    fun getCoordinates_returnsInvalidCoordinatesWhenNativeParsingReturnsNull() {
+    fun parseGeoUri_returnsInvalidCoordinatesWhenNativeParsingReturnsNull() {
         val uri = Uri.parse("geo:unparseable")
         ApiControllerMock.mockLatLon(uri.toString(), null)
-        val coordinates = getCoordinates(
+        val coordinates = parseGeoUri(
             Intent(Intent.ACTION_VIEW).apply { data = uri },
         )
 
-        assertTrue(coordinates[0].isNaN())
-        assertTrue(coordinates[1].isNaN())
+        assertTrue(coordinates.lat.isNaN())
+        assertTrue(coordinates.lon.isNaN())
+    }
+
+    @Test
+    fun parseGeoUri_takesTheQueryAndTheLabelFromTheCore() {
+        val position = Uri.parse("geo:0,0?q=12.34,56.78(Home)")
+        ApiControllerMock.mockGeoUrl(position.toString(), 12.34, 56.78, label = "Home")
+        val blank = Uri.parse("geo:1,2?q=+")
+        ApiControllerMock.mockGeoUrl(blank.toString(), 1.0, 2.0, query = " ")
+
+        assertEquals(
+            GeoUri(12.34, 56.78, null, "Home"),
+            parseGeoUri(Intent(Intent.ACTION_VIEW).apply { data = position }),
+        )
+        assertEquals(GeoUri(1.0, 2.0, null, null), parseGeoUri(Intent(Intent.ACTION_VIEW).apply { data = blank }))
     }
 }

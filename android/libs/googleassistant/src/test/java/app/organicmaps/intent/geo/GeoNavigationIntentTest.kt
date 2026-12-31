@@ -2,6 +2,7 @@ package app.organicmaps.intent.geo
 
 import android.content.Intent
 import app.organicmaps.intent.geo.navigation.Avoid
+import app.organicmaps.intent.geo.navigation.Destination
 import app.organicmaps.intent.geo.navigation.TravelMode
 import app.organicmaps.intent.geo.navigation.UserIntent
 import org.junit.Assert.assertEquals
@@ -37,9 +38,9 @@ class GeoNavigationIntentTest {
 
         assertNotNull(parsed)
         parsed!!
-        assertFalse(parsed.lat.isNaN())
-        assertFalse(parsed.lon.isNaN())
-        assertEquals("Starbucks on Main Street", parsed.query)
+        assertFalse(parsed.destination.lat.isNaN())
+        assertFalse(parsed.destination.lon.isNaN())
+        assertEquals("Starbucks on Main Street", parsed.destination.query)
         assertEquals(UserIntent.Navigation, parsed.intent)
         assertEquals(emptyList<Avoid>(), parsed.avoidList)
         assertEquals(TravelMode.Walk, parsed.travelMode)
@@ -59,11 +60,11 @@ class GeoNavigationIntentTest {
 
         assertNotNull(parsed)
         parsed!!
-        assertTrue(parsed.lat.isNaN())
-        assertTrue(parsed.lon.isNaN())
+        assertTrue(parsed.destination.lat.isNaN())
+        assertTrue(parsed.destination.lon.isNaN())
         assertEquals(UserIntent.AddStop, parsed.intent)
         assertEquals(TravelMode.Bicycle, parsed.travelMode)
-        assertEquals("1600 Amphitheatre parkway", parsed.query)
+        assertEquals("1600 Amphitheatre parkway", parsed.destination.query)
     }
 
     @Test
@@ -78,8 +79,8 @@ class GeoNavigationIntentTest {
 
         assertNotNull(parsed)
         parsed!!
-        assertTrue(parsed.lat.isNaN())
-        assertTrue(parsed.lon.isNaN())
+        assertTrue(parsed.destination.lat.isNaN())
+        assertTrue(parsed.destination.lon.isNaN())
         assertEquals(UserIntent.Navigation, parsed.intent)
         assertEquals(listOf(Avoid.Tolls, Avoid.Ferries), parsed.avoidList)
         assertNull(parsed.travelMode)
@@ -141,6 +142,19 @@ class GeoNavigationIntentTest {
 
         assertNotNull(parsed)
         assertEquals(UserIntent.Navigation, parsed!!.intent)
+    }
+
+    @Test
+    fun fromIntent_takesThePositionAndItsNameFromTheQuery() {
+        // The core returns no query when q holds the position.
+        val uri = "geo:0,0?q=12.34,56.78(Home)"
+        ApiControllerMock.mockGeoUrl(uri, 12.34, 56.78, label = "Home")
+
+        val parsed = GeoNavigationIntent.fromIntent(
+            Intent("androidx.car.app.action.NAVIGATE").apply { data = android.net.Uri.parse(uri) },
+        )
+
+        assertEquals(Destination(12.34, 56.78, null, "Home"), parsed?.destination)
     }
 
     @Test

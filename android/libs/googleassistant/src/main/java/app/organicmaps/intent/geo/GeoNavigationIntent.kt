@@ -3,6 +3,7 @@ package app.organicmaps.intent.geo
 import android.content.Intent
 import app.organicmaps.intent.geo.enums.Enums
 import app.organicmaps.intent.geo.navigation.Avoid
+import app.organicmaps.intent.geo.navigation.Destination
 import app.organicmaps.intent.geo.navigation.TravelMode
 import app.organicmaps.intent.geo.navigation.UserIntent
 import app.organicmaps.sdk.util.log.Logger
@@ -16,12 +17,8 @@ import app.organicmaps.sdk.util.log.Logger
  * @see <a href="https://developer.android.com/develop/devices/assistant/intents-assistant-nav-app#intent-format">
  *     Intent format</a>
  */
-class GeoNavigationIntent
-@Suppress("LongParameterList")
-private constructor(
-    val lat: Double,
-    val lon: Double,
-    val query: String?,
+class GeoNavigationIntent private constructor(
+    val destination: Destination,
     val intent: UserIntent,
     val avoidList: List<Avoid>,
     val travelMode: TravelMode?,
@@ -35,7 +32,6 @@ private constructor(
         private val SUPPORTED_ACTIONS =
             setOf("androidx.car.app.action.NAVIGATE", "android.intent.action.NAVIGATE")
         private val SUPPORTED_SCHEMES = setOf("geo", "geo.offline")
-        private const val QUERY_KEY = "q"
         private const val ENTRY_KEY = "entry"
 
         fun fromIntent(intent: Intent): GeoNavigationIntent? {
@@ -43,17 +39,18 @@ private constructor(
 
             if (!SUPPORTED_SCHEMES.contains(intent.scheme)) return null
 
-            val latLon = getCoordinates(intent)
-            val queryParameters = getQueryParameters(intent)
-            val query = queryParameters[QUERY_KEY]
-            if ((latLon[0].isNaN() || latLon[1].isNaN()) && query.isNullOrBlank()) {
+            // The core takes q=lat,lon for the position.
+            val geoUri = parseGeoUri(intent)
+            if ((geoUri.lat.isNaN() || geoUri.lon.isNaN()) && geoUri.query == null) {
                 return null
             }
+            val queryParameters = getQueryParameters(intent)
             val userIntent = parseUserIntent(queryParameters[UserIntent.KEY])
             val avoidList = parseAvoidList(queryParameters[Avoid.KEY])
             val travelMode = parseTravelMode(queryParameters[TravelMode.KEY])
             val entry = queryParameters[ENTRY_KEY]
-            return GeoNavigationIntent(latLon[0], latLon[1], query, userIntent, avoidList, travelMode, entry)
+            val destination = Destination(geoUri.lat, geoUri.lon, geoUri.query, geoUri.label)
+            return GeoNavigationIntent(destination, userIntent, avoidList, travelMode, entry)
         }
 
         private fun parseUserIntent(userIntentStr: String?): UserIntent {

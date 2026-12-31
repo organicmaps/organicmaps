@@ -11,6 +11,7 @@ import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.Map
 import app.organicmaps.sdk.Router
 import app.organicmaps.sdk.api.ApiController
+import app.organicmaps.sdk.api.ParsedGeoUrl
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.location.LocationHelper
 import app.organicmaps.sdk.location.LocationListener
@@ -106,7 +107,7 @@ class AssistantIntentProcessorTest {
 
     @Test
     fun routeIsPlannedWithTheRequestedProfileAndAvoidances() {
-        assertTrue(navigate("geo:12.5,34.5?q=Cafe&mode=b&avoid=f"))
+        assertTrue(navigate("geo:12.5,34.5?mode=b&avoid=f&q=12.5,34.5(Cafe)"))
 
         options.verify { RoutingOptions.addOption(Router.Bicycle, RoadType.Ferry) }
         options.verify({ RoutingOptions.addOption(Router.Vehicle, RoadType.Ferry) }, never())
@@ -171,6 +172,37 @@ class AssistantIntentProcessorTest {
         verify(routing).setRouterType(Router.Vehicle)
         verify(activity, never()).startLocationToPoint(any())
         assertNull(NativeFramework.viewportCenter)
+    }
+
+    @Test
+    fun destinationQueryIsSearchedNearTheCoordinates() {
+        assertTrue(navigate("geo:12.5,34.5?q=Starbucks"))
+
+        verify(activity).showSearch("Starbucks", null, false)
+        assertEquals(listOf(12.5, 34.5), NativeFramework.viewportCenter)
+        verify(activity, never()).startLocationToPoint(any())
+    }
+
+    @Test
+    fun searchKeepsTheGuidance() {
+        whenever(routing.isNavigating).thenReturn(true)
+
+        assertTrue(navigate("geo:12.5,34.5?q=Cafe&mode=w"))
+
+        verify(routing, never()).setRouterType(any())
+        verify(activity).showSearch("Cafe", null, false)
+        // Moving the map would stop following the guidance.
+        assertNull(NativeFramework.viewportCenter)
+    }
+
+    @Test
+    fun stopQueryIsSearchedNearTheCoordinates() {
+        whenever(routing.isPlanning).thenReturn(true)
+
+        assertTrue(navigate("geo:12.5,34.5?q=Fuel&intent=add_a_stop"))
+
+        verify(activity).showSearch("Fuel", null, false)
+        verify(routing, never()).addStop(any(MapObject::class.java))
     }
 
     @Test
@@ -251,12 +283,19 @@ class AssistantIntentProcessorTest {
     @Suppress("UtilityClassWithPublicConstructor")
     class NativeApi {
         companion object {
-            // Like the core, takes "geo:0,0" for an unknown position.
+            // Like the core, takes q=lat,lon(label) for the position and "geo:0,0" for an unknown position.
             @Implementation
             @JvmStatic
-            fun nativeParseLatLon(url: String): DoubleArray? {
+            fun nativeParseGeoUrl(url: String): ParsedGeoUrl? {
+                val q = url.substringAfter("q=", "").substringBefore('&')
+                Regex("""([-\d.]+),([-\d.]+)\((.*)\)""").matchEntire(q)?.destructured?.let { (lat, lon, label) ->
+                    return ParsedGeoUrl(lat.toDouble(), lon.toDouble(), "", label)
+                }
                 val latLon = url.substringAfter(':').substringBefore('?').split(',').mapNotNull { it.toDoubleOrNull() }
-                return if (latLon.size == 2 && latLon.any { it != 0.0 }) latLon.toDoubleArray() else null
+                val position = latLon.takeIf { it.size == 2 && it.any { coordinate -> coordinate != 0.0 } }
+                val query = Uri.decode(q.replace('+', ' '))
+                if (position == null && query.isEmpty()) return null
+                return ParsedGeoUrl(position?.get(0) ?: Double.NaN, position?.get(1) ?: Double.NaN, query, "")
             }
         }
     }

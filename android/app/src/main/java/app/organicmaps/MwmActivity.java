@@ -100,6 +100,7 @@ import app.organicmaps.sdk.location.LocationUtils;
 import app.organicmaps.sdk.location.SensorListener;
 import app.organicmaps.sdk.location.TrackRecorder;
 import app.organicmaps.sdk.maplayer.isolines.IsolinesState;
+import app.organicmaps.sdk.routing.MyPositionStart;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.search.SearchEngine;
@@ -1526,6 +1527,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps)
   {
+    if (waitsForMyPosition())
+      return;
     RoutingErrorDialogFragment fragment = RoutingErrorDialogFragment.create(
         getSupportFragmentManager().getFragmentFactory(), getApplicationContext(), lastResultCode, lastMissingMaps);
     fragment.show(getSupportFragmentManager(), RoutingErrorDialogFragment.class.getSimpleName());
@@ -1534,7 +1537,15 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onDrivingOptionsBuildError()
   {
+    if (waitsForMyPosition())
+      return;
     mRoutingPlanViewModel.triggerDrivingOptionsError();
+  }
+
+  // A route from My Position planned before the core knows the position is built again once it does.
+  private boolean waitsForMyPosition()
+  {
+    return new MyPositionStart(MwmApplication.from(this).getLocationHelper()).waitAfterBuildError();
   }
   @Override
   public void onDrivingOptionsWarning()

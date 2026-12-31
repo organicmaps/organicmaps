@@ -12,6 +12,7 @@ import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Template
 import androidx.car.app.testing.TestCarContext
 import androidx.lifecycle.Lifecycle
+import app.organicmaps.car.R
 import app.organicmaps.car.screens.NavigationScreen
 import app.organicmaps.car.screens.PlaceScreen
 import app.organicmaps.car.screens.search.SearchScreen
@@ -22,6 +23,7 @@ import app.organicmaps.sdk.Map
 import app.organicmaps.sdk.OrganicMaps
 import app.organicmaps.sdk.Router
 import app.organicmaps.sdk.api.ApiController
+import app.organicmaps.sdk.api.ParsedGeoUrl
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.car.renderer.Renderer
 import app.organicmaps.sdk.display.DisplayManager
@@ -51,6 +53,7 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers
 import org.mockito.MockedStatic
+import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
@@ -159,6 +162,17 @@ class CarGeoIntentsTest {
     }
 
     @Test
+    fun positionInTheQueryIsPreviewedUnderItsName() {
+        assertTrue(navigate("geo:0,0?q=12.5,34.5(Home)"))
+
+        assertTrue(NativeSearch.queries.isEmpty())
+        val planned = plannedDestination()
+        assertEquals("Home", planned.title)
+        assertEquals(12.5, planned.lat, 0.0)
+        assertEquals(34.5, planned.lon, 0.0)
+    }
+
+    @Test
     fun directionsDoNotStartTheNavigation() {
         assertTrue(navigate("geo:12.5,34.5?intent=directions"))
 
@@ -198,7 +212,21 @@ class CarGeoIntentsTest {
         assertEquals(12.5, addedStop().lat, 0.0)
         // The rebuilt route is previewed and continues by itself, its plan isn't replaced.
         assertTrue((screens.top as PlaceScreen).isAutoStart)
+        assertTrue((screens.top as PlaceScreen).resumesNavigation())
         verify(routing, never()).prepare(ArgumentMatchers.any(), ArgumentMatchers.any())
+    }
+
+    @Test
+    fun stopOverTheLimitIsReported() {
+        startCarNavigation()
+        whenever(routing.isStopPointAllowed).thenReturn(false)
+
+        assertTrue(navigate("geo:12.5,34.5?intent=add_a_stop"))
+
+        verify(routing, never()).addStop(anyValue())
+        val text = ArgumentCaptor.forClass(CharSequence::class.java)
+        verify(appManager).showToast(capture(text), ArgumentMatchers.eq(CarToast.LENGTH_LONG))
+        assertEquals(context.getString(R.string.routing_max_stops_reached), text.value.toString())
     }
 
     @Test
@@ -235,19 +263,6 @@ class CarGeoIntentsTest {
         // The voice guidance doesn't need the display.
         assertTrue(act("mute"))
         tts.verify { TtsPlayer.setEnabled(false) }
-    }
-
-    @Test
-    fun onlyAChangedDrivingOptionRebuildsTheRoute() {
-        options.`when`<Boolean> { RoutingOptions.hasOption(Router.Vehicle, RoadType.Toll) }.thenReturn(false)
-        options.`when`<Boolean> { RoutingOptions.hasOption(Router.Vehicle, RoadType.Ferry) }.thenReturn(false)
-
-        assertTrue(act("avoid_tolls"))
-        assertTrue(act("allow_ferries"))
-
-        options.verify { RoutingOptions.addOption(Router.Vehicle, RoadType.Toll) }
-        options.verify({ RoutingOptions.removeOption(Router.Vehicle, RoadType.Ferry) }, never())
-        verify(routing).onRoutingOptionsChanged()
     }
 
     @Test
@@ -306,6 +321,34 @@ class CarGeoIntentsTest {
         assertTrue(act("show_map"))
 
         assertSame(navigation, screens.top)
+    }
+
+    @Test
+    fun showMapAfterTheOverviewContinuesTheTrip() {
+        startCarNavigation()
+        assertTrue(act("route_overview"))
+        val overview = screens.top as PlaceScreen
+        assertTrue(overview.resumesNavigation())
+        screens.push(screen())
+
+        assertTrue(act("show_map"))
+
+        verify(routing).start()
+        verify(routing, never()).cancel()
+        assertSame(overview, screens.top)
+    }
+
+    @Test
+    fun showMapCancelsANewRoutePreview() {
+        assertTrue(navigate("geo:12.5,34.5"))
+        assertFalse((screens.top as PlaceScreen).resumesNavigation())
+        clearInvocations(routing)
+
+        assertTrue(act("show_map"))
+
+        verify(routing).cancel()
+        verify(routing, never()).start()
+        assertSame(root, screens.top)
     }
 
     @Test
@@ -460,12 +503,19 @@ class CarGeoIntentsTest {
     @Suppress("UtilityClassWithPublicConstructor")
     class NativeApi {
         companion object {
-            // Like the core, takes "geo:0,0" for an unknown position.
+            // Like the core, takes q=lat,lon(label) for the position and "geo:0,0" for an unknown position.
             @Implementation
             @JvmStatic
-            fun nativeParseLatLon(url: String): DoubleArray? {
+            fun nativeParseGeoUrl(url: String): ParsedGeoUrl? {
+                val q = url.substringAfter("q=", "").substringBefore('&')
+                Regex("""([-\d.]+),([-\d.]+)\((.*)\)""").matchEntire(q)?.destructured?.let { (lat, lon, label) ->
+                    return ParsedGeoUrl(lat.toDouble(), lon.toDouble(), "", label)
+                }
                 val latLon = url.substringAfter(':').substringBefore('?').split(',').mapNotNull { it.toDoubleOrNull() }
-                return if (latLon.size == 2 && latLon.any { it != 0.0 }) latLon.toDoubleArray() else null
+                val position = latLon.takeIf { it.size == 2 && it.any { coordinate -> coordinate != 0.0 } }
+                val query = Uri.decode(q.replace('+', ' '))
+                if (position == null && query.isEmpty()) return null
+                return ParsedGeoUrl(position?.get(0) ?: Double.NaN, position?.get(1) ?: Double.NaN, query, "")
             }
 
             @Implementation

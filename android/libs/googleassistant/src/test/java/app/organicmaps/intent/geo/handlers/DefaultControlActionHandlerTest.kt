@@ -1,44 +1,83 @@
 package app.organicmaps.intent.geo.handlers
 
 import android.content.Context
+import app.organicmaps.sdk.Map
 import app.organicmaps.sdk.location.LocationHelper
-import app.organicmaps.sdk.routing.RoutingController
-import org.junit.After
+import app.organicmaps.sdk.location.LocationState
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import org.mockito.MockedStatic
+import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockStatic
-import org.mockito.Mockito.times
-import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when` as whenever
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
 
-// The map controls are covered by the car tests.
+@RunWith(RobolectricTestRunner::class)
+@Config(
+    shadows = [DefaultControlActionHandlerTest.NativeMap::class, DefaultControlActionHandlerTest.NativeLocation::class],
+)
 class DefaultControlActionHandlerTest {
-    private val routing = mock(RoutingController::class.java)
-    private val handler = DefaultControlActionHandler(mock(Context::class.java), mock(LocationHelper::class.java))
-    private lateinit var controller: MockedStatic<RoutingController>
+    private val locationHelper = mock(LocationHelper::class.java)
+    private val handler = DefaultControlActionHandler(mock(Context::class.java), locationHelper)
 
     @Before
     fun setUp() {
-        controller = mockStatic(RoutingController::class.java)
-        controller.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
-    }
-
-    @After
-    fun tearDown() {
-        controller.close()
+        NativeMap.engineCreated = true
+        NativeLocation.mode = LocationState.PENDING_POSITION
+        NativeLocation.switches = 0
+        whenever(locationHelper.isActive).thenReturn(true)
     }
 
     @Test
-    fun routeIsControlledLikeWithItsButtons() {
-        handler.exitNavigation()
-        verify(routing).cancel()
+    fun pendingPositionIsFollowedOnceItIsFound() {
+        // The next mode would turn the location off.
+        handler.changeMapViewToFollowMode()
+        handler.showMyLocation()
 
-        handler.resumeNavigation()
-        verify(routing).start()
+        assertEquals(0, NativeLocation.switches)
+    }
 
-        handler.showRouteOverview()
-        handler.showDirectionsList()
-        verify(routing, times(2)).resetToPlanningStateIfNavigating()
+    @Test
+    fun movedMapFollowsThePositionAgain() {
+        NativeLocation.mode = LocationState.NOT_FOLLOW
+
+        handler.changeMapViewToFollowMode()
+
+        assertEquals(1, NativeLocation.switches)
+    }
+
+    // Robolectric shadows require an instantiable class, not an object.
+    @Implements(Map::class)
+    @Suppress("UtilityClassWithPublicConstructor")
+    class NativeMap {
+        companion object {
+            var engineCreated = true
+
+            @Implementation
+            @JvmStatic
+            fun nativeIsEngineCreated() = engineCreated
+        }
+    }
+
+    @Implements(LocationState::class)
+    @Suppress("UtilityClassWithPublicConstructor")
+    class NativeLocation {
+        companion object {
+            var mode = LocationState.PENDING_POSITION
+            var switches = 0
+
+            @Implementation
+            @JvmStatic
+            fun nativeGetMode() = mode
+
+            @Implementation
+            @JvmStatic
+            fun nativeSwitchToNextMode() {
+                ++switches
+            }
+        }
     }
 }

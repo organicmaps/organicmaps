@@ -32,7 +32,7 @@ internal class CarControlActionHandler(private val context: CarIntentContext) :
         }
         // The session leaves a track preview to the phone. The route preview continues the navigation by itself.
         if (context.isCarDisplayUsed && !routing.isFollowingTrack) {
-            context.showRoutePlan(autoStart = true)
+            context.showRoutePlan(autoStart = true, resumesNavigation = true)
         }
     }
 
@@ -48,9 +48,16 @@ internal class CarControlActionHandler(private val context: CarIntentContext) :
             screens.popTo(NavigationScreen.MARKER)
             return
         }
-        // Like Back, closing the route preview cancels its route.
         val routing = RoutingController.get()
-        if (routing.isPlanning && context.findScreen<PlaceScreen>() != null) {
+        val preview = context.findScreen<PlaceScreen>()
+        if (routing.isPlanning && preview != null) {
+            if (preview.resumesNavigation()) {
+                // The map of an interrupted trip is its guidance. A route still being built starts by itself.
+                screens.popTo(PlaceScreen.MARKER)
+                routing.start()
+                return
+            }
+            // Like Back, closing the route preview cancels its route.
             routing.cancel()
         }
         screens.popToRoot()

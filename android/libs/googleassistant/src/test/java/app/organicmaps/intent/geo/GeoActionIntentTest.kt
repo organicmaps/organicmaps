@@ -10,8 +10,10 @@ import app.organicmaps.intent.geo.action.RoadClosureType
 import app.organicmaps.intent.geo.action.RoadDirection
 import app.organicmaps.intent.geo.action.TrafficType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -134,6 +136,14 @@ class GeoActionIntentTest {
     fun fromIntent_leavesAndroidAutoDestinationsAndUnknownActions() {
         assertNull(GeoActionIntent.fromIntent(carNavigation("geo:0,0?q=cafe")))
         assertNull(GeoActionIntent.fromIntent(carNavigation("google.maps://maps.google.com/?act=999&notts=1")))
+    }
+
+    @Test
+    fun isAction_includesUnknownActionsButNotDestinations() {
+        assertTrue(GeoActionIntent.isAction(carNavigation("geo:0,0?act=999")))
+        assertTrue(GeoActionIntent.isAction(carNavigation("google.maps://maps.google.com/?act=999&notts=1")))
+        assertTrue(GeoActionIntent.isAction(Intent(Intent.ACTION_VIEW).apply { data = Uri.parse("geo.action:?act=x") }))
+        assertFalse(GeoActionIntent.isAction(carNavigation("geo:0,0?q=cafe")))
     }
 
     @Test

@@ -50,6 +50,14 @@ class GeoViewIntentTest {
     }
 
     @Test
+    fun fromIntent_leavesAPositionInTheQueryToMapLinks() {
+        val uri = "geo:0,0?q=12.34,56.78(Home)"
+        ApiControllerMock.mockGeoUrl(uri, 12.34, 56.78, label = "Home")
+
+        assertNull(GeoViewIntent.fromIntent(Intent(Intent.ACTION_VIEW).apply { data = android.net.Uri.parse(uri) }))
+    }
+
+    @Test
     fun fromIntent_requiresSupportedInput() {
         ApiControllerMock.mockLatLon(
             TestUriSamples.SEARCH_NEARBY,

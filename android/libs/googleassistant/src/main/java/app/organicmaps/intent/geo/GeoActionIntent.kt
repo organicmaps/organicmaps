@@ -105,6 +105,16 @@ private constructor(
 
         const val DEFAULT_SEARCH_ID: Int = 0
 
+        /**
+         * Whether the intent asks for an action, including one with an unknown action type. Such intents must not be
+         * taken for a route, e.g. to the 0,0 of `geo:0,0?act=<number>`.
+         */
+        fun isAction(intent: Intent): Boolean = when (intent.scheme) {
+            in SUPPORTED_SCHEMES -> Intent.ACTION_VIEW == intent.action
+            in ANDROID_AUTO_SCHEMES -> ActionType.KEY in getQueryParameters(intent)
+            else -> false
+        }
+
         fun fromIntent(intent: Intent): GeoActionIntent? {
             val queryParams = getQueryParameters(intent)
             val actionType = when (intent.scheme) {
