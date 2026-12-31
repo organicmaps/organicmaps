@@ -390,17 +390,17 @@ public class PlacePageOpeningHoursFragment extends Fragment implements Observer<
     {
       if (minutes % 60 != 0)
       {
-        return String.format("%d %s %d %s", minutes / 60, getString(R.string.hour), minutes % 60,
-                             getString(R.string.minute));
+        return String.format("%d %s %d %s", minutes / 60, getString(app.organicmaps.sdk.R.string.hour), minutes % 60,
+                             getString(app.organicmaps.sdk.R.string.minute));
       }
       else
       {
-        return String.format("%d %s", minutes / 60, getString(R.string.hour));
+        return String.format("%d %s", minutes / 60, getString(app.organicmaps.sdk.R.string.hour));
       }
     }
     else
     {
-      return String.format("%d %s", minutes % 60, getString(R.string.minute));
+      return String.format("%d %s", minutes % 60, getString(app.organicmaps.sdk.R.string.minute));
     }
   }
 }

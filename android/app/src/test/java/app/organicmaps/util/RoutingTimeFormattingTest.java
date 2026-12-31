@@ -35,8 +35,8 @@ public class RoutingTimeFormattingTest
   public void recordedDurationsKeepTruncatedMinutes()
   {
     Context context = mock(Context.class);
-    when(context.getString(R.string.minute)).thenReturn("min");
-    when(context.getString(R.string.hour)).thenReturn("h");
+    when(context.getString(app.organicmaps.sdk.R.string.minute)).thenReturn("min");
+    when(context.getString(app.organicmaps.sdk.R.string.hour)).thenReturn("h");
     try (MockedStatic<Utils> utils = mockStatic(Utils.class, CALLS_REAL_METHODS);
          MockedStatic<TextUtils> text = mockStatic(TextUtils.class))
     {
