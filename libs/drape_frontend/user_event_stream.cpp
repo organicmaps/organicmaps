@@ -464,8 +464,8 @@ void UserEventStream::OnScroll(ref_ptr<ScrollEvent> scrollEvent)
   ScreenBase screen = GetCurrentScreen();
   screen.Move(-distanceX, -distanceY);
 
-  if (m_listener)
-    m_listener->OnScrolled({-distanceX, -distanceY});
+  if (m_listener && (distanceX != 0.0 || distanceY != 0.0))
+    m_listener->OnUserPan();
 
   SetScreen(screen);
 }
@@ -477,7 +477,12 @@ void UserEventStream::OnFling(ref_ptr<FlingEvent> flingEvent)
 
   if (auto animation = KineticScroller::CreateFlingAnimation(GetCurrentScreen(), flingEvent->GetVelocityX(),
                                                              flingEvent->GetVelocityY(), m_eventTime))
+  {
+    m_needTrackCenter = false;
+    if (m_listener)
+      m_listener->OnUserPan();
     m_animationSystem.StartMapAnimation(std::move(*animation));
+  }
 }
 
 void UserEventStream::SetAngle(double azimuth, bool isAnim, std::optional<ArrowPose> const & arrowTarget)

@@ -3,6 +3,9 @@
 #include "drape_frontend/screen_operations.hpp"
 #include "visual_params.hpp"
 
+#include "base/logging.hpp"
+#include "base/math.hpp"
+
 #include <algorithm>
 #include <cmath>
 
@@ -115,6 +118,11 @@ std::optional<MapAnimation> KineticScroller::CreateFlingAnimation(ScreenBase con
 {
   m2::PointD const viewportVelocity(velocityX, velocityY);
   double const speed = viewportVelocity.Length();
+  if (!math::is_finite(speed))
+  {
+    LOG(LWARNING, ("Ignoring non-finite fling speed for viewport velocity", viewportVelocity));
+    return {};
+  }
   if (speed == 0.0)
     return {};
 

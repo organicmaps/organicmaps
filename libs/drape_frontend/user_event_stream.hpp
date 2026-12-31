@@ -402,7 +402,7 @@ public:
 
     virtual void OnScaleStarted() = 0;
     virtual void OnRotated() = 0;
-    virtual void OnScrolled(m2::PointD const & distance) = 0;
+    virtual void OnUserPan() = 0;
     virtual void CorrectScalePoint(m2::PointD & pt) const = 0;
     virtual void CorrectGlobalScalePoint(m2::PointD & pt) const = 0;
     virtual void CorrectScalePoint(m2::PointD & pt1, m2::PointD & pt2) const = 0;

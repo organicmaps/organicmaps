@@ -266,15 +266,10 @@ void MyPositionController::Rotated()
     m_wasRotationInScaling = true;
 }
 
-void MyPositionController::Scrolled(m2::PointD const & distance)
+void MyPositionController::Panned()
 {
-  if (m_mode == location::PendingPosition)
-    return;
-
-  if (distance.Length() > 0)
+  if (m_mode != location::PendingPosition)
     StopLocationFollow();
-
-  UpdateViewport(kDoNotChangeZoom);
 }
 
 void MyPositionController::ResetRoutingNotFollowTimer(bool blockTimer)
