@@ -29,9 +29,7 @@ namespace
 {
 struct Fixture
 {
-  Fixture()
-    : m_estimator(routing::EdgeEstimator::Create(routing::VehicleType::Pedestrian, 60, routing::SpeedKMpH(3), nullptr,
-                                                 nullptr, nullptr))
+  Fixture() : m_estimator(routing::EdgeEstimator::Create(routing::VehicleType::Pedestrian, 60, routing::SpeedKMpH(3)))
   {
     m_data.DeserializeFromJson(R"({
       "stops": [
@@ -72,7 +70,7 @@ struct Fixture
 
   std::unique_ptr<routing::TransitGraph> MakeGraph(routing::NumMwmId mwmId = 0)
   {
-    auto graph = std::make_unique<routing::TransitGraph>(mwmId, m_estimator);
+    auto graph = std::make_unique<routing::TransitGraph>(mwmId, *m_estimator);
     graph->Fill(m_data, m_endings);
     return graph;
   }
@@ -87,7 +85,7 @@ struct Fixture
       transitLoader->AddGraph(mwmId, MakeGraph(mwmId));
     }
     return std::make_unique<routing::TransitWorldGraph>(nullptr, std::move(indexLoader), std::move(transitLoader),
-                                                        m_estimator);
+                                                        *m_estimator);
   }
 
   routing::Segment Edge(routing::transit::StopId from, routing::transit::StopId to, routing::NumMwmId mwmId = 0) const
@@ -100,7 +98,7 @@ struct Fixture
     return {};
   }
 
-  std::shared_ptr<routing::EdgeEstimator> m_estimator;
+  std::unique_ptr<routing::EdgeEstimator> m_estimator;
   routing::transit::GraphData m_data;
   routing::TransitGraph::Endings m_endings;
 };
@@ -195,10 +193,10 @@ UNIT_TEST(TransitStarter_PartialFerryKeepsBoardingPenalty)
     addRoad(classif().GetTypeByPath({"route", "ferry"}), {{0, 0}, {0.001, 0}});
   }
 
-  auto estimator = EdgeEstimator::Create(VehicleType::Pedestrian, 60, SpeedKMpH(3), nullptr, nullptr, nullptr);
-  auto geometry = std::make_shared<Geometry>(
+  auto estimator = EdgeEstimator::Create(VehicleType::Pedestrian, 60, SpeedKMpH(3));
+  auto geometry = std::make_unique<Geometry>(
       GeometryLoader::CreateFromFile(mapFile.GetPath(MapFileType::Map), std::make_shared<PedestrianModel>()));
-  auto index = std::make_unique<IndexGraph>(std::move(geometry), estimator);
+  auto index = std::make_unique<IndexGraph>(std::move(geometry), *estimator);
   uint32_t const ferryId = index->GetRoadGeometry(0).GetRoutingOptions().Has(RoutingOptions::Ferry) ? 0 : 1;
   uint32_t const roadId = 1 - ferryId;
   TEST(index->GetRoadGeometry(ferryId).GetRoutingOptions().Has(RoutingOptions::Ferry), ());
@@ -227,7 +225,7 @@ UNIT_TEST(TransitStarter_PartialFerryKeepsBoardingPenalty)
     "networks": []
   })",
                                   {});
-  auto transitGraph = std::make_unique<TransitGraph>(kMwm, estimator);
+  auto transitGraph = std::make_unique<TransitGraph>(kMwm, *estimator);
   transitGraph->Fill(transitData, {{transitData.GetGates()[0].GetOsmId(), gateEnding},
                                    {transitData.GetGates()[1].GetOsmId(), ferryEnding}});
   auto const & gateParts = transitGraph->GetFake(road);
@@ -241,7 +239,7 @@ UNIT_TEST(TransitStarter_PartialFerryKeepsBoardingPenalty)
   indexLoader->AddGraph(kMwm, std::move(index));
   auto transitLoader = std::make_unique<routing_test::TestTransitGraphLoader>();
   transitLoader->AddGraph(kMwm, std::move(transitGraph));
-  TransitWorldGraph world(nullptr, std::move(indexLoader), std::move(transitLoader), estimator);
+  TransitWorldGraph world(nullptr, std::move(indexLoader), std::move(transitLoader), *estimator);
   FakeEnding start;
   start.m_originJunction = world.GetJunction(gatePart, false);
   IndexGraphStarter starter(start, ferryEnding, 0, false, world);

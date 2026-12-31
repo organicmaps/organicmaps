@@ -556,10 +556,10 @@ RouterType RoutingManager::GetLastUsedRouter() const
   return FromString(routerTypeStr);
 }
 
-void RoutingManager::Init(std::shared_ptr<routing::NumMwmIds> ptr)
+void RoutingManager::Init(std::unique_ptr<routing::NumMwmIds const> numMwmIds)
 {
-  m_numMwmIDs = std::move(ptr);
-  m_numMwmTree = MakeNumMwmTree(*m_numMwmIDs, m_callbacks.m_countryInfoGetter());
+  CHECK(!m_numMwmIDs, ("Routing is already initialized"));
+  m_numMwmIDs = std::move(numMwmIds);
 
   SetRouterImpl(GetLastUsedRouter());
 }
@@ -601,10 +601,11 @@ void RoutingManager::SetRouterImpl(RouterType type)
     auto const getMwmRectByName = [this](std::string const & countryId)
     { return m_callbacks.m_countryInfoGetter().GetLimitRectForLeaf(countryId); };
 
-    router = std::make_unique<IndexRouter>(vehicleType, loadAltitudes, m_callbacks.m_countryParentNameGetterFn,
-                                           countryFileGetter, getMwmRectByName, m_numMwmIDs, m_numMwmTree,
-                                           m_routingSession, dataSource);
-    absentFinder = std::make_unique<AbsentRegionsFinder>(countryFileGetter, localFileChecker, m_numMwmIDs, dataSource);
+    CHECK(m_numMwmIDs, ("Routing is not initialized"));
+    router = std::make_unique<IndexRouter>(
+        vehicleType, loadAltitudes, m_callbacks.m_countryParentNameGetterFn, countryFileGetter, getMwmRectByName,
+        *m_numMwmIDs, MakeNumMwmTree(*m_numMwmIDs, m_callbacks.m_countryInfoGetter()), m_routingSession, dataSource);
+    absentFinder = std::make_unique<AbsentRegionsFinder>(countryFileGetter, localFileChecker, *m_numMwmIDs, dataSource);
   }
 
   m_routingSession.SetRoutingSettings(GetRoutingSettings(vehicleType));

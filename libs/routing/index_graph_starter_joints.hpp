@@ -28,6 +28,21 @@ public:
 
   IndexGraphStarterJoints(Graph & graph, Segment const & startSegment);
 
+  /// The same starter for another thread, |graph| is the graph of this thread.
+  IndexGraphStarterJoints(IndexGraphStarterJoints const & other, Graph & graph)
+    : m_graph(graph)
+    , m_startJoint(other.m_startJoint)
+    , m_endJoint(other.m_endJoint)
+    , m_startSegment(other.m_startSegment)
+    , m_endSegment(other.m_endSegment)
+    , m_startPoint(other.m_startPoint)
+    , m_endPoint(other.m_endPoint)
+    , m_fakeJointSegments(other.m_fakeJointSegments)
+    , m_startOutEdges(other.m_startOutEdges)
+    , m_endOutEdges(other.m_endOutEdges)
+    , m_fakeId(other.m_fakeId)
+  {}
+
   ms::LatLon GetPoint(JointSegment const & jointSegment, bool front) const
   {
     // The progress is measured between these points. The loops at real endings have no direction to choose the front.
@@ -347,12 +362,13 @@ void IndexGraphStarterJoints<Graph>::FindFirstJoints(Segment const & startSegmen
     return path;
   };
 
-  uint32_t firstFeatureId = kInvalidFeatureId;
   auto const addFake = [&](Segment const & segment, Segment const & beforeConvert)
   {
     double const finishFraction =
         !fromStart && beforeConvert != segment ? GetSegmentLengthFraction(m_graph, beforeConvert, segment) : 1.0;
-    auto const fakeJoint = JointSegment::MakeFake(m_fakeId++, fromStart ? firstFeatureId : kInvalidFeatureId);
+    // IndexGraph::IsRestricted needs the road next to the joint, see
+    // https://github.com/organicmaps/organicmaps/issues/1565.
+    auto const fakeJoint = JointSegment::MakeFake(m_fakeId++, segment.GetFeatureId());
     auto const & from = fromStart ? startSegment : segment;
     auto const & to = fromStart ? segment : startSegment;
     m_fakeJointSegments.emplace(fakeJoint, FakeJointSegment{from, to, reconstructPath(beforeConvert), finishFraction});
@@ -367,11 +383,6 @@ void IndexGraphStarterJoints<Graph>::FindFirstJoints(Segment const & startSegmen
 
     bool const isRealPart = segment.IsFakeCreated() && m_graph.ConvertToReal(segment) &&
                             m_graph.GetPoint(beforeConvert, fromStart) == m_graph.GetPoint(segment, fromStart);
-
-    // Get first real feature id and assign it below into future fake joint, that will pass over this feature.
-    // Its important for IndexGraph::IsRestricted. See https://github.com/organicmaps/organicmaps/issues/1565.
-    if (isRealPart && firstFeatureId == kInvalidFeatureId)
-      firstFeatureId = segment.GetFeatureId();
 
     // The start is projected on the real finish, e.g. on the border segment of a cross-mwm leg. The search from
     // the finish doesn't see the projections, but the backward wave needs this joint too.

@@ -57,10 +57,13 @@ std::shared_ptr<FeaturesFetcher> CreateFeaturesFetcher(std::vector<LocalCountryF
 
 std::unique_ptr<storage::CountryInfoGetter> CreateCountryInfoGetter();
 
+/// @return The ids of |localFiles| which are registered in |dataSource|.
+NumMwmIds MakeNumMwmIds(DataSource const & dataSource, std::vector<LocalCountryFile> const & localFiles);
+
+/// |numMwmIds| must outlive the router.
 std::unique_ptr<IndexRouter> CreateVehicleRouter(DataSource & dataSource, storage::CountryInfoGetter const & infoGetter,
                                                  traffic::TrafficCache const & trafficCache,
-                                                 std::vector<LocalCountryFile> const & localFiles,
-                                                 VehicleType vehicleType);
+                                                 NumMwmIds const & numMwmIds, VehicleType vehicleType);
 
 class IRouterComponents
 {
@@ -87,7 +90,8 @@ class VehicleRouterComponents : public IRouterComponents
 public:
   VehicleRouterComponents(std::vector<LocalCountryFile> const & localFiles, VehicleType vehicleType)
     : IRouterComponents(localFiles)
-    , m_indexRouter(CreateVehicleRouter(m_featuresFetcher->GetDataSource(), *m_infoGetter, m_trafficCache, localFiles,
+    , m_numMwmIds(MakeNumMwmIds(m_featuresFetcher->GetDataSource(), localFiles))
+    , m_indexRouter(CreateVehicleRouter(m_featuresFetcher->GetDataSource(), *m_infoGetter, m_trafficCache, m_numMwmIds,
                                         vehicleType))
   {}
 
@@ -101,6 +105,7 @@ public:
 
 private:
   traffic::TrafficCache m_trafficCache;
+  NumMwmIds const m_numMwmIds;
   std::unique_ptr<IndexRouter> m_indexRouter;
 };
 

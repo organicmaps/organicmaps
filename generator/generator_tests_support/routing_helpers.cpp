@@ -6,6 +6,9 @@
 
 #include "routing_common/car_model.hpp"
 
+#include "indexer/classificator_loader.hpp"
+#include "indexer/map_style_reader.hpp"
+
 #include "coding/file_writer.hpp"
 #include "coding/read_write_utils.hpp"
 
@@ -67,18 +70,12 @@ void TestGeometryLoader::SetHighwayType(uint32_t featureId, HighwayType type)
   it->second.SetHighwayTypeForTests(type);
 }
 
-std::shared_ptr<EdgeEstimator> CreateEstimatorForCar(std::shared_ptr<TrafficStash> trafficStash)
+std::unique_ptr<EdgeEstimator> CreateEstimatorForCar(TrafficStash const * trafficStash)
 {
+  // The model needs the classificator.
+  classificator::EnsureStyleLoaded(GetStyleReader().GetCurrentStyle());
   auto const carModel = CarModelFactory({}).GetVehicleModel();
-  return EdgeEstimator::Create(VehicleType::Car, *carModel, trafficStash, nullptr /* DataSource */,
-                               nullptr /* NumMwmIds */);
-}
-
-std::shared_ptr<EdgeEstimator> CreateEstimatorForCar(traffic::TrafficCache const & trafficCache)
-{
-  auto numMwmIds = std::make_shared<NumMwmIds>();
-  auto stash = std::make_shared<TrafficStash>(trafficCache, numMwmIds);
-  return CreateEstimatorForCar(stash);
+  return EdgeEstimator::Create(VehicleType::Car, *carModel, trafficStash);
 }
 
 Joint MakeJoint(std::vector<RoadPoint> const & points)
@@ -91,9 +88,9 @@ Joint MakeJoint(std::vector<RoadPoint> const & points)
 }
 
 std::unique_ptr<IndexGraph> BuildIndexGraph(std::unique_ptr<TestGeometryLoader> geometryLoader,
-                                            std::shared_ptr<EdgeEstimator> estimator, std::vector<Joint> const & joints)
+                                            EdgeEstimator const & estimator, std::vector<Joint> const & joints)
 {
-  auto graph = std::make_unique<IndexGraph>(std::make_shared<Geometry>(std::move(geometryLoader)), estimator);
+  auto graph = std::make_unique<IndexGraph>(std::make_unique<Geometry>(std::move(geometryLoader)), estimator);
   graph->Import(joints);
   return graph;
 }

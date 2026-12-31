@@ -28,6 +28,7 @@
 
 #include <memory>
 #include <set>
+#include <span>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -41,6 +42,7 @@ namespace routing
 {
 class IndexGraph;
 class IndexGraphStarter;
+class SharedIndexGraphData;
 
 class IndexRouter : public IRouter
 {
@@ -71,9 +73,10 @@ public:
 
   using TCountryFileFn = std::function<std::string(m2::PointD const &)>;
   IndexRouter(VehicleType vehicleType, bool loadAltitudes, CountryParentNameGetterFn const & countryParentNameGetterFn,
-              TCountryFileFn const & countryFileFn, CountryRectFn const & countryRectFn,
-              std::shared_ptr<NumMwmIds> numMwmIds, std::shared_ptr<m4::Tree<NumMwmId>> numMwmTree,
-              traffic::TrafficCache const & trafficCache, DataSource & dataSource);
+              TCountryFileFn const & countryFileFn, CountryRectFn const & countryRectFn, NumMwmIds const & numMwmIds,
+              std::unique_ptr<m4::Tree<NumMwmId>> numMwmTree, traffic::TrafficCache const & trafficCache,
+              DataSource & dataSource);
+  ~IndexRouter() override;
 
   std::unique_ptr<WorldGraph> MakeSingleMwmWorldGraph(RoutingOptions routingOptions);
 
@@ -95,7 +98,7 @@ public:
   bool GetBestOutgoingEdges(m2::PointD const & checkpoint, WorldGraph & graph, std::vector<Edge> & edges);
 
   VehicleType GetVehicleType() const { return m_vehicleType; }
-  std::shared_ptr<NumMwmIds> const & GetNumMwmIds() const { return m_numMwmIds; }
+  NumMwmIds const & GetNumMwmIds() const { return m_numMwmIds; }
 
   template <class T>
   void SetCurrentTimeGetter(T && getter)
@@ -110,24 +113,29 @@ private:
   void ClearRouteCalculationState();
   void ClearCachedRoutes();
 
-  RouterResultCode CalculateSubrouteJointsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
-                                               std::shared_ptr<AStarProgress> const & progress,
+  /// The graph of one more search thread. It has its own map handles, readers and caches, the threads share only
+  /// the loaded road graphs.
+  struct ThreadGraph;
+  using ThreadGraphsT = std::vector<std::unique_ptr<ThreadGraph>>;
+
+  /// @param[in] threadGraphs The graphs of ThreadGraphsT.
+  RouterResultCode CalculateSubrouteJointsMode(IndexGraphStarter & starter, std::span<WorldGraph * const> threadGraphs,
+                                               RouterDelegate const & delegate, AStarProgress & progress,
                                                std::vector<Segment> & subroute);
   RouterResultCode CalculateSubrouteNoLeapsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
-                                                std::shared_ptr<AStarProgress> const & progress,
-                                                std::vector<Segment> & subroute);
+                                                AStarProgress & progress, std::vector<Segment> & subroute);
   RouterResultCode CalculateSubrouteLeapsOnlyMode(Checkpoints const & checkpoints, size_t subrouteIdx,
-                                                  IndexGraphStarter & starter, RouterDelegate const & delegate,
-                                                  std::shared_ptr<AStarProgress> const & progress,
+                                                  IndexGraphStarter & starter,
+                                                  std::span<WorldGraph * const> threadGraphs,
+                                                  RouterDelegate const & delegate, AStarProgress & progress,
                                                   std::vector<Segment> & subroute);
 
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                    RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
-                                    Route & route);
+                                    RouterDelegate const & delegate, AStarProgress & progress, Route & route);
   RouterResultCode CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
-                                     RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
-                                     IndexGraphStarter & graph, std::vector<Segment> & subroute,
-                                     bool guidesActive = false);
+                                     RouterDelegate const & delegate, AStarProgress & progress,
+                                     IndexGraphStarter & graph, ThreadGraphsT const & threadGraphs,
+                                     std::vector<Segment> & subroute, bool guidesActive = false);
 
   RouterResultCode AdjustRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                RouterDelegate const & delegate, Route & route);
@@ -135,6 +143,8 @@ private:
   void SetServiceEndings(FakeEnding const & start, FakeEnding const * finish, WorldGraph & graph);
 
   std::unique_ptr<WorldGraph> MakeWorldGraph(RoutingOptions graphAvoids);
+  std::unique_ptr<WorldGraph> MakeWorldGraph(RoutingOptions graphAvoids, MwmDataSource & dataSource,
+                                             SharedIndexGraphData * sharedData);
 
   using EdgeProjectionT = IRoadGraph::EdgeProjectionT;
   class PointsOnEdgesSnapping
@@ -250,37 +260,38 @@ private:
     /// The not found legs. The mode is here, because a leg can be found in Joints after JointSingleMwm.
     std::set<std::tuple<Segment, Segment, WorldGraphMode>> m_failed;
     IndexGraphStarter & m_starter;
+    // The graphs of the other search threads.
+    std::span<WorldGraph * const> m_threadGraphs;
     RouterDelegate const & m_delegate;
 
   public:
-    using ProgressPtrT = std::shared_ptr<AStarProgress>;
-
-    RoutesCalculator(IndexGraphStarter & starter, RouterDelegate const & delegate)
+    RoutesCalculator(IndexGraphStarter & starter, std::span<WorldGraph * const> threadGraphs,
+                     RouterDelegate const & delegate)
       : m_starter(starter)
+      , m_threadGraphs(threadGraphs)
       , m_delegate(delegate)
     {}
 
     bool IsCancelled() const { return m_delegate.IsCancelled(); }
 
     /// For a leg which doesn't need the calculation.
-    void TakeProgressShare(ProgressPtrT const & progress, double progressCoef) const;
+    void TakeProgressShare(AStarProgress & progress, double progressCoef) const;
 
     /// The failed calculation doesn't take its share of the progress, because it can be retried.
-    RoutingResultT const * Calc(Segment const & beg, Segment const & end, ProgressPtrT const & progress,
+    RoutingResultT const * Calc(Segment const & beg, Segment const & end, AStarProgress & progress,
                                 double progressCoef);
     /// Makes JointSingleMwm first and Joints then, if first attempt was failed. Always takes its share of the progress.
-    RoutingResultT const * Calc2Times(Segment const & beg, Segment const & end, ProgressPtrT const & progress,
+    RoutingResultT const * Calc2Times(Segment const & beg, Segment const & end, AStarProgress & progress,
                                       double progressCoef);
 
   private:
-    void PushAndReportProgress(ProgressPtrT const & progress) const;
+    void PushAndReportProgress(AStarProgress & progress) const;
   };
 
   // Input route may contains 'leaps': shortcut edges from mwm border enter to exit.
   // ProcessLeaps replaces each leap with calculated route through mwm.
   RouterResultCode ProcessLeapsJoints(std::vector<Segment> const & input, IndexGraphStarter & starter,
-                                      std::shared_ptr<AStarProgress> const & progress, RoutesCalculator & calculator,
-                                      RoutingResultT & result);
+                                      AStarProgress & progress, RoutesCalculator & calculator, RoutingResultT & result);
 
   RouterResultCode RedressRoute(std::vector<Segment> const & segments, base::Cancellable const & cancellable,
                                 IndexGraphStarter & starter, Route & route);
@@ -338,12 +349,12 @@ private:
 
   TCountryFileFn const m_countryFileFn;
   CountryRectFn const m_countryRectFn;
-  std::shared_ptr<NumMwmIds> m_numMwmIds;
-  std::shared_ptr<m4::Tree<NumMwmId>> m_numMwmTree;
-  std::shared_ptr<TrafficStash> m_trafficStash;
+  NumMwmIds const & m_numMwmIds;
+  std::unique_ptr<m4::Tree<NumMwmId> const> m_numMwmTree;
+  std::unique_ptr<TrafficStash> m_trafficStash;
   FeaturesRoadGraphBase m_roadGraph;
 
-  std::shared_ptr<EdgeEstimator> m_estimator;
+  std::unique_ptr<EdgeEstimator> m_estimator;
   std::unique_ptr<DirectionsEngine> m_directionsEngine;
   std::unique_ptr<SegmentedRoute> m_lastRoute;
   std::unique_ptr<FakeEdgesContainer> m_lastFakeEdges;

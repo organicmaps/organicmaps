@@ -55,7 +55,7 @@ using namespace traffic;
 //                Start
 //
 // Note. This graph consists of 10 one segment directed features.
-unique_ptr<WorldGraph> BuildXXGraph(shared_ptr<EdgeEstimator> estimator)
+unique_ptr<WorldGraph> BuildXXGraph(unique_ptr<EdgeEstimator> estimator)
 {
   unique_ptr<TestGeometryLoader> loader = make_unique<TestGeometryLoader>();
   loader->AddRoad(0 /* featureId */, true /* oneWay */, 1.0 /* speed */,
@@ -91,33 +91,27 @@ unique_ptr<WorldGraph> BuildXXGraph(shared_ptr<EdgeEstimator> estimator)
       MakeJoint({{7, 1}, {8, 0}}),                         /* joint at point (3, 0) */
   };
 
-  return BuildWorldGraph(std::move(loader), estimator, joints);
+  return BuildWorldGraph(std::move(loader), std::move(estimator), joints);
 }
 
 class ApplyingTrafficTest
 {
 public:
-  ApplyingTrafficTest()
-  {
-    classificator::Load();
-    auto numMwmIds = make_shared<NumMwmIds>();
-    m_trafficStash = make_shared<TrafficStash>(m_trafficCache, numMwmIds);
-    m_estimator = CreateEstimatorForCar(m_trafficStash);
-  }
+  ApplyingTrafficTest() { classificator::Load(); }
 
   void SetTrafficColoring(shared_ptr<TrafficInfo::Coloring const> coloring)
   {
-    m_trafficStash->SetColoring(kTestNumMwmId, coloring);
+    m_trafficStash.SetColoring(kTestNumMwmId, coloring);
   }
 
-  shared_ptr<EdgeEstimator> GetEstimator() const { return m_estimator; }
+  unique_ptr<EdgeEstimator> CreateEstimator() const { return CreateEstimatorForCar(&m_trafficStash); }
 
-  shared_ptr<TrafficStash> GetTrafficStash() const { return m_trafficStash; }
+  TrafficStash const & GetTrafficStash() const { return m_trafficStash; }
 
 private:
   TrafficCache m_trafficCache;
-  shared_ptr<EdgeEstimator> m_estimator;
-  shared_ptr<TrafficStash> m_trafficStash;
+  NumMwmIds m_numMwmIds;
+  TrafficStash m_trafficStash{m_trafficCache, m_numMwmIds};
 };
 
 using Algorithm = AStarAlgorithm<Segment, SegmentEdge, RouteWeight>;
@@ -125,9 +119,9 @@ using Algorithm = AStarAlgorithm<Segment, SegmentEdge, RouteWeight>;
 // Route through XX graph without any traffic info.
 UNIT_CLASS_TEST(ApplyingTrafficTest, XXGraph_EmptyTrafficColoring)
 {
-  TEST(!GetTrafficStash()->Has(kTestNumMwmId), ());
+  TEST(!GetTrafficStash().Has(kTestNumMwmId), ());
 
-  unique_ptr<WorldGraph> graph = BuildXXGraph(GetEstimator());
+  unique_ptr<WorldGraph> graph = BuildXXGraph(CreateEstimator());
   auto const start = MakeFakeEnding(9 /* featureId */, 0 /* segmentIdx */, m2::PointD(2.0, -1.0), *graph);
   auto const finish = MakeFakeEnding(6, 0, m2::PointD(3.0, 3.0), *graph);
   auto starter = MakeStarter(start, finish, *graph);
@@ -142,7 +136,7 @@ UNIT_CLASS_TEST(ApplyingTrafficTest, XXGraph_G0onF3)
       {{3 /* feature id */, 0 /* segment id */, TrafficInfo::RoadSegmentId::kForwardDirection}, SpeedGroup::G0}};
   SetTrafficColoring(make_shared<TrafficInfo::Coloring const>(coloring));
 
-  unique_ptr<WorldGraph> graph = BuildXXGraph(GetEstimator());
+  unique_ptr<WorldGraph> graph = BuildXXGraph(CreateEstimator());
   auto const start = MakeFakeEnding(9 /* featureId */, 0 /* segmentIdx */, m2::PointD(2.0, -1.0), *graph);
   auto const finish = MakeFakeEnding(6, 0, m2::PointD(3.0, 3.0), *graph);
   auto starter = MakeStarter(start, finish, *graph);
@@ -157,7 +151,7 @@ UNIT_CLASS_TEST(ApplyingTrafficTest, XXGraph_TempBlockonF3)
       {{3 /* feature id */, 0 /* segment id */, TrafficInfo::RoadSegmentId::kForwardDirection}, SpeedGroup::TempBlock}};
   SetTrafficColoring(make_shared<TrafficInfo::Coloring const>(coloring));
 
-  unique_ptr<WorldGraph> graph = BuildXXGraph(GetEstimator());
+  unique_ptr<WorldGraph> graph = BuildXXGraph(CreateEstimator());
   auto const start = MakeFakeEnding(9 /* featureId */, 0 /* segmentIdx */, m2::PointD(2.0, -1.0), *graph);
   auto const finish = MakeFakeEnding(6, 0, m2::PointD(3.0, 3.0), *graph);
   auto starter = MakeStarter(start, finish, *graph);
@@ -172,7 +166,7 @@ UNIT_CLASS_TEST(ApplyingTrafficTest, XXGraph_G0onF3ReverseDir)
       {{3 /* feature id */, 0 /* segment id */, TrafficInfo::RoadSegmentId::kReverseDirection}, SpeedGroup::G0}};
   SetTrafficColoring(make_shared<TrafficInfo::Coloring const>(coloring));
 
-  unique_ptr<WorldGraph> graph = BuildXXGraph(GetEstimator());
+  unique_ptr<WorldGraph> graph = BuildXXGraph(CreateEstimator());
   auto const start = MakeFakeEnding(9 /* featureId */, 0 /* segmentIdx */, m2::PointD(2.0, -1.0), *graph);
   auto const finish = MakeFakeEnding(6, 0, m2::PointD(3.0, 3.0), *graph);
   auto starter = MakeStarter(start, finish, *graph);
@@ -190,7 +184,7 @@ UNIT_CLASS_TEST(ApplyingTrafficTest, XXGraph_G0onF3andF6andG4onF8andF4)
       {{7 /* feature id */, 0 /* segment id */, TrafficInfo::RoadSegmentId::kForwardDirection}, SpeedGroup::G4}};
   SetTrafficColoring(make_shared<TrafficInfo::Coloring const>(coloring));
 
-  unique_ptr<WorldGraph> graph = BuildXXGraph(GetEstimator());
+  unique_ptr<WorldGraph> graph = BuildXXGraph(CreateEstimator());
   auto const start = MakeFakeEnding(9 /* featureId */, 0 /* segmentIdx */, m2::PointD(2.0, -1.0), *graph);
   auto const finish = MakeFakeEnding(6, 0, m2::PointD(3.0, 3.0), *graph);
   auto starter = MakeStarter(start, finish, *graph);
@@ -202,9 +196,9 @@ UNIT_CLASS_TEST(ApplyingTrafficTest, XXGraph_G0onF3andF6andG4onF8andF4)
 UNIT_CLASS_TEST(ApplyingTrafficTest, XXGraph_ChangingTraffic)
 {
   // No trafic at all.
-  TEST(!GetTrafficStash()->Has(kTestNumMwmId), ());
+  TEST(!GetTrafficStash().Has(kTestNumMwmId), ());
 
-  unique_ptr<WorldGraph> graph = BuildXXGraph(GetEstimator());
+  unique_ptr<WorldGraph> graph = BuildXXGraph(CreateEstimator());
   auto const start = MakeFakeEnding(9 /* featureId */, 0 /* segmentIdx */, m2::PointD(2.0, -1.0), *graph);
   auto const finish = MakeFakeEnding(6, 0, m2::PointD(3.0, 3.0), *graph);
   auto starter = MakeStarter(start, finish, *graph);

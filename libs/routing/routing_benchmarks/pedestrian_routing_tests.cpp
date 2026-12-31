@@ -159,11 +159,6 @@ UNIT_CLASS_TEST(PedestrianTest, UK_Test10)
   TestRouters(m2::PointD(-1.26084, 60.68840), m2::PointD(-1.34027, 60.37865));
 }
 
-UNIT_CLASS_TEST(PedestrianTest, UK_Test11)
-{
-  TestRouters(m2::PointD(-1.26084, 60.68840), m2::PointD(-1.34027, 60.37865));
-}
-
 UNIT_CLASS_TEST(PedestrianTest, UK_Test14)
 {
   TestRouters(m2::PointD(-0.49921, 60.50093), m2::PointD(-0.42539, 60.46021));
@@ -214,11 +209,6 @@ UNIT_CLASS_TEST(PedestrianTest, UK_Test24)
   TestRouters(m2::PointD(-0.12511, 60.23813), m2::PointD(-0.27656, 60.05896));
 }
 
-UNIT_CLASS_TEST(PedestrianTest, UK_Test25)
-{
-  TestRouters(m2::PointD(-0.12511, 60.23813), m2::PointD(-0.27656, 60.05896));
-}
-
 UNIT_CLASS_TEST(PedestrianTest, UK_Test26)
 {
   TestRouters(m2::PointD(-3.04538, 63.44428), m2::PointD(-2.98887, 63.47582));
@@ -251,11 +241,6 @@ UNIT_CLASS_TEST(PedestrianTest, UK_Test31)
 
 // This is very slow pedestrian tests (more than 20 minutes).
 #if defined(SLOW_TESTS)
-UNIT_CLASS_TEST(PedestrianTest, UK_Test5)
-{
-  TestRouters(m2::PointD(0.07362, 60.24965), m2::PointD(0.06262, 60.30536));
-}
-
 UNIT_CLASS_TEST(PedestrianTest, UK_Test8)
 {
   TestRouters(m2::PointD(-0.09007, 59.93887), m2::PointD(-0.36591, 60.38306));
@@ -273,7 +258,7 @@ UNIT_CLASS_TEST(PedestrianTest, UK_Test13)
 
 UNIT_CLASS_TEST(PedestrianTest, UK_Test18)
 {
-  TestTwoPoints(m2::PointD(0.57712, 60.31156), m2::PointD(-1.09911, 59.24341));
+  TestRouters(m2::PointD(0.57712, 60.31156), m2::PointD(-1.09911, 59.24341));
 }
 #endif
 }  // namespace pedestrian_routing_tests

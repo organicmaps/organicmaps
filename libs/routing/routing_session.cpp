@@ -620,7 +620,7 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
   }
 
   // Promote the active alternative (RouteBase) to a followed Route.
-  auto route = std::make_shared<Route>(result->GetActive());
+  auto route = std::make_unique<Route>(result->GetActive());
   // A rebuild can finish after a rejoin; an off-track rebuild needs a fresh approach.
   if (m_isFollowing && m_reachedFollowedTrack && IsTrackRoute() && route->IsTrack())
     route->CopyTrackMatchingState(*m_route);
@@ -631,7 +631,7 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
 
   m_checkpoints.SetPointFrom(route->GetPoly().Front());
   route->SetRoutingSettings(m_routingSettings);
-  m_route = route;
+  m_route = std::move(route);
   // Navigation may have matched a rejoin on the retained route during calculation.
   m_reachedFollowedTrack = m_reachedFollowedTrack && IsTrackRoute();
 
@@ -652,9 +652,9 @@ bool RoutingSession::SwapActiveAlternative(size_t idx)
 
   m_lastResult->m_activeIdx = idx;
   // Promote the newly-active RouteBase to a followed Route, preserving the session's routing settings.
-  auto route = std::make_shared<Route>(m_lastResult->GetActive());
+  auto route = std::make_unique<Route>(m_lastResult->GetActive());
   route->SetRoutingSettings(m_routingSettings);
-  m_route = route;
+  m_route = std::move(route);
 
   // Reset all per-route state tied to the previous active's geometry so the new alternative
   // starts with a clean follow/match/notify pipeline. Mirrors RemoveRoute() + AssignRoute()

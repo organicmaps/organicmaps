@@ -262,10 +262,10 @@ bool WriteGraphToFile(CrossBorderGraph const & graph, std::string const & path, 
   return true;
 }
 
-void ShowRegionsStats(CrossBorderGraph const & graph, std::shared_ptr<routing::NumMwmIds> numMwmIds)
+void ShowRegionsStats(CrossBorderGraph const & graph, routing::NumMwmIds const & numMwmIds)
 {
   for (auto const & [mwmId, segmentIds] : graph.m_mwms)
-    LOG(LINFO, (numMwmIds->GetFile(mwmId).GetName(), "roads:", segmentIds.size()));
+    LOG(LINFO, (numMwmIds.GetFile(mwmId).GetName(), "roads:", segmentIds.size()));
 
   std::string const delimRegions = " - ";
 
@@ -273,8 +273,8 @@ void ShowRegionsStats(CrossBorderGraph const & graph, std::shared_ptr<routing::N
 
   for (auto const & [segId, segData] : graph.m_segments)
   {
-    std::string reg1 = numMwmIds->GetFile(segData.m_start.m_numMwmId).GetName();
-    std::string reg2 = numMwmIds->GetFile(segData.m_end.m_numMwmId).GetName();
+    std::string reg1 = numMwmIds.GetFile(segData.m_start.m_numMwmId).GetName();
+    std::string reg2 = numMwmIds.GetFile(segData.m_end.m_numMwmId).GetName();
 
     std::string k = reg1 < reg2 ? reg1 + delimRegions + reg2 : reg2 + delimRegions + reg1;
     ++statsByMwm[k];

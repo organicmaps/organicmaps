@@ -6,8 +6,6 @@
 #include "generator/restriction_collector.hpp"
 #include "generator/restriction_generator.hpp"
 
-#include "traffic/traffic_cache.hpp"
-
 #include "indexer/classificator_loader.hpp"
 
 #include "platform/country_file.hpp"
@@ -231,8 +229,7 @@ std::pair<unique_ptr<IndexGraph>, string> BuildTwoCubeGraph()
       MakeJoint({{10, 1}})                  /* joint at point (4, 1) */
   };
 
-  traffic::TrafficCache const trafficCache;
-  std::shared_ptr<EdgeEstimator> estimator = CreateEstimatorForCar(trafficCache);
+  static auto const estimator = CreateEstimatorForCar();  // The graph refers to it.
 
   string const osmIdsToFeatureIdsContent = R"(0, 0
                                               1, 1
@@ -246,7 +243,7 @@ std::pair<unique_ptr<IndexGraph>, string> BuildTwoCubeGraph()
                                               9, 9
                                               10, 10)";
 
-  return {BuildIndexGraph(std::move(loader), estimator, joints), osmIdsToFeatureIdsContent};
+  return {BuildIndexGraph(std::move(loader), *estimator, joints), osmIdsToFeatureIdsContent};
 }
 
 UNIT_TEST(RestrictionGenerationTest_1)

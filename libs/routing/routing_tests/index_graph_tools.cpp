@@ -307,6 +307,28 @@ bool TestIndexGraphTopology::FindPath(Vertex start, Vertex finish, double & path
           ("Distances differ:", routingResult.m_distance, unidirectionalRoutingResult.m_distance));
   }
 
+  // Check that the search in two threads returns the same result. The backward wave has its own graph.
+  /// @todo Check the tests with the current time too, when the backward wave takes the arrival time into account
+  /// for conditional access and speed limits. The search in one thread finds these short routes by the forward
+  /// wave only, the threads start both waves at once.
+  if (!m_currentTimeGetter)
+  {
+    Builder backwardBuilder(m_numVertices);
+    backwardBuilder.BuildGraphFromRequests(edgeRequests);
+    WorldGraphForAStar backwardGraph(backwardBuilder.PrepareIndexGraph());
+
+    AlgorithmForWorldGraph::ParamsForTests<> threadsParams(graphForAStar, startSegment, finishSegment);
+    threadsParams.m_forwardGraphs = {&graphForAStar};
+    threadsParams.m_backwardGraphs = {&backwardGraph};
+    RoutingResult<Segment, RouteWeight> threadsRoutingResult;
+    auto const threadsResultCode = algorithm.FindPathBidirectional(threadsParams, threadsRoutingResult);
+    CHECK_EQUAL(resultCode, threadsResultCode, ());
+    // The threads can find another route of the same weight, e.g. with an access penalty instead of a longer way.
+    CHECK(AlmostEqualAbs(routingResult.m_distance.GetIntegratedWeight(),
+                         threadsRoutingResult.m_distance.GetIntegratedWeight(), kEpsilon),
+          ("Weights differ:", routingResult.m_distance, threadsRoutingResult.m_distance));
+  }
+
   if (resultCode == AlgorithmForWorldGraph::Result::NoPath)
     return false;
 
@@ -370,11 +392,11 @@ unique_ptr<SingleVehicleWorldGraph> TestIndexGraphTopology::Builder::PrepareInde
   for (auto const & [fid, maxspeed] : m_featureMaxspeeds)
     loader->SetMaxspeed(fid, maxspeed);
 
-  auto estimator = make_shared<WeightedEdgeEstimator>(m_segmentWeights);
+  auto estimator = make_unique<WeightedEdgeEstimator>(m_segmentWeights);
 
   BuildJoints();
 
-  auto worldGraph = BuildWorldGraph(std::move(loader), estimator, m_joints);
+  auto worldGraph = BuildWorldGraph(std::move(loader), std::move(estimator), m_joints);
   auto & indexGraph = worldGraph->GetIndexGraphForTests(kTestNumMwmId);
   if (m_currentTimeGetter)
     indexGraph.SetCurrentTimeGetter(m_currentTimeGetter);
@@ -452,56 +474,28 @@ void TestIndexGraphTopology::Builder::BuildSegmentFromEdge(EdgeRequest const & r
 
 // Functions ---------------------------------------------------------------------------------------
 unique_ptr<SingleVehicleWorldGraph> BuildWorldGraph(unique_ptr<TestGeometryLoader> geometryLoader,
-                                                    shared_ptr<EdgeEstimator> estimator, vector<Joint> const & joints)
+                                                    unique_ptr<EdgeEstimator> estimator, vector<Joint> const & joints)
 {
-  auto graph = make_unique<IndexGraph>(make_shared<Geometry>(std::move(geometryLoader)), estimator);
+  auto graph = make_unique<IndexGraph>(make_unique<Geometry>(std::move(geometryLoader)), *estimator);
   graph->Import(joints);
-  auto indexLoader = make_unique<TestIndexGraphLoader>();
+  auto const & estimatorRef = *estimator;
+  auto indexLoader = make_unique<TestIndexGraphLoader>(std::move(estimator));
   indexLoader->AddGraph(kTestNumMwmId, std::move(graph));
-  return make_unique<SingleVehicleWorldGraph>(nullptr /* crossMwmGraph */, std::move(indexLoader), estimator,
+  return make_unique<SingleVehicleWorldGraph>(nullptr /* crossMwmGraph */, std::move(indexLoader), estimatorRef,
                                               MwmHierarchyHandler());
-}
-
-unique_ptr<IndexGraph> BuildIndexGraph(unique_ptr<TestGeometryLoader> geometryLoader,
-                                       shared_ptr<EdgeEstimator> estimator, vector<Joint> const & joints)
-{
-  auto graph = make_unique<IndexGraph>(make_shared<Geometry>(std::move(geometryLoader)), estimator);
-  graph->Import(joints);
-  return graph;
 }
 
 unique_ptr<SingleVehicleWorldGraph> BuildWorldGraph(unique_ptr<ZeroGeometryLoader> geometryLoader,
-                                                    shared_ptr<EdgeEstimator> estimator, vector<Joint> const & joints)
+                                                    unique_ptr<EdgeEstimator> estimator, vector<Joint> const & joints)
 {
-  auto graph = make_unique<IndexGraph>(make_shared<Geometry>(std::move(geometryLoader)), estimator);
+  auto graph = make_unique<IndexGraph>(make_unique<Geometry>(std::move(geometryLoader)), *estimator);
 
   graph->Import(joints);
-  auto indexLoader = make_unique<TestIndexGraphLoader>();
+  auto const & estimatorRef = *estimator;
+  auto indexLoader = make_unique<TestIndexGraphLoader>(std::move(estimator));
   indexLoader->AddGraph(kTestNumMwmId, std::move(graph));
-  return make_unique<SingleVehicleWorldGraph>(nullptr /* crossMwmGraph */, std::move(indexLoader), estimator,
+  return make_unique<SingleVehicleWorldGraph>(nullptr /* crossMwmGraph */, std::move(indexLoader), estimatorRef,
                                               MwmHierarchyHandler());
-}
-
-unique_ptr<TransitWorldGraph> BuildWorldGraph(unique_ptr<TestGeometryLoader> geometryLoader,
-                                              shared_ptr<EdgeEstimator> estimator, vector<Joint> const & joints,
-                                              routing::transit::GraphData const & transitData)
-{
-  auto indexGraph = make_unique<IndexGraph>(make_shared<Geometry>(std::move(geometryLoader)), estimator);
-  indexGraph->Import(joints);
-
-  auto transitGraph = make_unique<TransitGraph>(kTestNumMwmId, estimator);
-  TransitGraph::Endings gateEndings;
-  MakeGateEndings(transitData.GetGates(), kTestNumMwmId, *indexGraph, gateEndings);
-  transitGraph->Fill(transitData, gateEndings);
-
-  auto indexLoader = make_unique<TestIndexGraphLoader>();
-  indexLoader->AddGraph(kTestNumMwmId, std::move(indexGraph));
-
-  auto transitLoader = make_unique<TestTransitGraphLoader>();
-  transitLoader->AddGraph(kTestNumMwmId, std::move(transitGraph));
-
-  return make_unique<TransitWorldGraph>(nullptr /* crossMwmGraph */, std::move(indexLoader), std::move(transitLoader),
-                                        estimator);
 }
 
 AlgorithmForWorldGraph::Result CalculateRoute(IndexGraphStarter & starter, vector<Segment> & roadPoints,

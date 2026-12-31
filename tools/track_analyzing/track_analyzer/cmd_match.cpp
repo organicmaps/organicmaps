@@ -93,15 +93,15 @@ void MatchTracks(MwmToTracks const & mwmToTracks, storage::Storage const & stora
 
 namespace track_analyzing
 {
-void CmdMatch(string const & logFile, string const & trackFile, shared_ptr<NumMwmIds> const & numMwmIds,
-              Storage const & storage, Stats & stats)
+void CmdMatch(string const & logFile, string const & trackFile, NumMwmIds const & numMwmIds, Storage const & storage,
+              Stats & stats)
 {
   MwmToTracks mwmToTracks;
   ParseTracks(logFile, numMwmIds, mwmToTracks);
-  stats.AddTracksStats(mwmToTracks, *numMwmIds, storage);
+  stats.AddTracksStats(mwmToTracks, numMwmIds, storage);
 
   MwmToMatchedTracks mwmToMatchedTracks;
-  MatchTracks(mwmToTracks, storage, *numMwmIds, mwmToMatchedTracks);
+  MatchTracks(mwmToTracks, storage, numMwmIds, mwmToMatchedTracks);
 
   FileWriter writer(trackFile, FileWriter::OP_WRITE_TRUNCATE);
   MwmToMatchedTracksSerializer serializer(numMwmIds);
@@ -114,10 +114,10 @@ void CmdMatch(string const & logFile, string const & trackFile, string const & i
   LOG(LINFO, ("Matching", logFile));
   Storage storage;
   storage.RegisterAllLocalMaps();
-  shared_ptr<NumMwmIds> numMwmIds = CreateNumMwmIds(storage);
+  auto const numMwmIds = CreateNumMwmIds(storage);
 
   Stats stats;
-  CmdMatch(logFile, trackFile, numMwmIds, storage, stats);
+  CmdMatch(logFile, trackFile, *numMwmIds, storage, stats);
   stats.SaveMwmDistributionToCsv(inputDistribution);
   stats.Log();
 }
@@ -126,7 +126,7 @@ void UnzipAndMatch(Iter begin, Iter end, string const & trackExt, Stats & stats)
 {
   Storage storage;
   storage.RegisterAllLocalMaps();
-  shared_ptr<NumMwmIds> numMwmIds = CreateNumMwmIds(storage);
+  auto const numMwmIds = CreateNumMwmIds(storage);
   for (auto it = begin; it != end; ++it)
   {
     auto & file = *it;
@@ -158,7 +158,7 @@ void UnzipAndMatch(Iter begin, Iter end, string const & trackExt, Stats & stats)
       continue;
     }
 
-    CmdMatch(file, file + trackExt, numMwmIds, storage, stats);
+    CmdMatch(file, file + trackExt, *numMwmIds, storage, stats);
     FileWriter::DeleteFileX(file);
   }
 }

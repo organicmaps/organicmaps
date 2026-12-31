@@ -50,6 +50,18 @@ IndexGraphStarter::IndexGraphStarter(FakeEnding const & startEnding, FakeEnding 
   m_startToFinishDistanceM = ms::DistanceOnEarth(startPoint, finishPoint);
 }
 
+IndexGraphStarter::IndexGraphStarter(IndexGraphStarter const & other, WorldGraph & graph)
+  : m_graph(graph)
+  , m_start(other.m_start)
+  , m_finish(other.m_finish)
+  , m_startToFinishDistanceM(other.m_startToFinishDistanceM)
+  , m_fake(other.m_fake)
+  , m_guides(other.m_guides)
+  , m_fakeNumerationStart(other.m_fakeNumerationStart)
+  , m_otherEndings(other.m_otherEndings)
+  , m_regionsGraph(other.m_regionsGraph)
+{}
+
 void IndexGraphStarter::Append(FakeEdgesContainer const & container)
 {
   m_finish = container.m_finish;
@@ -68,9 +80,9 @@ void IndexGraphStarter::SetGuides(GuidesGraph const & guides)
   m_guides = guides;
 }
 
-void IndexGraphStarter::SetRegionsGraphMode(std::shared_ptr<RegionsSparseGraph> regionsSparseGraph)
+void IndexGraphStarter::SetRegionsGraphMode(RegionsSparseGraph const & regionsSparseGraph)
 {
-  m_regionsGraph = std::move(regionsSparseGraph);
+  m_regionsGraph = &regionsSparseGraph;
   m_graph.SetRegionsGraphMode(true);
 }
 

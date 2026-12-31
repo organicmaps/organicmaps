@@ -14,7 +14,7 @@ namespace track_analyzing
 class LogParser final
 {
 public:
-  LogParser(std::shared_ptr<routing::NumMwmIds> numMwmIds, std::unique_ptr<m4::Tree<routing::NumMwmId>> mwmTree,
+  LogParser(routing::NumMwmIds const & numMwmIds, std::unique_ptr<m4::Tree<routing::NumMwmId>> mwmTree,
             std::string const & dataDir);
 
   void Parse(std::string const & logFile, MwmToTracks & mwmToTracks) const;
@@ -23,7 +23,7 @@ private:
   void ParseUserTracks(std::string const & logFile, UserToTrack & userToTrack) const;
   void SplitIntoMwms(UserToTrack const & userToTrack, MwmToTracks & mwmToTracks) const;
 
-  std::shared_ptr<routing::NumMwmIds> m_numMwmIds;
+  routing::NumMwmIds const & m_numMwmIds;
   std::shared_ptr<m4::Tree<routing::NumMwmId>> m_mwmTree;
   std::string const m_dataDir;
 };

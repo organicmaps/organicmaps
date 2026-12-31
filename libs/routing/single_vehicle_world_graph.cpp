@@ -15,15 +15,14 @@ SingleVehicleWorldGraph::AStarParents<JointSegment>::ParentType
 
 SingleVehicleWorldGraph::SingleVehicleWorldGraph(std::unique_ptr<CrossMwmGraph> crossMwmGraph,
                                                  std::unique_ptr<IndexGraphLoader> loader,
-                                                 std::shared_ptr<EdgeEstimator> estimator,
+                                                 EdgeEstimator const & estimator,
                                                  MwmHierarchyHandler && hierarchyHandler)
   : m_crossMwmGraph(std::move(crossMwmGraph))
   , m_loader(std::move(loader))
-  , m_estimator(std::move(estimator))
+  , m_estimator(estimator)
   , m_hierarchyHandler(std::move(hierarchyHandler))
 {
   CHECK(m_loader, ());
-  CHECK(m_estimator, ());
 }
 
 void SingleVehicleWorldGraph::CheckAndProcessTransitFeatures(Segment const & parent, JointEdgeListT & jointEdges,
@@ -123,25 +122,25 @@ RouteWeight SingleVehicleWorldGraph::HeuristicCostEstimate(ms::LatLon const & fr
 {
   // In LeapsOnly mode the search sees leap edges and precomputed cross-mwm weights whose effective
   // speeds exceed the DistanceBiased cap, so the tighter heuristic is only valid without leaps.
-  return RouteWeight(m_estimator->CalcHeuristic(from, to, m_mode != WorldGraphMode::LeapsOnly /* tightAllowed */));
+  return RouteWeight(m_estimator.CalcHeuristic(from, to, m_mode != WorldGraphMode::LeapsOnly /* tightAllowed */));
 }
 
 RouteWeight SingleVehicleWorldGraph::CalcSegmentWeight(Segment const & segment, EdgeEstimator::Purpose purpose)
 {
   return RouteWeight(
-      m_estimator->CalcSegmentWeight(segment, GetRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()), purpose));
+      m_estimator.CalcSegmentWeight(segment, GetRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()), purpose));
 }
 
 RouteWeight SingleVehicleWorldGraph::CalcLeapWeight(ms::LatLon const & from, ms::LatLon const & to,
                                                     NumMwmId mwmId) const
 {
-  return RouteWeight(m_estimator->CalcLeapWeight(from, to, mwmId));
+  return RouteWeight(m_estimator.CalcLeapWeight(from, to, mwmId));
 }
 
 RouteWeight SingleVehicleWorldGraph::CalcOffroadWeight(ms::LatLon const & from, ms::LatLon const & to,
                                                        EdgeEstimator::Purpose purpose) const
 {
-  return RouteWeight(m_estimator->CalcOffroad(from, to, purpose));
+  return RouteWeight(m_estimator.CalcOffroad(from, to, purpose));
 }
 
 double SingleVehicleWorldGraph::CalculateETA(Segment const & from, Segment const & to, time_t arrivalTime)
@@ -158,8 +157,8 @@ double SingleVehicleWorldGraph::CalculateETA(Segment const & from, Segment const
 
 double SingleVehicleWorldGraph::CalculateETAWithoutPenalty(Segment const & segment)
 {
-  return m_estimator->CalcSegmentWeight(segment, GetRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()),
-                                        EdgeEstimator::Purpose::ETA);
+  return m_estimator.CalcSegmentWeight(segment, GetRoadGeometry(segment.GetMwmId(), segment.GetFeatureId()),
+                                       EdgeEstimator::Purpose::ETA);
 }
 
 void SingleVehicleWorldGraph::ForEachTransition(NumMwmId numMwmId, bool isEnter, TransitionFnT const & fn)
@@ -233,34 +232,29 @@ void SingleVehicleWorldGraph::DropAStarParents()
   m_parentsForSegments.forward = &AStarParents<Segment>::kEmpty;
 }
 
-template <typename VertexType>
-NumMwmId GetCommonMwmInChain(std::vector<VertexType> const & chain)
-{
-  NumMwmId mwmId = kFakeNumMwmId;
-  for (size_t i = 0; i < chain.size(); ++i)
-  {
-    if (chain[i].GetMwmId() == kFakeNumMwmId)
-      continue;
-
-    if (mwmId != kFakeNumMwmId && mwmId != chain[i].GetMwmId())
-      return kFakeNumMwmId;
-
-    mwmId = chain[i].GetMwmId();
-  }
-
-  return mwmId;
-}
-
 template <typename VertexType, class ConverterT>
 bool SingleVehicleWorldGraph::AreWavesConnectibleImpl(Parents<VertexType> const & forwardParents,
                                                       VertexType const & commonVertex,
                                                       Parents<VertexType> const & backwardParents,
                                                       ConverterT const & fakeConverter)
 {
+  // The search by leaps has its own graph, which doesn't check the meeting: its vertices are not adjacent roads.
+  ASSERT_NOT_EQUAL(m_mode, WorldGraphMode::LeapsOnly, ());
   if (IsRegionsGraphMode())
     return true;
 
-  std::vector<VertexType> chain;
+  std::vector<VertexType> chain = {commonVertex};
+  fakeConverter(chain);
+  NumMwmId const mwmId = chain.front().GetMwmId();
+  if (mwmId == kFakeNumMwmId)
+    return true;
+
+  // Each wave has checked the restrictions inside its tree. The others contain |commonVertex| and roads of both waves,
+  // and all their roads are from one map.
+  auto & indexGraph = GetIndexGraph(mwmId);
+  size_t const maxRoadsOneSide = indexGraph.GetMaxRestrictionLength();
+  chain.clear();
+
   auto const fillUntilNextFeatureId = [&](VertexType const & cur, auto const & parents)
   {
     auto parent = parents.FindParent(cur);
@@ -276,10 +270,7 @@ bool SingleVehicleWorldGraph::AreWavesConnectibleImpl(Parents<VertexType> const 
 
   auto const fillParents = [&](VertexType current, auto const & parents)
   {
-    /// @todo Realize the meaning of this constant.
-    static uint32_t constexpr kStepCountOneSide = 3;
-
-    for (uint32_t i = 0; i < kStepCountOneSide; ++i)
+    for (size_t i = 0; i < maxRoadsOneSide; ++i)
     {
       if (!fillUntilNextFeatureId(current, parents))
         break;
@@ -291,44 +282,24 @@ bool SingleVehicleWorldGraph::AreWavesConnectibleImpl(Parents<VertexType> const 
   fillParents(commonVertex, forwardParents);
 
   std::reverse(chain.begin(), chain.end());
+  size_t const commonIdx = chain.size();
   chain.emplace_back(commonVertex);
 
   fillParents(commonVertex, backwardParents);
 
   fakeConverter(chain);
 
-  NumMwmId const mwmId = GetCommonMwmInChain(chain);
-  if (mwmId == kFakeNumMwmId)
-    return true;
+  auto const isOtherMap = [mwmId](VertexType const & vertex) { return vertex.GetMwmId() != mwmId; };
+  chain.erase(std::find_if(chain.begin() + commonIdx, chain.end(), isOtherMap), chain.end());
+  chain.erase(chain.begin(), std::find_if(chain.rend() - commonIdx, chain.rend(), isOtherMap).base());
 
-  // Build the parent-of relation along the chain.
-  // The chain may revisit a vertex: the forward and backward waves can meet on a two-way
-  // feature, so that feature ends up in both halves of the chain with opposite directions
-  // (e.g. A -> B in the forward part and B -> A in the backward part). Wiring such a chain
-  // naively produces a cycle of same-feature joints, which makes IndexGraph::IsRestricted
-  // loop forever while walking parents. Stop at the first repeated vertex to keep the parents graph acyclic.
-  // A repeated vertex is either chain.front() (never becomes a key) or an already-inserted key.
-  /// @see India_Bangalore_ShortRoute test
-  Parents<VertexType> parents;
-  for (size_t i = 1; i < chain.size(); ++i)
-    if (chain[i] == chain.front() || !parents.AddParent(chain[i], chain[i - 1]))
-      break;
+  // The chain can have a road twice: a route can go around a block to avoid a restricted turn.
+  SmallList<uint32_t> roads;
+  for (auto const & vertex : chain)
+    if (roads.empty() || roads.back() != vertex.GetFeatureId())
+      roads.push_back(vertex.GetFeatureId());
 
-  auto & currentIndexGraph = GetIndexGraph(mwmId);
-  for (size_t i = 1; i < chain.size(); ++i)
-  {
-    auto const & parent = chain[i - 1];
-    uint32_t const parentFeatureId = chain[i - 1].GetFeatureId();
-    uint32_t const currentFeatureId = chain[i].GetFeatureId();
-
-    if (parentFeatureId != currentFeatureId &&
-        currentIndexGraph.IsRestricted(parent, parentFeatureId, currentFeatureId, true /* isOutgoing */, parents))
-    {
-      return false;
-    }
-  }
-
-  return true;
+  return !indexGraph.HasRestriction(roads);
 }
 
 bool SingleVehicleWorldGraph::AreWavesConnectible(Parents<Segment> & forwardParents, Segment const & commonVertex,

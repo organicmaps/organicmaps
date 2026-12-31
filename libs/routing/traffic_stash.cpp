@@ -6,12 +6,10 @@
 
 namespace routing
 {
-TrafficStash::TrafficStash(traffic::TrafficCache const & source, std::shared_ptr<NumMwmIds> numMwmIds)
+TrafficStash::TrafficStash(traffic::TrafficCache const & source, NumMwmIds const & numMwmIds)
   : m_source(source)
-  , m_numMwmIds(std::move(numMwmIds))
-{
-  CHECK(m_numMwmIds, ());
-}
+  , m_numMwmIds(numMwmIds)
+{}
 
 traffic::SpeedGroup TrafficStash::GetSpeedGroup(Segment const & segment) const
 {
@@ -47,7 +45,7 @@ void TrafficStash::CopyTraffic()
   m_source.CopyTraffic(copy);
   for (auto const & kv : copy)
   {
-    auto const numMwmId = m_numMwmIds->GetId(kv.first.GetInfo()->GetLocalFile().GetCountryFile());
+    auto const numMwmId = m_numMwmIds.GetId(kv.first.GetInfo()->GetLocalFile().GetCountryFile());
     CHECK(kv.second, ());
     SetColoring(numMwmId, kv.second);
   }

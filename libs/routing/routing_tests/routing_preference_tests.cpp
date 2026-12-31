@@ -37,8 +37,7 @@ class RoutingPreferenceFixture : public generator::tests_support::TestRawGenerat
 public:
   FrozenDataSource m_data;
   traffic::TrafficCache m_traffic;
-  std::shared_ptr<NumMwmIds> m_ids = std::make_shared<NumMwmIds>();
-  std::shared_ptr<m4::Tree<NumMwmId>> m_tree = std::make_shared<m4::Tree<NumMwmId>>();
+  NumMwmIds m_ids;
   m2::RectD m_bounds;
   std::function<void()> m_onFirstCountryLookup;
 
@@ -54,21 +53,22 @@ public:
     auto const file = platform::LocalCountryFile::MakeTemporary(GetMwmPath("Germany"));
     auto const [id, status] = m_data.RegisterMap(file);
     CHECK_EQUAL(status, MwmSet::RegResult::Success, ());
-    m_ids->RegisterFile(file.GetCountryFile());
+    m_ids.RegisterFile(file.GetCountryFile());
     auto const handle = m_data.GetMwmHandleById(id);
     m_bounds = handle.GetValue()->GetHeader().GetBounds();
-    m_tree->Add(m_ids->GetId(file.GetCountryFile()), m_bounds);
   }
 
   std::unique_ptr<IndexRouter> Router(VehicleType vehicle, bool loadAltitudes = false)
   {
+    auto tree = std::make_unique<m4::Tree<NumMwmId>>();
+    m_ids.ForEachId([&](NumMwmId id) { tree->Add(id, m_bounds); });
     return std::make_unique<IndexRouter>(vehicle, loadAltitudes, [](std::string const &) { return std::string(); },
                                          [this](m2::PointD const &)
     {
       if (m_onFirstCountryLookup)
         std::exchange(m_onFirstCountryLookup, {})();
       return "Germany";
-    }, [this](std::string const &) { return m_bounds; }, m_ids, m_tree, m_traffic, m_data);
+    }, [this](std::string const &) { return m_bounds; }, m_ids, std::move(tree), m_traffic, m_data);
   }
 
   static bool UsesRoadType(RouteBase const & route, RoutingOptions::Road road)

@@ -10,10 +10,10 @@
 
 namespace routing
 {
-RegionsRouter::RegionsRouter(CountryFileGetterFn const & countryFileGetter, std::shared_ptr<NumMwmIds> numMwmIds,
+RegionsRouter::RegionsRouter(CountryFileGetterFn const & countryFileGetter, NumMwmIds const & numMwmIds,
                              DataSource & dataSource, RouterDelegate const & delegate, Checkpoints const & checkpoints)
   : m_countryFileGetterFn(countryFileGetter)
-  , m_numMwmIds(std::move(numMwmIds))
+  , m_numMwmIds(numMwmIds)
   , m_dataSource(dataSource)
   , m_checkpoints(checkpoints)
   , m_delegate(delegate)
@@ -73,8 +73,8 @@ void RegionsRouter::Do()
 {
   m_mwmNames.clear();
 
-  auto sparseGraph = std::make_shared<RegionsSparseGraph>(m_countryFileGetterFn, m_numMwmIds, m_dataSource);
-  sparseGraph->LoadRegionsSparseGraph();
+  RegionsSparseGraph sparseGraph(m_countryFileGetterFn, m_numMwmIds, m_dataSource);
+  sparseGraph.LoadRegionsSparseGraph();
 
   std::unique_ptr<WorldGraph> graph = std::make_unique<DummyWorldGraph>();
 
@@ -84,11 +84,11 @@ void RegionsRouter::Do()
     if (m_countryFileGetterFn(m_checkpoints.GetPoint(i)) == m_countryFileGetterFn(m_checkpoints.GetPoint(i + 1)))
       continue;
 
-    std::optional<FakeEnding> const startFakeEnding = sparseGraph->GetFakeEnding(m_checkpoints.GetPoint(i));
+    std::optional<FakeEnding> const startFakeEnding = sparseGraph.GetFakeEnding(m_checkpoints.GetPoint(i));
     if (!startFakeEnding)
       return;
 
-    std::optional<FakeEnding> const finishFakeEnding = sparseGraph->GetFakeEnding(m_checkpoints.GetPoint(i + 1));
+    std::optional<FakeEnding> const finishFakeEnding = sparseGraph.GetFakeEnding(m_checkpoints.GetPoint(i + 1));
     if (!finishFakeEnding)
       return;
 
@@ -114,7 +114,7 @@ void RegionsRouter::Do()
 
         std::string name = m_countryFileGetterFn(mercator::FromLatLon(ll));
         if (name.empty() && !IndexGraphStarter::IsFakeSegment(s))
-          name = m_numMwmIds->GetFile(s.GetMwmId()).GetName();
+          name = m_numMwmIds.GetFile(s.GetMwmId()).GetName();
 
         if (!name.empty())
           m_mwmNames.insert(std::move(name));

@@ -31,7 +31,7 @@ protected:
   Framework m_framework;
   RoutingManager & m_manager;
   RoutingManager::Callbacks & m_callbacks;
-  std::shared_ptr<NumMwmIds> m_numMwmIds;
+  std::unique_ptr<NumMwmIds> m_numMwmIds;
   CountryFileGetterFn m_countryFileGetter;
   LocalFileCheckerFn m_localFileChecker;
 };
@@ -61,7 +61,7 @@ void TestAbsentRegionsFinder::TestRegions(Checkpoints const & checkpoints, std::
 
 AbsentRegionsFinder::RegionsSetT TestAbsentRegionsFinder::GetRegions(Checkpoints const & checkpoints)
 {
-  AbsentRegionsFinder finder(m_countryFileGetter, m_localFileChecker, m_numMwmIds, m_callbacks.m_dataSourceGetter());
+  AbsentRegionsFinder finder(m_countryFileGetter, m_localFileChecker, *m_numMwmIds, m_callbacks.m_dataSourceGetter());
   RouterDelegate delegate;
 
   finder.GenerateAbsentRegions(checkpoints, delegate);

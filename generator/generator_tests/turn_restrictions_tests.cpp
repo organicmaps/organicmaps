@@ -11,7 +11,6 @@
 #include "geometry/latlon.hpp"
 
 #include <cstdint>
-#include <memory>
 #include <string>
 
 namespace turn_restrictions_tests
@@ -36,29 +35,30 @@ public:
     m_generator.BuildRouting(country, "Germany");
 
     m_ways = m_generator.LoadFID2OsmID(country);
-    m_graph = routing_builder::CreateIndexGraph(m_generator.GetMwmPath(country), country,
-                                                [](std::string const &) { return std::string(); });
+    m_routing = routing_builder::CreateIndexGraph(m_generator.GetMwmPath(country), country,
+                                                  [](std::string const &) { return std::string(); });
   }
 
   // The same ways mean a U-turn.
   bool CanTurn(uint64_t fromWay, uint64_t toWay, ms::LatLon const & node) const
   {
+    auto & graph = *m_routing.m_graph;
     bool isNodeFound = false, canTurn = false;
-    m_graph->ForEachRoad([&](uint32_t featureId, RoadJointIds const &)
+    graph.ForEachRoad([&](uint32_t featureId, RoadJointIds const &)
     {
       if (GetWay(featureId) != fromWay)
         return;
 
-      uint32_t const lastSegment = m_graph->GetRoadGeometry(featureId).GetPointsCount() - 2;
+      uint32_t const lastSegment = graph.GetRoadGeometry(featureId).GetPointsCount() - 2;
       for (Segment const & from : {Segment(0 /* mwmId */, featureId, 0 /* segmentIdx */, false /* forward */),
                                    Segment(0 /* mwmId */, featureId, lastSegment, true /* forward */)})
       {
-        if (!m_graph->GetPoint(from, true /* front */).EqualDxDy(node, 1.0E-4))
+        if (!graph.GetPoint(from, true /* front */).EqualDxDy(node, 1.0E-4))
           continue;
 
         isNodeFound = true;
         IndexGraph::SegmentEdgeListT edges;
-        m_graph->GetEdgeList(from, true /* isOutgoing */, false /* useRoutingOptions */, edges);
+        graph.GetEdgeList(from, true /* isOutgoing */, false /* useRoutingOptions */, edges);
         for (auto const & e : edges)
           canTurn |= GetWay(e.GetTarget().GetFeatureId()) == toWay;
       }
@@ -73,7 +73,7 @@ private:
 
   generator::tests_support::TestRawGenerator m_generator;
   FeatureIdToOsmId m_ways;
-  std::unique_ptr<IndexGraph> m_graph;
+  routing_builder::GraphWithEstimator m_routing;
 };
 
 std::string MakeRestriction(std::string const & type, uint64_t from, std::string const & via, uint64_t to)
