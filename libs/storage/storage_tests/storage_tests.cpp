@@ -208,12 +208,6 @@ string const kCountriesTxt = string(R"({
                }
             ]})");
 
-bool ParentOf(Storage const & storage, string const & parent, string const & country)
-{
-  Country const c = storage.CountryByCountryId(country);
-  return c.GetParent() == parent;
-}
-
 // This class checks steps Storage::DownloadMap() performs to download a map.
 class CountryDownloaderChecker
 {
@@ -741,12 +735,6 @@ UNIT_TEST(StorageTest_GetAffiliations)
     TEST_EQUAL(storage.GetAffiliations()->at(s), indisputableId, ());
 }
 
-UNIT_TEST(StorageTest_HasCountryId)
-{
-  CountriesVec middleEarthCountryIdVec = {"Arnor", "Mordor", "Rhovanion", "Rhun", "Gondor", "Eriador", "Rohan"};
-  sort(middleEarthCountryIdVec.begin(), middleEarthCountryIdVec.end());
-}
-
 UNIT_CLASS_TEST(StorageTest, DownloadedMap)
 {
   CountryId const algeriaCentralCountryId = storage.FindCountryIdByFile("Algeria_Central");
@@ -862,31 +850,15 @@ UNIT_CLASS_TEST(StorageTest, IsPointCoveredByDownloadedMaps)
   }
 }
 
-UNIT_TEST(StorageTest_ChildrenSizeSingleMwm)
-{
-  Storage storage(kCountriesTxt, make_unique<TestMapFilesDownloader>());
-
-  Country const abkhaziaCountry = storage.CountryLeafByCountryId("Abkhazia");
-  TEST_EQUAL(abkhaziaCountry.GetSubtreeMwmCounter(), 1, ());
-  TEST_EQUAL(abkhaziaCountry.GetSubtreeMwmSizeBytes(), 4689718, ());
-
-  Country const algeriaCountry = storage.CountryByCountryId("Algeria");
-  TEST_EQUAL(algeriaCountry.GetSubtreeMwmCounter(), 2, ());
-  TEST_EQUAL(algeriaCountry.GetSubtreeMwmSizeBytes(), 90878678, ());
-
-  Country const southKoreaCountry = storage.CountryLeafByCountryId("South Korea_South");
-  TEST_EQUAL(southKoreaCountry.GetSubtreeMwmCounter(), 1, ());
-  TEST_EQUAL(southKoreaCountry.GetSubtreeMwmSizeBytes(), 48394664, ());
-}
-
 UNIT_TEST(StorageTest_ParentSingleMwm)
 {
   Storage storage(kCountriesTxt, make_unique<TestMapFilesDownloader>());
 
-  TEST(ParentOf(storage, COUNTRIES_ROOT, "Abkhazia"), ());
-  TEST(ParentOf(storage, "Algeria", "Algeria_Central"), ());
-  TEST(ParentOf(storage, COUNTRIES_ROOT, "South Korea_South"), ());
-  TEST(ParentOf(storage, kInvalidCountryId, COUNTRIES_ROOT), ());
+  TEST_EQUAL(storage.GetParentIdFor("Abkhazia"), COUNTRIES_ROOT, ());
+  TEST_EQUAL(storage.GetParentIdFor("Algeria_Central"), "Algeria", ());
+  TEST_EQUAL(storage.GetParentIdFor("South Korea_South"), COUNTRIES_ROOT, ());
+  TEST_EQUAL(storage.GetParentIdFor(COUNTRIES_ROOT), kInvalidCountryId, ());
+  TEST_EQUAL(storage.GetParentIdFor("Disputable Territory"), kInvalidCountryId, ());
 }
 
 UNIT_TEST(StorageTest_GetNodeStatusesSingleMwm)
@@ -909,83 +881,29 @@ UNIT_TEST(StorageTest_GetNodeAttrsSingleMwm)
 {
   Storage storage(kCountriesTxt, make_unique<TestMapFilesDownloader>());
 
-  NodeAttrs nodeAttrs;
-  storage.GetNodeAttrs("Abkhazia", nodeAttrs);
-  TEST_EQUAL(nodeAttrs.m_mwmCounter, 1, ());
-  TEST_EQUAL(nodeAttrs.m_mwmSize, 4689718, ());
-  TEST_EQUAL(nodeAttrs.m_status, NodeStatus::NotDownloaded, ());
-  TEST_EQUAL(nodeAttrs.m_error, NodeErrorCode::NoError, ());
-  TEST_EQUAL(nodeAttrs.m_parentInfo.size(), 1, ());
-  TEST_EQUAL(nodeAttrs.m_parentInfo[0].m_id, COUNTRIES_ROOT, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingProgress.m_bytesDownloaded, 0, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingProgress.m_bytesTotal, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmCounter, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmSize, 0, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingMwmCounter, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmSize, 0, ());
-  TEST(!nodeAttrs.m_present, ());
-
-  storage.GetNodeAttrs("Algeria", nodeAttrs);
-  TEST_EQUAL(nodeAttrs.m_mwmCounter, 2, ());
-  TEST_EQUAL(nodeAttrs.m_mwmSize, 90878678, ());
-  TEST_EQUAL(nodeAttrs.m_status, NodeStatus::NotDownloaded, ());  // It's a status of expandable node.
-  TEST_EQUAL(nodeAttrs.m_error, NodeErrorCode::NoError, ());
-  TEST_EQUAL(nodeAttrs.m_parentInfo.size(), 1, ());
-  TEST_EQUAL(nodeAttrs.m_parentInfo[0].m_id, COUNTRIES_ROOT, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingProgress.m_bytesDownloaded, 0, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingProgress.m_bytesTotal, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmCounter, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmSize, 0, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingMwmCounter, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmSize, 0, ());
-  TEST(!nodeAttrs.m_present, ());
-
-  storage.GetNodeAttrs("Algeria_Coast", nodeAttrs);
-  TEST_EQUAL(nodeAttrs.m_mwmCounter, 1, ());
-  TEST_EQUAL(nodeAttrs.m_mwmSize, 66701534, ());
-  TEST_EQUAL(nodeAttrs.m_status, NodeStatus::NotDownloaded, ());
-  TEST_EQUAL(nodeAttrs.m_error, NodeErrorCode::NoError, ());
-  TEST_EQUAL(nodeAttrs.m_parentInfo.size(), 1, ());
-  TEST_EQUAL(nodeAttrs.m_parentInfo[0].m_id, "Algeria", ());
-  TEST_EQUAL(nodeAttrs.m_downloadingProgress.m_bytesDownloaded, 0, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingProgress.m_bytesTotal, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmCounter, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmSize, 0, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingMwmCounter, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmSize, 0, ());
-  TEST(!nodeAttrs.m_present, ());
-
-  storage.GetNodeAttrs("South Korea_South", nodeAttrs);
-  TEST_EQUAL(nodeAttrs.m_mwmCounter, 1, ());
-  TEST_EQUAL(nodeAttrs.m_mwmSize, 48394664, ());
-  TEST_EQUAL(nodeAttrs.m_status, NodeStatus::NotDownloaded, ());
-  TEST_EQUAL(nodeAttrs.m_error, NodeErrorCode::NoError, ());
-  TEST_EQUAL(nodeAttrs.m_parentInfo.size(), 1, ());
-  TEST_EQUAL(nodeAttrs.m_parentInfo[0].m_id, COUNTRIES_ROOT, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingProgress.m_bytesDownloaded, 0, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingProgress.m_bytesTotal, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmCounter, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmSize, 0, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingMwmCounter, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmSize, 0, ());
-  TEST(!nodeAttrs.m_present, ());
-
-  storage.GetNodeAttrs("Disputable Territory", nodeAttrs);
-  TEST_EQUAL(nodeAttrs.m_mwmCounter, 1, ());
-  TEST_EQUAL(nodeAttrs.m_mwmSize, 1234, ());
-  TEST_EQUAL(nodeAttrs.m_status, NodeStatus::NotDownloaded, ());
-  TEST_EQUAL(nodeAttrs.m_error, NodeErrorCode::NoError, ());
-  vector<CountryId> const expectedParents = {"Country1", "Country2"};
-  TEST_EQUAL(nodeAttrs.m_parentInfo.size(), 2, ());
-  TEST_EQUAL(nodeAttrs.m_parentInfo[0].m_id, "Country1", ());
-  TEST_EQUAL(nodeAttrs.m_parentInfo[1].m_id, "Country2", ());
-  TEST_EQUAL(nodeAttrs.m_downloadingProgress.m_bytesDownloaded, 0, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingProgress.m_bytesTotal, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmCounter, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmSize, 0, ());
-  TEST_EQUAL(nodeAttrs.m_downloadingMwmCounter, 0, ());
-  TEST_EQUAL(nodeAttrs.m_localMwmSize, 0, ());
-  TEST(!nodeAttrs.m_present, ());
+  NodeAttrs attrs;
+  auto const check = [&](CountryId const & id, MwmCounter count, MwmSize size, CountriesVec const & parents)
+  {
+    storage.GetNodeAttrs(id, attrs);
+    TEST_EQUAL(attrs.m_mwmCounter, count, (id));
+    TEST_EQUAL(attrs.m_mwmSize, size, (id));
+    TEST_EQUAL(attrs.m_status, NodeStatus::NotDownloaded, (id));
+    TEST_EQUAL(attrs.m_error, NodeErrorCode::NoError, (id));
+    TEST_EQUAL(attrs.m_parentInfo.size(), parents.size(), (id));
+    for (size_t i = 0; i < parents.size(); ++i)
+      TEST_EQUAL(attrs.m_parentInfo[i].m_id, parents[i], (id, i));
+    TEST_EQUAL(attrs.m_downloadingProgress.m_bytesDownloaded, 0, (id));
+    TEST_EQUAL(attrs.m_downloadingProgress.m_bytesTotal, 0, (id));
+    TEST_EQUAL(attrs.m_localMwmCounter, 0, (id));
+    TEST_EQUAL(attrs.m_localMwmSize, 0, (id));
+    TEST_EQUAL(attrs.m_downloadingMwmCounter, 0, (id));
+    TEST(!attrs.m_present, (id));
+  };
+  check("Abkhazia", 1, 4689718, {COUNTRIES_ROOT});
+  check("Algeria", 2, 90878678, {COUNTRIES_ROOT});
+  check("Algeria_Coast", 1, 66701534, {"Algeria"});
+  check("South Korea_South", 1, 48394664, {COUNTRIES_ROOT});
+  check("Disputable Territory", 1, 1234, {"Country1", "Country2"});
 }
 
 UNIT_TEST(StorageTest_GetUpdateInfoSingleMwm)

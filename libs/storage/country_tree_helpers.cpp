@@ -14,9 +14,9 @@ CountryId GetTopmostParentFor(CountryTree const & countries, CountryId const & c
   {
     // Disputed territory. Has multiple parents.
     CHECK(nodes[0]->HasParent(), ());
-    auto const parentId = nodes[0]->Parent().Value().Name();
+    auto const parentId = nodes[0]->ParentId();
     for (size_t i = 1; i < nodes.size(); ++i)
-      if (nodes[i]->Parent().Value().Name() != parentId)
+      if (nodes[i]->ParentId() != parentId)
         return countryId;
     return GetTopmostParentFor(countries, parentId);
   }

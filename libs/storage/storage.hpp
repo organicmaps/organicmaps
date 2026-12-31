@@ -96,11 +96,7 @@ struct NodeAttrs
   /// a device locale.
   std::string m_nodeLocalDescription;
 
-  /// Node id and local name of the parents of the node.
-  /// For the root |m_parentInfo| is empty.
-  /// Locale language is a language set by Storage::SetLocale().
-  /// \note Most number of nodes have only one parent. But in case of a disputed territories
-  /// an mwm could have two or even more parents. See Country description for details.
+  /// One localized parent per occurrence in the catalog. The root has one entry with an empty ID and name.
   std::vector<CountryIdAndName> m_parentInfo;
 
   /// Node id and local name of the first level parents (root children nodes)
@@ -505,8 +501,7 @@ public:
   /// a topmost node or disputed territory id if |countryId| is a disputed territory or belongs to
   /// disputed territory.
   CountryId GetTopmostParentFor(CountryId const & countryId) const;
-  /// \brief Returns parent id for node if node has single parent. Otherwise (if node is disputed
-  /// territory and has multiple parents or does not exist) returns empty CountryId
+  /// Requires an existing catalog ID. Returns an empty ID for the root or a region with multiple parents.
   CountryId GetParentIdFor(CountryId const & countryId) const;
 
   /// \brief Returns current version for mwms which are used by storage.
@@ -667,9 +662,6 @@ public:
   /// Progress of active map and terrain requests, counting shared files once.
   Progress GetDownloadingProgress(CountryId const & countryId) const;
 
-  Country const & CountryLeafByCountryId(CountryId const & countryId) const;
-  Country const & CountryByCountryId(CountryId const & countryId) const;
-
   /// @todo Proxy functions for future, to distinguish CountryId from regular file name.
   /// @{
   CountryId const & FindCountryId(platform::LocalCountryFile const & localFile) const
@@ -715,9 +707,6 @@ public:
 
   // Includes queued transfers, integrity validation and diff application.
   bool IsDownloadInProgress() const;
-
-  /// @param[out] res Populated with oudated countries.
-  // void GetOutdatedCountries(std::vector<Country const *> & countries) const;
 
   /// Sets and gets locale, which is used to get localized counries names
   void SetLocale(std::string const & locale) { m_countryNameGetter.SetLocale(locale); }

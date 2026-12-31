@@ -6,7 +6,6 @@
 #include "storage/country.hpp"
 #include "storage/country_decl.hpp"
 #include "storage/country_info_getter.hpp"
-#include "storage/country_info_reader_light.hpp"
 #include "storage/storage.hpp"
 #include "storage/storage_helpers.hpp"
 
@@ -186,9 +185,7 @@ UNIT_TEST(CountryInfoGetter_GetByPoint_Smoke)
   TEST_EQUAL(info.m_name, "Japan, Kinki Region_Osaka_Osaka", ());
 }
 
-using LightweightCountryInfoReader = lightweight::CountryInfoReader;
-
-UNIT_CLASS_TEST(LightweightCountryInfoReader, FractionalLookup)
+UNIT_TEST(CountryInfoGetter_FractionalLookup)
 {
   auto const getter = CreateCountryInfoGetter();
   struct TestCase
@@ -206,7 +203,6 @@ UNIT_CLASS_TEST(LightweightCountryInfoReader, FractionalLookup)
   for (auto const & test : testCases)
   {
     auto const point = mercator::FromLatLon(test.point);
-    TEST_EQUAL(GetRegionCountryId(point), test.countryId, (test.point));
     TEST_EQUAL(getter->GetRegionCountryId(point), test.countryId, (test.point));
   }
 }
@@ -339,6 +335,7 @@ UNIT_TEST(CountryInfoGetter_Countries_And_Polygons)
   {
     auto const & countryDef = countries[defId];
     TEST_GREATER(storageLeaves.count(countryDef.m_countryId), 0, (countryDef.m_countryId));
+    TEST_EQUAL(reader->GetRegionId(countryDef.m_countryId), defId, (countryDef.m_countryId));
 
     auto const & p = countryDef.m_rect.Center();
     auto const rect = mercator::RectByCenterXYAndSizeInMeters(p.x, p.y, kRectSize, kRectSize);
