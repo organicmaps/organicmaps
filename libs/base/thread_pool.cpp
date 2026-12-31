@@ -3,7 +3,6 @@
 #include "base/thread.hpp"
 #include "base/threaded_list.hpp"
 
-#include <functional>
 #include <memory>
 #include <vector>
 
@@ -11,26 +10,20 @@ namespace base
 {
 namespace
 {
-typedef std::function<threads::IRoutine *()> TPopRoutineFn;
+using TaskList = ThreadedList<threads::IRoutine *>;
 
 class PoolRoutine : public threads::IRoutine
 {
 public:
-  PoolRoutine(TPopRoutineFn const & popFn, ThreadPool::TFinishRoutineFn const & finishFn)
-    : m_popFn(popFn)
-    , m_finishFn(finishFn)
-  {}
+  PoolRoutine(TaskList & tasks, ThreadPool::TFinishRoutineFn const & finishFn) : m_tasks(tasks), m_finishFn(finishFn) {}
 
-  virtual void Do()
+  void Do() override
   {
     while (!IsCancelled())
     {
-      IRoutine * task = m_popFn();
-      if (task == NULL)
-      {
-        Cancel();
-        continue;
-      }
+      IRoutine * task = m_tasks.PopFront();
+      if (!task)
+        return;
 
       if (!task->IsCancelled())
         task->Do();
@@ -39,7 +32,7 @@ public:
   }
 
 private:
-  TPopRoutineFn m_popFn;
+  TaskList & m_tasks;
   ThreadPool::TFinishRoutineFn m_finishFn;
 };
 }  // namespace
@@ -53,7 +46,7 @@ public:
     for (auto & thread : m_threads)
     {
       thread = std::make_unique<threads::Thread>();
-      thread->Create(std::make_unique<PoolRoutine>(std::bind(&Impl::PopFront, this), m_finishFn));
+      thread->Create(std::make_unique<PoolRoutine>(m_tasks, m_finishFn));
     }
   }
 
@@ -70,8 +63,6 @@ public:
     ASSERT(!IsStopped(), ());
     m_tasks.PushFront(routine);
   }
-
-  threads::IRoutine * PopFront() { return m_tasks.Front(true); }
 
   void Stop()
   {
@@ -95,7 +86,7 @@ public:
   bool IsStopped() const { return m_threads.empty(); }
 
 private:
-  ThreadedList<threads::IRoutine *> m_tasks;
+  TaskList m_tasks;
   TFinishRoutineFn m_finishFn;
 
   std::vector<std::unique_ptr<threads::Thread>> m_threads;
