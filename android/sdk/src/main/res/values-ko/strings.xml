@@ -26,6 +26,18 @@
     <string name="areas_title">구역</string>
 
     <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">h</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">분</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">일</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">초</string>
     <string name="road_warning_toll">유료 도로</string>
     <string name="road_warning_unpaved">비포장 도로</string>
     <string name="road_warning_ferry">여객선 횡단길</string>

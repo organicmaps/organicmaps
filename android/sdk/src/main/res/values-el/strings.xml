@@ -26,6 +26,18 @@
     <string name="areas_title">Περιοχές</string>
 
     <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">χμ/ω</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">ώ.</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">λεπ.</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">ημ.</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">δ</string>
     <string name="road_warning_toll">Δρόμος με διόδια</string>
     <string name="road_warning_unpaved">Χωματόδρομος</string>
     <string name="road_warning_ferry">Πέρασμα πορθμείου</string>

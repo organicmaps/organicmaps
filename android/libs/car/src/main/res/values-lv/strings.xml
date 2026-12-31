@@ -71,8 +71,6 @@
     <string name="opens_in">Atveras pēc %s</string>
     <string name="closes_in">Slēgts pēc %s</string>
     <string name="closed">Slēgts</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min.</string>
     <string name="big_font">Palielināt fonta lielumu kartē</string>
     <string name="transliteration_title">Transliterācija uz latīņu alfabētu</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

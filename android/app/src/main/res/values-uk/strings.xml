@@ -468,18 +468,6 @@
     <string name="downloader_no_downloaded_maps_title">Ви не маєте завантажених мап</string>
     <string name="downloader_no_downloaded_maps_message">Завантажте необхідні мапи, щоб знаходити місця та користуватися навігацією без інтернету.</string>
     <string name="current_location_unknown_error_title">Місцезнаходження не знайдено.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">км/год</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">ми/год</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">год</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">хв</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">д</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">с</string>
     <string name="placepage_more_button">Ще</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Редагувати мітку</string>
