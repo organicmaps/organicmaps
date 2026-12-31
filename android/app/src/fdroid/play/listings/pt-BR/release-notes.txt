@@ -1,9 +1,9 @@
-• OSM: 28 de setembro; Wikipedia: 21 de setembro
-• Melhores rotas alternativas e estimativas de chegada
-• Nova configuração otimiza a ordem das paradas
-• Novos botões permitem adicionar ou substituir paradas nas rotas planejadas
-• A rota alternativa escolhida é mantida durante a navegação
-• Correções e melhorias no registro de trajetos
-• Correção na importação de KMB
-• Correções e melhorias na interface do usuário
-…mais em omaps.org/pt-BR/news
+• Escolha o início no mapa ou no perfil de elevação e siga uma trilha salva em qualquer sentido
+• Busca mais rápida em todo o mundo e melhor busca de endereços nos EUA e no Canadá
+• Dados OSM de 2 de dezembro
+• Evite escadas a pé ou de bicicleta e vias não pavimentadas de bicicleta
+• Rotas a pé indicam trilhas difíceis que você pode evitar
+• Melhorias na gravação de trilhas e na recuperação do GPS
+• Correções no Android Auto
+• Animações mais rápidas e fluidas
+Saiba mais em omaps.org/pt-BR/news

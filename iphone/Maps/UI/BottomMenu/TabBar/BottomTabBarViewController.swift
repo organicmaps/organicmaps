@@ -32,8 +32,7 @@ class BottomTabBarViewController: UIViewController {
     presenter.viewWillAppear()
   }
 
-  func updateAboutButtonIcon(isCrowdfunding: Bool) {
-    let icon: ImageResource = isCrowdfunding ? .icCrowdfunding : (Settings.isNY() ? .icChristmasTree : .logo)
+  func updateAboutButtonIcon(_ icon: ImageResource) {
     helpButton.setImage(UIImage(resource: icon), for: .normal)
     updateBadge()
   }

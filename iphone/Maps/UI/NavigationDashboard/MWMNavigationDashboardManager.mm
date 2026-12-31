@@ -66,7 +66,9 @@
   if (navigationDashboardView)
     return navigationDashboardView;
 
-  NavigationDashboardViewController * routePreviewViewController = [NavigationDashboardBuilder buildWithDelegate:self];
+  NavigationDashboardViewController * routePreviewViewController =
+      [NavigationDashboardBuilder buildWithDelegate:self
+                                   usesTabletLayout:self.parentViewController.view.usesTabletLayout];
   [routePreviewViewController addTo:self.parentViewController];
   navigationDashboardView = routePreviewViewController.interactor;
   _navigationDashboardView = navigationDashboardView;
@@ -83,7 +85,7 @@
 {
   if (self.state == MWMNavigationDashboardStateClosed)
     return;
-  [self.navigationDashboardView setRouteBuilderProgress:[MWMRouter type] progress:progress / 100.];
+  [self.navigationDashboardView setRouteBuilderProgress:[MWMRouter renderType] progress:progress / 100.];
 }
 
 #pragma mark - On route updates
@@ -107,6 +109,8 @@
 - (void)onRoutePrepare
 {
   self.state = MWMNavigationDashboardStatePrepare;
+  // A standalone prepare has no rebuild to replace the previous chart.
+  [self.navigationDashboardView clearRouteElevationPreview];
   [self.navigationDashboardView setDrivingOptionState:MWMDrivingOptionsStateNone];
 }
 
@@ -114,6 +118,19 @@
 {
   self.state = MWMNavigationDashboardStatePlanning;
   [self.navigationDashboardView setDrivingOptionState:MWMDrivingOptionsStateNone];
+}
+
+- (void)onRouteCancelled
+{
+  // An open place page hides the plan until it is closed.
+  if (self.state != MWMNavigationDashboardStateHidden)
+  {
+    [self onRoutePrepare];
+    [self onRoutePointsUpdated];
+  }
+  // Nothing is being built and there is no route: finish the loading state and clear the old estimates.
+  [self setRouteBuilderProgress:100.];
+  [self onNavigationInfoUpdated:[[MWMNavigationDashboardEntity alloc] init]];
 }
 
 - (void)onRouteError:(NSString *)error
@@ -181,6 +198,7 @@
   // Use the cached dashboard to avoid lazy creation; clear it before notifying the retiring view.
   id<NavigationDashboardView> navigationDashboardView = _navigationDashboardView;
   _navigationDashboardView = nil;
+  _availableAreaView = nil;
   BOOL const wasSelectingRoutePoint = self.isRoutePointSelectionActive;
   [self cancelRoutePointSelection];
   // A route-point search has no valid target after the route workflow closes.

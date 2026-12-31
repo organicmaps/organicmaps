@@ -317,9 +317,12 @@ public:
   void DeleteTrack(kml::TrackId trackId);
   // Same for a whole multi-select batch. Call this rather than the EditSession method it wraps, so that the
   // Place Page cleanup does not have to be repeated per platform.
-  void DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds, kml::TrackIdCollection const & trackIds);
+  void DeleteBookmarksAndTracks(kml::MarkIdCollection const & bookmarkIds, kml::TrackIdCollection const & trackIds,
+                                kml::AreaIdCollection const & areaIds);
   void ShowFeature(FeatureID const & featureId);
   void ShowBookmarkCategory(kml::MarkGroupId categoryId, bool animation = true);
+  // Fits the area on the map, unhiding it and its category.
+  void ShowArea(kml::AreaId areaId);
 
   void SelectTrackCandidate(kml::TrackId trackId, RelationID const & relationId);
 
@@ -355,9 +358,13 @@ private:
   void DeactivateHotelSearchMark();
 
 public:
-  /// @return true if a transit route selection was recovered (PP re-activated).
+  /// @return true if the transit route selection and its stop's place page were restored.
   bool DeactivateMapSelection();
   void DeactivateMapSelectionCircle(bool restoreViewport);
+  /// @param keepInView Scroll the map to the point even when it is out of view, for chart drags. Restores pass false:
+  /// they can come before a queued camera move to the route.
+  void SetRouteElevationActivePoint(double distanceMeters, bool keepInView);
+  void ResetRouteElevationActivePoint();
   void SwitchFullScreen();
   /// Used to "refresh" UI in some cases (e.g. feature editing).
   void UpdatePlacePageInfoForCurrentSelection(std::optional<place_page::BuildInfo> const & overrideInfo = {});
@@ -398,7 +405,7 @@ public:
 private:
   std::optional<place_page::Info> m_currentPlacePageInfo;
 
-  void OnTapEvent(place_page::BuildInfo const & buildInfo);
+  void OnTapEvent(place_page::BuildInfo buildInfo);
   place_page::Info BuildPlacePageInfo(place_page::BuildInfo const & buildInfo);
   place_page::Info BuildPlacePageInfoImpl(place_page::BuildInfo const & buildInfo);
   std::optional<kml::TrackData> TryBuildRelationTrack(Track::TrackSelectionInfo const & candidateInfo);
@@ -481,17 +488,16 @@ public:
   using TrackRecordingUpdateHandler = platform::SafeCallback<void(TrackStatistics const & trackStatistics)>;
   void StartTrackRecording();
   void SetTrackRecordingUpdateHandler(TrackRecordingUpdateHandler && trackRecordingDidUpdate);
-  /// Finishes recording, retaining its backup until saved or explicitly discarded.
-  void StopTrackRecording();
+  /// Finishes recording and returns the point count. The backup is retained until save or discard.
+  size_t StopTrackRecording();
   void DiscardTrackRecording();
-  void SaveTrackRecordingWithName(std::string const & name);
-  bool IsTrackRecordingEmpty() const;
+  /// Returns true when the recording was added to a list as a track. The list is saved asynchronously.
+  bool SaveTrackRecordingWithName(std::string const & name);
   bool IsTrackRecordingEnabled() const;
 
-  void SaveRoute();
-  /// Returns the elevation profile data of the currently recorded track.
-  /// To get the data on the every track recording state update, this function should be called after receiving the
-  /// callback from the `SetTrackRecordingUpdateHandler`.
+  /// Saves the calculated path as a track and opens its place page on success.
+  bool SaveRoute();
+  /// Read the live recording's elevation profile after each SetTrackRecordingUpdateHandler callback.
   static ElevationInfo const & GetTrackRecordingElevationInfo();
 
   void SetMapStyle(MapStyle mapStyle);
@@ -541,7 +547,7 @@ public:
   void ShowRouteTransit(uint32_t relID);
   // Returns the ref string of the currently selected transit route, or empty if none.
   std::string GetActiveTransitRouteRef() const;
-  // Is called on PT PP close. Clears drape's transit scheme if ShowRouteTransit above was called before.
+  // Ends the transit route preview while preserving the user's subway layer.
   void HideRouteTransitIfNeeded();
 
   // Cancels all searches, then selects the result via SelectSearchResult.
@@ -721,11 +727,6 @@ public:
   void AddString(std::string const & name, std::string const & value) { m_stringsBundle.SetString(name, value); }
 
   StringsBundle const & GetStringsBundle();
-
-  /// [in] lat, lon - last known location
-  /// [out] lat, lon - predicted location
-  static void PredictLocation(double & lat, double & lon, double accuracy, double bearing, double speed,
-                              double elapsedSeconds);
 
 public:
   /// @name Api

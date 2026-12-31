@@ -16,7 +16,6 @@ layout (binding = 0) uniform UBO
   vec2 u_contrastGamma;
   float u_opacity;
   float u_zScale;
-  float u_interpolation;
   float u_isOutlinePass;
 };
 
@@ -41,9 +40,7 @@ void main()
   float diag = px.x + px.y;
   float m = mod(diag, kPeriodPx);
   float dist = min(m, kPeriodPx - m);               // distance to the nearest line center
-  // fwidth is |dFdx| + |dFdy|, and diag sums both axes, so aa is ~2 base px here - twice the canonical
-  // one-pixel filter. The line is drawn as a soft ~3px band peaking at ~0.75 coverage, which keeps the
-  // hatch a light tint (issue #4992). Halving aa makes it crisper and more prominent.
+  // Both axes contribute to fwidth(diag). Keep the full filter width for a light hatch (issue #4992).
   float aa = fwidth(diag);
   float coverage = 1.0 - smoothstep(kHalfWidthPx - aa, kHalfWidthPx + aa, dist);
 

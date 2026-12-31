@@ -1,33 +1,39 @@
-## Ruttplanering
-• Förbättrade alternativa rutter och deras beräknade ankomsttider
-• Knappar har lagts till för att lägga till eller byta ut ett stopp i en planerad rutt
-• En inställning har lagts till för att optimera ordningen på mellanliggande ruttstopp
-• Den valda alternativa rutten bevaras nu när navigeringen beräknar om rutten
-• Ordningen på ruttstopp återställs nu efter omstart av appen
+## Spår och bokmärken
+• NYTT! Följ ett sparat spår. Tryck på ”Navigera” och välj din startpunkt på kartan eller höjddiagrammet
+• Vänd riktningen i planeraren och se höjdökningen och höjdförlusten för den kommande sträckan
+• Tryck på en kartlagd vandrings- eller cykelrutt för att följa den utan att spara den först
+• Riktningspilar visas bara på det valda spåret eller den valda leden
+• Dra längs höjddiagrammet för att hålla den valda punkten synlig på kartan, även på långa spår och rutter
+• Problem med inspelade spår har åtgärdats
+• Importerade spår behåller användbara avsnitt även när tidsstämplarna är ofullständiga
+• När du bokmärker en plats som öppnats från en geolänk behåller bokmärket det anpassade namnet från länken
 
-## Karta
-• OpenStreetMap-data per den 28 september
-• Wikipedia-data per den 21 september
-• Vattenreservoarer syns nu när man zoomar ut ytterligare
-• Vattentunnlar visas inte längre på kartan
-• Ikonerna för Suzhou Metros stationer och ingångar har korrigerats
-• Åtgärdat sällsynta fall där etiketter hamnade fel på tunnelbanekartlagret
+## Ruttplanering och navigering
+• NYTT! Vandringsrutter markerar svåra stigar och vägar som är svåra att se. Tryck på en varning för att se hur lång sträckan är, eller aktivera ”Undvik svåra stigar”
+• Aktivera ”Undvik trappor” när du går eller cyklar. Cyklister kan också undvika oasfalterade vägar
+• Höjddiagrammet förblir synligt medan appen beräknar om en vandrings- eller cykelrutt
+• Rutter som sparats som KML eller delats som KMZ behåller de ruttinställningar som använts för att beräkna dem
+• Åtgärdat ett kraschat när man byter till CarPlay med kartan helt inzoomad
+• Vägledningen avslutas om du raderar spåret du följer eller bokmärkeslistan som innehåller det
+• Korrigerade ruttberäkningar när en rutt börjar eller slutar mitt på en väg med villkorlig hastighetsbegränsning
+• En onödig uppmaning att uppdatera konturlinjerna under körning har tagits bort
 
-## CarPlay
-• Manöverinstruktioner har lagts till på stödda head-up-displayer (HUD) i bilar och på CarPlay-instrumentpanelen
-• Korrigeringar av CarPlay-knappar och sökfunktion
+## Karta, sökning och nedladdningar
+• OpenStreetMap-data per den 2 december
+• Förbättrad adresssökning i USA och Kanada. Sökningen går snabbare överallt
+• Snabbare kartanimationer
+• Korrigering av kartrullning nära polerna och vid svepning direkt efter en nypgest
+• När du väljer ett spår i en region som du inte har laddat ner kan du ladda ner kartan med hjälp av en knapp
+• Om en nedladdning inte kan startas om förklarar appen varför och erbjuder att aktivera mobildata vid behov
+• Ett kraschfel som kunde uppstå vid uppdatering eller radering av en karta har åtgärdats
+• Om en server slutar svara under en kartnedladdning försöker appen med nästa server tidigare
+• Förbättrade namn för gondoler, stolliftar och andra liftar på persiska, arabiska, ryska och ukrainska
 
-## Spår
-• Lagt till en ögonikon för att dölja enskilda spår
-• Buggar har åtgärdats och spårinspelningen har förbättrats
-• Import av KMB-filer har åtgärdats
+## Platser och redigering
+• Veckans öppettider börjar nu med idag och visar separata tidsintervall för platser som stänger för lunch
+• Kartan visar nu namn på garageområden
+• Platsens namn syns fortfarande i platsinformationen efter att du har redigerat ett bokmärke
+• Fältet ”Våningsplan” förklarar nu att bottenvåningen är 0
+• Krascher vid tillägg av en plats som kräver nedladdning av karta och vid öppning av menyn efter stängning av Lager har åtgärdats
 
-## Sök
-• Sökningar har korrigerats när det synliga kartområdet korsar 180°-meridianen (±180° longitud)
-• Kategorisökningen i Spotlight har återställts
-
-## Användargränssnitt
-• Öppettiderna visar nu ”Middagstid” för kl. 12:00 och ”Midnatt” för kl. 00:00 eller 24:00
-• Olika buggar har åtgärdats och användargränssnittet har förbättrats
-• Korrigerade översättningar till engelska, franska och asturiska
-• Stöd för att välja och förhandslyssna på en installerad navigationsröst har lagts till
+Se de detaljerade releaseanteckningarna på organicmaps.app/sv/news

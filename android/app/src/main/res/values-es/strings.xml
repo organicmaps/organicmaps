@@ -189,14 +189,20 @@
     <string name="osm_log_out_confirmation">¿Quiere salir de su cuenta de OpenStreetMap?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Trayectos</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Áreas</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Sin nombre</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Longitud</string>
     <string name="share_my_location">Compartir mi ubicación</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">Configuración general</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">Información</string>
     <string name="prefs_group_route">Navegación</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">Mapas y datos</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">Avanzado</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">Botones «+» y «-» en el mapa</string>
     <string name="pref_zoom_summary">Visualización en la pantalla</string>
@@ -421,8 +427,6 @@
     <string name="select_cuisine">Seleccionar cocina</string>
     <!-- login text field -->
     <string name="email_or_username">Correo electrónico o usuario</string>
-    <string name="editor_add_phone">Añadir teléfono</string>
-    <string name="level">Piso</string>
     <!-- Building level -->
     <string name="level_value_generic">Nivel: %s</string>
     <string name="downloader_delete_map_dialog">Todas las ediciones hechas al mapa se eliminarán junto con este.</string>
@@ -574,6 +578,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Este nombre ya existe</string>
     <string name="bookmarks_error_message_list_name_already_taken">Elija otro nombre</string>
     <string name="please_wait">Espere…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Número de teléfono</string>
     <string name="profile">Perfil de OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -663,6 +668,10 @@
     <string name="avoid_unpaved">Evitar caminos sin pavimentar</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">Evitar ferris</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">Evitar senderos difíciles</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">Evitar escaleras</string>
     <string name="avoid_motorways">Evitar autopistas</string>
     <string name="unable_to_calc_alert_title">No se puede calcular la ruta</string>
     <string name="unable_to_calc_alert_subtitle">No se pudo encontrar una ruta. Quizá se deba a las opciones de enrutamiento o a datos faltantes en OpenStreetMap. Revise sus opciones de enrutamiento y vuelva a intentarlo.</string>
@@ -709,6 +718,10 @@
     <string name="moreyear_ago_sorttype">Hace más de un año</string>
     <string name="near_me_sorttype">Cerca de mí</string>
     <string name="others_sorttype">Otros</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">No se puede iniciar la navegación. Inténtelo de nuevo.</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Error al planificar la ruta</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Cerrado ahora</string>
     <string name="opens_tomorrow_at">Abre mañana a las %s</string>
@@ -848,8 +861,8 @@
     <string name="outdoor_seating">Asientos al aire libre</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Para una navegación más precisa, recomendamos que desactive el modo de ahorro de energía en la configuración de la batería del teléfono.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Alerta de grabación en segundo plano</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">La grabación del trayecto puede interrumpirse</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Para evitar que la grabación del trayecto se detenga cuando la pantalla esté apagada, excluye Organic Maps de la optimización de la batería. En los dispositivos Samsung, añade la aplicación a la lista «Aplicaciones sin suspensión».</string>
     <!-- Prompt to start recording a track. -->
@@ -864,21 +877,23 @@
     <string name="error_no_file_manager_app">No se puede mostrar el diálogo de selección de carpetas porque no hay ninguna aplicación adecuada instalada en el dispositivo. Instale un gestor de archivos e inténtelo de nuevo.</string>
     <string name="choose_color">Elegir color</string>
     <string name="edit_track">Editar trayecto</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Editar área</string>
     <string name="uri_open_location_failed">No hay ninguna aplicación instalada que pueda abrir la ubicación</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Seguir el sistema</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Compartir recorrido</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">¿Borrar %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">¿Borrar %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="zero">%d seleccionados</item>
         <item quantity="one">%d seleccionado</item>
         <item quantity="many">%d de seleccionados</item>
         <item quantity="other">%d seleccionados</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="zero">¿Eliminar %d elementos?</item>
         <item quantity="one">¿Eliminar %d elemento?</item>
@@ -893,6 +908,12 @@
     <string name="hide_track">Ocultar trayecto</string>
     <!-- Text for the showing track. -->
     <string name="show_track">Mostrar trayecto</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Ocultar área</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Mostrar área</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Mapa</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
@@ -935,6 +956,8 @@
     <string name="change_stop_along_route">Cambiar parada</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">Se ha alcanzado el número máximo de paradas</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">No se pudo guardar la ruta como trayecto</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">Mueva y amplíe o reduzca el mapa para situar la cruz</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
@@ -958,4 +981,22 @@
     <string name="transit_type_train">Tren</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">Tranvía</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Introduzca un número de piso válido</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Piso (la planta baja es 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Navegar</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Punto seleccionado</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Inicio del tramo</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Fin del tramo</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Inicio del trayecto</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Fin del trayecto</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">No queda trayecto en este sentido. Seleccione otro punto.</string>
 </resources>

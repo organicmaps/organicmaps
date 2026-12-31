@@ -1,9 +1,9 @@
-• OSM: 28 september; Wikipedia: 21 september
-• Betere alternatieve routes en geschatte aankomsttijden
-• Nieuwe instelling optimaliseert de volgorde van tussenstops
-• Met nieuwe knoppen kun je stops toevoegen of vervangen op geplande routes
-• De gekozen alternatieve route blijft behouden tijdens het navigeren
-• Opnemen van tracks verbeterd en fouten verholpen
-• KMB-import gerepareerd
-• UI-correcties en verbeteringen
-…meer op omaps.org/nl/news
+• Kies het startpunt op de kaart of het hoogteprofiel en volg een opgeslagen track in beide richtingen
+• Beter zoeken naar adressen in de VS en Canada. Overal sneller zoeken
+• OpenStreetMap-gegevens van 2 december
+• Vermijd trappen te voet of op de fiets, en onverharde wegen op de fiets
+• Moeilijke paden staan op wandelroutes aangegeven en zijn te vermijden
+• Verbeterde trackopname en GPS-herstel
+• Oplossingen voor Android Auto
+• Snellere, vloeiendere kaartanimaties
+Meer op omaps.org/nl/news

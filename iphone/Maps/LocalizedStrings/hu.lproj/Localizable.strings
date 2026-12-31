@@ -45,9 +45,6 @@
 "close" = "Bezárás";
 "download" = "Letöltés";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Folytatás";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Új lista hozzáadása";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Könyvjelzők és nyomvonalak";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Név";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Cím";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Nyomvonalak";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Területek";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Névtelen";
 
 /* Length of track in cell that describes route */
 "length" = "Hossz";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "E-mail-cím vagy felhasználónév";
-"level" = "Szint";
 "downloader_delete_map_dialog" = "Az összes térképszerkesztés törlődik a térképpel együtt.";
 "downloader_update_maps" = "Térképek frissítése";
 "downloader_search_field_hint" = "Térkép keresése";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Kompátkelők elkerülése";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Nehéz túraösvények elkerülése";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Lépcsők elkerülése";
 "avoid_motorways" = "Autópályák elkerülése";
 "unable_to_calc_alert_title" = "Nem lehet kiszámítani az útvonalat";
 "unable_to_calc_alert_subtitle" = "Nem sikerült útvonalat találni. Ennek oka lehet az útvonaltervezési beállítások vagy a hiányos OpenStreetMap-adatok. Módosítsa az útvonaltervezési beállításokat, és próbálja meg újra.";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "Az Ön megjegyzése el lesz küldve az OpenStreetMapnek";
 "text_more_button" = "…több";
 "refresh" = "Frissítés";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Megszakítod a legutóbb megtett utad rögzítését?";
-"off_recent_track_background_button" = "Letiltás";
-"recent_track_background_dialog_message" = "Az Organic Maps a háttérben az Ön tartózkodási helyét használja a nemrég megtett útvonal rögzítéséhez.";
 "general_settings" = "Általános beállítások";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "Csökkenő";
 "elevation_profile_min_elevation" = "Legkisebb magasság";
 "elevation_profile_max_elevation" = "Legnagyobb magasság";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Induljon el a magassági profil megtekintéséhez";
 "isolines_toast_zooms_1_10" = "Nagyítás az izovonalak felfedezéséhez";
 "downloader_loading_ios" = "Letöltés";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "A nyomvonal üres – nincs mit menteni";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Terület szerkesztése";
 "downloader_updating_ios" = "Frissítés";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Biztosan törölni szeretné ezt a nyomvonalat?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Törli az eddig rögzített nyomvonalat?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Rögzítés folytatása";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Nyomvonal neve";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "Nyomvonal megjelenítése";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Terület elrejtése";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Terület megjelenítése";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Térkép";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Elérte a megállók maximális számát";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Az útvonalat nem sikerült nyomvonalként elmenteni";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Mozgassa és nagyítsa/kicsinyítse a térképet a kereszt elhelyezéséhez";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Útvonal megfordítása";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Adjon meg egy érvényes szintet";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Szint (a földszint 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navigáció";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Kiválasztott pont";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Szakasz kezdete";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Szakasz vége";
+
+/* Track start point label. */
+"navigate_track_start" = "Nyomvonal kezdete";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Nyomvonal vége";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Ebben az irányban nem maradt több nyomvonal. Válasszon másik pontot.";

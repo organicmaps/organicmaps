@@ -1,9 +1,9 @@
-• OSM: szeptember 28.; Wikipedia: szeptember 21.
-• Jobb alternatív útvonalak és érkezési becslések
-• Az új beállítás optimalizálja a megállók sorrendjét
-• Az új gombok segítségével megállókat lehet hozzáadni vagy kicserélni a tervezett útvonalakon
-• A kiválasztott alternatív útvonal megmarad a navigáció során
-• A nyomvonalak rögzítésének javítása és fejlesztése
-• A KMB-import javítva
-• Felhasználói felületi javítások és fejlesztések
-…további információk itt omaps.org/hu/news
+• Válassz kezdőpontot a térképen vagy a magasságprofilon, és kövesd a mentett nyomvonalat bármelyik irányban
+• Jobb címkeresés az Egyesült Államokban és Kanadában. Gyorsabb keresés mindenhol
+• OSM: december 2.
+• Gyalog és kerékpárral kerülhetők a lépcsők, kerékpárral a burkolatlan utak is
+• A gyalogos útvonalak jelzik a nehéz ösvényeket, így elkerülheted őket
+• Jobb útvonal-rögzítés és GPS-helyreállítás
+• Android Auto-javítások
+• Gyorsabb, simább térképanimációk
+Továbbiak: omaps.org/hu/news

@@ -4,14 +4,7 @@
 
 @class MapViewController;
 @class BottomTabBarViewController;
-@class TrackRecordingButtonViewController;
 @class SearchQuery;
-
-typedef NS_ENUM(NSUInteger, TrackRecordingButtonState) {
-  TrackRecordingButtonStateHidden,
-  TrackRecordingButtonStateVisible,
-  TrackRecordingButtonStateClosed,
-};
 
 @protocol MWMFeatureHolder;
 
@@ -24,10 +17,10 @@ typedef NS_ENUM(NSUInteger, TrackRecordingButtonState) {
 @property(nonatomic) BOOL sideButtonsHidden;
 @property(nonatomic) BOOL trafficButtonHidden;
 @property(nonatomic) MWMBottomMenuState menuState;
-@property(nonatomic) MWMBottomMenuState menuRestoreState;
+@property(nonatomic, readonly) MWMBottomMenuState closedMenuState;
 @property(nonatomic) BOOL isDirectionViewHidden;
 @property(nonatomic) BottomTabBarViewController * tabBarController;
-@property(nonatomic) TrackRecordingButtonViewController * trackRecordingButton;
+- (void)setTrackRecordingButtonVisible:(BOOL)visible;
 
 - (instancetype)init __attribute__((unavailable("init is not available")));
 - (instancetype)initWithParentController:(MapViewController *)controller;
@@ -41,7 +34,9 @@ typedef NS_ENUM(NSUInteger, TrackRecordingButtonState) {
 - (void)viewWillTransitionToSize:(CGSize)size
        withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator;
 
-- (void)setTrackRecordingButtonState:(TrackRecordingButtonState)state;
+/// Closes a presented bottom menu or Layers sheet and updates the menu state together.
+/// Returns NO if there is no managed dismissal to perform or cancel.
+- (BOOL)dismissBottomMenuIfPresentedAnimated:(BOOL)animated;
 
 /// Unlike the menu button, a link never closes the menu: an open menu highlights the requested item instead.
 - (void)openMenuFromDeepLink;
@@ -49,7 +44,7 @@ typedef NS_ENUM(NSUInteger, TrackRecordingButtonState) {
 #pragma mark - MWMNavigationDashboardManager
 
 - (void)onRoutePrepare;
-- (void)onRouteRebuild;
+- (void)onRouteRebuildKeepingNavigation:(BOOL)keepNavigation;
 - (void)onRouteReady:(BOOL)hasWarnings;
 - (void)onRouteStart;
 - (void)onRouteStop;

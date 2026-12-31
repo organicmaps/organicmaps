@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <iterator>
-#include <limits>
+#include <utility>
 
 namespace routing
 {
@@ -178,16 +178,20 @@ std::optional<JointEdge> IndexGraph::GetJointEdgeByLastPoint(Segment const & par
   return {};
 }
 
-void IndexGraph::Build(uint32_t numJoints)
+void IndexGraph::Build(uint32_t numJoints, RoadIndex::Entries && entries)
 {
-  m_jointIndex.Build(m_roadIndex, numJoints);
+  auto const order = m_roadIndex.Build(std::move(entries));
+  m_jointIndex.Build(m_roadIndex, order, numJoints);
 }
 
 void IndexGraph::Import(std::vector<Joint> const & joints)
 {
-  m_roadIndex.Import(joints);
-  CHECK_LESS_OR_EQUAL(joints.size(), std::numeric_limits<uint32_t>::max(), ());
-  Build(checked_cast<uint32_t>(joints.size()));
+  auto const count = checked_cast<uint32_t>(joints.size());
+  RoadIndex::Entries entries;
+  for (Joint::Id id = 0; id < count; ++id)
+    for (size_t i = 0; i < joints[id].GetSize(); ++i)
+      entries.push_back({joints[id].GetEntry(i), id});
+  Build(count, std::move(entries));
 }
 
 void IndexGraph::SetRestrictions(RestrictionVec && restrictions)
@@ -358,11 +362,11 @@ void IndexGraph::ReconstructJointSegment(astar::VertexData<JointSegment, RouteWe
 
     do
     {
-      RouteWeight const weight =
-          CalculateEdgeWeight(EdgeEstimator::Purpose::Weight, isOutgoing, prev, current, weightTimeToParent);
+      auto const weight =
+          CalculateEdgeWeightComponents(EdgeEstimator::Purpose::Weight, isOutgoing, prev, current, weightTimeToParent);
 
       if (isOutgoing || prev != parent)
-        summaryWeight += weight;
+        summaryWeight += weight.GetTotal();
 
       if (prev == parent)
         parentWeights.emplace_back(weight);
@@ -398,9 +402,8 @@ void IndexGraph::GetNeighboringEdge(astar::VertexData<Segment, RouteWeight> cons
   if (IsAccessNoForSure(rp, weightToFrom, useAccessConditional))
     return;
 
-  auto const weight = CalculateEdgeWeight(EdgeEstimator::Purpose::Weight, isOutgoing, from, to, weightToFrom);
-
-  edges.emplace_back(to, weight);
+  edges.emplace_back(to,
+                     CalculateEdgeWeightComponents(EdgeEstimator::Purpose::Weight, isOutgoing, from, to, weightToFrom));
 }
 
 IndexGraph::PenaltyData IndexGraph::GetRoadPenaltyData(Segment const & segment) const
@@ -548,6 +551,13 @@ bool IndexGraph::IsUTurnAndRestricted(Segment const & parent, Segment const & ch
 RouteWeight IndexGraph::CalculateEdgeWeight(EdgeEstimator::Purpose purpose, bool isOutgoing, Segment const & from,
                                             Segment const & to, std::optional<RouteWeight> const & prevWeight) const
 {
+  return CalculateEdgeWeightComponents(purpose, isOutgoing, from, to, prevWeight).GetTotal();
+}
+
+SegmentEdgeWeight IndexGraph::CalculateEdgeWeightComponents(EdgeEstimator::Purpose purpose, bool isOutgoing,
+                                                            Segment const & from, Segment const & to,
+                                                            std::optional<RouteWeight> const & prevWeight) const
+{
   auto const & segment = isOutgoing ? to : from;
   auto const & road = GetRoadGeometry(segment.GetFeatureId());
 
@@ -555,9 +565,8 @@ RouteWeight IndexGraph::CalculateEdgeWeight(EdgeEstimator::Purpose purpose, bool
   if (m_currentTimeGetter && prevWeight)
     arrivalTime = m_currentTimeGetter() + prevWeight->GetWeight();
 
-  auto const weight = RouteWeight(m_estimator->CalcSegmentWeight(segment, road, purpose, arrivalTime));
+  auto const segmentWeight = m_estimator->CalcSegmentWeight(segment, road, purpose, arrivalTime);
   auto const penalties = GetPenalties(purpose, isOutgoing ? from : to, isOutgoing ? to : from, prevWeight);
-
-  return weight + penalties;
+  return {segmentWeight, penalties};
 }
 }  // namespace routing

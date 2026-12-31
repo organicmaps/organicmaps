@@ -53,6 +53,8 @@ android {
     resValues = true
   }
 
+  testOptions.unitTests.includeAndroidResources = true
+
   // Users are complaining that the app should be re-downloaded from the Play Store after changing the language.
   bundle {
     language {
@@ -96,12 +98,14 @@ android {
       applicationIdSuffix '.web'
       versionName = android.defaultConfig.versionName + '-Web'
       buildConfigField 'String', 'SUPPORT_MAIL', '"apk@organicmaps.app"'
+      proguardFile 'proguard-rules-readable.pro'
     }
 
     fdroid {
       dimension 'default'
       versionName = android.defaultConfig.versionName + '-FDroid'
       buildConfigField 'String', 'SUPPORT_MAIL', '"fdroid@organicmaps.app"'
+      proguardFile 'proguard-rules-readable.pro'
     }
 
     huawei {
@@ -110,6 +114,7 @@ android {
       versionCode = HUAWEI_VERSION_CODE_BASE + android.defaultConfig.versionCode
       buildConfigField 'String', 'SUPPORT_MAIL', '"huawei@organicmaps.app"'
       buildConfigField 'String', 'REVIEW_URL', '"appmarket://details?id=app.organicmaps"'
+      proguardFile 'proguard-rules-readable.pro'
     }
   }
 
@@ -205,16 +210,6 @@ android {
   }
 }
 
-// Wear publisher only in Google debug/beta until the watch app ships (#12030); other variants keep
-// the WearBridge no-op. Deferred because AGP creates flavor+buildType configurations after the
-// script is evaluated.
-afterEvaluate {
-  dependencies {
-    googleDebugImplementation project(':sdk:wear:gms')
-    googleBetaImplementation project(':sdk:wear:gms')
-  }
-}
-
 dependencies {
   implementation project(':libs:api')
   implementation project(':libs:branding')
@@ -238,8 +233,9 @@ dependencies {
   fdroidImplementation project(':sdk:location:gms:foss')
 
   // Wear OS phone-side seam (interface + registry + no-op); wear-protocol arrives transitively.
-  // The Google publisher that plugs into it is declared in the afterEvaluate block above.
   implementation project(':sdk:wear:core')
+  // Google Play services publisher for the watch; other flavors keep the WearBridge no-op.
+  googleImplementation project(':sdk:wear:gms')
 
   coreLibraryDesugaring libs.android.tools.desugaring
 
@@ -271,6 +267,8 @@ dependencies {
   testImplementation libs.androidx.junit
   testImplementation libs.mockito.core
   testImplementation libs.mockito.inline
+  testImplementation libs.robolectric
+  testImplementation libs.androidx.car.app.testing
   androidTestImplementation libs.androidx.junit
   androidTestImplementation libs.androidx.test.runner
 }
@@ -286,7 +284,6 @@ def allowedPermissions = [
     // foreground services
     "name='android.permission.FOREGROUND_SERVICE'",
     "name='android.permission.FOREGROUND_SERVICE_LOCATION'",
-    "name='android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'",
     "name='android.permission.FOREGROUND_SERVICE_DATA_SYNC'",
     // notifications
     "name='android.permission.POST_NOTIFICATIONS'",
@@ -333,8 +330,6 @@ androidComponents {
         variant.applicationId.map { appId ->
           new BuildConfigField("String", "\"${appId}.provider\"", null)
         })
-    variant.manifestPlaceholders.put("FILE_PROVIDER_PLACEHOLDER",
-        variant.applicationId.map { it + ".provider" })
     variant.resValues.put(
         variant.makeResValueKey("string", "app_id"),
         variant.applicationId.map { new ResValue(it, null) })

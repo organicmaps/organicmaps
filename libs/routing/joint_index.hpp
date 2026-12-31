@@ -7,6 +7,7 @@
 #include "base/assert.hpp"
 
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace routing
@@ -18,7 +19,7 @@ namespace routing
 class JointIndex final
 {
 public:
-  // Read comments in Build method about -1.
+  // The last offset is the end of the final joint.
   uint32_t GetNumJoints() const
   {
     CHECK_GREATER(m_offsets.size(), 0, ());
@@ -35,7 +36,7 @@ public:
       f(m_points[i]);
   }
 
-  void Build(RoadIndex const & roadIndex, uint32_t numJoints);
+  void Build(RoadIndex const & roads, std::span<uint32_t const> order, uint32_t numJoints);
 
 private:
   // Begin index for jointId entries.

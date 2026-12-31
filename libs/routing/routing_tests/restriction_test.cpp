@@ -421,18 +421,6 @@ UNIT_CLASS_TEST(RestrictionTest, FlagGraph_RestrictionF0F3No)
                    MakeFakeEnding(6, 0, m2::PointD(0.5, 1), *m_graph), std::move(restrictionsNo), *this);
 }
 
-// Route through flag graph with one restriciton (type only) from F0 to F1.
-UNIT_CLASS_TEST(RestrictionTest, FlagGraph_RestrictionF0F1Only)
-{
-  Init(BuildFlagGraph());
-  RestrictionVec restrictionsNo = {{0 /* feature from */, 1 /* feature to */}};
-  vector<m2::PointD> const expectedGeom = {{2 /* x */, 0 /* y */}, {1, 0}, {1, 1}, {0.5, 1}};
-
-  TestRestrictions(expectedGeom, Algorithm::Result::OK,
-                   MakeFakeEnding(0 /* featureId */, 0 /* segmentIdx */, m2::PointD(2, 0), *m_graph),
-                   MakeFakeEnding(6, 0, m2::PointD(0.5, 1), *m_graph), std::move(restrictionsNo), *this);
-}
-
 UNIT_CLASS_TEST(RestrictionTest, FlagGraph_PermutationsF1F3NoF7F8OnlyF8F4OnlyF4F6Only)
 {
   Init(BuildFlagGraph());
@@ -894,5 +882,49 @@ UNIT_CLASS_TEST(RestrictionTest, RestrictionOnlyWithWayAsVia_1)
   // Check that without restrictions we can find path better.
   test({start, {0, 0}, {1, 0}, {2, 0}, {2, 1}, {3, 1}, finish}, std::move(restrictionsNo));
   test({start, {0, 0}, {1, 0}, {2, 0}, {3, 1}, finish}, RestrictionVec());
+}
+
+//  Roads F0 and F1 end at the same joint, F2 is the third exit. Dead ends are not joints.
+//
+//  0---F0---1 * 1---F1---0
+//             0
+//             F2
+//             1
+UNIT_TEST(RestrictionOnly_RoadsWithoutJointsAtStarts)
+{
+  IndexGraph graph;
+  graph.Import({MakeJoint({{0 /* feature id */, 1 /* point id */}, {1, 1}, {2, 0}})});
+
+  // Can go from |0| only to |1|.
+  RestrictionVec restrictionsNo;
+  ConvertRestrictionsOnlyToNo(graph, {{0, 1}}, restrictionsNo);
+
+  graph.SetRestrictions(std::move(restrictionsNo));
+
+  Segment const from(kTestNumMwmId, 0 /* featureId */, 0 /* segmentIdx */, true /* forward */);
+  TEST(graph.IsRestricted(from, 0, 2, true /* isOutgoing */, {}), ());
+  TEST(!graph.IsRestricted(from, 0, 1, true /* isOutgoing */, {}), ());
+}
+
+//  0---F0---1 * 0---F1---1
+UNIT_TEST(RestrictionOnly_BansUTurn)
+{
+  IndexGraph graph;
+  graph.Import({MakeJoint({{0 /* feature id */, 1 /* point id */}, {1, 0}})});
+
+  auto const test = [&graph](uint32_t from, uint32_t to, bool viaIsFirstPoint)
+  {
+    RestrictionVec restrictionsNo;
+    vector<RestrictionUTurn> noUTurns;
+    ConvertRestrictionsOnlyToNo(graph, {{from, to}}, restrictionsNo, noUTurns);
+
+    TEST(restrictionsNo.empty(), (restrictionsNo));
+    TEST_EQUAL(noUTurns.size(), 1, ());
+    TEST_EQUAL(noUTurns[0].m_featureId, from, ());
+    TEST_EQUAL(noUTurns[0].m_viaIsFirstPoint, viaIsFirstPoint, ());
+  };
+
+  test(0, 1, false /* viaIsFirstPoint */);
+  test(1, 0, true /* viaIsFirstPoint */);
 }
 }  // namespace restriction_test

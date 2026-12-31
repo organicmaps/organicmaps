@@ -101,6 +101,8 @@
     <string name="by_date">Kwa tarehe</string>
     <!-- Android -->
     <string name="by_name">Kwa Jina</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">Haiwezekani kuanzisha urambazaji. Tafadhali jaribu tena.</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
     <string name="downloader_loading_ios">Inapakua</string>
@@ -109,4 +111,14 @@
     <string name="aa_request_permission_activity_text">Organic Maps katika Android Auto zinahitaji ruhusa ya eneo ili kufanya kazi kwa ufanisi</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Toa ruhusa</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Mwanzo wa sehemu</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Mwisho wa sehemu</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Mwanzo wa njia</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Mwisho wa njia</string>
 </resources>

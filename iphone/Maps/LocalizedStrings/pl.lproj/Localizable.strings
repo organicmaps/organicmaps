@@ -45,9 +45,6 @@
 "close" = "Zamknij";
 "download" = "Pobierz";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Kontynuuj";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Dodaj nowy zestaw";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Zakładki i trasy";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Nazwa";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Adres";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Trasy";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Obszary";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Brak nazwy";
 
 /* Length of track in cell that describes route */
 "length" = "Długość";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "Email lub nazwa użytkownika";
-"level" = "Kondygnacja";
 "downloader_delete_map_dialog" = "Wszystkie zmiany dotyczące mapy zostaną usunięte wraz z nią.";
 "downloader_update_maps" = "Aktualizuj mapy";
 "downloader_search_field_hint" = "Znajdź mapę";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Unikaj przepraw promowych";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Unikaj trudnych szlaków";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Unikaj schodów";
 "avoid_motorways" = "Unikaj autostrad";
 "unable_to_calc_alert_title" = "Brak możliwości zbudowania trasy";
 "unable_to_calc_alert_subtitle" = "Wyznaczanie trasy nie powiodło się. Przyczyną mogą być ustawienia nawigacji lub niekompletne dane OpenStreetMap. Zmień ustawienia i spróbuj ponownie";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "Twoja notatka zostanie wysłana do OpenStreetMap";
 "text_more_button" = "…więcej";
 "refresh" = "Aktualizuj";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Wyłączyć rejestrowanie niedawno przebytej trasy?";
-"off_recent_track_background_button" = "Wyłącz";
-"recent_track_background_dialog_message" = "Organic Maps używa w tle geolokalizacji w celu rejestrowania niedawno przebytej trasy.";
 "general_settings" = "Ustawienia ogólne";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "Zejście";
 "elevation_profile_min_elevation" = "Min. wysokość";
 "elevation_profile_max_elevation" = "Maks. wysokość";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Zacznij się poruszać, aby zobaczyć profil wysokości";
 "isolines_toast_zooms_1_10" = "Powiększ mapę, aby zobaczyć poziomice";
 "downloader_loading_ios" = "Pobieranie";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Trasa jest pusta - nic do zapisania";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Edytuj obszar";
 "downloader_updating_ios" = "Aktualizacja";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Czy na pewno chcesz usunąć ten ślad?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Usunąć to nagranie trasy?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Kontynuuj nagrywanie";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Nazwa śladu";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "Pokaż trasę";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Ukryj obszar";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Pokaż obszar";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Mapa";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Osiągnięto maksymalną liczbę postojów";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Nie udało się zapisać trasy jako śladu";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Przesuń i powiększ mapę, aby ustawić krzyżyk";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Odwróć trasę";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Wprowadź poprawny numer kondygnacji";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Kondygnacja (parter to 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Nawiguj";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Wybrany punkt";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Początek odcinka";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Koniec odcinka";
+
+/* Track start point label. */
+"navigate_track_start" = "Początek śladu";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Koniec śladu";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "W tym kierunku nie ma już śladu. Wybierz inny punkt.";

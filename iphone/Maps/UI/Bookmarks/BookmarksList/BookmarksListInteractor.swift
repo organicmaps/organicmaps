@@ -79,6 +79,14 @@ extension BookmarksListInteractor: IBookmarksListInteractor {
     FrameworkHelper.showTrack(trackId)
   }
 
+  func viewAreaOnMap(_ areaId: MWMAreaID) -> Bool {
+    FrameworkHelper.showArea(areaId)
+  }
+
+  func setArea(_ areaId: MWMAreaID, visible: Bool) {
+    bookmarksManager.setArea(areaId, isVisible: visible)
+  }
+
   func setTrack(_ trackId: MWMTrackID, visible: Bool) {
     bookmarksManager.setTrack(trackId, isVisible: visible)
   }
@@ -118,18 +126,18 @@ extension BookmarksListInteractor: IBookmarksListInteractor {
   }
 
   func deleteItems(with itemIds: Set<BookmarksListItemId>) {
-    let (bookmarkIds, trackIds) = splitItemIds(itemIds)
-    bookmarksManager.delete(bookmarks: bookmarkIds, tracks: trackIds)
+    let (bookmarkIds, trackIds, areaIds) = splitItemIds(itemIds)
+    bookmarksManager.delete(bookmarks: bookmarkIds, tracks: trackIds, areas: areaIds)
   }
 
   func moveItems(with itemIds: Set<BookmarksListItemId>, toGroupId groupId: MWMMarkGroupID) {
-    let (bookmarkIds, trackIds) = splitItemIds(itemIds)
-    bookmarksManager.move(bookmarks: bookmarkIds, tracks: trackIds, toGroupId: groupId)
+    let (bookmarkIds, trackIds, areaIds) = splitItemIds(itemIds)
+    bookmarksManager.move(bookmarks: bookmarkIds, tracks: trackIds, areas: areaIds, toGroupId: groupId)
   }
 
   func setColor(_ color: UIColor, for itemIds: Set<BookmarksListItemId>) {
-    let (bookmarkIds, trackIds) = splitItemIds(itemIds)
-    bookmarksManager.setColor(color, bookmarks: bookmarkIds, tracks: trackIds)
+    let (bookmarkIds, trackIds, areaIds) = splitItemIds(itemIds)
+    bookmarksManager.setColor(color, bookmarks: bookmarkIds, tracks: trackIds, areas: areaIds)
   }
 
   func deleteBookmarksGroup() {
@@ -173,16 +181,19 @@ extension BookmarksListInteractor: BookmarksObserver {
   }
 }
 
-private func splitItemIds(_ itemIds: Set<BookmarksListItemId>) -> (bookmarks: [NSNumber], tracks: [NSNumber]) {
+private func splitItemIds(_ itemIds: Set<BookmarksListItemId>) -> (bookmarks: [NSNumber], tracks: [NSNumber], areas: [NSNumber]) {
   var bookmarkIds = [NSNumber]()
   var trackIds = [NSNumber]()
+  var areaIds = [NSNumber]()
   for itemId in itemIds {
     switch itemId {
     case .bookmark(let bookmarkId):
       bookmarkIds.append(NSNumber(value: bookmarkId))
     case .track(let trackId):
       trackIds.append(NSNumber(value: trackId))
+    case .area(let areaId):
+      areaIds.append(NSNumber(value: areaId))
     }
   }
-  return (bookmarkIds, trackIds)
+  return (bookmarkIds, trackIds, areaIds)
 }

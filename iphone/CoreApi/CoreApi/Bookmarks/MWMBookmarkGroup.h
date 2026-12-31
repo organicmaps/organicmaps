@@ -2,6 +2,7 @@
 
 #import "MWMTypes.h"
 
+@class MWMArea;
 @class MWMBookmark;
 @class MWMTrack;
 
@@ -31,6 +32,7 @@ NS_SWIFT_NAME(BookmarkGroup)
 @property(nonatomic, readonly) MWMBookmarkGroupAccessStatus accessStatus;
 @property(nonatomic, readonly) NSArray<MWMBookmark *> * bookmarks;
 @property(nonatomic, readonly) NSArray<MWMTrack *> * tracks;
+@property(nonatomic, readonly) NSArray<MWMArea *> * areas;
 
 @end
 

@@ -2,56 +2,59 @@
 
 /********** Types **********/
 
-"type.addr_interpolation" = "Ünvan/Blok";
-"type.addr_interpolation.even" = "Ünvan/Blok";
-"type.addr_interpolation.odd" = "Ünvan/Blok";
-"type.aerialway" = "Teleferik";
-"type.aerialway.cable_car" = "Teleferik";
-"type.aerialway.chair_lift" = "Kreslo lifti";
-"type.aerialway.drag_lift" = "Bügel lifti";
-"type.aerialway.gondola" = "Qondol";
-"type.aerialway.mixed_lift" = "Teleferik";
-"type.aerialway.station" = "Hava yolu stansiyası";
-"type.aeroway" = "Hava Məkanı İnfrastruktur";
+"type.addr_interpolation" = "Ünvan/blok";
+"type.addr_interpolation.even" = "Ünvan/blok";
+"type.addr_interpolation.odd" = "Ünvan/blok";
+"type.aerialway" = "Kanat yolu";
+"type.aerialway.cable_car" = "İri kabinəli kanat yolu";
+"type.aerialway.chair_lift" = "Kreslolu qaldırıcı";
+"type.aerialway.drag_lift" = "Yedəkləyici qaldırıcı";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Yük kanat yolu";
+"type.aerialway.gondola" = "Qondolalı kanat yolu";
+"type.aerialway.mixed_lift" = "Qarışıq qaldırıcı";
+"type.aerialway.station" = "Kanat yolu stansiyası";
+"type.aeroway" = "Hava nəqliyyatı infrastrukturu";
 "type.aeroway.aerodrome" = "Hava limanı";
-"type.aeroway.aerodrome.international" = "Beynəlxalq Hava Limanı";
-"type.aeroway.apron" = "Bay";
-"type.aeroway.gate" = "Keçid";
-"type.aeroway.helipad" = "Helipad";
-"type.aeroway.runway" = "Uçuş zolağı";
-"type.aeroway.taxiway" = "Taksi yolu";
+"type.aeroway.aerodrome.international" = "Beynəlxalq hava limanı";
+"type.aeroway.apron" = "Perron";
+"type.aeroway.gate" = "Təyyarəyə çıxış qapısı";
+"type.aeroway.helipad" = "Helikopter meydançası";
+"type.aeroway.runway" = "Uçuş-enmə zolağı";
+"type.aeroway.taxiway" = "Təyyarələrin yerdə hərəkət yolu";
 "type.aeroway.terminal" = "Terminal";
-"type.amenity" = "Təsis";
+"type.amenity" = "İnfrastruktur obyekti";
 "type.amenity.arts_centre" = "İncəsənət mərkəzi";
-"type.amenity.atm" = "Nağd pul verən";
+"type.amenity.atm" = "Bankomat";
 "type.amenity.bank" = "Bank";
 "type.amenity.bar" = "Bar";
-"type.amenity.bbq" = "Barbekü qril";
+"type.amenity.bbq" = "Manqal";
 "type.amenity.bench" = "Skamya";
 "type.amenity.bicycle_parking" = "Velosiped dayanacağı";
-"type.amenity.bicycle_parking.covered" = "Covered Bicycle Parking";
-"type.amenity.bicycle_rental" = "Velosiped İcarəsi";
+"type.amenity.bicycle_parking.covered" = "Üstüörtülü velosiped dayanacağı";
+"type.amenity.bicycle_rental" = "Velosiped icarəsi";
 "type.amenity.bicycle_repair_station" = "Velosiped təmiri stansiyası";
 "type.amenity.biergarten" = "Pivə bağı";
 "type.amenity.brothel" = "Fahişəxana";
-"type.amenity.love_hotel" = "Love Hotel";
-"type.amenity.bureau_de_change" = "Xarici Valyuta İdarəsi";
-"type.amenity.bus_station" = "Avtobus dayanacağı";
+"type.amenity.love_hotel" = "Cütlüklər üçün otel";
+"type.amenity.bureau_de_change" = "Valyutadəyişmə məntəqəsi";
+"type.amenity.bus_station" = "Avtovağzal";
 "type.amenity.cafe" = "Kafe";
 "type.amenity.car_rental" = "Avtomobil icarəsi";
-"type.amenity.motorcycle_rental" = "Motosiklet Kirayəsi";
-"type.amenity.car_sharing" = "Avtomobil Paylaşımı";
-"type.amenity.car_wash" = "Avtomobil yuma";
-"type.amenity.casino" = "Casino";
+"type.amenity.motorcycle_rental" = "Motosiklet icarəsi";
+"type.amenity.car_sharing" = "Avtomobil paylaşımı xidməti";
+"type.amenity.car_wash" = "Avtoyuma";
+"type.amenity.casino" = "Kazino";
 "type.amenity.gambling" = "Qumar";
-"type.leisure.adult_gaming_centre" = "Böyüklər üçün Oyun Mərkəzi";
-"type.leisure.amusement_arcade" = "Oyun maşını";
-"type.amenity.charging_station" = "Enerji stansiyası";
-"type.amenity.charging_station.bicycle" = "Velosiped doldurma stansiyası";
-"type.amenity.charging_station.motorcar" = "Avtomobilin Doldurma Stansiyası";
-"type.amenity.childcare" = "Uşaq bağçası";
-"type.amenity.cinema" = "Kino";
-"type.amenity.studio" = "Studio";
+"type.leisure.adult_gaming_centre" = "Böyüklər üçün oyun mərkəzi";
+"type.leisure.amusement_arcade" = "Oyun avtomatları zalı";
+"type.amenity.charging_station" = "Şarj stansiyası";
+"type.amenity.charging_station.bicycle" = "Velosiped şarj stansiyası";
+"type.amenity.charging_station.motorcar" = "Avtomobil şarj stansiyası";
+"type.amenity.childcare" = "Uşaqlara qulluq mərkəzi";
+"type.amenity.cinema" = "Kinoteatr";
+"type.amenity.studio" = "Studiya";
 "type.leisure.bowling_alley" = "Boulinq zalı";
 "type.amenity.clinic" = "Klinika";
 "type.amenity.college" = "Kollec";
@@ -63,18 +66,18 @@
 "type.amenity.doctors" = "Həkim";
 "type.amenity.drinking_water" = "İçməli su";
 "type.drinking_water.yes" = "İçməli su";
-"type.amenity.driving_school" = "Sürücülük Məktəbi";
-"type.amenity.exhibition_centre" = "Sərgi Mərkəzi";
+"type.amenity.driving_school" = "Sürücülük məktəbi";
+"type.amenity.exhibition_centre" = "Sərgi mərkəzi";
 "type.amenity.money_transfer" = "Pul köçürməsi";
 "type.amenity.music_school" = "Musiqi məktəbi";
-"type.amenity.language_school" = "Dil Məktəbi";
+"type.amenity.language_school" = "Dil məktəbi";
 "type.office.diplomatic" = "Səfirlik";
-"type.amenity.fast_food" = "Rahat yemək";
+"type.amenity.fast_food" = "Fastfud";
 "type.amenity.ferry_terminal" = "Bərə";
-"type.amenity.fire_station" = "Yanğın İdarəsi";
+"type.amenity.fire_station" = "Yanğınsöndürmə məntəqəsi";
 "type.amenity.food_court" = "Yemək meydançası";
 "type.amenity.fountain" = "Fəvvarə";
-"type.amenity.fuel" = "Yanacaq doldurma məntəqəsi";
+"type.amenity.fuel" = "Yanacaqdoldurma məntəqəsi";
 
 /* In most (European) countries, сemeteries are usually independent of places of worship (e.g. military cemeteries), while grave yards are usually the yard of a place of worship. */
 "type.amenity.grave_yard" = "Məzarlıq";
@@ -82,58 +85,58 @@
 /* In most (European) countries, сemeteries are usually independent of places of worship (e.g. military cemeteries), while grave yards are usually the yard of a place of worship. */
 "type.amenity.grave_yard.christian" = "Xristian qəbiristanlığı";
 "type.amenity.hospital" = "Xəstəxana";
-"type.amenity.hunting_stand" = "Ovçuluq sahəsi";
+"type.amenity.hunting_stand" = "Ovçu qülləsi";
 "type.amenity.ice_cream" = "Dondurma köşkü";
-"type.amenity.internet_cafe" = "Internet kafe";
+"type.amenity.internet_cafe" = "İnternet kafe";
 "type.amenity.kindergarten" = "Uşaq bağçası";
 "type.amenity.library" = "Kitabxana";
-"type.amenity.loading_dock" = "Yükləmə dok";
-"type.amenity.luggage_locker" = "Luggage Locker";
+"type.amenity.loading_dock" = "Yükləmə platforması";
+"type.amenity.luggage_locker" = "Baqaj saxlama dolabı";
 "type.amenity.marketplace" = "Bazar";
-"type.amenity.motorcycle_parking" = "Motosiklet parkı";
+"type.amenity.motorcycle_parking" = "Motosiklet dayanacağı";
 "type.amenity.nightclub" = "Gecə klubu";
 "type.amenity.nursing_home" = "Qocalar evi";
-"type.amenity.parking" = "Parkinq";
-"type.amenity.parking.fee" = "Parkinq";
+"type.amenity.parking" = "Avtomobil dayanacağı";
+"type.amenity.parking.fee" = "Avtomobil dayanacağı";
 "type.amenity.parking.multi.storey" = "Çoxmərtəbəli avtomobil dayanacağı";
 "type.amenity.parking.multi.storey.fee" = "Çoxmərtəbəli avtomobil dayanacağı";
-"type.amenity.parking.no.access" = "Şəxsi Parkinq";
-"type.amenity.parking.permissive" = "Şəxsi Parkinq";
-"type.amenity.parking.private" = "Şəxsi Parkinq";
-"type.amenity.parking.park_and_ride" = "Avtomobil dayanacağı";
+"type.amenity.parking.no.access" = "Şəxsi dayanacaq";
+"type.amenity.parking.permissive" = "Şəxsi dayanacaq";
+"type.amenity.parking.private" = "Şəxsi dayanacaq";
+"type.amenity.parking.park_and_ride" = "İctimai nəqliyyata keçid üçün avtomobil dayanacağı";
 "type.amenity.parking.underground" = "Yeraltı dayanacaq";
 "type.amenity.parking.underground.fee" = "Yeraltı dayanacaq";
 "type.amenity.parking.underground.private" = "Şəxsi yeraltı dayanacaq";
 "type.amenity.parking.street_side" = "Küçə kənarında dayanacaq";
 "type.amenity.parking.street_side.fee" = "Küçə kənarında dayanacaq";
-"type.amenity.parking.street_side.private" = "Şəxsi küçə kənarında dayanacaq";
-"type.amenity.parking.lane" = "Zolaqlı parkinq";
-"type.amenity.parking.lane.fee" = "Zolaqlı parkinq";
-"type.amenity.parking.lane.private" = "Şəxsi zolaqlı parkinq";
+"type.amenity.parking.street_side.private" = "Küçə kənarında şəxsi dayanacaq";
+"type.amenity.parking.lane" = "Dayanacaq zolağı";
+"type.amenity.parking.lane.fee" = "Dayanacaq zolağı";
+"type.amenity.parking.lane.private" = "Şəxsi dayanacaq zolağı";
 "type.amenity.parking_entrance" = "Dayanacaq girişi";
-"type.amenity.parking_entrance.private" = "Şəxsi parkinq girişi";
+"type.amenity.parking_entrance.private" = "Şəxsi dayanacağın girişi";
 "type.amenity.parking_entrance.permissive" = "Dayanacaq girişi";
-"type.amenity.parking_space" = "Park sahəsi";
-"type.amenity.parking_space.permissive" = "Park sahəsi";
-"type.amenity.parking_space.private" = "Park sahəsi";
-"type.amenity.parking_space.underground" = "Park sahəsi";
-"type.amenity.parking_space.disabled" = "Əlil parkinq";
-"type.amenity.payment_terminal" = "Ödəniş nöqtəsi";
+"type.amenity.parking_space" = "Dayanacaq yeri";
+"type.amenity.parking_space.permissive" = "Dayanacaq yeri";
+"type.amenity.parking_space.private" = "Dayanacaq yeri";
+"type.amenity.parking_space.underground" = "Dayanacaq yeri";
+"type.amenity.parking_space.disabled" = "Əlilliyi olan şəxslər üçün dayanacaq yeri";
+"type.amenity.payment_terminal" = "Ödəniş terminalı";
 "type.amenity.pharmacy" = "Aptek";
-"type.amenity.place_of_worship" = "İbadət yerləri";
-"type.amenity.place_of_worship.buddhist" = "Məbəd";
+"type.amenity.place_of_worship" = "İbadət yeri";
+"type.amenity.place_of_worship.buddhist" = "Buddist məbədi";
 "type.amenity.place_of_worship.christian" = "Kilsə";
 "type.amenity.place_of_worship.christian.mormon" = "İsa Məsihin Son Günlər Müqəddəsləri Kilsəsi";
 "type.amenity.place_of_worship.christian.jehovahs_witness" = "Yehovanın Şahidlərinin Padşahlıq Zalı";
-"type.amenity.place_of_worship.hindu" = "Məbəd";
+"type.amenity.place_of_worship.hindu" = "Hindu məbədi";
 "type.amenity.place_of_worship.jewish" = "Sinaqoq";
 "type.amenity.place_of_worship.muslim" = "Məscid";
-"type.amenity.place_of_worship.shinto" = "Məbəd";
-"type.amenity.place_of_worship.taoist" = "Məbəd";
+"type.amenity.place_of_worship.shinto" = "Şinto məbədi";
+"type.amenity.place_of_worship.taoist" = "Daos məbədi";
 "type.amenity.police" = "Polis";
 "type.amenity.post_box" = "Poçt qutusu";
 "type.amenity.post_office" = "Poçt şöbəsi";
-"type.post_office.post_partner" = "Post Partner";
+"type.post_office.post_partner" = "Poçt tərəfdaşı";
 "type.amenity.prison" = "Həbsxana";
 "type.amenity.pub" = "Pub";
 "type.amenity.public_bookcase" = "Kitab mübadiləsi";
@@ -141,24 +144,24 @@
 
 /********** Types: Recycling **********/
 
-"type.amenity.recycling.centre" = "Təkrar Emal Mərkəzi";
+"type.amenity.recycling.centre" = "Təkrar emal mərkəzi";
 "type.amenity.recycling" = "Təkrar emal konteyneri";
 "type.amenity.recycling.container" = "Təkrar emal konteyneri";
 "type.recycling.batteries" = "Batareyalar";
 "type.recycling.clothes" = "Geyim";
-"type.recycling.glass_bottles" = "Şüşə Butulkalar";
-"type.recycling.paper" = "Kağız Tullantıları";
-"type.recycling.plastic" = "Plastik Tullantılar";
-"type.recycling.plastic_bottles" = "Plastik Butulkalar";
+"type.recycling.glass_bottles" = "Şüşə butulkalar";
+"type.recycling.paper" = "Kağız tullantıları";
+"type.recycling.plastic" = "Plastik tullantılar";
+"type.recycling.plastic_bottles" = "Plastik butulkalar";
 "type.recycling.scrap_metal" = "Metal qırıntıları";
-"type.recycling.small_appliances" = "Elektron Tullantılar";
+"type.recycling.small_appliances" = "Elektron tullantılar";
 "type.recycling.cardboard" = "Karton";
 "type.recycling.cans" = "Qalay və alüminium qutular";
 "type.recycling.shoes" = "Ayaqqabı";
-"type.recycling.green_waste" = "Yaşıl/Üzvi Tullantılar";
-"type.recycling.cartons" = "İçki Kartonları";
+"type.recycling.green_waste" = "Yaşıl/üzvi tullantılar";
+"type.recycling.cartons" = "Karton içki qabları";
 "type.amenity.restaurant" = "Restoran";
-"type.amenity.sanitary_dump_station" = "Holding Tank Dump Station";
+"type.amenity.sanitary_dump_station" = "Çirkab su çənlərinin boşaldılması məntəqəsi";
 "type.amenity.school" = "Məktəb";
 
 /* Weather shelter (including sun shelters and natural rock shelters). */
@@ -167,70 +170,73 @@
 /* A weather shelter by the public transport stop. */
 "type.amenity.shelter.public_transport" = "Sığınacaq";
 
+/* A civil defence shelter that protects people during air raids, missile or drone strikes. */
+"type.amenity.shelter.bomb_shelter" = "Hava hücumları üçün sığınacaq";
+
 /* Compared to wilderness_hut its smaller and simpler, without a fireplace. */
-"type.amenity.shelter.basic_hut" = "Bivouac Daxması";
+"type.amenity.shelter.basic_hut" = "Gecələmə daxması";
 
 /* A traditional 3-walled shelter (one side open), suitable for overnight camping. */
-"type.amenity.shelter.lean_to" = "Lean-to Shelter";
+"type.amenity.shelter.lean_to" = "Bir tərəfi açıq sığınacaq";
 "type.amenity.public_bath" = "Hamam";
 "type.amenity.shower" = "Duş";
 "type.amenity.stripclub" = "Striptiz klubu";
-"type.amenity.taxi" = "Taksi";
+"type.amenity.taxi" = "Taksi dayanacağı";
 "type.amenity.telephone" = "Telefon";
 "type.amenity.theatre" = "Teatr";
 "type.amenity.toilets" = "Tualet";
 "type.toilets.yes" = "Tualet";
-"type.amenity.townhall" = "Şəhər zalı";
+"type.amenity.townhall" = "Bələdiyyə binası";
 "type.amenity.university" = "Universitet";
-"type.amenity.vending_machine" = "Vending Machine";
-"type.amenity.vending_machine.cigarettes" = "Siqaret Dispenseri";
-"type.amenity.vending_machine.coffee" = "Coffee Dispenser";
-"type.amenity.vending_machine.condoms" = "Condoms Dispenser";
-"type.amenity.vending_machine.drinks" = "Drinks Dispenser";
-"type.amenity.vending_machine.food" = "Food Dispenser";
-"type.amenity.vending_machine.newspapers" = "Newspaper Dispenser";
+"type.amenity.vending_machine" = "Satış avtomatı";
+"type.amenity.vending_machine.cigarettes" = "Siqaret satışı avtomatı";
+"type.amenity.vending_machine.coffee" = "Qəhvə avtomatı";
+"type.amenity.vending_machine.condoms" = "Prezervativ satışı avtomatı";
+"type.amenity.vending_machine.drinks" = "İçki satışı avtomatı";
+"type.amenity.vending_machine.food" = "Qida satışı avtomatı";
+"type.amenity.vending_machine.newspapers" = "Qəzet satışı avtomatı";
 "type.amenity.vending_machine.parking_tickets" = "Parkomat";
-"type.amenity.vending_machine.public_transport_tickets" = "Bilet satışı aparatı";
-"type.amenity.vending_machine.sweets" = "Sweets Dispenser";
-"type.amenity.vending_machine.excrement_bags" = "Excrement Bags Dispenser";
-"type.amenity.parcel_locker" = "Bağlana bilən qutu şkaflar";
-"type.amenity.vehicle_inspection" = "Avtomobilin yoxlanılması";
+"type.amenity.vending_machine.public_transport_tickets" = "Bilet satışı avtomatı";
+"type.amenity.vending_machine.sweets" = "Şirniyyat satışı avtomatı";
+"type.amenity.vending_machine.excrement_bags" = "Heyvan tullantıları üçün paket paylayıcısı";
+"type.amenity.parcel_locker" = "Bağlama terminalı";
+"type.amenity.vehicle_inspection" = "Texniki baxış məntəqəsi";
 "type.amenity.vending_machine.fuel" = "Yanacaq dispenseri";
 "type.amenity.veterinary" = "Baytar";
 "type.amenity.waste_basket" = "Zibil qabı";
 "type.amenity.waste_disposal" = "Zibil konteyneri";
 "type.amenity.waste_transfer_station" = "Tullantıların ötürülməsi stansiyası";
-"type.amenity.water_point" = "Karvanlar üçün su nöqtəsi";
-"type.amenity.water_point.drinking_water_no" = "Karvanlar üçün su nöqtəsi";
+"type.amenity.water_point" = "Su çənlərini doldurma məntəqəsi";
+"type.amenity.water_point.drinking_water_no" = "Su çənlərini doldurma məntəqəsi";
 "type.barrier" = "Maneə";
 "type.barrier.block" = "Blok";
-"type.barrier.bollard" = "Birbaşa";
-"type.barrier.border_control" = "Sərhəd Nəzarəti";
+"type.barrier.bollard" = "Maneə dirəyi";
+"type.barrier.border_control" = "Sərhəd nəzarəti";
 "type.barrier.chain" = "Zəncir";
-"type.barrier.city_wall" = "Şəhər Divarı";
+"type.barrier.city_wall" = "Şəhər divarı";
 "type.barrier.cycle_barrier" = "Velosiped maneəsi";
 "type.waterway.ditch" = "Drenaj xəndəyi";
 "type.waterway.ditch.intermittent" = "Müvəqqəti drenaj xəndəyi";
 "type.natural.water.moat" = "Xəndək";
-"type.natural.water.wastewater" = "Tullantı su";
+"type.natural.water.wastewater" = "Çirkab su hövzəsi";
 "type.barrier.entrance" = "Giriş";
 "type.barrier.fence" = "Hasar";
-"type.barrier.guard_rail" = "Guard Rail";
-"type.barrier.gate" = "Keçid";
-"type.barrier.hedge" = "Hasar";
-"type.barrier.kissing_gate" = "Keçid";
-"type.barrier.lift_gate" = "Lift Qapısı";
+"type.barrier.guard_rail" = "Yol kənarı qoruyucu sədd";
+"type.barrier.gate" = "Darvaza";
+"type.barrier.hedge" = "Canlı çəpər";
+"type.barrier.kissing_gate" = "Çəpərli piyada qapısı";
+"type.barrier.lift_gate" = "Şlaqbaum";
 "type.barrier.retaining_wall" = "İstinad divarı";
 "type.barrier.stile" = "Hasar nərdivanı";
 "type.barrier.turnstile" = "Turniket";
-"type.barrier.swing_gate" = "Yelləncək qapısı";
-"type.barrier.toll_booth" = "Sayğac";
+"type.barrier.swing_gate" = "Yana açılan şlaqbaum";
+"type.barrier.toll_booth" = "Ödəniş məntəqəsi";
 "type.barrier.wall" = "Divar";
 "type.boundary" = "Sərhəd";
 "type.boundary.administrative" = "İnzibati sərhəd";
 
 /* Borders between countries. */
-"type.boundary.administrative.2" = "Milli sərhəd";
+"type.boundary.administrative.2" = "Dövlət sərhədi";
 
 /* Country's primary subdivision borders, e.g. between regions, provinces, states.. */
 "type.boundary.administrative.3" = "Regional sərhəd";
@@ -238,7 +244,7 @@
 /* Country's primary subdivision borders, e.g. between regions, provinces, states.. */
 "type.boundary.administrative.4" = "Regional sərhəd";
 "type.boundary.national_park" = "Milli park";
-"type.boundary.aboriginal_lands" = "Yerli torpaqlar";
+"type.boundary.aboriginal_lands" = "Yerli xalqların torpaqları";
 "type.boundary.protected_area" = "Qorunan ərazi";
 "type.boundary.protected_area.1" = "Qorunan ərazi";
 "type.boundary.protected_area.2" = "Qorunan ərazi";
@@ -249,37 +255,37 @@
 "type.building" = "Bina";
 
 /* Duplicates [address] in strings.txt */
-"type.building.address" = "Address";
+"type.building.address" = "Ünvan";
 "type.building.construction" = "İnşa edilən bina";
 "type.building.has_parts" = "Bina";
 "type.building_part" = "Bina";
 "type.building.garage" = "Qaraj";
-"type.building.train_station" = "Stansiya Binası";
+"type.building.train_station" = "Stansiya binası";
 "type.building.warehouse" = "Anbar";
 "type.cemetery.grave" = "Qəbir";
 "type.craft" = "Sənətkarlıq";
 "type.craft.beekeeper" = "Arıçı";
 "type.craft.blacksmith" = "Dəmirçi";
-"type.craft.brewery" = "Pivə zavodu";
-"type.craft.caterer" = "Catering şirkəti";
+"type.craft.brewery" = "Kiçik pivə zavodu";
+"type.craft.caterer" = "Keyterinq xidməti";
 "type.craft.carpenter" = "Dülgər";
 "type.craft.confectionery" = "Şirniyyatçı";
 "type.craft.electrician" = "Elektrikçi";
-"type.craft.electronics_repair" = "Elektron təmirçi";
-"type.craft.gardener" = "Bağ təşkilatçısı";
+"type.craft.electronics_repair" = "Elektronika təmiri";
+"type.craft.gardener" = "Bağban";
 "type.craft.grinding_mill" = "Dəyirman";
 "type.craft.handicraft" = "Əl işi";
 
 /* Heating, Ventilation, and Air Conditioning */
-"type.craft.hvac" = "Kondisioner";
-"type.craft.key_cutter" = "Açar nüsxəsi";
+"type.craft.hvac" = "İsitmə, havalandırma və kondisioner xidməti";
+"type.craft.key_cutter" = "Açar hazırlanması";
 "type.craft.locksmith" = "Çilingər";
-"type.craft.metal_construction" = "Metal konstruksiyalar";
-"type.craft.painter" = "Rəssam";
-"type.craft.photographer" = "Fotostudiya";
-"type.shop.camera" = "Kamera Mağazası";
+"type.craft.metal_construction" = "Metal ustası";
+"type.craft.painter" = "Rəngsaz";
+"type.craft.photographer" = "Fotoqraf";
+"type.shop.camera" = "Fotoaparat mağazası";
 "type.craft.plumber" = "Santexnik";
-"type.craft.sawmill" = "Sawmill";
+"type.craft.sawmill" = "Taxta mişarlama sexi";
 "type.craft.shoemaker" = "Pinəçi";
 "type.craft.winery" = "Şərabçılıq";
 "type.craft.tailor" = "Dərzi";
@@ -289,14 +295,14 @@
 "type.cuisine.argentinian" = "Argentina mətbəxi";
 "type.cuisine.asian" = "Asiya mətbəxi";
 "type.cuisine.austrian" = "Avstriya mətbəxi";
-"type.cuisine.bagel" = "Simit";
+"type.cuisine.bagel" = "Beyql";
 "type.cuisine.balkan" = "Balkan mətbəxi";
 "type.cuisine.barbecue" = "Barbekü";
 "type.cuisine.bavarian" = "Bavariya mətbəxi";
-"type.cuisine.beef_bowl" = "Biftek boşqab";
+"type.cuisine.beef_bowl" = "Düyü üzərində mal əti";
 "type.cuisine.brazilian" = "Braziliya mətbəxi";
 "type.cuisine.breakfast" = "Səhər yeməyi";
-"type.cuisine.bubble_tea" = "Bubble Tea";
+"type.cuisine.bubble_tea" = "Tapioka kürəcikləri ilə çay";
 "type.cuisine.burger" = "Hamburger";
 "type.cuisine.buschenschank" = "Buschenschank";
 "type.cuisine.cake" = "Tort";
@@ -308,15 +314,15 @@
 "type.cuisine.croatian" = "Xorvat mətbəxi";
 "type.cuisine.curry" = "Karri";
 "type.cuisine.deli" = "Delikates";
-"type.cuisine.diner" = "Vaqon restoranı";
+"type.cuisine.diner" = "Amerika yeməkxanası";
 "type.cuisine.donut" = "Donut";
 "type.cuisine.ethiopian" = "Efiopiya mətbəxi";
 "type.cuisine.filipino" = "Filippin mətbəxi";
 "type.cuisine.fine_dining" = "Birinci dərəcəli restoran";
 "type.cuisine.fish" = "Balıq";
-"type.cuisine.fish_and_chips" = "Balıq və çips";
+"type.cuisine.fish_and_chips" = "Qızardılmış balıq və kartof";
 "type.cuisine.french" = "Fransız mətbəxi";
-"type.cuisine.friture" = "Qovurma";
+"type.cuisine.friture" = "Bol yağda qızardılan yeməklər";
 "type.cuisine.georgian" = "Gürcü mətbəxi";
 "type.cuisine.german" = "Alman mətbəxi";
 "type.cuisine.greek" = "Yunan mətbəxi";
@@ -328,9 +334,9 @@
 "type.cuisine.indian" = "Hind mətbəxi";
 "type.cuisine.indonesian" = "İndoneziya mətbəxi";
 "type.cuisine.international" = "Beynəlxalq mətbəx";
-"type.cuisine.irish" = "Irland mətbəxi";
-"type.cuisine.italian" = "Italyan mətbəxi";
-"type.cuisine.italian_pizza" = "Italyan, pizza";
+"type.cuisine.irish" = "İrland mətbəxi";
+"type.cuisine.italian" = "İtalyan mətbəxi";
+"type.cuisine.italian_pizza" = "İtalyan mətbəxi, pizza";
 "type.cuisine.japanese" = "Yapon mətbəxi";
 "type.cuisine.kebab" = "Kabab";
 "type.cuisine.korean" = "Koreya mətbəxi";
@@ -343,8 +349,8 @@
 "type.cuisine.mexican" = "Meksika mətbəxi";
 "type.cuisine.moroccan" = "Mərakeş mətbəxi";
 "type.cuisine.noodle" = "Əriştə";
-"type.cuisine.oriental" = "Uzaq Şərq mətbəxi";
-"type.cuisine.pancake" = "Müşahidə";
+"type.cuisine.oriental" = "Şərqi Asiya mətbəxi";
+"type.cuisine.pancake" = "Pankek";
 "type.cuisine.pasta" = "Makaron";
 "type.cuisine.persian" = "İran mətbəxi";
 "type.cuisine.peruvian" = "Peru mətbəxi";
@@ -356,26 +362,26 @@
 "type.cuisine.russian" = "Rus mətbəxi";
 "type.cuisine.sandwich" = "Sendviç";
 "type.cuisine.sausage" = "Kolbasa";
-"type.cuisine.savory_pancakes" = "Açılış";
+"type.cuisine.savory_pancakes" = "Duzlu pankeklər";
 "type.cuisine.seafood" = "Dəniz məhsulları";
-"type.cuisine.shawarma" = "Shawarma";
-"type.cuisine.soba" = "Əriştə";
-"type.cuisine.spanish" = "Ispan mətbəxi";
-"type.cuisine.steak_house" = "Steakhouse";
+"type.cuisine.shawarma" = "Şaurma";
+"type.cuisine.soba" = "Qarabaşaq əriştəsi";
+"type.cuisine.spanish" = "İspan mətbəxi";
+"type.cuisine.steak_house" = "Steyk restoranı";
 "type.cuisine.sushi" = "Suşi";
 "type.cuisine.tapas" = "Tapas";
 "type.cuisine.tea" = "Çay";
 "type.cuisine.thai" = "Tay mətbəxi";
 "type.cuisine.turkish" = "Türk mətbəxi";
-"type.cuisine.uzbek" = "Özbək";
+"type.cuisine.uzbek" = "Özbək mətbəxi";
 "type.cuisine.vegan" = "Vegan mətbəxi";
 "type.cuisine.vegetarian" = "Vegetarian mətbəxi";
 "type.cuisine.vietnamese" = "Vyetnam mətbəxi";
-"type.emergency" = "Təcili";
-"type.emergency.assembly_point" = "Təcili toplaşma məntəqəsi";
-"type.emergency.defibrillator" = "Defibrilator";
-"type.emergency.fire_hydrant" = "Yanğın Söndürən";
-"type.emergency.phone" = "Təcili telefon";
+"type.emergency" = "Fövqəladə hallar";
+"type.emergency.assembly_point" = "Fövqəladə hallarda toplanış məntəqəsi";
+"type.emergency.defibrillator" = "Defibrilyator";
+"type.emergency.fire_hydrant" = "Yanğın hidrantı";
+"type.emergency.phone" = "Təcili zənglər üçün telefon";
 
 /* A place where a lifeguard is on duty. */
 "type.emergency.lifeguard" = "Xilasedici";
@@ -388,33 +394,33 @@
 
 /* This is for main/primary entrances, for secondary entrances see type.entrance */
 "type.entrance.main" = "Əsas giriş";
-"type.entrance.exit" = "Çıx";
-"type.fee.yes" = "$";
+"type.entrance.exit" = "Çıxış";
+"type.fee.yes" = "₼";
 "type.fee.no" = "Pulsuz";
-"type.healthcare.laboratory" = "Tibbi Laboratoriya";
+"type.healthcare.laboratory" = "Tibbi laboratoriya";
 "type.healthcare.physiotherapist" = "Fizioterapevt";
 "type.healthcare.alternative" = "Alternativ tibb";
-"type.healthcare.audiologist" = "Audiologiya";
-"type.healthcare.blood_donation" = "Qan Donorluğu Mərkəzi";
-"type.healthcare.optometrist" = "Optometriya";
-"type.healthcare.podiatrist" = "Podiatriya";
-"type.healthcare.psychotherapist" = "Psixoterapiya";
-"type.healthcare.sample_collection" = "Nümunə götürmə";
+"type.healthcare.audiologist" = "Audioloq";
+"type.healthcare.blood_donation" = "Qan donorluğu mərkəzi";
+"type.healthcare.optometrist" = "Optometrist";
+"type.healthcare.podiatrist" = "Podiatr";
+"type.healthcare.psychotherapist" = "Psixoterapevt";
+"type.healthcare.sample_collection" = "Analiz üçün nümunə qəbulu məntəqəsi";
 "type.healthcare.speech_therapist" = "Loqopediya";
 
 
 /********** Types: Roads **********/
 
 "type.highway" = "Avtomobil yolu";
-"type.highway.bridleway" = "Atlı yolu";
+"type.highway.bridleway" = "Atlılar üçün yol";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.bridleway.bridge" = "Körpü";
-"type.highway.bridleway.permissive" = "Atlı yolu";
+"type.highway.bridleway.permissive" = "Atlılar üçün yol";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.bridleway.tunnel" = "Tunel";
-"type.highway.busway" = "Şəxsi avtobus marşrutu";
+"type.highway.busway" = "Avtobuslar üçün ayrılmış yol";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.busway.bridge" = "Körpü";
@@ -422,7 +428,7 @@
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.busway.tunnel" = "Tunel";
 "type.highway.bus_stop" = "Avtobus dayanacağı";
-"type.highway.construction" = "Tikili Yol";
+"type.highway.construction" = "Tikilməkdə olan yol";
 "type.highway.cycleway" = "Velosiped yolu";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
@@ -432,52 +438,52 @@
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.cycleway.tunnel" = "Tunel";
 "type.highway.elevator" = "Lift";
-"type.highway.footway" = "Səki";
+"type.highway.footway" = "Piyada yolu";
 "type.highway.footway.sidewalk" = "Səki";
 "type.highway.footway.crossing" = "Piyada keçidi";
 "type.highway.footway.area" = "Piyada ərazisi";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
-"type.highway.footway.bridge" = "Körpü";
+"type.highway.footway.bridge" = "Piyada körpüsü";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
-"type.highway.footway.tunnel" = "Tunel";
-"type.highway.ford" = "Keçid";
-"type.highway.living_street" = "Küçə";
+"type.highway.footway.tunnel" = "Piyada tuneli";
+"type.highway.ford" = "Dayaz su keçidi";
+"type.highway.living_street" = "Yaşayış zonası";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.living_street.bridge" = "Körpü";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.living_street.tunnel" = "Tunel";
-"type.highway.motorway" = "Avtomobil yolu";
+"type.highway.motorway" = "Avtomagistral";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
-"type.highway.motorway.bridge" = "Körpü";
+"type.highway.motorway.bridge" = "Avtomagistral körpüsü";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
-"type.highway.motorway.tunnel" = "Tunel";
-"type.highway.motorway_junction" = "Çıx";
-"type.highway.motorway_link" = "Magistral yol enişi";
+"type.highway.motorway.tunnel" = "Avtomagistral tuneli";
+"type.highway.motorway_junction" = "Yoldan çıxış";
+"type.highway.motorway_link" = "Avtomagistrala giriş/çıxış yolu";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.motorway_link.bridge" = "Körpü";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.motorway_link.tunnel" = "Tunel";
-"type.highway.path" = "Yol";
+"type.highway.path" = "Cığır";
 
 /* Hiking trail tagged as sac_scale=demanding_mountain_hiking (3 of 6) or trail_visibility=bad. */
 "type.highway.path.difficult" = "Çətin və ya zəif görünən cığır";
 
 /* Hiking trail tagged as sac_scale=alpine_hiking (4+ of 6) or trail_visibility=horrible or more extreme. */
-"type.highway.path.expert" = "Çox çətin və ya fərqlənməyən cığır";
-"type.highway.path.bicycle" = "Velosiped və Gəzinti Yolu";
-"type.highway.footway.bicycle" = "Velosiped və Gəzinti Yolu";
+"type.highway.path.expert" = "Çox çətin və ya seçilməyən cığır";
+"type.highway.path.bicycle" = "Velosiped və piyada yolu";
+"type.highway.footway.bicycle" = "Velosiped və piyada yolu";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.path.bridge" = "Körpü";
-"type.highway.path.horse" = "Atlı yolu";
+"type.highway.path.horse" = "Atlılar üçün yol";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.path.tunnel" = "Tunel";
@@ -485,13 +491,13 @@
 "type.highway.pedestrian.area" = "Piyada ərazisi";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
-"type.highway.pedestrian.bridge" = "Körpü";
+"type.highway.pedestrian.bridge" = "Piyada körpüsü";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
-"type.highway.pedestrian.tunnel" = "Tunel";
+"type.highway.pedestrian.tunnel" = "Piyada tuneli";
 
 /* Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. */
-"type.highway.platform" = "Minib-düşmə yeri";
+"type.highway.platform" = "Minmə-düşmə yeri";
 "type.highway.primary" = "Əsas yol";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
@@ -499,7 +505,7 @@
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.primary.tunnel" = "Tunel";
-"type.highway.primary_link" = "Əsas yol";
+"type.highway.primary_link" = "Əsas yola giriş/çıxış yolu";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.primary_link.bridge" = "Körpü";
@@ -507,8 +513,8 @@
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.primary_link.tunnel" = "Tunel";
 "type.highway.raceway" = "Yarış yolu";
-"type.highway.residential" = "Küçə";
-"type.highway.residential.area" = "Küçə";
+"type.highway.residential" = "Yaşayış küçəsi";
+"type.highway.residential.area" = "Yaşayış küçəsi";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.residential.bridge" = "Körpü";
@@ -526,31 +532,31 @@
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.road.tunnel" = "Tunel";
-"type.highway.secondary" = "Yan yol";
+"type.highway.secondary" = "İkinci dərəcəli yol";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.secondary.bridge" = "Körpü";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.secondary.tunnel" = "Tunel";
-"type.highway.secondary_link" = "Yan yol";
+"type.highway.secondary_link" = "İkinci dərəcəli yola giriş/çıxış yolu";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.secondary_link.bridge" = "Körpü";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.secondary_link.tunnel" = "Tunel";
-"type.highway.service" = "Xidmət Yolu";
-"type.highway.service.area" = "Xidmət Yolu";
+"type.highway.service" = "Xidmət yolu";
+"type.highway.service.area" = "Xidmət yolu";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.service.bridge" = "Körpü";
-"type.highway.service.driveway" = "Xidmət Yolu";
-"type.highway.service.parking_aisle" = "Park dəhlizi";
+"type.highway.service.driveway" = "Giriş yolu";
+"type.highway.service.parking_aisle" = "Dayanacaqda keçid yolu";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.service.tunnel" = "Tunel";
-"type.highway.services" = "Xidmət Sahəsi";
+"type.highway.services" = "Yolüstü xidmət sahəsi";
 "type.highway.speed_camera" = "Sürət kamerası";
 "type.highway.steps" = "Pilləkənlər";
 
@@ -559,48 +565,48 @@
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.steps.tunnel" = "Tunel";
-"type.highway.ladder" = "Ladder";
-"type.highway.tertiary" = "Üçüncü yol";
+"type.highway.ladder" = "Nərdivan";
+"type.highway.tertiary" = "Üçüncü dərəcəli yol";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.tertiary.bridge" = "Körpü";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.tertiary.tunnel" = "Tunel";
-"type.highway.tertiary_link" = "Üçüncü yol enişi";
+"type.highway.tertiary_link" = "Üçüncü dərəcəli yola giriş/çıxış yolu";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.tertiary_link.bridge" = "Körpü";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.tertiary_link.tunnel" = "Tunel";
-"type.highway.track" = "Uçuş zolağı";
-"type.highway.track.area" = "Uçuş zolağı";
+"type.highway.track" = "Təsərrüfat yolu";
+"type.highway.track.area" = "Təsərrüfat yolu";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.track.bridge" = "Körpü";
-"type.highway.track.grade1" = "Uçuş zolağı";
-"type.highway.track.no.access" = "Uçuş zolağı";
+"type.highway.track.grade1" = "Təsərrüfat yolu";
+"type.highway.track.no.access" = "Təsərrüfat yolu";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.track.tunnel" = "Tunel";
 "type.highway.traffic_signals" = "İşıqfor";
-"type.highway.trunk" = "Dövlət şossesi";
+"type.highway.trunk" = "Magistral yol";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.trunk.bridge" = "Körpü";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.trunk.tunnel" = "Tunel";
-"type.highway.trunk_link" = "Dövlət şossesi";
+"type.highway.trunk_link" = "Magistral yola giriş/çıxış yolu";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.trunk_link.bridge" = "Körpü";
 
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.trunk_link.tunnel" = "Tunel";
-"type.highway.unclassified" = "Yan yol";
-"type.highway.unclassified.area" = "Yan yol";
+"type.highway.unclassified" = "Yerli əhəmiyyətli yol";
+"type.highway.unclassified.area" = "Yerli əhəmiyyətli yol";
 
 /* Default translation for type.highway.*.bridge aliases; individual types can override it. */
 "type.highway.unclassified.bridge" = "Körpü";
@@ -608,39 +614,39 @@
 /* Default translation for type.highway.*.tunnel aliases; individual types can override it. */
 "type.highway.unclassified.tunnel" = "Tunel";
 "type.area_highway.cycleway" = "Velosiped yolu";
-"type.area_highway.footway" = "Səki";
-"type.area_highway.living_street" = "Küçə";
-"type.area_highway.motorway" = "Avtomobil yolu";
-"type.area_highway.path" = "Yol";
+"type.area_highway.footway" = "Piyada yolu";
+"type.area_highway.living_street" = "Yaşayış zonası";
+"type.area_highway.motorway" = "Avtomagistral";
+"type.area_highway.path" = "Cığır";
 "type.area_highway.pedestrian" = "Piyadalar üçün küçə";
 "type.area_highway.primary" = "Əsas yol";
-"type.area_highway.residential" = "Küçə";
-"type.area_highway.secondary" = "Yan yol";
-"type.area_highway.service" = "Xidmət Yolu";
-"type.area_highway.tertiary" = "Üçüncü yol";
+"type.area_highway.residential" = "Yaşayış küçəsi";
+"type.area_highway.secondary" = "İkinci dərəcəli yol";
+"type.area_highway.service" = "Xidmət yolu";
+"type.area_highway.tertiary" = "Üçüncü dərəcəli yol";
 "type.area_highway.steps" = "Pilləkənlər";
-"type.area_highway.track" = "Uçuş zolağı";
-"type.area_highway.trunk" = "Dövlət şossesi";
-"type.area_highway.unclassified" = "Yan yol";
+"type.area_highway.track" = "Təsərrüfat yolu";
+"type.area_highway.trunk" = "Magistral yol";
+"type.area_highway.unclassified" = "Yerli əhəmiyyətli yol";
 "type.highway.world_level" = "highway-world_level";
 "type.highway.world_towns_level" = "highway-world_towns_level";
 
 
 /********** Types: Historic **********/
 
-"type.historic" = "Tarix";
-"type.historic.aircraft" = "Tarixi Təyyarə";
-"type.historic.anchor" = "Tarixi Çapa";
+"type.historic" = "Tarixi obyekt";
+"type.historic.aircraft" = "Tarixi təyyarə";
+"type.historic.anchor" = "Tarixi lövbər";
 "type.historic.archaeological_site" = "Arxeoloji sahə";
-"type.historic.battlefield" = "Döyüş Meydanı";
+"type.historic.battlefield" = "Tarixi döyüş meydanı";
 "type.historic.boundary_stone" = "Sərhəd daşı";
 "type.historic.cannon" = "Top";
 "type.historic.castle" = "Möhkəmləndirilmiş qala";
-"type.historic.castle.castrum" = "Kastra";
+"type.historic.castle.castrum" = "Roma qalası";
 "type.historic.castle.defensive" = "Möhkəmləndirilmiş qala";
 "type.historic.castle.fortified_church" = "Möhkəmləndirilmiş kilsə";
 "type.historic.castle.fortress" = "Qala";
-"type.historic.castle.hillfort" = "Hill qalası";
+"type.historic.castle.hillfort" = "Təpə qalası";
 "type.historic.castle.kremlin" = "Kreml";
 "type.historic.castle.manor" = "Malikanə";
 "type.historic.castle.palace" = "Saray";
@@ -648,23 +654,23 @@
 "type.historic.castle.stately" = "Qala";
 "type.historic.city_gate" = "Şəhər qapısı";
 "type.man_made.ceremonial_gate" = "Mərasim qapısı";
-"type.historic.citywalls" = "Şəhər Divarı";
+"type.historic.citywalls" = "Şəhər divarı";
 "type.historic.fort" = "Qala";
 "type.historic.gallows" = "Dar ağacı";
-"type.historic.locomotive" = "Tarixi Lokomotiv";
+"type.historic.locomotive" = "Tarixi lokomotiv";
 "type.historic.memorial" = "Abidə";
-"type.historic.memorial.cross" = "Xatirə xaç";
+"type.historic.memorial.cross" = "Xatirə xaçı";
 "type.historic.memorial.plaque" = "Xatirə lövhəsi";
 "type.historic.memorial.sculpture" = "Heykəl";
 "type.historic.memorial.statue" = "Heykəl";
-"type.historic.memorial.stolperstein" = "Büdrəmə daşları";
-"type.historic.stone" = "Tarixi Daş";
+"type.historic.memorial.stolperstein" = "Xatirə daşı (Stolperstein)";
+"type.historic.stone" = "Tarixi daş";
 "type.historic.memorial.war_memorial" = "Müharibə abidəsi";
-"type.historic.mine" = "Tarixi Mədən";
+"type.historic.mine" = "Tarixi mədən";
 "type.historic.monument" = "Abidə";
 "type.historic.pillory" = "Boyunduruq";
-"type.historic.ruins" = "Xarabalar";
-"type.historic.ship" = "Attraksionlar";
+"type.historic.ruins" = "Tarixi xarabalıqlar";
+"type.historic.ship" = "Gəmi";
 "type.historic.tank" = "Tarixi tank";
 "type.historic.tomb" = "Türbə";
 
@@ -672,9 +678,9 @@
 "type.man_made.cross" = "Xaç";
 
 /* Usually a Christian historical cross placed along a road. */
-"type.historic.wayside_cross" = "Xristian xaç";
-"type.historic.wayside_shrine" = "Məbəd";
-"type.historic.wreck" = "Gəmi qəzası";
+"type.historic.wayside_cross" = "Yolkənarı xaç";
+"type.historic.wayside_shrine" = "Yolkənarı ziyarətgah";
+"type.historic.wreck" = "Gəmi qalıqları";
 
 /* Do not translate. Here to avoid untranslated debug toast. */
 "type.hwtag" = "hwtag";
@@ -716,106 +722,106 @@
 "type.hwtag.yesfoot" = "hwtag-yesfoot";
 "type.internet_access" = "İnternet";
 "type.internet_access.wlan" = "İnternet";
-"type.junction" = "Qovşaq nöqtəsi";
-"type.junction.circular" = "Dairəvi";
-"type.junction.roundabout" = "Dairəvi";
+"type.junction" = "Yol qovşağı";
+"type.junction.circular" = "Dairəvi yolayrıcı";
+"type.junction.roundabout" = "Dairəvi yolayrıcı";
 "type.landuse" = "Torpaqdan istifadə";
-"type.landuse.allotments" = "Ayrılmalar";
+"type.landuse.allotments" = "Bağçılıq sahələri";
 "type.landuse.basin" = "Hövzə";
 "type.landuse.basin.intermittent" = "Müvəqqəti hövzə";
-"type.landuse.brownfield" = "Tərk edilmiş Sənaye Zonası";
+"type.landuse.brownfield" = "Tərk edilmiş sənaye sahəsi";
 
 /* In most (European) countries, сemeteries are usually independent of places of worship (e.g. military cemeteries), while grave yards are usually the yard of a place of worship. */
-"type.landuse.cemetery" = "Məzarlıq";
+"type.landuse.cemetery" = "Qəbiristanlıq";
 
 /* In most (European) countries, сemeteries are usually independent of places of worship (e.g. military cemeteries), while grave yards are usually the yard of a place of worship. */
 "type.landuse.cemetery.christian" = "Xristian qəbiristanlığı";
-"type.landuse.religious" = "Kilsə rayonu";
-"type.landuse.churchyard" = "Kilsə rayonu";
-"type.landuse.commercial" = "Kommersiya";
-"type.landuse.construction" = "Struktur";
-"type.landuse.education" = "Educational Facility";
-"type.landuse.farmland" = "Kənd Təsərrüfatı Torpaqları";
-"type.landuse.farmyard" = "Ferma rayonu";
-"type.landuse.field" = "Ərazi";
+"type.landuse.religious" = "Kilsə həyəti";
+"type.landuse.churchyard" = "Kilsə həyəti";
+"type.landuse.commercial" = "Ticarət sahəsi";
+"type.landuse.construction" = "Tikinti sahəsi";
+"type.landuse.education" = "Təhsil müəssisəsi";
+"type.landuse.farmland" = "Kənd təsərrüfatı torpaqları";
+"type.landuse.farmyard" = "Ferma həyəti";
+"type.landuse.field" = "Tarla";
 "type.landuse.flowerbed" = "Çiçəklik";
 "type.landuse.forest" = "Meşə";
-"type.landuse.forest.coniferous" = "Şam meşəsi";
-"type.landuse.forest.deciduous" = "Meşə";
-"type.landuse.forest.mixed" = "Meşə";
+"type.landuse.forest.coniferous" = "İynəyarpaqlı meşə";
+"type.landuse.forest.deciduous" = "Yarpağını tökən ağaclardan ibarət meşə";
+"type.landuse.forest.mixed" = "Qarışıq meşə";
 "type.landuse.garages" = "Qarajlar";
 "type.landuse.grass" = "Ot";
-"type.landuse.greenfield" = "Yaşıl sahə";
-"type.landuse.greenhouse_horticulture" = "Qış bağı";
+"type.landuse.greenfield" = "Tikinti üçün ayrılmış sahə";
+"type.landuse.greenhouse_horticulture" = "İstixana";
 "type.landuse.industrial" = "Sənaye sahəsi";
-"type.landuse.landfill" = "Poliqon";
+"type.landuse.landfill" = "Tullantı poliqonu";
 "type.landuse.meadow" = "Çəmən";
-"type.landuse.military" = "Hərbi Bölgə";
+"type.landuse.military" = "Hərbi ərazi";
 "type.landuse.orchard" = "Meyvə bağı";
-"type.landuse.quarry" = "Daş çuxuru";
-"type.landuse.railway" = "Dəmir yolu binası";
+"type.landuse.quarry" = "Karxana";
+"type.landuse.railway" = "Dəmir yolu ərazisi";
 "type.landuse.recreation_ground" = "İstirahət zonası";
 "type.landuse.residential" = "Yaşayış sahəsi";
 "type.landuse.retail" = "Pərakəndə satış sahəsi";
-"type.landuse.salt_pond" = "Üzgüçülük hovuzu";
+"type.landuse.salt_pond" = "Duz hovuzu";
 "type.landuse.village_green" = "Torpaq";
 "type.landuse.vineyard" = "Üzüm bağı";
-"type.landuse.plant_nursery" = "Plant Nursery";
+"type.landuse.plant_nursery" = "Tinglik";
 "type.leisure" = "İstirahət üçün yer";
-"type.leisure.common" = "İctimai domen";
-"type.leisure.dog_park" = "İt sahəsi";
-"type.leisure.escape_game" = "Escape Room";
-"type.leisure.fitness_centre" = "Fitness mərkəzi";
-"type.leisure.fitness_station" = "Açıq Hava İdman Sahəsi";
+"type.leisure.common" = "İctimai istifadə üçün torpaq";
+"type.leisure.dog_park" = "İt parkı";
+"type.leisure.escape_game" = "Kvest otağı";
+"type.leisure.fitness_centre" = "Fitnes mərkəzi";
+"type.leisure.fitness_station" = "Açıq havada idman qurğuları";
 "type.leisure.dance" = "Rəqs zalı";
 "type.leisure.garden" = "Bağ";
 "type.leisure.garden.residential" = "Yaşayış bağı";
-"type.leisure.golf_course" = "Qolf Kursu";
+"type.leisure.golf_course" = "Qolf meydançası";
 "type.leisure.miniature_golf" = "Minigolf";
-"type.leisure.hackerspace" = "Hackerspace";
-"type.leisure.ice_rink" = "Buz Meydançası";
-"type.leisure.marina" = "Liman";
-"type.leisure.nature_reserve" = "Təbii qoruq";
+"type.leisure.hackerspace" = "Texniki yaradıcılıq emalatxanası";
+"type.leisure.ice_rink" = "Buz meydançası";
+"type.leisure.marina" = "Yaxta limanı";
+"type.leisure.nature_reserve" = "Təbiət qoruğu";
 "type.leisure.bird_hide" = "Quş müşahidə sığınacağı";
-"type.leisure.outdoor_seating" = "Açıq oturma";
-"type.leisure.firepit" = "Firepit";
+"type.leisure.outdoor_seating" = "Açıq havada oturacaqlar";
+"type.leisure.firepit" = "Ocaq yeri";
 "type.leisure.park" = "Park";
-"type.leisure.park.no.access" = "Park";
+"type.leisure.park.no.access" = "Şəxsi park";
 "type.leisure.park.permissive" = "Park";
-"type.leisure.park.private" = "Park";
+"type.leisure.park.private" = "Şəxsi park";
 "type.leisure.picnic_table" = "Piknik masası";
-"type.leisure.pitch" = "İdman sahəsi";
+"type.leisure.pitch" = "İdman meydançası";
 "type.leisure.playground" = "Oyun meydançası";
 "type.leisure.recreation_ground" = "İstirahət zonası";
 "type.leisure.sauna" = "Sauna";
-"type.leisure.slipway" = "Xizək";
-"type.leisure.sports_centre" = "Fitness mərkəzi";
-"type.sport.climbing" = "Dırmanma Mərkəzi";
-"type.sport.yoga" = "Yoga Studio";
+"type.leisure.slipway" = "Qayıqların suya endirildiyi yer";
+"type.leisure.sports_centre" = "İdman mərkəzi";
+"type.sport.climbing" = "Dırmanma mərkəzi";
+"type.sport.yoga" = "Yoqa studiyası";
 "type.leisure.stadium" = "Stadion";
 "type.leisure.swimming_pool" = "Üzgüçülük hovuzu";
 "type.leisure.swimming_pool.private" = "Üzgüçülük hovuzu";
 "type.leisure.track" = "İdman treki";
 "type.leisure.track.area" = "İdman treki";
 "type.leisure.water_park" = "Su parkı";
-"type.leisure.beach_resort" = "Çimərlik kurort";
-"type.man_made" = "İnsan istehsalı";
-"type.man_made.breakwater" = "Dalğalar";
-"type.man_made.cairn" = "Kurqan";
+"type.leisure.beach_resort" = "Çimərlik kurortu";
+"type.man_made" = "İnsan tərəfindən yaradılmış obyekt";
+"type.man_made.breakwater" = "Dalğaqıran";
+"type.man_made.cairn" = "Daş yığını";
 "type.man_made.chimney" = "Zavod bacası";
-"type.man_made.cutline" = "Kəsmə xətti";
-"type.man_made.survey_point" = "Survey Point";
+"type.man_made.cutline" = "Meşədə açılmış zolaq";
+"type.man_made.survey_point" = "Geodeziya məntəqəsi";
 "type.man_made.flagpole" = "Bayraq dirəyi";
 "type.man_made.lighthouse" = "Mayak";
-"type.man_made.mast" = "Birbaşa";
-"type.man_made.pier" = "Dok";
-"type.man_made.pipeline" = "Boru";
+"type.man_made.mast" = "Dirək";
+"type.man_made.pier" = "Yanalma körpüsü";
+"type.man_made.pipeline" = "Boru kəməri";
 "type.man_made.pipeline.overground" = "Yerüstü boru kəməri";
 
 /* A covered water storage reservoir, usually for drinking water */
 "type.man_made.reservoir_covered" = "Örtülü su anbarı";
-"type.man_made.silo" = "Anbar";
-"type.man_made.storage_tank" = "Saxlama tankı";
+"type.man_made.silo" = "Silos anbarı";
+"type.man_made.storage_tank" = "Saxlama çəni";
 "type.man_made.surveillance" = "Təhlükəsizlik kamerası";
 "type.man_made.tower" = "Qüllə";
 
@@ -829,18 +835,18 @@
 "type.man_made.petroleum_well" = "Neft və ya qaz quyusu";
 
 /* A tower/mast constructed to burn off excess gas. */
-"type.man_made.flare" = "Qaz çırağı";
-"type.man_made.wastewater_plant" = "Çirkab Su Zavodu";
+"type.man_made.flare" = "Qaz məşəli";
+"type.man_made.wastewater_plant" = "Çirkab suların təmizlənməsi qurğusu";
 "type.man_made.water_tap" = "Su kranı";
 "type.man_made.water_tap.drinking_water_no" = "Su kranı";
-"type.man_made.water_tower" = "Su qalası";
+"type.man_made.water_tower" = "Su qülləsi";
 "type.man_made.water_well" = "Su quyusu";
 "type.man_made.water_well.drinking_water_no" = "Su quyusu";
 
 /* A facility that treats and supplies drinking water */
 "type.man_made.water_works" = "Su təmizləmə qurğusu";
 "type.man_made.windmill" = "Yel dəyirmanı";
-"type.man_made.works" = "Sənaye İşləri";
+"type.man_made.works" = "Sənaye müəssisəsi";
 
 /* Do not translate. Here to avoid untranslated debug toast. */
 "type.mapswithme" = "mapswithme";
@@ -848,36 +854,36 @@
 /* Do not translate. Here to avoid untranslated debug toast. */
 "type.mapswithme.grid" = "mapswithme-grid";
 "type.military" = "Hərbi";
-"type.military.bunker" = "Sığınacaq";
-"type.mountain_pass" = "Boğaz";
+"type.military.bunker" = "Bunker";
+"type.mountain_pass" = "Aşırım";
 "type.natural" = "Təbiət";
 
 /* A rocky land cover. */
 "type.natural.bare_rock" = "Çılpaq qaya";
 
 /* A land cover consisting of rounded rock fragments (pebbles) on a beach or riverbed. */
-"type.natural.shingle" = "Şingle";
+"type.natural.shingle" = "Çınqıllıq";
 
 /* A loose surface consisting of angular, sharp stones. Usually on a mountain slope and prone to landslides. */
-"type.natural.scree" = "Scree";
-"type.natural.bay" = "Bay";
+"type.natural.scree" = "Daş töküntüsü";
+"type.natural.bay" = "Körfəz";
 "type.natural.beach" = "Çimərlik";
 "type.natural.beach.sand" = "Qum çimərliyi";
-"type.natural.beach.gravel" = "Çakıl çimərliyi";
+"type.natural.beach.gravel" = "Çınqıllı çimərlik";
 "type.natural.cape" = "Burun";
-"type.natural.cave_entrance" = "Mağara";
+"type.natural.cave_entrance" = "Mağara girişi";
 "type.natural.cliff" = "Uçurum";
-"type.natural.earth_bank" = "Uçurum";
-"type.man_made.embankment" = "Set";
+"type.natural.earth_bank" = "Torpaq yamacı";
+"type.man_made.embankment" = "Tökmə bənd";
 "type.natural.coastline" = "Sahil xətti";
-"type.natural.desert" = "Desert";
+"type.natural.desert" = "Səhra";
 "type.natural.geyser" = "Geyzer";
 "type.natural.glacier" = "Buzlaq";
-"type.natural.grassland" = "Campo";
-"type.natural.heath" = "Buş";
-"type.natural.hot_spring" = "Spa";
+"type.natural.grassland" = "Otluq";
+"type.natural.heath" = "Alçaq kolluq";
+"type.natural.hot_spring" = "İsti bulaq";
 "type.natural.water.lake" = "Göl";
-"type.natural.water.lock" = "Kilid otağı";
+"type.natural.water.lock" = "Şlüz kamerası";
 "type.natural.water.pond" = "Gölməçə";
 "type.natural.water.reservoir" = "Su anbarı";
 "type.natural.water.basin" = "Hövzə";
@@ -886,36 +892,36 @@
 "type.natural.land" = "Torpaq";
 "type.natural.meadow" = "Çəmən";
 "type.natural.orchard" = "Meyvə bağı";
-"type.natural.peak" = "Pik";
+"type.natural.peak" = "Zirvə";
 "type.natural.hill" = "Təpə";
 "type.natural.arch" = "Daş qövs";
 "type.natural.saddle" = "Dağ yəhəri";
 "type.natural.rock" = "Qaya";
-"type.natural.scrub" = "Kollar";
-"type.natural.spring" = "Bahar";
-"type.natural.spring.drinking_water_no" = "Bahar";
+"type.natural.scrub" = "Kolluq";
+"type.natural.spring" = "Təbii bulaq";
+"type.natural.spring.drinking_water_no" = "Təbii bulaq";
 "type.natural.strait" = "Boğaz";
 "type.natural.tree_row" = "Ağac cərgəsi";
-"type.natural.vineyard" = "Bond";
+"type.natural.vineyard" = "Üzüm bağı";
 "type.natural.volcano" = "Vulkan";
 "type.natural.volcano.active" = "Fəal vulkan";
 "type.natural.water" = "Su hövzəsi";
 "type.natural.wetland" = "Bataqlıq";
 "type.natural.wetland.bog" = "Bataqlıq";
 "type.natural.wetland.marsh" = "Bataqlıq";
-"type.noexit" = "Çıxılmaz";
+"type.noexit" = "Dalan";
 "type.office" = "Ofis";
 "type.office.architect" = "Memar ofisi";
 "type.office.company" = "Şirkət ofisi";
 "type.office.educational_institution" = "Təhsil müəssisəsi";
 "type.office.estate_agent" = "Əmlak agenti";
-"type.office.government" = "Hökumət Ofisi";
-"type.office.insurance" = "Sığorta Agentliyi";
-"type.office.lawyer" = "Hüquq firması";
-"type.office.ngo" = "QHT binası";
-"type.office.telecommunication" = "Mobil telefon operatoru";
-"type.organic.only" = "Organic";
-"type.organic.yes" = "Organic";
+"type.office.government" = "Dövlət idarəsi";
+"type.office.insurance" = "Sığorta ofisi";
+"type.office.lawyer" = "Vəkil";
+"type.office.ngo" = "Qeyri-hökumət təşkilatı";
+"type.office.telecommunication" = "Telekommunikasiya şirkəti";
+"type.organic.only" = "Orqanik";
+"type.organic.yes" = "Orqanik";
 "type.place.city" = "Şəhər";
 "type.place.city.capital" = "Paytaxt";
 "type.place.city.capital.10" = "Şəhər";
@@ -930,103 +936,103 @@
 "type.place.city.capital.9" = "Şəhər";
 "type.place.continent" = "Qitə";
 "type.place.country" = "Ölkə";
-"type.place.county" = "Kənd";
+"type.place.county" = "Rayon";
 "type.place.farm" = "Ferma";
 "type.place.hamlet" = "Oba";
 "type.place.island" = "Ada";
-"type.place.islet" = "Ada";
-"type.place.isolated_dwelling" = "Mənzil";
-"type.place.locality" = "Rayon";
+"type.place.islet" = "Adacıq";
+"type.place.isolated_dwelling" = "Tənha yaşayış yeri";
+"type.place.locality" = "Ərazi";
 
 /* Named part of a city or town, bigger than place=neighbourhood and smaller than place=suburb (Wiki: https://wiki.openstreetmap.org/wiki/Tag:place%3Dquarter) */
-"type.place.quarter" = "Qonşuluq";
+"type.place.quarter" = "Məhəllə";
 
 /* Named part of a city, town or suburb, smaller than place=quarter (Wiki: https://wiki.openstreetmap.org/wiki/Neighbourhood) */
-"type.place.neighbourhood" = "Qonşuluq";
+"type.place.neighbourhood" = "Məhəllə";
 "type.place.ocean" = "Okean";
-"type.place.region" = "Ərazi";
+"type.place.region" = "Bölgə";
 "type.place.sea" = "Dəniz";
-"type.place.square" = "Kvadrat";
-"type.place.state" = "Dövlət";
-"type.place.state.major" = "Dövlət";
+"type.place.square" = "Meydan";
+"type.place.state" = "Ştat";
+"type.place.state.major" = "Ştat";
 
 /* Named part of a city or town, bigger than place=quarter (Wiki: https://wiki.openstreetmap.org/wiki/Tag:place%3Dsuburb) */
-"type.place.suburb" = "Qonşuluq";
-"type.place.town" = "Şəhər";
-"type.place.village" = "Bay";
+"type.place.suburb" = "Şəhər rayonu";
+"type.place.town" = "Qəsəbə";
+"type.place.village" = "Kənd";
 "type.power" = "Enerji";
 "type.power.generator" = "Generator";
 "type.power.generator.solar" = "Günəş paneli";
 "type.power.generator.wind" = "Külək turbini";
-"type.power.generator.gas" = "Qaz Turbin Elektrik Stansiyası";
+"type.power.generator.gas" = "Qaz turbinli elektrik stansiyası";
 "type.power.generator.hydro" = "Su elektrik stansiyası";
-"type.power.line" = "Guc xətti";
+"type.power.line" = "Elektrik xətti";
 "type.power.line.underground" = "Yeraltı elektrik xətti";
 "type.power.minor_line" = "Kiçik elektrik xətti";
-"type.power.plant" = "Stansiya";
-"type.power.plant.coal" = "Kömür Elektrik Stansiyası";
-"type.power.plant.gas" = "Qaz Turbin Elektrik Stansiyası";
+"type.power.plant" = "Elektrik stansiyası";
+"type.power.plant.coal" = "Kömür elektrik stansiyası";
+"type.power.plant.gas" = "Qaz turbinli elektrik stansiyası";
 "type.power.plant.hydro" = "Su elektrik stansiyası";
-"type.power.plant.solar" = "Günəş Elektrik Stansiyası";
-"type.power.plant.wind" = "Yel deyirmani";
-"type.power.station" = "Stansiya";
-"type.power.substation" = "Transformator";
+"type.power.plant.solar" = "Günəş elektrik stansiyası";
+"type.power.plant.wind" = "Külək elektrik stansiyası";
+"type.power.station" = "Elektrik stansiyası";
+"type.power.substation" = "Yarımstansiya";
 
 /* A tower or pylon carrying high voltage electricity cables. */
 "type.power.tower" = "Elektrik qülləsi";
 
 /* A single pole supporting minor power lines. */
-"type.power.pole" = "Power Pole";
+"type.power.pole" = "Elektrik dirəyi";
 
 /* A single pole supporting various public utilities, such as lighting or telephony. */
-"type.man_made.utility_pole" = "Utility Pole";
-"type.psurface" = "psurface";
-"type.psurface.paved_bad" = "psurface-paved_bad";
-"type.psurface.paved_good" = "psurface-paved_good";
-"type.psurface.unpaved_bad" = "psurface-unpaved_bad";
-"type.psurface.unpaved_good" = "psurface-unpaved_good";
+"type.man_made.utility_pole" = "Kommunikasiya dirəyi";
+"type.psurface" = "Yol örtüyü";
+"type.psurface.paved_bad" = "Pis vəziyyətdə olan örtüklü yol";
+"type.psurface.paved_good" = "Yaxşı vəziyyətdə olan örtüklü yol";
+"type.psurface.unpaved_bad" = "Pis vəziyyətdə olan örtüksüz yol";
+"type.psurface.unpaved_good" = "Yaxşı vəziyyətdə olan örtüksüz yol";
 "type.public_transport" = "İctimai nəqliyyat";
 
 /* Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. */
-"type.public_transport.platform" = "Minib-düşmə yeri";
+"type.public_transport.platform" = "Minmə-düşmə yeri";
 "type.railway" = "Dəmir yolu";
 "type.railway.abandoned" = "Tərk edilmiş dəmir yolu";
-"type.railway.abandoned.bridge" = "Tərk edilmiş dəmir yolu";
-"type.railway.abandoned.tunnel" = "Tərk edilmiş dəmir yolu";
+"type.railway.abandoned.bridge" = "Tərk edilmiş dəmir yolu körpüsü";
+"type.railway.abandoned.tunnel" = "Tərk edilmiş dəmir yolu tuneli";
 "type.railway.construction" = "Dəmir yolu tikintisi";
-"type.railway.crossing" = "Dəmiryol kəsişməsi";
-"type.railway.disused" = "Istifadəsiz dəmir yolu";
+"type.railway.crossing" = "Dəmir yolu ilə kəsişmə";
+"type.railway.disused" = "İstifadəsiz dəmir yolu";
 "type.railway.disused.bridge" = "İstifadəsiz dəmir yolu körpüsü";
 "type.railway.disused.tunnel" = "İstifadəsiz dəmir yolu tuneli";
 "type.railway.funicular" = "Funikulyor";
-"type.railway.funicular.bridge" = "Funikulyor";
-"type.railway.funicular.tunnel" = "Funikulyor";
-"type.railway.halt" = "Dəmiryolu stansiyası";
-"type.railway.level_crossing" = "Səviyyə Keçid";
+"type.railway.funicular.bridge" = "Funikulyor körpüsü";
+"type.railway.funicular.tunnel" = "Funikulyor tuneli";
+"type.railway.halt" = "Dəmir yolu dayanacağı";
+"type.railway.level_crossing" = "Dəmir yolu keçidi";
 "type.railway.light_rail" = "Yüngül dəmir yolu";
-"type.railway.light_rail.bridge" = "Yüngül dəmir yolu";
-"type.railway.light_rail.tunnel" = "Yüngül dəmir yolu";
+"type.railway.light_rail.bridge" = "Yüngül dəmir yolu körpüsü";
+"type.railway.light_rail.tunnel" = "Yüngül dəmir yolu tuneli";
 "type.railway.monorail" = "Monorels";
-"type.railway.monorail.bridge" = "Monorels";
-"type.railway.monorail.tunnel" = "Monorels";
-"type.railway.narrow_gauge" = "Dar Ölçü Dəmiryolu";
-"type.railway.narrow_gauge.bridge" = "Dar Ölçü Dəmiryolu";
-"type.railway.narrow_gauge.tunnel" = "Dar Ölçü Dəmiryolu";
+"type.railway.monorail.bridge" = "Monorels körpüsü";
+"type.railway.monorail.tunnel" = "Monorels tuneli";
+"type.railway.narrow_gauge" = "Dar izli dəmir yolu";
+"type.railway.narrow_gauge.bridge" = "Dar izli dəmir yolu körpüsü";
+"type.railway.narrow_gauge.tunnel" = "Dar izli dəmir yolu tuneli";
 "type.railway.platform" = "Dəmir yolu platforması";
 "type.railway.preserved" = "Qorunan dəmir yolu";
-"type.railway.preserved.bridge" = "Qorunan dəmir yolu";
-"type.railway.preserved.tunnel" = "Qorunan dəmir yolu";
+"type.railway.preserved.bridge" = "Qorunan dəmir yolu körpüsü";
+"type.railway.preserved.tunnel" = "Qorunan dəmir yolu tuneli";
 "type.railway.rail" = "Dəmir yolu";
 "type.railway.rail.highspeed" = "Yüksək sürətli dəmir yolu";
 "type.railway.rail.tourism" = "Turizm dəmir yolu";
 "type.railway.rail.main" = "Dəmir yolu";
 
 /* Includes ordinary railway=rail w/o more specific usage= and service= tags. */
-"type.railway.rail.branch" = "Ikinci dərəcəli dəmir yolu";
+"type.railway.rail.branch" = "Dəmir yolu qolu";
 
 /* Non-passenger utility tracks: industrial, military, test. */
 "type.railway.rail.utility" = "Köməkçi dəmir yolu";
-"type.railway.rail.spur" = "Düz dəmir yolu";
+"type.railway.rail.spur" = "Dəmir yoluna giriş xətti";
 
 /* Short service tracks: siding, yard, crossover. */
 "type.railway.rail.service" = "Köməkçi dəmir yolu xətti";
@@ -1046,133 +1052,133 @@
 "type.railway.rail.utility.tunnel" = "Dəmir yolu tuneli";
 "type.railway.rail.spur.tunnel" = "Dəmir yolu tuneli";
 "type.railway.rail.service.tunnel" = "Dəmir yolu tuneli";
-"type.railway.station" = "Dəmiryolu stansiyası";
+"type.railway.station" = "Dəmir yolu stansiyası";
 "type.railway.station.funicular" = "Funikulyor";
-"type.railway.station.light_rail" = "Dəmiryolu stansiyası";
-"type.railway.station.light_rail.berlin" = "Dəmiryolu stansiyası";
-"type.railway.station.light_rail.london" = "Dəmiryolu stansiyası";
-"type.railway.station.light_rail.porto" = "Dəmiryolu stansiyası";
-"type.railway.station.monorail" = "Dəmiryolu stansiyası";
-"type.railway.station.subway" = "Metro";
-"type.railway.station.subway.adana" = "Metro";
-"type.railway.station.subway.algiers" = "Metro";
-"type.railway.station.subway.almaty" = "Metro";
-"type.railway.station.subway.amsterdam" = "Metro";
-"type.railway.station.subway.ankara" = "Metro";
-"type.railway.station.subway.athens" = "Metro";
-"type.railway.station.subway.baku" = "Metro";
-"type.railway.station.subway.bangkok" = "Metro";
-"type.railway.station.subway.barcelona" = "Metro";
-"type.railway.station.subway.beijing" = "Metro";
-"type.railway.station.subway.bengalore" = "Metro";
-"type.railway.station.subway.berlin" = "Metro";
-"type.railway.station.subway.bilbao" = "Metro";
-"type.railway.station.subway.brasilia" = "Metro";
-"type.railway.station.subway.brescia" = "Metro";
-"type.railway.station.subway.brussels" = "Metro";
-"type.railway.station.subway.bucharest" = "Metro";
-"type.railway.station.subway.budapest" = "Metro";
-"type.railway.station.subway.buenos_aires" = "Metro";
-"type.railway.station.subway.bursa" = "Metro";
-"type.railway.station.subway.cairo" = "Metro";
-"type.railway.station.subway.caracas" = "Metro";
-"type.railway.station.subway.catania" = "Metro";
-"type.railway.station.subway.changchun" = "Metro";
-"type.railway.station.subway.chengdu" = "Metro";
-"type.railway.station.subway.chicago" = "Metro";
-"type.railway.station.subway.chongqing" = "Metro";
-"type.railway.station.subway.dalian" = "Metro";
-"type.railway.station.subway.delhi" = "Metro";
-"type.railway.station.subway.dnepro" = "Metro";
-"type.railway.station.subway.dubai" = "Metro";
-"type.railway.station.subway.ekb" = "Metro";
-"type.railway.station.subway.fukuoka" = "Metro";
-"type.railway.station.subway.glasgow" = "Metro";
-"type.railway.station.subway.guangzhou" = "Metro";
-"type.railway.station.subway.hamburg" = "Metro";
-"type.railway.station.subway.helsinki" = "Metro";
-"type.railway.station.subway.hiroshima" = "Metro";
-"type.railway.station.subway.hongkong" = "Metro";
-"type.railway.station.subway.isfahan" = "Metro";
-"type.railway.station.subway.istanbul" = "Metro";
-"type.railway.station.subway.izmir" = "Metro";
-"type.railway.station.subway.kazan" = "Metro";
-"type.railway.station.subway.kharkiv" = "Metro";
-"type.railway.station.subway.kiev" = "Metro";
-"type.railway.station.subway.kobe" = "Metro";
-"type.railway.station.subway.kolkata" = "Metro";
-"type.railway.station.subway.kunming" = "Metro";
-"type.railway.station.subway.kyoto" = "Metro";
-"type.railway.station.subway.la" = "Metro";
-"type.railway.station.subway.lausanne" = "Metro";
-"type.railway.station.subway.lille" = "Metro";
-"type.railway.station.subway.lima" = "Metro";
-"type.railway.station.subway.lisboa" = "Metro";
-"type.railway.station.subway.london" = "Metro";
-"type.railway.station.subway.lyon" = "Metro";
-"type.railway.station.subway.madrid" = "Metro";
-"type.railway.station.subway.malaga" = "Metro";
-"type.railway.station.subway.manila" = "Metro";
-"type.railway.station.subway.maracaibo" = "Metro";
-"type.railway.station.subway.mashhad" = "Metro";
-"type.railway.station.subway.mecca" = "Metro";
-"type.railway.station.subway.medellin" = "Metro";
-"type.railway.station.subway.mexico" = "Metro";
-"type.railway.station.subway.milan" = "Metro";
-"type.railway.station.subway.minsk" = "Metro";
-"type.railway.station.subway.montreal" = "Metro";
-"type.railway.station.subway.moscow" = "Metro";
-"type.railway.station.subway.munchen" = "Metro";
-"type.railway.station.subway.nagoya" = "Metro";
-"type.railway.station.subway.newyork" = "Metro";
-"type.railway.station.subway.nnov" = "Metro";
-"type.railway.station.subway.novosibirsk" = "Metro";
-"type.railway.station.subway.osaka" = "Metro";
-"type.railway.station.subway.oslo" = "Metro";
-"type.railway.station.subway.palma" = "Metro";
-"type.railway.station.subway.panama" = "Metro";
-"type.railway.station.subway.paris" = "Metro";
-"type.railway.station.subway.philadelphia" = "Metro";
-"type.railway.station.subway.pyongyang" = "Metro";
+"type.railway.station.light_rail" = "Yüngül dəmir yolu stansiyası";
+"type.railway.station.light_rail.berlin" = "S-Bahn stansiyası";
+"type.railway.station.light_rail.london" = "DLR stansiyası";
+"type.railway.station.light_rail.porto" = "Porto metrosu";
+"type.railway.station.monorail" = "Monorels stansiyası";
+"type.railway.station.subway" = "Metro stansiyası";
+"type.railway.station.subway.adana" = "Metro stansiyası";
+"type.railway.station.subway.algiers" = "Metro stansiyası";
+"type.railway.station.subway.almaty" = "Metro stansiyası";
+"type.railway.station.subway.amsterdam" = "Metro stansiyası";
+"type.railway.station.subway.ankara" = "Metro stansiyası";
+"type.railway.station.subway.athens" = "Metro stansiyası";
+"type.railway.station.subway.baku" = "Metro stansiyası";
+"type.railway.station.subway.bangkok" = "Metro stansiyası";
+"type.railway.station.subway.barcelona" = "Metro stansiyası";
+"type.railway.station.subway.beijing" = "Metro stansiyası";
+"type.railway.station.subway.bengalore" = "Metro stansiyası";
+"type.railway.station.subway.berlin" = "Metro stansiyası";
+"type.railway.station.subway.bilbao" = "Metro stansiyası";
+"type.railway.station.subway.brasilia" = "Metro stansiyası";
+"type.railway.station.subway.brescia" = "Metro stansiyası";
+"type.railway.station.subway.brussels" = "Metro stansiyası";
+"type.railway.station.subway.bucharest" = "Metro stansiyası";
+"type.railway.station.subway.budapest" = "Metro stansiyası";
+"type.railway.station.subway.buenos_aires" = "Metro stansiyası";
+"type.railway.station.subway.bursa" = "Metro stansiyası";
+"type.railway.station.subway.cairo" = "Metro stansiyası";
+"type.railway.station.subway.caracas" = "Metro stansiyası";
+"type.railway.station.subway.catania" = "Metro stansiyası";
+"type.railway.station.subway.changchun" = "Metro stansiyası";
+"type.railway.station.subway.chengdu" = "Metro stansiyası";
+"type.railway.station.subway.chicago" = "Metro stansiyası";
+"type.railway.station.subway.chongqing" = "Metro stansiyası";
+"type.railway.station.subway.dalian" = "Metro stansiyası";
+"type.railway.station.subway.delhi" = "Metro stansiyası";
+"type.railway.station.subway.dnepro" = "Metro stansiyası";
+"type.railway.station.subway.dubai" = "Metro stansiyası";
+"type.railway.station.subway.ekb" = "Metro stansiyası";
+"type.railway.station.subway.fukuoka" = "Metro stansiyası";
+"type.railway.station.subway.glasgow" = "Metro stansiyası";
+"type.railway.station.subway.guangzhou" = "Metro stansiyası";
+"type.railway.station.subway.hamburg" = "Metro stansiyası";
+"type.railway.station.subway.helsinki" = "Metro stansiyası";
+"type.railway.station.subway.hiroshima" = "Metro stansiyası";
+"type.railway.station.subway.hongkong" = "Metro stansiyası";
+"type.railway.station.subway.isfahan" = "Metro stansiyası";
+"type.railway.station.subway.istanbul" = "Metro stansiyası";
+"type.railway.station.subway.izmir" = "Metro stansiyası";
+"type.railway.station.subway.kazan" = "Metro stansiyası";
+"type.railway.station.subway.kharkiv" = "Metro stansiyası";
+"type.railway.station.subway.kiev" = "Metro stansiyası";
+"type.railway.station.subway.kobe" = "Metro stansiyası";
+"type.railway.station.subway.kolkata" = "Metro stansiyası";
+"type.railway.station.subway.kunming" = "Metro stansiyası";
+"type.railway.station.subway.kyoto" = "Metro stansiyası";
+"type.railway.station.subway.la" = "Metro stansiyası";
+"type.railway.station.subway.lausanne" = "Metro stansiyası";
+"type.railway.station.subway.lille" = "Metro stansiyası";
+"type.railway.station.subway.lima" = "Metro stansiyası";
+"type.railway.station.subway.lisboa" = "Metro stansiyası";
+"type.railway.station.subway.london" = "Metro stansiyası";
+"type.railway.station.subway.lyon" = "Metro stansiyası";
+"type.railway.station.subway.madrid" = "Metro stansiyası";
+"type.railway.station.subway.malaga" = "Metro stansiyası";
+"type.railway.station.subway.manila" = "Metro stansiyası";
+"type.railway.station.subway.maracaibo" = "Metro stansiyası";
+"type.railway.station.subway.mashhad" = "Metro stansiyası";
+"type.railway.station.subway.mecca" = "Metro stansiyası";
+"type.railway.station.subway.medellin" = "Metro stansiyası";
+"type.railway.station.subway.mexico" = "Metro stansiyası";
+"type.railway.station.subway.milan" = "Metro stansiyası";
+"type.railway.station.subway.minsk" = "Metro stansiyası";
+"type.railway.station.subway.montreal" = "Metro stansiyası";
+"type.railway.station.subway.moscow" = "Metro stansiyası";
+"type.railway.station.subway.munchen" = "Metro stansiyası";
+"type.railway.station.subway.nagoya" = "Metro stansiyası";
+"type.railway.station.subway.newyork" = "Metro stansiyası";
+"type.railway.station.subway.nnov" = "Metro stansiyası";
+"type.railway.station.subway.novosibirsk" = "Metro stansiyası";
+"type.railway.station.subway.osaka" = "Metro stansiyası";
+"type.railway.station.subway.oslo" = "Metro stansiyası";
+"type.railway.station.subway.palma" = "Metro stansiyası";
+"type.railway.station.subway.panama" = "Metro stansiyası";
+"type.railway.station.subway.paris" = "Metro stansiyası";
+"type.railway.station.subway.philadelphia" = "Metro stansiyası";
+"type.railway.station.subway.pyongyang" = "Metro stansiyası";
 
 /* TODO: add ref to "type.railway.station.subway" */
-"type.railway.station.subway.qingdao" = "Subway Station";
-"type.railway.station.subway.rennes" = "Metro";
-"type.railway.station.subway.rio" = "Metro";
-"type.railway.station.subway.roma" = "Metro";
-"type.railway.station.subway.rotterdam" = "Metro";
-"type.railway.station.subway.samara" = "Metro";
-"type.railway.station.subway.santiago" = "Metro";
-"type.railway.station.subway.santo_domingo" = "Metro";
-"type.railway.station.subway.saopaulo" = "Metro";
-"type.railway.station.subway.sapporo" = "Metro";
-"type.railway.station.subway.sendai" = "Metro";
-"type.railway.station.subway.sf" = "Metro";
-"type.railway.station.subway.shanghai" = "Metro";
-"type.railway.station.subway.shenzhen" = "Metro";
-"type.railway.station.subway.shiraz" = "Metro";
-"type.railway.station.subway.singapore" = "Metro";
-"type.railway.station.subway.sofia" = "Metro";
-"type.railway.station.subway.spb" = "Metro";
-"type.railway.station.subway.stockholm" = "Metro";
-"type.railway.station.subway.tabriz" = "Metro";
-"type.railway.station.subway.taipei" = "Metro";
-"type.railway.station.subway.taoyuan" = "Metro";
-"type.railway.station.subway.tashkent" = "Metro";
-"type.railway.station.subway.tbilisi" = "Metro";
-"type.railway.station.subway.tehran" = "Metro";
-"type.railway.station.subway.tianjin" = "Metro";
-"type.railway.station.subway.tokyo" = "Metro";
-"type.railway.station.subway.valencia" = "Metro";
-"type.railway.station.subway.vienna" = "Metro";
-"type.railway.station.subway.warszawa" = "Metro";
-"type.railway.station.subway.washington" = "Metro";
-"type.railway.station.subway.wuhan" = "Metro";
-"type.railway.station.subway.yerevan" = "Metro";
-"type.railway.station.subway.yokohama" = "Metro";
+"type.railway.station.subway.qingdao" = "Metro stansiyası";
+"type.railway.station.subway.rennes" = "Metro stansiyası";
+"type.railway.station.subway.rio" = "Metro stansiyası";
+"type.railway.station.subway.roma" = "Metro stansiyası";
+"type.railway.station.subway.rotterdam" = "Metro stansiyası";
+"type.railway.station.subway.samara" = "Metro stansiyası";
+"type.railway.station.subway.santiago" = "Metro stansiyası";
+"type.railway.station.subway.santo_domingo" = "Metro stansiyası";
+"type.railway.station.subway.saopaulo" = "Metro stansiyası";
+"type.railway.station.subway.sapporo" = "Metro stansiyası";
+"type.railway.station.subway.sendai" = "Metro stansiyası";
+"type.railway.station.subway.sf" = "Metro stansiyası";
+"type.railway.station.subway.shanghai" = "Metro stansiyası";
+"type.railway.station.subway.shenzhen" = "Metro stansiyası";
+"type.railway.station.subway.shiraz" = "Metro stansiyası";
+"type.railway.station.subway.singapore" = "Metro stansiyası";
+"type.railway.station.subway.sofia" = "Metro stansiyası";
+"type.railway.station.subway.spb" = "Metro stansiyası";
+"type.railway.station.subway.stockholm" = "Metro stansiyası";
+"type.railway.station.subway.tabriz" = "Metro stansiyası";
+"type.railway.station.subway.taipei" = "Metro stansiyası";
+"type.railway.station.subway.taoyuan" = "Metro stansiyası";
+"type.railway.station.subway.tashkent" = "Metro stansiyası";
+"type.railway.station.subway.tbilisi" = "Metro stansiyası";
+"type.railway.station.subway.tehran" = "Metro stansiyası";
+"type.railway.station.subway.tianjin" = "Metro stansiyası";
+"type.railway.station.subway.tokyo" = "Metro stansiyası";
+"type.railway.station.subway.valencia" = "Metro stansiyası";
+"type.railway.station.subway.vienna" = "Metro stansiyası";
+"type.railway.station.subway.warszawa" = "Metro stansiyası";
+"type.railway.station.subway.washington" = "Metro stansiyası";
+"type.railway.station.subway.wuhan" = "Metro stansiyası";
+"type.railway.station.subway.yerevan" = "Metro stansiyası";
+"type.railway.station.subway.yokohama" = "Metro stansiyası";
 "type.railway.subway" = "Metro xətti";
-"type.railway.subway.bridge" = "Metro xətti";
-"type.railway.subway.tunnel" = "Metro xətti";
+"type.railway.subway.bridge" = "Metro xətti körpüsü";
+"type.railway.subway.tunnel" = "Metro xətti tuneli";
 "type.railway.subway_entrance" = "Metro girişi";
 "type.railway.subway_entrance.adana" = "Metro girişi";
 "type.railway.subway_entrance.algiers" = "Metro girişi";
@@ -1228,7 +1234,7 @@
 "type.railway.subway_entrance.lille" = "Metro girişi";
 "type.railway.subway_entrance.lima" = "Metro girişi";
 "type.railway.subway_entrance.lisboa" = "Metro girişi";
-"type.railway.subway_entrance.london" = "Metro girişi";
+"type.railway.subway_entrance.london" = "Metro stansiyasının girişi";
 "type.railway.subway_entrance.lyon" = "Metro girişi";
 "type.railway.subway_entrance.madrid" = "Metro girişi";
 "type.railway.subway_entrance.malaga" = "Metro girişi";
@@ -1288,170 +1294,170 @@
 "type.railway.subway_entrance.yerevan" = "Metro girişi";
 "type.railway.subway_entrance.yokohama" = "Metro girişi";
 "type.railway.tram" = "Tramvay xətti";
-"type.railway.tram.bridge" = "Tramvay xətti";
-"type.railway.tram.tunnel" = "Tramvay xətti";
+"type.railway.tram.bridge" = "Tramvay xətti körpüsü";
+"type.railway.tram.tunnel" = "Tramvay xətti tuneli";
 "type.railway.tram_stop" = "Tramvay dayanacağı";
 "type.route" = "Marşrut";
 "type.route.ferry" = "Bərə";
-"type.route.shuttle_train" = "route-shuttle_train";
-"type.shop" = "Ticarət mərkəzi";
-"type.shop.alcohol" = "Içki mağazası";
-"type.shop.bakery" = "Soba";
-"type.shop.bathroom_furnishing" = "Hamam Mebel Dükanı";
+"type.route.shuttle_train" = "Servis qatarı marşrutu";
+"type.shop" = "Mağaza";
+"type.shop.alcohol" = "Spirtli içkilər mağazası";
+"type.shop.bakery" = "Çörəkxana";
+"type.shop.bathroom_furnishing" = "Hamam mebeli mağazası";
 "type.shop.beauty" = "Gözəllik mərkəzi";
 "type.shop.beverages" = "İçkilər";
-"type.shop.bicycle" = "Velosipedçi";
-"type.shop.bookmaker" = "Bettor";
+"type.shop.bicycle" = "Velosiped mağazası";
+"type.shop.bookmaker" = "Mərc məntəqəsi";
 "type.shop.books" = "Kitab mağazası";
 "type.shop.butcher" = "Qəssab";
-"type.shop.cannabis" = "Çətənə Dükanı";
-"type.shop.car" = "Avtomobil Dükanı";
-"type.shop.car_parts" = "Avtomobil hissələri";
+"type.shop.cannabis" = "Çətənə mağazası";
+"type.shop.car" = "Avtomobil salonu";
+"type.shop.car_parts" = "Avtomobil ehtiyat hissələri mağazası";
 "type.shop.car_repair" = "Avtomobil təmiri";
-"type.shop.car_repair.tyres" = "Təkər Təmiri";
-"type.shop.caravan" = "Karvan Dileri";
-"type.shop.carpet" = "Halici";
+"type.shop.car_repair.tyres" = "Təkər təmiri";
+"type.shop.caravan" = "Avtokarvan satışı";
+"type.shop.carpet" = "Xalça mağazası";
 "type.shop.chemist" = "Təmizlik məhsulları mağazası";
-"type.shop.chocolate" = "Şokolad Dükanı";
+"type.shop.chocolate" = "Şokolad mağazası";
 "type.shop.clothes" = "Geyim mağazası";
-"type.shop.clothes.children" = "Uşaq geyim mağazası";
+"type.shop.clothes.children" = "Uşaq geyimləri mağazası";
 "type.shop.clothes.fashion" = "Moda butiki";
 "type.shop.clothes.hats" = "Papaq mağazası";
-"type.shop.clothes.men" = "Kişi geyim mağazası";
-"type.shop.clothes.sports" = "İdman geyim mağazası";
+"type.shop.clothes.men" = "Kişi geyimləri mağazası";
+"type.shop.clothes.sports" = "İdman geyimləri mağazası";
 "type.shop.clothes.suits" = "Kostyum mağazası";
-"type.shop.clothes.underwear" = "Alt paltar mağazası";
-"type.shop.clothes.wedding" = "Toy geyim mağazası";
-"type.shop.clothes.women" = "Qadın geyim mağazası";
+"type.shop.clothes.underwear" = "Alt paltarları mağazası";
+"type.shop.clothes.wedding" = "Toy geyimləri mağazası";
+"type.shop.clothes.women" = "Qadın geyimləri mağazası";
 "type.shop.coffee" = "Qəhvə dükanı";
-"type.shop.computer" = "Kompüter Mağazası";
-"type.shop.confectionery" = "Şirniyyatçı";
-"type.shop.convenience" = "Ümumi mağaza";
-"type.shop.copyshop" = "Kopyalama Mərkəzi";
-"type.shop.cosmetics" = "Kosmetika";
-"type.shop.curtain" = "Pərdə ustası";
-"type.shop.deli" = "Deli Dükanı";
+"type.shop.computer" = "Kompüter mağazası";
+"type.shop.confectionery" = "Şirniyyat mağazası";
+"type.shop.convenience" = "Minimarket";
+"type.shop.copyshop" = "Surətçıxarma mərkəzi";
+"type.shop.cosmetics" = "Kosmetika mağazası";
+"type.shop.curtain" = "Pərdə mağazası";
+"type.shop.deli" = "Delikates mağazası";
 "type.shop.department_store" = "Univermaq";
-"type.shop.doityourself" = "Dəmirçi";
-"type.shop.dry_cleaning" = "Quru təmizləyici";
-"type.shop.electronics" = "Elektronika Mağazası";
-"type.shop.erotic" = "Erotik Məhsullar Mağazası";
-"type.shop.fabric" = "Parça Mağazası";
-"type.shop.farm" = "Ferma Qida Dükanı";
-"type.shop.fashion_accessories" = "Moda Aksesuarları";
+"type.shop.doityourself" = "Ev təmiri ləvazimatları mağazası";
+"type.shop.dry_cleaning" = "Kimyəvi təmizləmə";
+"type.shop.electronics" = "Elektronika mağazası";
+"type.shop.erotic" = "Erotik məhsullar mağazası";
+"type.shop.fabric" = "Parça mağazası";
+"type.shop.farm" = "Fermer məhsulları mağazası";
+"type.shop.fashion_accessories" = "Moda aksesuarları";
 "type.shop.florist" = "Gülçü";
-"type.shop.funeral_directors" = "Zərərçi";
-"type.shop.furniture" = "Mebel Dükanı";
+"type.shop.funeral_directors" = "Dəfn xidmətləri";
+"type.shop.furniture" = "Mebel mağazası";
 "type.shop.garden_centre" = "Bağ mağazası";
 "type.shop.games" = "Oyun mağazası";
-"type.shop.gas" = "Qaz doldurma məntəqəsi";
-"type.shop.gift" = "Hədiyyə Dükanı";
-"type.shop.greengrocer" = "Tərəvəzçi";
-"type.shop.grocery" = "Bazar";
+"type.shop.gas" = "Qaz balonları mağazası";
+"type.shop.gift" = "Hədiyyə mağazası";
+"type.shop.greengrocer" = "Meyvə-tərəvəz mağazası";
+"type.shop.grocery" = "Ərzaq mağazası";
 "type.shop.hairdresser" = "Bərbər";
 
 /* Traditional men's haircuts and beard trimming */
 "type.shop.hairdresser.barber" = "Bərbərxana";
-"type.shop.hardware" = "Hardware mağazası";
-"type.shop.health_food" = "Sağlamlıq Qida Dükanı";
-"type.shop.hearing_aids" = "Eşitmə yardımı mağazası";
-"type.shop.herbalist" = "Transfer";
-"type.shop.hifi" = "Rekord mağaza";
+"type.shop.hardware" = "Təsərrüfat malları mağazası";
+"type.shop.health_food" = "Sağlam qida mağazası";
+"type.shop.hearing_aids" = "Eşitmə cihazları mağazası";
+"type.shop.herbalist" = "Dərman bitkiləri mağazası";
+"type.shop.hifi" = "Hi-Fi audio avadanlıqları mağazası";
 "type.shop.houseware" = "Ev əşyaları mağazası";
-"type.shop.jewelry" = "Zərgər";
-"type.shop.kiosk" = "Bufet";
-"type.shop.kitchen" = "Mətbəx Dükanı";
+"type.shop.jewelry" = "Zərgərlik mağazası";
+"type.shop.kiosk" = "Köşk";
+"type.shop.kitchen" = "Mətbəx ləvazimatları mağazası";
 "type.shop.laundry" = "Camaşırxana";
 "type.shop.leather" = "Dəri məmulatları mağazası";
 "type.shop.mall" = "Ticarət mərkəzi";
 "type.shop.massage" = "Masaj salonu";
-"type.shop.mobile_phone" = "Mobil Telefon Mağazası";
-"type.shop.money_lender" = "Borc verən";
-"type.shop.motorcycle" = "Motosiklet Dükanı";
-"type.shop.motorcycle_repair" = "Motosiklet mexaniki";
-"type.shop.music" = "Musiqi mağazası";
-"type.shop.musical_instrument" = "Musiqi Alətləri Mağazası";
+"type.shop.mobile_phone" = "Mobil telefon mağazası";
+"type.shop.money_lender" = "Kredit məntəqəsi";
+"type.shop.motorcycle" = "Motosiklet mağazası";
+"type.shop.motorcycle_repair" = "Motosiklet təmiri";
+"type.shop.music" = "Musiqi valları və diskləri mağazası";
+"type.shop.musical_instrument" = "Musiqi alətləri mağazası";
 "type.shop.newsagent" = "Qəzet köşkü";
-"type.shop.optician" = "Optik";
-"type.shop.outdoor" = "Xarici Avadanlıqlar";
-"type.shop.outpost" = "Qəbul Nöqtəsi";
-"type.shop.pasta" = "Makaron Dükanı";
-"type.shop.pastry" = "Şirniyyat";
-"type.shop.pawnbroker" = "Sələmçi";
+"type.shop.optician" = "Optika mağazası";
+"type.shop.outdoor" = "Turizm avadanlıqları mağazası";
+"type.shop.outpost" = "Sifarişlərin təhvil məntəqəsi";
+"type.shop.pasta" = "Makaron mağazası";
+"type.shop.pastry" = "Şirniyyat mağazası";
+"type.shop.pawnbroker" = "Lombard";
 "type.shop.pet" = "Heyvan mağazası";
-"type.shop.pet_grooming" = "Heyvan baxıcısı";
-"type.shop.photo" = "Fotoqraf";
-"type.shop.religion" = "Dini Əşyalar Mağazası";
-"type.shop.rental" = "Mağaza İcarəyə verilir";
-"type.shop.rental.bicycle" = "Velosiped İcarəsi Dükanı";
-"type.amenity.bicycle_rental.shop" = "Velosiped İcarəsi Dükanı";
+"type.shop.pet_grooming" = "Ev heyvanlarına qulluq salonu";
+"type.shop.photo" = "Foto mağazası";
+"type.shop.religion" = "Dini əşyalar mağazası";
+"type.shop.rental" = "İcarə məntəqəsi";
+"type.shop.rental.bicycle" = "Velosiped icarəsi məntəqəsi";
+"type.amenity.bicycle_rental.shop" = "Velosiped icarəsi məntəqəsi";
 "type.shop.seafood" = "Dəniz məhsulları mağazası";
-"type.shop.second_hand" = "İkinci Əl Mağazası";
+"type.shop.second_hand" = "İkinci əl mallar mağazası";
 "type.shop.shoes" = "Ayaqqabı mağazası";
-"type.shop.sports" = "İdman məhsulları";
-"type.shop.stationery" = "Stasionar";
+"type.shop.sports" = "İdman malları mağazası";
+"type.shop.stationery" = "Dəftərxana ləvazimatları mağazası";
 "type.shop.supermarket" = "Supermarket";
-"type.shop.tattoo" = "Tatu Salonu";
+"type.shop.tattoo" = "Tatu salonu";
 "type.shop.tea" = "Çay dükanı";
-"type.shop.ticket" = "Bilet Satıcı";
+"type.shop.ticket" = "Bilet satışı məntəqəsi";
 "type.shop.toys" = "Oyuncaq mağazası";
 "type.shop.travel_agency" = "Səyahət agentliyi";
 "type.shop.tyres" = "Təkər mağazası";
-"type.shop.variety_store" = "Ucuz Mallar Mağazası";
-"type.shop.video" = "Video Mağazası";
-"type.shop.video_games" = "Video Oyunlar Mağazası";
+"type.shop.variety_store" = "Xırdavat mağazası";
+"type.shop.video" = "Video mağazası";
+"type.shop.video_games" = "Video oyun mağazası";
 "type.shop.wine" = "Şərab mağazası";
-"type.shop.agrarian" = "Kənd Təsərrüfatı Məhsulları Mağazası";
-"type.shop.antiques" = "Antikvar";
-"type.shop.appliance" = "Ağ Əşyalar Mağazası";
+"type.shop.agrarian" = "Kənd təsərrüfatı ləvazimatları mağazası";
+"type.shop.antiques" = "Antikvar mağazası";
+"type.shop.appliance" = "Məişət texnikası mağazası";
 
 /* maybe change to Art Gallery for en-US when supported */
-"type.shop.art" = "İncəsənət Mağazası";
-"type.shop.baby_goods" = "Uşaq mağazası";
-"type.shop.bag" = "Çanta Mağazası";
-"type.shop.bed" = "Döşək Dükanı";
+"type.shop.art" = "Sənət əsərləri mağazası";
+"type.shop.baby_goods" = "Körpə ləvazimatları mağazası";
+"type.shop.bag" = "Çanta mağazası";
+"type.shop.bed" = "Çarpayı mağazası";
 "type.shop.boutique" = "Butik";
 "type.shop.charity" = "Xeyriyyə dükanı";
-"type.shop.cheese" = "Pendir Dükanı";
-"type.shop.craft" = "İncəsənət və sənətkarlıq";
-"type.shop.dairy" = "Süd məhsulları";
+"type.shop.cheese" = "Pendir mağazası";
+"type.shop.craft" = "Əl işi ləvazimatları mağazası";
+"type.shop.dairy" = "Süd məhsulları mağazası";
 "type.shop.electrical" = "Elektrik malları mağazası";
-"type.shop.fishing" = "Balıqçılıq Dükanı";
-"type.shop.interior_decoration" = "Daxili dekorasiya";
-"type.shop.lottery" = "Lotereya bileti";
-"type.shop.medical_supply" = "Tibbi ləvazimatlar";
-"type.shop.nutrition_supplements" = "Qida əlavələri";
-"type.shop.paint" = "Boyalar";
+"type.shop.fishing" = "Balıqçılıq ləvazimatları mağazası";
+"type.shop.interior_decoration" = "İnteryer bəzəkləri mağazası";
+"type.shop.lottery" = "Lotereya biletləri";
+"type.shop.medical_supply" = "Tibbi ləvazimatlar mağazası";
+"type.shop.nutrition_supplements" = "Qida əlavələri mağazası";
+"type.shop.paint" = "Boya mağazası";
 "type.shop.perfumery" = "Parfümeriya";
-"type.shop.sewing" = "Tikiş ləvazimatları";
-"type.shop.storage_rental" = "Anbar İcarəsi";
-"type.shop.tobacco" = "Tütün";
+"type.shop.sewing" = "Tikiş ləvazimatları mağazası";
+"type.shop.storage_rental" = "Anbar icarəsi";
+"type.shop.tobacco" = "Tütün mağazası";
 "type.shop.trade" = "Usta ləvazimatları";
-"type.shop.watches" = "Saatlar";
+"type.shop.watches" = "Saat mağazası";
 "type.shop.wholesale" = "Topdansatış mağazası";
 "type.sport" = "İdman";
-"type.sport.american_football" = "Futbol";
+"type.sport.american_football" = "Amerika futbolu";
 "type.sport.archery" = "Oxatma";
 "type.sport.athletics" = "Atletika";
-"type.sport.australian_football" = "Avstraliya futbolu idarə edir";
+"type.sport.australian_football" = "Avstraliya futbolu";
 "type.sport.baseball" = "Beysbol";
 "type.sport.basketball" = "Basketbol";
 "type.sport.beachvolleyball" = "Çimərlik voleybolu";
-"type.sport.bowls" = "Skittle Oyunu";
+"type.sport.bowls" = "Çəmənlik boulinqi";
 "type.sport.chess" = "Şahmat";
 "type.sport.cricket" = "Kriket";
-"type.sport.curling" = "Qıvrım";
-"type.sport.equestrian" = "Atçılıq İdmanı";
+"type.sport.curling" = "Körlinq";
+"type.sport.equestrian" = "Atçılıq idmanı";
 "type.sport.golf" = "Qolf";
 "type.sport.gymnastics" = "Gimnastika";
 "type.sport.handball" = "Həndbol";
-"type.sport.multi" = "Müxtəlif İdman";
+"type.sport.multi" = "Müxtəlif idman növləri";
 
 /* Used to tag a scuba diving site. */
-"type.sport.scuba_diving" = "Dalış";
-"type.sport.shooting" = "Çəkin";
+"type.sport.scuba_diving" = "Akvalanqla dalış yeri";
+"type.sport.shooting" = "Atıcılıq";
 "type.sport.skateboard" = "Skeytbord";
-"type.sport.skiing" = "Xizək sürmək";
+"type.sport.skiing" = "Xizək sürmə";
 "type.sport.soccer" = "Futbol";
 "type.sport.swimming" = "Üzgüçülük";
 "type.sport.table_tennis" = "Stolüstü tennis";
@@ -1461,20 +1467,20 @@
 "type.sport.9pin" = "Boulinq";
 "type.sport.padel" = "Padel";
 "type.sport.futsal" = "Futzal";
-"type.sport.ice_hockey" = "Buz xokkeyı";
+"type.sport.ice_hockey" = "Buz xokkeyi";
 "type.sport.field_hockey" = "Otüstü xokkey";
 "type.sport.badminton" = "Badminton";
-"type.sport.pelota" = "Bask pelota";
+"type.sport.pelota" = "Bask pelotası";
 "type.sport.boules" = "Bul";
 "type.sport.cycling" = "Velosiped idmanı";
 "type.sport.four_square" = "Dörd kvadrat";
 "type.sport.horse_racing" = "At yarışı";
 "type.sport.karting" = "Kartinq";
-"type.sport.motocross" = "Motokros";
-"type.sport.motor" = "Motor idmanı";
+"type.sport.motocross" = "Motokross";
+"type.sport.motor" = "Avtomobil və motosiklet idmanı";
 "type.sport.netball" = "Netbol";
 "type.sport.pickleball" = "Piklbol";
-"type.sport.rugby_union" = "Reqbi ittifaqı";
+"type.sport.rugby_union" = "Reqbi-15";
 "type.sport.running" = "Qaçış";
 "type.sport.softball" = "Softbol";
 "type.sport.pilates" = "Pilates";
@@ -1483,71 +1489,71 @@
 
 /* Typically serviced, staff is present and food is available (compared to wilderness_hut). */
 "type.tourism.alpine_hut" = "Dağ evi";
-"type.tourism.apartment" = "Apart otel";
-"type.tourism.artwork" = "İncəsənət";
-"type.tourism.artwork.architecture" = "Bədii Memarlıq";
-"type.tourism.artwork.painting" = "Sənət əsərləri";
+"type.tourism.apartment" = "İstirahət mənzili";
+"type.tourism.artwork" = "Sənət əsəri";
+"type.tourism.artwork.architecture" = "Memarlıq əsəri";
+"type.tourism.artwork.painting" = "Rəsm əsəri";
 "type.tourism.artwork.sculpture" = "Heykəl";
 "type.tourism.artwork.statue" = "Heykəl";
-"type.tourism.attraction" = "Attraksionlar";
-"type.attraction.amusement_ride" = "Əyləncəli gəzinti";
-"type.attraction.animal" = "Heyvan mühafizəsi";
-"type.attraction.bumper_car" = "Bumper Car";
-"type.attraction.big_wheel" = "Big Wheel";
+"type.tourism.attraction" = "Görməli yer";
+"type.attraction.amusement_ride" = "Əyləncə attraksionu";
+"type.attraction.animal" = "Heyvanların saxlandığı sahə";
+"type.attraction.bumper_car" = "Toqquşan maşınlar";
+"type.attraction.big_wheel" = "Müşahidə çarxı";
 "type.attraction.carousel" = "Karusel";
-"type.attraction.historic" = "Tarixi cazibə";
-"type.attraction.maze" = "Labirent";
-"type.attraction.roller_coaster" = "Roller Coaster";
-"type.roller_coaster.track" = "Roller Coaster";
-"type.attraction.water_slide" = "Su Slayd";
-"type.tourism.attraction.specified" = "Attraksionlar";
+"type.attraction.historic" = "Tarixi görməli yer";
+"type.attraction.maze" = "Labirint";
+"type.attraction.roller_coaster" = "Amerika təpəcikləri";
+"type.roller_coaster.track" = "Amerika təpəcikləri";
+"type.attraction.water_slide" = "Su sürüşkəni";
+"type.tourism.attraction.specified" = "Görməli yer";
 "type.tourism.camp_site" = "Düşərgə sahəsi";
-"type.tourism.caravan_site" = "Treyler parkı";
+"type.tourism.caravan_site" = "Avtokarvan dayanacağı";
 
 /* A rentable countryside vacation house. */
 "type.tourism.chalet" = "İstirahət kotteci";
 "type.tourism.gallery" = "Qalereya";
 "type.tourism.guest_house" = "Qonaq evi";
-"type.tourism.hostel" = "Yataqxana";
+"type.tourism.hostel" = "Hostel";
 "type.tourism.hotel" = "Otel";
 "type.tourism.information" = "Turist məlumatı";
 "type.tourism.information.board" = "Məlumat lövhəsi";
-"type.tourism.information.guidepost" = "Bələdçi postu";
+"type.tourism.information.guidepost" = "İstiqamət göstəricisi";
 "type.tourism.information.map" = "Turist xəritəsi";
 "type.tourism.information.office" = "Turizm ofisi";
-"type.tourism.information.visitor_centre" = "Ziyarətçi Mərkəzi";
-"type.amenity.ranger_station" = "Ranger Station";
+"type.tourism.information.visitor_centre" = "Ziyarətçi mərkəzi";
+"type.amenity.ranger_station" = "Park mühafizəçilərinin məntəqəsi";
 "type.tourism.motel" = "Motel";
 "type.tourism.museum" = "Muzey";
 "type.tourism.picnic_site" = "Piknik sahəsi";
-"type.leisure.resort" = "İstirahət kəndi";
-"type.tourism.theme_park" = "Mövzu park";
-"type.tourism.viewpoint" = "Baxın";
+"type.leisure.resort" = "Kurort";
+"type.tourism.theme_park" = "Tematik park";
+"type.tourism.viewpoint" = "Mənzərə seyr yeri";
 
 /* Typically more basic, not staffed and free (compared to alpine_hut). */
-"type.tourism.wilderness_hut" = "Çöl kabinəsi";
+"type.tourism.wilderness_hut" = "Təbiətdə gecələmə daxması";
 "type.tourism.zoo" = "Zoopark";
-"type.tourism.zoo.petting" = "Zoopark";
-"type.traffic_calming" = "Sürət Qırıcı (Rip)";
-"type.traffic_calming.bump" = "Sürət Qırıcı (Rip)";
-"type.traffic_calming.hump" = "Sürət Qırıcı (Rip)";
+"type.tourism.zoo.petting" = "Təmas zooparkı";
+"type.traffic_calming" = "Sürəti azaltma vasitəsi";
+"type.traffic_calming.bump" = "Qısa süni yol nahamarlığı";
+"type.traffic_calming.hump" = "Uzunsov süni yol nahamarlığı";
 "type.waterway" = "Su yolu";
 "type.waterway.access_point" = "Su yolu giriş nöqtəsi";
 "type.waterway.canal" = "Kanal";
 "type.waterway.canal.intermittent" = "Müvəqqəti kanal";
-"type.waterway.canal.tunnel" = "Kanal";
+"type.waterway.canal.tunnel" = "Kanal tuneli";
 "type.waterway.fish_pass" = "Balıq keçidi";
 "type.waterway.fish_pass.intermittent" = "Müvəqqəti balıq keçidi";
-"type.waterway.dam" = "Baraj";
+"type.waterway.dam" = "Bənd";
 "type.barrier.ditch" = "Xəndək";
 "type.natural.water.ditch" = "Drenaj xəndəyi";
-"type.waterway.ditch.tunnel" = "Su kəməri";
+"type.waterway.ditch.tunnel" = "Suötürücü boru";
 "type.waterway.dock" = "Dok";
 "type.waterway.drain" = "Drenaj kanalı";
 "type.waterway.drain.intermittent" = "Müvəqqəti drenaj kanalı";
 "type.natural.water.drain" = "Drenaj kanalı";
-"type.waterway.drain.tunnel" = "Su kəməri";
-"type.waterway.lock_gate" = "Ekklüzyon örtüyü";
+"type.waterway.drain.tunnel" = "Suötürücü boru";
+"type.waterway.lock_gate" = "Şlüz qapısı";
 "type.waterway.river" = "Çay";
 "type.waterway.river.intermittent" = "Müvəqqəti çay";
 "type.waterway.river.tunnel" = "Çay";
@@ -1556,42 +1562,42 @@
 "type.waterway.stream.tunnel" = "Kiçik çay";
 "type.waterway.waterfall" = "Şəlalə";
 "type.waterway.weir" = "Su bəndi";
-"type.wheelchair" = "Əlil arabası";
-"type.wheelchair.limited" = "Əlil arabası üçün məhdud giriş";
-"type.wheelchair.no" = "Əlil arabasına giriş yoxdur";
-"type.wheelchair.yes" = "Əlil arabası üçün giriş var";
-"type.aerialway.j.bar" = "Kayak lifti";
-"type.aerialway.magic_carpet" = "Kayak lifti";
-"type.aerialway.platter" = "Plitəli Lift";
-"type.aerialway.rope_tow" = "Çəkmə xətti";
-"type.aerialway.t.bar" = "Kayakçı lifti";
-"type.piste_type.downhill" = "Downhill Ski Run";
-"type.piste_type.downhill.area" = "Downhill Ski Run";
-"type.piste_type.downhill.advanced" = "Advanced Downhill Ski Run";
-"type.piste_type.downhill.advanced.area" = "Advanced Downhill Ski Run";
-"type.piste_type.downhill.easy" = "Easy Downhill Ski Run";
-"type.piste_type.downhill.easy.area" = "Easy Downhill Ski Run";
-"type.piste_type.downhill.expert" = "Mütəxəssislər üçün xizək enişi";
-"type.piste_type.downhill.expert.area" = "Mütəxəssislər üçün xizək enişi";
-"type.piste_type.downhill.freeride" = "Freeride Downhill Ski Run";
+"type.wheelchair" = "Təkərli oturacaq";
+"type.wheelchair.limited" = "Təkərli oturacaqla giriş məhduddur";
+"type.wheelchair.no" = "Təkərli oturacaqla giriş mümkün deyil";
+"type.wheelchair.yes" = "Təkərli oturacaqla maneəsiz giriş";
+"type.aerialway.j.bar" = "J formalı xizək qaldırıcısı";
+"type.aerialway.magic_carpet" = "Xizəkçilər üçün hərəkətli lent";
+"type.aerialway.platter" = "Diskli xizək qaldırıcısı";
+"type.aerialway.rope_tow" = "Yedəkləyici kanat";
+"type.aerialway.t.bar" = "T formalı xizək qaldırıcısı";
+"type.piste_type.downhill" = "Xizək enişi";
+"type.piste_type.downhill.area" = "Xizək enişi";
+"type.piste_type.downhill.advanced" = "Çətin xizək enişi";
+"type.piste_type.downhill.advanced.area" = "Çətin xizək enişi";
+"type.piste_type.downhill.easy" = "Asan xizək enişi";
+"type.piste_type.downhill.easy.area" = "Asan xizək enişi";
+"type.piste_type.downhill.expert" = "Peşəkarlar üçün xizək enişi";
+"type.piste_type.downhill.expert.area" = "Peşəkarlar üçün xizək enişi";
+"type.piste_type.downhill.freeride" = "Sərbəst xizək enişi";
 "type.piste_type.downhill.intermediate" = "Orta çətinlikli xizək enişi";
 "type.piste_type.downhill.intermediate.area" = "Orta çətinlikli xizək enişi";
-"type.piste_type.downhill.novice" = "Novice Downhill Ski Run";
-"type.piste_type.downhill.novice.area" = "Novice Downhill Ski Run";
-"type.piste_type.nordic" = "Nordic Ski Trail";
-"type.piste_type.sled" = "Toboq çəni";
-"type.piste_type.sled.area" = "Toboq çəni";
-"type.piste_type.snow_park" = "Snow Park";
-"type.piste_type.hike" = "Snow Hiking Trail";
-"type.piste_type.connection" = "Piste Connection";
-"type.piste_type.skitour" = "Skitour Trail";
+"type.piste_type.downhill.novice" = "Yeni başlayanlar üçün xizək enişi";
+"type.piste_type.downhill.novice.area" = "Yeni başlayanlar üçün xizək enişi";
+"type.piste_type.nordic" = "Xizək yürüşü marşrutu";
+"type.piste_type.sled" = "Kirşə yolu";
+"type.piste_type.sled.area" = "Kirşə yolu";
+"type.piste_type.snow_park" = "Qar parkı";
+"type.piste_type.hike" = "Qar üzərində piyada yürüş marşrutu";
+"type.piste_type.connection" = "Xizək yolları arasında keçid";
+"type.piste_type.skitour" = "Xizəklə dağ yürüşü marşrutu";
 "type.amenity.events_venue" = "Tədbir yeri";
 "type.shop.auction" = "Hərrac";
 "type.shop.collector" = "Kolleksiya əşyaları";
-"type.self_service.yes" = "Özünə xidmət mövcuddur";
-"type.self_service.only" = "Yalnız özünə xidmət";
+"type.self_service.yes" = "Özünəxidmət mövcuddur";
+"type.self_service.only" = "Yalnız özünəxidmət";
 "type.self_service.partially" = "Qismən özünəxidmət";
-"type.self_service.no" = "Özünə xidmət yoxdur";
+"type.self_service.no" = "Özünəxidmət yoxdur";
 
 /* https://wiki.openstreetmap.org/wiki/Key:social_facility */
 "type.amenity.social_facility" = "Sosial obyekt";
@@ -1605,32 +1611,32 @@
 
 /* https://wiki.openstreetmap.org/wiki/Tag:leisure=sports_hall */
 "type.leisure.sports_hall" = "İdman zalı";
-"type.sport.diving" = "Diving";
-"type.man_made.crane" = "Crane";
-"type.barrier.wicket_gate" = "Wicket Gate";
-"type.barrier.yes" = "Barrier";
-"type.building.guardhouse" = "Guard";
-"type.office.security" = "Security Office";
-"type.power.portal" = "Power Tower (Portal)";
-"type.shop.lighting" = "Lighting Shop";
-"type.barrier.jersey_barrier" = "Block";
-"type.barrier.debris" = "Debris";
-"type.barrier.log" = "Log Barrier";
-"type.amenity.boat_rental" = "Boat Rental";
-"type.shop.telecommunication" = "Telecommunications store";
-"type.leisure.indoor_play" = "Play Centre";
-"type.tourism.camp_pitch" = "Camping Spot";
+"type.sport.diving" = "Suya tullanma";
+"type.man_made.crane" = "Yükqaldıran kran";
+"type.barrier.wicket_gate" = "Kiçik giriş qapısı";
+"type.barrier.yes" = "Maneə";
+"type.building.guardhouse" = "Mühafizə məntəqəsi";
+"type.office.security" = "Mühafizə xidmətinin ofisi";
+"type.power.portal" = "Portal tipli elektrik xətti dayağı";
+"type.shop.lighting" = "İşıqlandırma avadanlıqları mağazası";
+"type.barrier.jersey_barrier" = "Beton yol səddi";
+"type.barrier.debris" = "Dağıntı qalıqları";
+"type.barrier.log" = "Ağac gövdəsindən maneə";
+"type.amenity.boat_rental" = "Qayıq icarəsi";
+"type.shop.telecommunication" = "Telekommunikasiya avadanlıqları mağazası";
+"type.leisure.indoor_play" = "Qapalı oyun mərkəzi";
+"type.tourism.camp_pitch" = "Düşərgə yeri";
 "type.railway.miniature" = "Miniatür dəmir yolu";
-"type.amenity.kneipp_water_cure" = "Kneipp suyu müalicəsi";
-"type.area_highway.traffic_island" = "Trafik adası";
-"type.man_made.monitoring_station" = "Monitoring Station";
-"type.man_made.monitoring_station.water_level" = "Water Level Monitoring Station";
-"type.man_made.monitoring_station.weather" = "Weather Monitoring Station";
-"type.amenity.student_accommodation" = "Student Accommodation";
-"type.craft.watchmaker" = "Watchmaker";
+"type.amenity.kneipp_water_cure" = "Kneipp üsulu ilə su müalicəsi";
+"type.area_highway.traffic_island" = "Yol adası";
+"type.man_made.monitoring_station" = "Müşahidə stansiyası";
+"type.man_made.monitoring_station.water_level" = "Su səviyyəsinin müşahidə məntəqəsi";
+"type.man_made.monitoring_station.weather" = "Meteoroloji stansiya";
+"type.amenity.student_accommodation" = "Tələbə yataqxanası";
+"type.craft.watchmaker" = "Saatsaz";
 
 /* A workshop that makes and installs windows */
 "type.craft.window_construction" = "Pəncərə istehsalı";
 "type.xmas_feature.market" = "Milad bazarı";
 "type.xmas_feature.tree" = "Milad ağacı";
-"type.amenity.hookah_lounge" = "Hookah Lounge";
+"type.amenity.hookah_lounge" = "Qəlyan salonu";

@@ -39,7 +39,7 @@
 <message id="zoom_to_country">
 <extracomment>View and button titles for accessibility</extracomment>
 <source>Show on the map</source>
-<translation>Паказаць на карце</translation>
+<translation>Паказаць на мапе</translation>
 </message>
 <message id="country_status_download_failed">
 <extracomment>Message to display at the center of the screen when the country download has failed</extracomment>
@@ -237,6 +237,16 @@
 <extracomment>Title for tracks category in bookmarks manager</extracomment>
 <source>Tracks</source>
 <translation>Маршруты</translation>
+</message>
+<message id="areas_title">
+<extracomment>Title for the section of imported polygon areas (zones or regions) in a bookmark list</extracomment>
+<source>Areas</source>
+<translation>Зоны</translation>
+</message>
+<message id="unnamed_area">
+<extracomment>Placeholder for an imported polygon area without a name.</extracomment>
+<source>No name</source>
+<translation>Без назвы</translation>
 </message>
 <message id="prefs_group_route">
 <source>Navigation</source>
@@ -522,7 +532,7 @@
 <message id="routing_options_cycling">
 <extracomment>Cycling profile in routing options settings.</extracomment>
 <source>Cycling</source>
-<translation>Веласіпедам</translation>
+<translation>Роварам</translation>
 </message>
 <message id="routing_options_walking">
 <extracomment>Walking profile in routing options settings; also the label of a walking leg in transit route details.</extracomment>
@@ -1091,11 +1101,6 @@
 <message id="unnamed_track">
 <source>No name</source>
 <translation>No name</translation>
-</message>
-<message id="unnamed_area">
-<extracomment>Placeholder for an imported polygon area without a name.</extracomment>
-<source>No name</source>
-<translation>Няма назвы</translation>
 </message>
 <message id="bookmark_title_with_type">
 <extracomment>Bookmark tree item or place page title. %@ is the name.</extracomment>

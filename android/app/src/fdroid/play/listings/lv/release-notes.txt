@@ -1,9 +1,9 @@
-• OSM: 28. septembris; Vikipēdija: 21. septembris
-• Labāki alternatīvie maršruti un paredzamie ierašanās laiki
-• Jauns iestatījums optimizē starppunktu secību
-• Jaunās pogas ļauj pievienot vai aizstāt starppunktus plānotajos maršrutos
-• Navigācijas laikā tiek saglabāts izvēlētais alternatīvais maršruts
-• Pēdojumu ierakstīšanas labojumi un uzlabojumi
-• KMB importēšanas problēma novērsta
-• Lietotāja saskarnes labojumi un uzlabojumi
-…vairāk šeit omaps.org/news
+• Saglabāts ceļš: izvēlieties sākuma punktu kartē vai augstuma profilā. Turpiniet ceļu jebkurā virzienā.
+• Ātrāka meklēšana, precīzāki adrešu rezultāti ASV un Kanādā
+• OSM dati: 2. decembris
+• Izvairieties no kāpņu kāpšanas kājām vai ar velosipēdu, kā arī no neasfaltētiem ceļiem, braucot ar velosipēdu
+• Grūti ceļi pastaigās: brīdinājumi un iespēja tos apiet
+• Uzlabota pēdojumu reģistrēšana un GPS atjaunošana
+• „Android Auto“ labojumi
+• Ātrākas, plūdenākas kartes animācijas
+Plašāk: omaps.org/news

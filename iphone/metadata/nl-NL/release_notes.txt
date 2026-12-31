@@ -1,33 +1,39 @@
-## Routebepaling
-• Verbeterde alternatieve routes en de geschatte aankomsttijden daarvan
-• Er zijn knoppen toegevoegd om een tussenstop in een geplande route toe te voegen of te vervangen
-• Er is een instelling toegevoegd om de volgorde van tussenliggende routestops te optimaliseren
-• De geselecteerde alternatieve route blijft nu behouden wanneer de navigatie de route opnieuw berekent
-• De volgorde van de routestops wordt nu hersteld na het opnieuw opstarten van de app
+## Tracks & bladwijzers
+• NIEUW! Volg een opgeslagen track. Tik op „Navigeren“ en kies je startpunt op de kaart of het hoogteprofiel
+• Keer de richting om in de planner en bekijk de hoogtewinst en -verlies voor het komende traject
+• Tik op een weergegeven wandel- of fietsroute om deze te volgen zonder deze eerst op te slaan
+• Richtingspijlen verschijnen alleen op het geselecteerde traject of wandelpad
+• Sleep over de hoogtekaart om het geselecteerde punt op de kaart in beeld te houden, zelfs bij lange tracks en routes
+• Problemen met opgenomen tracks opgelost
+• Geïmporteerde tracks behouden bruikbare delen, zelfs wanneer tijdstempels onvolledig zijn
+• Wanneer je een bladwijzer maakt voor een plaats die via een geolink is geopend, behoudt de bladwijzer de aangepaste naam van de link
 
-## Kaart
-• OpenStreetMap-gegevens per 28 september
-• Wikipedia-gegevens per 21 september
-• Waterreservoirs zijn nu zichtbaar wanneer je verder uitzoomt
-• Watertunnels worden niet langer op de kaart weergegeven
-• De pictogrammen voor de stations en ingangen van de metro van Suzhou zijn gecorrigeerd
-• Zeldzame gevallen verholpen waarbij labels op de metrokaartlaag uit positie raakten
+## Routing en navigatie
+• NIEUW! Wandelroutes markeren moeilijke paden en routes die moeilijk te zien zijn. Tik op een waarschuwing om te zien hoe lang het traject is, of schakel ‘Vermijd moeilijke paden’ in
+• Schakel „Vermijd trappen“ in tijdens het wandelen of fietsen. Fietsers kunnen ook onverharde wegen vermijden
+• De hoogtekaart blijft zichtbaar terwijl de app een wandel- of fietsroute herberekent
+• Routes die zijn opgeslagen als KML of gedeeld als KMZ behouden de routevoorkeuren die zijn gebruikt om ze te berekenen
+• Een crash bij het overschakelen naar CarPlay terwijl de kaart volledig was ingezoomd, is verholpen
+• De routebegeleiding stopt als je het parcours dat je volgt of de bladwijzerlijst waarin het is opgenomen, verwijdert
+• Routeberekeningen zijn gecorrigeerd wanneer een route halverwege een weg met een voorwaardelijke snelheidslimiet begint of eindigt
+• Een overbodige vraag om hoogtelijnen tijdens het rijden bij te werken is verwijderd
 
-## CarPlay
-• Er zijn manoeuvreerinstructies toegevoegd op ondersteunde head-up displays (HUD’s) in auto’s en op het CarPlay-dashboard
-• CarPlay-knoppen en zoekfunctie gerepareerd
+## Kaart, zoeken & downloads
+• OpenStreetMap-gegevens per 2 december
+• Verbeterde adreszoekfunctie in de VS en Canada. Het zoeken gaat overal sneller
+• Snellere kaartanimaties
+• Het scrollen op de kaart bij de polen en bij het vegen direct na een knijpgebaar is verholpen
+• Wanneer je een track selecteert in een regio die je niet hebt gedownload, kun je via een knop de kaart downloaden
+• Als een download niet opnieuw kan worden gestart, legt de app uit waarom en biedt de app aan om mobiele data in te schakelen indien nodig
+• Een crash verholpen die kon optreden bij het bijwerken of verwijderen van een kaart
+• Als een server tijdens het downloaden van een kaart niet meer reageert, probeert de app eerder de volgende server
+• Verbeterde namen voor gondels, stoeltjesliften en andere liften in het Perzisch, Arabisch, Russisch en Oekraïens
 
-## Tracks
-• Er is een oogpictogram toegevoegd om afzonderlijke tracks te verbergen
-• Bugs verholpen en het opnemen van tracks verbeterd
-• Problemen bij het importeren van KMB-bestanden verholpen
+## Plaatsen & bewerken
+• De wekelijkse openingstijden beginnen nu met vandaag en tonen aparte tijdsvakken voor locaties die tijdens de lunch gesloten zijn
+• De kaart toont nu de namen van parkeergarages
+• De plaatsnaam blijft zichtbaar in de plaatsgegevens nadat je een bladwijzer hebt bewerkt
+• Het veld „Verdieping“ geeft nu aan dat de begane grond 0 is
+• Crashes verholpen bij het toevoegen van een plaats waarvoor een kaartdownload nodig is en bij het openen van het menu na het sluiten van ‘Layers’
 
-## Zoeken
-• Problemen met zoeken verholpen wanneer het zichtbare kaartgebied de 180°-meridiaan (±180° lengtegraad) overschrijdt
-• Zoeken op categorie in Spotlight is hersteld
-
-## UI
-• Bij openingstijden wordt nu „Middaguur“ weergegeven voor 12:00 en „Middernacht“ voor 00:00 of 24:00
-• Diverse bugs zijn verholpen en de gebruikersinterface is verbeterd
-• De Engelse, Franse en Asturische vertalingen zijn gecorrigeerd
-• Ondersteuning toegevoegd voor het kiezen en beluisteren van een geïnstalleerde navigatiestem
+Volledige versie-informatie op organicmaps.app/nl/news

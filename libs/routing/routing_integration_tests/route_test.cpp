@@ -85,6 +85,13 @@ UNIT_TEST(RussiaMoscowServiceCrossing)
                                    FromLatLon(55.77682, 37.70391), 211.634);
 }
 
+UNIT_TEST(RussiaNskServiceEndpoints)
+{
+  // Service-road endpoints must allow the direct route along the public street, улица Забалуева.
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(54.989101, 82.814544), {0., 0.},
+                                   FromLatLon(54.988947, 82.80889), 425.484);
+}
+
 UNIT_TEST(PriceIslandLoadCrossGeometryTest)
 {
   size_t constexpr kExpectedPointsNumber = 56;
@@ -593,7 +600,7 @@ UNIT_TEST(USA_NorthCarolina_CrossMWMs)
 UNIT_TEST(Cyprus_NoUTurnFromFake)
 {
   CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(34.70639, 33.1184951), {0., 0.},
-                                   FromLatLon(34.7065239, 33.1184222), 384.238);
+                                   FromLatLon(34.7065239, 33.1184222), 394.096);
 
   CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(34.7068976, 33.1199084), {0., 0.},
                                    FromLatLon(34.7070505, 33.1198391), 670.077);
@@ -702,7 +709,7 @@ UNIT_TEST(Turkey_AvoidMountainsSecondary)
   // Valhalla makes a long route. I think it is correct.
   /// @todo Should "split" ways for better inCity/outCity classification. Now long ways are detected as outCity (wrong).
   TestRouteLength(*res.first, 100399);
-  TestRouteTime(*res.first, 5319.01);
+  TestRouteTime(*res.first, 5207.47);
 }
 
 // https://github.com/organicmaps/organicmaps/issues/4110
@@ -722,7 +729,7 @@ UNIT_TEST(USA_Birmingham_AL_KeyWest_FL_NoMotorway)
   CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), start, {0., 0.}, finish, 1'471'410);
 
   RoutingOptionSetter optionsGuard(RoutingOptions::Motorway);
-  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), start, {0., 0.}, finish, 1'495'860);
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), start, {0., 0.}, finish, 1'531'210);
 }
 
 UNIT_TEST(Turkey_Salarialaca_Sanliurfa)
@@ -885,7 +892,7 @@ UNIT_TEST(LATAM_UsePrimary_NotTrunkDetour)
 {
   // 10247 or less should be here.
   CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(4.737768, -74.077599), {0., 0.},
-                                   FromLatLon(4.684999, -74.046393), 10247.3);
+                                   FromLatLon(4.684999, -74.046393), 9814.94);
 
   /// @todo Still have the strange detour at the end. Due to the 20/30 km/h assignment for the primary_link.
   /// Looks like it is bad to assign maxspeed for _all_ connected links if it is defined for the middle one.
@@ -970,9 +977,7 @@ UNIT_TEST(Colombia_MotorVehicle_Conditional_No)
 
 UNIT_TEST(Belarus_Kopyl_Minsk)
 {
-  // Use P23 ASAP.
-  // OSRM makes a shorter but strange route here:
-  // https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=53.131897%2C27.018889%3B53.57253%2C27.47209
+  /// @todo OM now uses secondary H8544 (longer) instead of primary P61.
   CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(53.131897, 27.018889), {0., 0.},
                                    FromLatLon(53.57253, 27.47209), 82109);
 }
@@ -1091,6 +1096,44 @@ UNIT_TEST(France_RueDeLaTreille_FinishSnap)
   }
 }
 
+// The start and the finish are on a one-way pedestrian street with car access (way 28078958). The start reaches
+// a few segments only (a dead end), but the finish is among them.
+UNIT_TEST(France_AixEnProvence_StartInDeadEndWithFinish)
+{
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(43.5296895, 5.4457428), {0., 0.},
+                                   FromLatLon(43.5299246, 5.4467409), 84.7033);
+}
+
+// The closest roads to the finish are service roads which cars reach only via motor_vehicle=private streets
+// (islands of a few segments). The route must end on the closest reachable road, a parking aisle ~85 m away.
+// https://github.com/organicmaps/organicmaps/issues/14034
+UNIT_TEST(Georgia_Mtskheta_FinishNearIsolatedServiceRoads)
+{
+  auto const finish = FromLatLon(41.841579, 44.722296);
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(41.8444, 44.7210), {0., 0.},
+                                   finish, 468.051);
+  // These starts have no roads within 40 m, and their wider search reaches the islands. The islands must not be
+  // taken as the finish, whether they give no start candidate or a start candidate 230 m away.
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(41.8424, 44.7255), {0., 0.},
+                                   finish, 648.077);
+  CalculateRouteAndTestRouteLength(GetVehicleComponents(VehicleType::Car), FromLatLon(41.8421, 44.7253), {0., 0.},
+                                   finish, 853.723);
+}
+
+// The finish is in a network of forest tracks (~700 segments) without a mapped connection to other roads.
+// It is a real island for routing: the route is not found, and the finish must not jump onto the closest
+// connected road, which is 1.4 km away (the start is on it). The second finish is in a smaller network
+// (~230 segments, a dead end), 2.3 km away from a connected road.
+UNIT_TEST(Georgia_FinishInIsolatedTracks_RouteNotFound)
+{
+  for (auto const & finish : {FromLatLon(41.8435013, 42.5053300), FromLatLon(41.8189392, 42.5520005)})
+  {
+    TRouteResult const res =
+        CalculateRoute(GetVehicleComponents(VehicleType::Car), FromLatLon(41.8419108, 42.4884160), {0., 0.}, finish);
+    TEST_EQUAL(res.second, RouterResultCode::RouteNotFound, ());
+  }
+}
+
 // Regression test: forward and backward A* waves meet on a two-way feature, which used to wire a
 // same-feature cycle into the connectibility "parents" graph and hang IndexGraph::IsRestricted forever.
 // https://github.com/organicmaps/organicmaps/issues/13063
@@ -1162,6 +1205,9 @@ UNIT_TEST(Germany_FrankfurtDarmstadt_KeepAlternativeAfterRebuild)
                                                    true /* needAlternatives */, delegate, adjusted),
              RouterResultCode::NoError, ());
   TEST_EQUAL(adjusted.m_routes.size(), 1, ());
+  auto const & preferences = adjusted.GetActive().GetRoadRoutingPreferences();
+  TEST(preferences, ());
+  TEST_EQUAL(preferences->m_strategy, RoadRoutingStrategy::DistanceBiased, ());
   TEST_LESS(Route(adjusted.GetActive()).GetTotalDistanceMeters(), shortestM, ());
 
   // An adjustment publishes only the active route, but must retain its strategy for a later

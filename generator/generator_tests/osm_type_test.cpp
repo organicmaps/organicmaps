@@ -1249,6 +1249,12 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_Hospital)
   }
 }
 
+UNIT_CLASS_TEST(TestWithClassificator, OsmType_BombShelterBuilding)
+{
+  TestTypes({{"building", "bunker"}, {"bunker_type", "bomb_shelter"}},
+            {{"building"}, {"amenity", "shelter", "bomb_shelter"}});
+}
+
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_Entrance)
 {
   {
@@ -2287,6 +2293,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"aerialway", "chair_lift"},
       {"aerialway", "drag_lift"},
       {"aerialway", "gondola"},
+      {"aerialway", "goods"},
       {"aerialway", "mixed_lift"},
       {"aerialway", "station"},
       {"aeroway", "aerodrome"},
@@ -2941,6 +2948,8 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_ComplexTypesSmoke)
       {{"amenity", "place_of_worship", "taoist"}, {{"amenity", "place_of_worship"}, {"religion", "taoist"}}},
       {{"amenity", "recycling", "centre"}, {{"amenity", "recycling"}, {"recycling_type", "centre"}}},
       {{"amenity", "recycling", "container"}, {{"amenity", "recycling"}, {"recycling_type", "container"}}},
+      {{"amenity", "shelter", "bomb_shelter"}, {{"amenity", "shelter"}, {"shelter_type", "bomb_shelter"}}},
+      {{"amenity", "shelter", "bomb_shelter"}, {{"military", "bunker"}, {"bunker_type", "bomb_shelter"}}},
       {{"amenity", "vehicle_inspection"}, {{"service:vehicle:inspection", "yes"}}},
       {{"amenity", "vending_machine", "cigarettes"}, {{"amenity", "vending_machine"}, {"vending", "cigarettes"}}},
       {{"amenity", "vending_machine", "coffee"}, {{"amenity", "vending_machine"}, {"vending", "coffee"}}},

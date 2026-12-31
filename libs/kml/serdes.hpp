@@ -54,9 +54,9 @@ public:
 
   /// @name Parser callback functions.
   /// @{
-  bool Push(std::string name);
+  bool Push(std::string name, char const * const * attrs);
   void AddAttr(std::string attr, std::string value);
-  void Pop(std::string_view tag);
+  void Pop(std::string_view);
   void CharData(std::string & value);
   /// @}
 
@@ -65,12 +65,10 @@ public:
   size_t GetDroppedCompilationsCount() const { return m_droppedCompilations; }
   void ResolveAreaStyles();
 
-  static kml::TrackLayer GetDefaultTrackLayer();
-
 private:
   std::string const & GetTagFromEnd(size_t n) const;
-  bool IsProcessTrackTag() const;
-  bool IsProcessTrackCoord() const;
+  bool IsProcessTrackTag(size_t offset = 0) const;
+  void FinishTrackSection();
 
   enum GeometryType
   {
@@ -81,8 +79,6 @@ private:
 
   void ResetPoint();
   void SetOrigin(std::string const & s);
-  static void ParseAndAddPoints(MultiGeometry::LineT & line, std::string_view s, char const * blockSeparator,
-                                char const * coordSeparator);
   void ParseLineString(std::string const & s);
 
   bool MakeValid();
@@ -92,6 +88,8 @@ private:
   // not leak a bookmark color into a track or vice versa.
   bool GetIconColorForStyle(std::string_view styleUrl, uint32_t & color) const;
   double GetTrackWidthForStyle(std::string_view styleUrl) const;
+  // Keeps the current document-level style under the id (if any) and resets the style state.
+  void SaveSharedStyle(std::string const & id);
 
   struct AreaStylePatch
   {
@@ -138,11 +136,21 @@ private:
   FileData & m_data;
 
   std::vector<std::string> m_tags;
+  // Namespace declarations in scope, see Push().
+  struct NamespaceBinding
+  {
+    std::string m_prefix;
+    // The prefix the parser matches for the namespace, if the namespace is known.
+    std::optional<std::string_view> m_knownPrefix;
+    // Index in m_tags of the declaring element.
+    size_t m_depth;
+  };
+  std::vector<NamespaceBinding> m_namespaces;
   GeometryType m_geometryType;
 
   MultiGeometry m_geometry;
-  std::map<size_t, std::set<size_t>> m_skipTimes;
-  size_t m_lastTrackPointsCount;
+  std::optional<geometry::PointWithAltitude> m_trackCoordinate;
+  std::vector<size_t> m_skippedTrackCoordinates;
 
   uint32_t m_color;      // current LineStyle color (tracks)
   uint32_t m_iconColor;  // current IconStyle color (custom bookmark color)
@@ -156,7 +164,6 @@ private:
   std::map<std::string, std::string, std::less<>> m_mapStyle2Style;
 
   int8_t m_attrCode;
-  std::string m_attrId;
   std::string m_attrKey;
 
   LocalizableString m_name;
@@ -171,6 +178,8 @@ private:
   LocalId m_localId;
   BookmarkIcon m_icon;
   std::vector<TrackLayer> m_trackLayers;
+  // The last layer is the style referenced by styleUrl.
+  bool m_isStyleUrlLayer = false;
   bool m_visible;
   std::string m_nearestToponym;
   std::vector<std::string> m_nearestToponyms;

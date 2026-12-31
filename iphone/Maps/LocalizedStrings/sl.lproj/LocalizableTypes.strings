@@ -9,6 +9,9 @@
 "type.aerialway.cable_car" = "Nihalka";
 "type.aerialway.chair_lift" = "Sedežnica";
 "type.aerialway.drag_lift" = "Vlečnica";
+
+/* A cable car for conveying goods, passengers are usually not allowed */
+"type.aerialway.goods" = "Tovorna žičnica";
 "type.aerialway.gondola" = "Gondola";
 "type.aerialway.mixed_lift" = "Mešana žičnica";
 "type.aerialway.station" = "Postaja žičnice";
@@ -166,6 +169,9 @@
 
 /* A weather shelter by the public transport stop. */
 "type.amenity.shelter.public_transport" = "Zavetišče";
+
+/* A civil defence shelter that protects people during air raids, missile or drone strikes. */
+"type.amenity.shelter.bomb_shelter" = "Zaklonišče";
 
 /* Compared to wilderness_hut its smaller and simpler, without a fireplace. */
 "type.amenity.shelter.basic_hut" = "Bivak";

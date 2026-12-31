@@ -1,9 +1,9 @@
-• OSM-data: 28. september; Wikipedia-data: 21. september
-• Forbedrede alternative ruter og ankomstestimater
-• Ny indstilling optimerer rækkefølgen af mellemliggende stop
-• Nye knapper til at tilføje eller erstatte stop på en planlagt rute
-• Den valgte alternative rute forbliver valgt under navigationen
-• Sporoptagelse rettet og forbedret
-• Import af KMB-filer er rettet
-• Forbedringer og rettelser af brugergrænsefladen
-…flere detaljer på omaps.org/news
+• Vælg startpunktet på kortet eller højdeprofilen, og følg et gemt spor i begge retninger
+• Bedre adressesøgning i USA og Canada. Hurtigere søgning overalt
+• OpenStreetMap-data fra 2. december
+• Undgå trapper til fods og på cykel, og undgå også grus- og jordveje på cykel
+• Svære stier er markeret på vandreruter, så du kan undgå dem
+• Bedre sporoptagelse og genoprettelse af GPS-forbindelsen
+• Rettelser til Android Auto
+• Hurtigere og mere flydende kortanimationer
+Mere på omaps.org/news

@@ -22,9 +22,9 @@ bool IsDownloadFailed(Status status)
 
 bool IsEnoughSpaceForDownload(MwmSize mwmSize)
 {
-  // Additional size which is necessary to have on flash card to download file of mwmSize bytes.
-  MwmSize constexpr kExtraSizeBytes = 10 * 1024 * 1024;
-  return GetPlatform().GetWritableStorageStatus(mwmSize + kExtraSizeBytes) == Platform::TStorageStatus::STORAGE_OK;
+  MwmSize constexpr kDownloadSpaceReserve = 10 * 1024 * 1024;
+  return GetPlatform().GetWritableStorageStatus(mwmSize + kDownloadSpaceReserve) ==
+         Platform::TStorageStatus::STORAGE_OK;
 }
 
 bool IsEnoughSpaceForDownload(CountryId const & countryId, Storage const & storage)
@@ -37,27 +37,16 @@ bool IsEnoughSpaceForDownload(CountryId const & countryId, Storage const & stora
 bool IsEnoughSpaceForUpdate(CountryId const & countryId, Storage const & storage)
 {
   Storage::UpdateInfo updateInfo;
-  storage.GetUpdateInfo(countryId, updateInfo);
+  if (!storage.GetUpdateInfo(countryId, updateInfo))
+    return false;
 
-  /// @todo Review this logic when Storage::ApplyDiff will be restored.
-
-  // 1. For unlimited concurrent downloading process with "download and apply diff" strategy:
-  // - download and save all MWMs or Diffs = m_totalDownloadSizeInBytes
-  // - max MWM file size to apply diff patch (patches are applying one-by-one) = m_maxFileSizeInBytes
-  // - final size difference between old and new MWMs = m_sizeDifference
-
-  [[maybe_unused]] MwmSize const diff = std::max(updateInfo.m_sizeDifference, int64_t{0});
-  //  return IsEnoughSpaceForDownload(std::max(diff, updateInfo.m_totalDownloadSizeInBytes) +
-  //                                  updateInfo.m_maxFileSizeInBytes);
-
-  // 2. For the current "download and replace" strategy:
-  // - Android and Desktop has 1 simultaneous download
-  // - iOS has unlimited simultaneous downloads
-#ifdef OMIM_OS_IPHONE
-  return IsEnoughSpaceForDownload(updateInfo.m_totalDownloadSizeInBytes);
+#if defined(OMIM_OS_IPHONE)
+  // Background downloads can all land before Storage registers any of them.
+  return IsEnoughSpaceForDownload(updateInfo.m_totalSpaceInBytes);
 #else
-  return IsEnoughSpaceForDownload(diff + updateInfo.m_maxFileSizeInBytes);
-#endif  // OMIM_OS_IPHONE
+  // Every individual file must fit before starting a serial batch.
+  return IsEnoughSpaceForDownload(updateInfo.m_maxFileSpaceInBytes);
+#endif
 }
 
 m2::RectD CalcLimitRect(CountryId const & countryId, Storage const & storage,

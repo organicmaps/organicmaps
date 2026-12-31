@@ -1,33 +1,39 @@
-## Plánovanie trasy
-• Vylepšené alternatívne trasy a ich odhadované časy príchodu
-• Pridané tlačidlá na pridanie alebo nahradenie zastávky v naplánovanej trase
-• Pridalo sa nastavenie na optimalizáciu poradia medzizastávok na trase
-• Vybraná alternatívna trasa sa teraz zachová, keď navigácia prepočíta trasu
-• Poradie zastávok na trase sa teraz po reštartovaní aplikácie obnoví
+## Stopy a záložky
+• NOVINKA! Sledujte uloženú trasu. Ťuknite na „Navigovať“ a vyberte si východiskový bod na mape alebo v výškovom grafe
+• Zmeňte smer v plánovači a pozrite si prevýšenie a klesanie pre nasledujúci úsek
+• Kliknutím na zobrazenú turistickú alebo cyklistickú trasu na mape ju môžete sledovať bez toho, aby ste ju najprv museli uložiť
+• Šípky smeru sa zobrazujú iba na vybranej trase alebo chodníku
+• Potiahnite prstom po grafe nadmorskej výšky, aby ste mali vybraný bod stále na dohľad na mape, a to aj pri dlhých trasách a cestách
+• Opravené problémy so zaznamenanými trasami
+• Importované trasy si zachovávajú použiteľné úseky aj v prípade, že časové údaje sú neúplné
+• Keď si pridáte do záložiek miesto otvorené z geografického odkazu, záložka si zachová vlastný názov z odkazu
 
-## Mapa
-• Údaje OpenStreetMap k 28. septembru
-• Údaje z Wikipédie k 21. septembru
-• Vodné nádrže sú teraz viditeľné pri väčšom oddialení mapy
-• Vodné tunely sa už na mape nezobrazujú
-• Opravené ikony staníc a vchodov do metra v Suzhou
-• Opravené zriedkavé prípady, keď sa popisy na vrstve mapy metra posunuli mimo svojej polohy
+## Plánovanie trasy a navigácia
+• NOVINKA! Pešie trasy označujú náročné chodníky a cesty, ktoré sú ťažko viditeľné. Ťuknutím na varovanie zistíte, aká je dĺžka daného úseku, alebo zapnite funkciu „Vyhnúť sa náročným chodníkom“
+• Pri chôdzi alebo jazde na bicykli zapnite možnosť „Vyhnúť sa schodom“. Na bicykli sa môžete vyhnúť aj nespevneným cestám
+• Graf nadmorskej výšky zostáva viditeľný, kým aplikácia prepočítava pešiu alebo cyklistickú trasu
+• Trasy uložené vo formáte KML alebo zdieľané vo formáte KMZ si zachovávajú nastavenia trasovania použité na ich výpočet
+• Opravená chyba, ktorá spôsobovala pád aplikácie pri prepnutí na CarPlay, keď bola mapa úplne zväčšená
+• Navigácia sa ukončí, ak vymažete trasu, ktorú sledujete, alebo zoznam záložiek, ktorý ju obsahuje
+• Opravené výpočty trasy, keď trasa začína alebo končí uprostred cesty s podmieneným rýchlostným obmedzením
+• Odstránili sme zbytočnú výzvu na aktualizáciu vrstevnicových čiar počas jazdy
 
-## CarPlay
-• Pridané pokyny k manévrom na podporovaných head-up displejoch (HUD) v autách a na ovládacom paneli CarPlay
-• Opravené tlačidlá CarPlay a vyhľadávanie
+## Mapa, vyhľadávanie a stiahnutia
+• Údaje OpenStreetMap k 2. decembru
+• Vylepšené vyhľadávanie adries v USA a Kanade. Vyhľadávanie je rýchlejšie všade
+• Rýchlejšie animácie máp
+• Opravené posúvanie mapy v blízkosti pólov a pri potiahnutí prstom bezprostredne po geste zúženia prstov
+• Keď vyberiete trasu v regióne, ktorý ste si nestiahli, tlačidlo vám umožní stiahnuť mapu
+• Ak sa sťahovanie nedá obnoviť, aplikácia vysvetlí dôvod a v prípade potreby ponúkne možnosť zapnúť mobilné dáta
+• Opravili sme zlyhanie, ku ktorému mohlo dôjsť pri aktualizácii alebo vymazávaní mapy
+• Ak server prestane reagovať počas sťahovania mapy, aplikácia skôr vyskúša ďalší server
+• Vylepšené názvy pre gondoly, sedačkové lanovky a iné lanovky v perzštine, arabčine, ruštine a ukrajinčine
 
-## Záznamy trás
-• Pridaná ikona oka na skrytie jednotlivých záznamov trás
-• Opravené chyby a vylepšené zaznamenávanie trás
-• Opravený import súborov KMB
+## Miesta a úpravy
+• Týždenné otváracie hodiny teraz začínajú dnešným dňom a zobrazujú samostatné časové intervaly pre miesta, ktoré sú počas obeda zatvorené
+• Mapa teraz zobrazuje názvy garážových komplexov
+• Po úprave záložky zostane v podrobnostiach o mieste viditeľný jeho názov
+• Pole „Podlaha“ teraz vysvetľuje, že prízemie je 0
+• Opravené pády aplikácie pri pridávaní miesta, ktoré vyžaduje stiahnutie mapy, a pri otváraní menu po zatvorení vrstiev
 
-## Vyhľadávanie
-• Opravené vyhľadávanie v prípadoch, keď viditeľná oblasť mapy prekročí 180° poludník (±180° zemepisnej dĺžky)
-• Obnovené vyhľadávanie podľa kategórií v Spotlight
-
-## Používateľské rozhranie
-• Otváracie hodiny teraz zobrazujú „Poludnie“ pre 12:00 a „Polnoc“ pre 00:00 alebo 24:00
-• Opravené rôzne chyby a vylepšené používateľské rozhranie
-• Opravené preklady do angličtiny, francúzštiny a astúrskeho jazyka
-• Pridaná možnosť vybrať nainštalovaný navigačný hlas a vypočuť si jeho ukážku
+Podrobné poznámky k vydaniu nájdete na stránke organicmaps.app/news

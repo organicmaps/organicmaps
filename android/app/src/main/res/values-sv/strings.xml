@@ -189,14 +189,20 @@
     <string name="osm_log_out_confirmation">Är du säker på att du vill logga ut från ditt OpenStreetMap-konto?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Spår</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Områden</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Inget namn</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Längd</string>
     <string name="share_my_location">Dela min plats</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">Allmänna inställningar</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">Information</string>
     <string name="prefs_group_route">Navigering</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">Kartor och data</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">Avancerat</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">Knapparna + och - på kartan</string>
     <string name="pref_zoom_summary">Visa på kartan</string>
@@ -421,8 +427,6 @@
     <string name="select_cuisine">Välj mat</string>
     <!-- login text field -->
     <string name="email_or_username">E-postadress eller användarnamn</string>
-    <string name="editor_add_phone">Lägg till telefon</string>
-    <string name="level">Våningsplan</string>
     <!-- Building level -->
     <string name="level_value_generic">Nivå: %s</string>
     <string name="downloader_delete_map_dialog">Alla kartändringar kommer att raderas tillsammans med kartan.</string>
@@ -572,6 +576,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Det här namnet är redan taget</string>
     <string name="bookmarks_error_message_list_name_already_taken">Vänligen välj ett annat namn</string>
     <string name="please_wait">Vänligen vänta…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefonnummer</string>
     <string name="profile">OpenStreetMap profil</string>
     <plurals name="bookmarks_detect_message">
@@ -656,6 +661,10 @@
     <string name="avoid_unpaved">Undvik oasfalterade vägar</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">Undvik färjetrafik</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">Undvik svåra stigar</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">Undvik trappor</string>
     <string name="avoid_motorways">Undvik motorvägen</string>
     <string name="unable_to_calc_alert_title">Det går inte att hitta rutt</string>
     <string name="unable_to_calc_alert_subtitle">Tyvärr kunde vi inte hitta en rutt. Detta kan bero på dina ruttpreferenser eller ofullständigt kartunderlag i OpenStreetMap. Ändra gärna dina val och försök igen.</string>
@@ -702,6 +711,10 @@
     <string name="moreyear_ago_sorttype">Över ett år sedan</string>
     <string name="near_me_sorttype">Nära mig</string>
     <string name="others_sorttype">Andra</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">Det går inte att starta navigeringen. Försök igen.</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Ruttplaneringen misslyckades</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Stängt just nu</string>
     <string name="opens_tomorrow_at">Öppnar i morgon på %s</string>
@@ -841,8 +854,8 @@
     <string name="outdoor_seating">Sittplatser utomhus</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">För att få den mest exakta navigeringen rekommenderar vi att du avaktiverar energisparläget i telefonens batteriinställningar.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Varning om spårinspelning i bakgrunden</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Spårinspelningen kan avbrytas</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">För att spårinspelningen inte ska avbrytas när skärmen är avstängd, undanta Organic Maps från batterioptimeringen. På Samsung-enheter lägger du till appen i listan ”Appar som aldrig sätts i viloläge”.</string>
     <!-- Prompt to start recording a track. -->
@@ -857,19 +870,21 @@
     <string name="error_no_file_manager_app">Det går inte att visa dialogrutan för val av mapp eftersom ingen lämplig app är installerad på din enhet. Installera en filhanteringsapp och försök igen.</string>
     <string name="choose_color">Välj färg</string>
     <string name="edit_track">Redigera spår</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Redigera område</string>
     <string name="uri_open_location_failed">Ingen app installerad som kan öppna platsen</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Följ systemet</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Dela spår</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Radera %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Radera %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="one">%d markerad</item>
         <item quantity="other">%d markerade</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="one">Radera %d objekt?</item>
         <item quantity="other">Radera %d objekt?</item>
@@ -882,6 +897,12 @@
     <string name="hide_track">Dölj spår</string>
     <!-- Text for the showing track. -->
     <string name="show_track">Visa spår</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Dölj område</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Visa område</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Karta</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
@@ -924,6 +945,8 @@
     <string name="change_stop_along_route">Ändra stopp</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">Maximalt antal stopp har uppnåtts</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">Det gick inte att spara rutten som ett spår</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">Flytta och zooma på kartan för att placera korset</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
@@ -947,4 +970,22 @@
     <string name="transit_type_train">Tåg</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">Spårvagn</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Ange ett giltigt våningsnummer</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Våningsplan (bottenvåningen är 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Navigera</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Vald punkt</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Delsträckans början</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Delsträckans slut</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Spårets start</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Spårets slut</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">Det finns inget spår kvar i den här riktningen. Välj en annan punkt.</string>
 </resources>

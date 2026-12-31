@@ -14,19 +14,16 @@ final class ThemeManager: NSObject {
   private func update(theme: MWMTheme) {
     // CarPlay may override the user preference with its own light/dark style.
     var effectivePreference = theme
-    if CarPlayService.shared.isCarplayActivated {
-      let carPlayStyle = CarPlayService.shared.interfaceStyle()
-      switch carPlayStyle {
-      case .light: effectivePreference = .day
-      case .dark: effectivePreference = .night
-      default: break
-      }
+    switch CarPlayService.shared.interfaceStyle() {
+    case .light: effectivePreference = .day
+    case .dark: effectivePreference = .night
+    default: break
     }
 
     updateSystemUserInterfaceStyle(effectivePreference)
 
     let actualTheme: MWMTheme = { theme in
-      let isVehicleRouting = MWMRouter.isRoutingActive() && (MWMRouter.type() == .vehicle)
+      let isVehicleRouting = MWMRouter.isRoutingActive() && (MWMRouter.renderType() == .vehicle)
       switch theme {
       case .day: fallthrough
       case .vehicleDay: return isVehicleRouting ? .vehicleDay : .day

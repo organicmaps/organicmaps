@@ -45,9 +45,6 @@
 "close" = "Затвори";
 "download" = "Преузми";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Настави";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Направи нову листу";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Маркери и путање";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Назив";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Адреса";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Путање";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Зоне";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Без имена";
 
 /* Length of track in cell that describes route */
 "length" = "Дужина";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "Email или корисничко име";
-"level" = "Спрат";
 "downloader_delete_map_dialog" = "Све ваше промене на мапи ће бити обрисане заједно са мапом.";
 "downloader_update_maps" = "Ажурирај мапе";
 "downloader_search_field_hint" = "Пронађи мапу";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Избегавај трајекте";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Избегавај тешке стазе";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Избегавај степенице";
 "avoid_motorways" = "Избегавај аутопутеве";
 "unable_to_calc_alert_title" = "Није могуће израчунати руту";
 "unable_to_calc_alert_subtitle" = "Рута није пронађена. Узрок могу бити опције рутирања или непотпуни OpenStreetMap подаци. Молим Вас да промените ваше опције рутирања и покушате поново.";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "Ваша напомена ће бити послана на OpenStreetMap";
 "text_more_button" = "…још";
 "refresh" = "Ажурирај";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Искључити снимање ваше недавно пређене руте?";
-"off_recent_track_background_button" = "Искључи";
-"recent_track_background_dialog_message" = "Organic Maps користи у позадини вашу локацију да би сачувао вашу недавно пређену руту.";
 "general_settings" = "Општа подешавања";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "Спуст";
 "elevation_profile_min_elevation" = "Минимална висина";
 "elevation_profile_max_elevation" = "Максимална висина";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Почните да се крећете да бисте видели висински профил";
 "isolines_toast_zooms_1_10" = "Увећајте да бисте видели изолиније";
 "downloader_loading_ios" = "Преузимање";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Путања је празна, нема шта да се сачува";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Измените зону";
 "downloader_updating_ios" = "Ажурирање";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Да ли сте сигурни да желите да обришете ову путању?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Обрисати овај снимак путање?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Настави снимање";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Назив путање";
 
@@ -1086,12 +1098,18 @@
 "change_color" = "Промени боју";
 
 /* Text for the hiding track. */
-"hide_track" = "Hide track";
+"hide_track" = "Сакриј путању";
 
 /* Text for the showing track. */
-"show_track" = "Show track";
+"show_track" = "Прикажи путању";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Сакриј зону";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Прикажи зону";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Мапа";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Постигнут максималан број међуодредишта";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Рута није могла да се сачува као траг";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Померите и зумирајте мапу да бисте поставили крст";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Обрни руту";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Унесите важећи број спрата";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Спрат (приземље је 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Навигација";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Изабрана тачка";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Почетак деонице";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Крај деонице";
+
+/* Track start point label. */
+"navigate_track_start" = "Почетак путање";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Крај путање";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "У овом смеру више нема путање. Изаберите другу тачку.";

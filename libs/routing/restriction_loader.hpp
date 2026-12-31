@@ -17,7 +17,6 @@ class RestrictionLoader
 public:
   explicit RestrictionLoader(MwmValue const & mwmValue, IndexGraph & graph);
 
-  bool HasRestrictions() const;
   RestrictionVec && StealRestrictions();
   std::vector<RestrictionUTurn> && StealNoUTurnRestrictions();
 
@@ -30,7 +29,7 @@ private:
 };
 
 void ConvertRestrictionsOnlyToNo(IndexGraph const & graph, RestrictionVec const & restrictionsOnly,
-                                 RestrictionVec & restrictionsNo);
+                                 RestrictionVec & restrictionsNo, std::vector<RestrictionUTurn> & restrictionsNoUTurn);
 
 void ConvertRestrictionsOnlyUTurnToNo(IndexGraph & graph, std::vector<RestrictionUTurn> const & restrictionsOnlyUTurn,
                                       RestrictionVec & restrictionsNo);

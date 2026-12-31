@@ -1,9 +1,9 @@
-• OSM-gögn frá 28. september; Wikipedia frá 21. september
-• Betri varaleiðir og áætlaður komutími
-• Ný stilling fínstillir röð viðkomustaða
-• Nýir hnappar bæta við eða skipta út viðkomustað á fyrirhugaðri leið
-• Valin varaleið helst valin meðan á leiðsögn stendur
-• Villur í skráningu ferla lagaðar og skráningin bætt
-• Innflutningur KMB-skráa lagfærður
-• Lagfæringar og umbætur á notendaviðmóti
-…nánar á omaps.org/news
+• Veldu upphafsstað á kortinu eða hæðarferlinum og fylgdu vistuðu ferli í hvora áttina sem er
+• Betri heimilisleit í Bandaríkjunum og Kanada. Fljótlegri leit alls staðar.
+• OpenStreetMap-gögn frá og með 2. desember
+• Hægt er að forðast stiga á göngu og hjóli og ómalbikaða vegi á hjóli
+• Gönguleiðir merkja erfiða stíga svo þú getir forðast þá
+• Bætt upptöku ferla og GPS-endurheimt
+• Android Auto-leiðréttingar
+• Fljótvirkari og mýkri kortanímatíon
+Nánar á omaps.org/news

@@ -1,9 +1,16 @@
 #include "testing/testing.hpp"
 
+#include "routing/absent_regions_finder.hpp"
 #include "routing/async_router.hpp"
 #include "routing/route.hpp"
 #include "routing/router.hpp"
 #include "routing/routing_tests/tools.hpp"
+
+#include "routing_common/num_mwm_id.hpp"
+
+#include "indexer/data_source.hpp"
+
+#include "platform/country_file.hpp"
 
 #include "geometry/mercator.hpp"
 
@@ -60,6 +67,7 @@ enum class Outcome
   BlockedSuccess,
   BlockedProgress,
   Failure,
+  Cancelled,
   Exception
 };
 
@@ -88,6 +96,8 @@ public:
     }
     if (outcome == Outcome::Failure)
       return RouterResultCode::RouteNotFound;
+    if (outcome == Outcome::Cancelled)
+      return RouterResultCode::Cancelled;
 
     result.MakeFrom(GetName(), MakeValidRoute(checkpoints));
     auto alternative =
@@ -277,6 +287,48 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, SwapAfterSupersededCalculation)
   TEST(superseded.m_future.wait_for(0s) != future_status::ready, ());
   TEST(!async.SwapAltRouteToActive(oldId), ());
   TEST(async.SwapAltRouteToActive(newId), ());
+}
+
+UNIT_CLASS_TEST(AsyncGuiThreadTest, CancelledCalculationKeepsDelegateForRegionsSearch)
+{
+  promise<void> searchStarted;
+  promise<void> releaseSearch;
+  auto const release = releaseSearch.get_future().share();
+  atomic<int> lookups = 0;
+  auto const getCountry = [&](m2::PointD const & point) -> string
+  {
+    // The worker looks up both checkpoints, then the thread of the regions search starts with the first one.
+    if (++lookups == 3)
+    {
+      searchStarted.set_value();
+      release.wait();
+    }
+    return point.x < 3 ? "A" : "B";
+  };
+
+  auto numMwmIds = make_shared<NumMwmIds>();
+  numMwmIds->RegisterFile(platform::CountryFile("A"));
+  numMwmIds->RegisterFile(platform::CountryFile("B"));
+  FrozenDataSource dataSource;
+
+  auto router = make_unique<TestRouter>(vector{Outcome::Cancelled});
+  auto * raw = router.get();
+  AsyncRouter async(nullptr);
+  async.SetRouter(std::move(router), make_unique<AbsentRegionsFinder>(getCountry, [](string const &) { return true; },
+                                                                      numMwmIds, dataSource));
+  SCOPE_GUARD(releaseRegionsSearch, [&releaseSearch] { releaseSearch.set_value(); });
+
+  // The delegate lives as long as the callbacks of its request.
+  auto token = make_shared<int>(0);
+  weak_ptr<int> const delegate = token;
+  Calculate(async, [token = std::move(token)](RouterResultCode) {});
+  TEST(searchStarted.get_future().wait_for(30s) == future_status::ready, ());
+  TEST(raw->WaitIdle(async), ());
+  // Drop the references of the router and of the GUI callback.
+  async.ClearState();
+  RunOnGui([] {});
+  this_thread::sleep_for(100ms);
+  TEST(!delegate.expired(), ("The regions search still uses the delegate."));
 }
 
 UNIT_CLASS_TEST(AsyncGuiThreadTest, QueuedProgressIsDiscardedAfterCancellation)

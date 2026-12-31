@@ -1,5 +1,6 @@
 #include "qt/qt_common/map_widget.hpp"
 
+#include "qt/qt_common/frame_blit.hpp"
 #include "qt/qt_common/helpers.hpp"
 #include "qt/qt_common/scale_slider.hpp"
 
@@ -16,9 +17,6 @@
 #include <functional>
 #include <string>
 
-#include <QOpenGLBuffer>
-#include <QOpenGLShaderProgram>
-#include <QOpenGLVertexArrayObject>
 #include <QTouchEvent>
 
 #include <QtGui/QAction>
@@ -34,8 +32,6 @@ static constexpr float kViewportFractionSmoothMove = 0.1;
 
 namespace qt::common
 {
-// #define ENABLE_AA_SWITCH
-
 MapWidget::MapWidget(Framework & framework, bool isScreenshotMode, QWidget * parent)
   : QOpenGLWidget(parent)
   , m_framework(framework)
@@ -90,11 +86,6 @@ void MapWidget::BindHotkeys(QWidget & parent)
       {Qt::ALT | Qt::SHIFT | Qt::Key_Down, SLOT(LightLower())},
       {Qt::ALT | Qt::SHIFT | Qt::Key_Period, SLOT(ShadowHarder())},
       {Qt::ALT | Qt::SHIFT | Qt::Key_Comma, SLOT(ShadowSofter())},
-
-#ifdef ENABLE_AA_SWITCH
-      {Qt::ALT | Qt::Key_A, SLOT(AntialiasingOn())},
-      {Qt::ALT | Qt::Key_S, SLOT(AntialiasingOff())},
-#endif
   };
 
   for (auto const & hotkey : hotkeys)
@@ -239,20 +230,6 @@ void MapWidget::MoveDownSmooth()
   m_framework.Move(0, kViewportFractionSmoothMove, true);
 }
 
-void MapWidget::AntialiasingOn()
-{
-  auto engine = m_framework.GetDrapeEngine();
-  if (engine != nullptr)
-    engine->SetPosteffectEnabled(df::PostprocessRenderer::Antialiasing, true);
-}
-
-void MapWidget::AntialiasingOff()
-{
-  auto engine = m_framework.GetDrapeEngine();
-  if (engine != nullptr)
-    engine->SetPosteffectEnabled(df::PostprocessRenderer::Antialiasing, false);
-}
-
 void MapWidget::ScaleChanged(int action)
 {
   if (!m_slider)
@@ -322,45 +299,6 @@ void MapWidget::UpdateScaleControl()
   if (!m_slider || m_sliderState == SliderState::Pressed)
     return;
   m_slider->SetPosWithBlockedSignals(m_framework.GetDrawScale());
-}
-
-void MapWidget::Build()
-{
-  std::string_view vertexSrc;
-  std::string_view fragmentSrc;
-#if defined(OMIM_OS_LINUX)
-  vertexSrc = ":common/shaders/gles_300.vsh.glsl";
-  fragmentSrc = ":common/shaders/gles_300.fsh.glsl";
-#else
-  vertexSrc = ":common/shaders/gl_150.vsh.glsl";
-  fragmentSrc = ":common/shaders/gl_150.fsh.glsl";
-#endif
-
-  m_program = std::make_unique<QOpenGLShaderProgram>(this);
-  m_program->addShaderFromSourceFile(QOpenGLShader::Vertex, vertexSrc.data());
-  m_program->addShaderFromSourceFile(QOpenGLShader::Fragment, fragmentSrc.data());
-  m_program->link();
-
-  m_vao = std::make_unique<QOpenGLVertexArrayObject>(this);
-  m_vao->create();
-  m_vao->bind();
-
-  m_vbo = std::make_unique<QOpenGLBuffer>(QOpenGLBuffer::VertexBuffer);
-  m_vbo->setUsagePattern(QOpenGLBuffer::StaticDraw);
-  m_vbo->create();
-  m_vbo->bind();
-
-  QVector4D vertices[4] = {QVector4D(-1.0, 1.0, 0.0, 1.0), QVector4D(1.0, 1.0, 1.0, 1.0),
-                           QVector4D(-1.0, -1.0, 0.0, 0.0), QVector4D(1.0, -1.0, 1.0, 0.0)};
-  m_vbo->allocate(static_cast<void *>(vertices), sizeof(vertices));
-  QOpenGLFunctions * f = QOpenGLContext::currentContext()->functions();
-  // 0-index of the buffer is linked to "a_position" attribute in vertex shader.
-  // Introduced in https://github.com/organicmaps/organicmaps/pull/9814
-  f->glEnableVertexAttribArray(0);
-  f->glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(QVector4D), nullptr);
-
-  m_program->release();
-  m_vao->release();
 }
 
 namespace
@@ -468,6 +406,7 @@ void MapWidget::initializeGL()
   }
 #endif
 
+  m_frameBlit = std::make_unique<FrameBlit>();
   m_contextFactory.reset(new QtOGLContextFactory(context()));
 
   emit BeforeEngineCreation();
@@ -481,36 +420,7 @@ void MapWidget::initializeGL()
 
 void MapWidget::paintGL()
 {
-  if (m_program == nullptr)
-    Build();
-
-  if (m_contextFactory->AcquireFrame())
-  {
-    m_vao->bind();
-    m_program->bind();
-
-    QOpenGLFunctions * funcs = context()->functions();
-    funcs->glActiveTexture(GL_TEXTURE0);
-    GLuint const image = m_contextFactory->GetTextureHandle();
-    funcs->glBindTexture(GL_TEXTURE_2D, image);
-
-    int const samplerLocation = m_program->uniformLocation("u_sampler");
-    m_program->setUniformValue(samplerLocation, 0);
-
-    QRectF const & texRect = m_contextFactory->GetTexRect();
-    QVector2D const samplerSize(texRect.width(), texRect.height());
-
-    int const samplerSizeLocation = m_program->uniformLocation("u_samplerSize");
-    m_program->setUniformValue(samplerSizeLocation, samplerSize);
-
-    funcs->glClearColor(0.0, 0.0, 0.0, 1.0);
-    funcs->glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-    funcs->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-
-    m_program->release();
-    m_vao->release();
-  }
+  m_frameBlit->Draw(m_contextFactory->AcquireFrameTexture());
 }
 
 void MapWidget::resizeGL(int width, int height)

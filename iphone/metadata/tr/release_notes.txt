@@ -1,33 +1,39 @@
-## Rota Oluşturma
-• Geliştirilmiş alternatif rotalar ve tahmini varış süreleri
-• Planlanmış bir rotaya durak eklemek veya değiştirmek için düğmeler eklendi
-• Ara rota duraklarının sırasını optimize etmek için bir ayar eklendi
-• Navigasyon rotayı yeniden hesapladığında, seçilen alternatif rota artık korunmaktadır
-• Uygulama yeniden başlatıldıktan sonra rota duraklarının sırası artık eski haline getiriliyor
+## İzler ve yer imleri
+• YENİ! Kaydedilmiş bir izi takip edin. “Navigasyon”e dokunun ve harita veya yükseklik grafiği üzerinde başlangıç noktanızı seçin
+• Planlayıcıda yönü tersine çevirin ve önünüzdeki bölüm için yükseklik kazancını ve kaybını görün
+• Haritada gösterilen bir yürüyüş veya bisiklet rotasına dokunarak, önce kaydetmeden rotayı takip edebilirsiniz
+• Yön okları yalnızca seçilen iz veya patikada görünür
+• Uzun izler ve rotalarda bile seçilen noktayı haritada görünür tutmak için yükseklik grafiği üzerinde sürükleyin
+• Kaydedilmiş izlerle ilgili sorunlar giderildi
+• İçe aktarılan izler, zaman damgaları eksik olsa bile kullanılabilir bölümlerini korur
+• Bir coğrafi bağlantıdan açılan bir yeri yer imlerine eklediğinizde, yer imi bağlantıdaki özel adı korur
 
-## Harita
-• 28 Eylül itibarıyla OpenStreetMap verileri
-• 21 Eylül itibarıyla Wikipedia verileri
-• Artık haritayı daha fazla uzaklaştırdığınızda su rezervuarları görünür hale geliyor
-• Su tünelleri artık haritada gösterilmiyor
-• Suzhou Metro istasyon ve giriş simgeleri düzeltildi
-• Metro harita katmanında etiketlerin yerinden kaydığı nadir durumlar düzeltildi
+## Rota Oluşturma ve Navigasyon
+• YENİ! Yürüyüş rotaları, zorlu parkurları ve görülmesi zor yolları işaretler. Bir uyarıya dokunarak bölümün uzunluğunu görebilir veya “Zorlu patikalardan kaçın” özelliğini etkinleştirebilirsiniz
+• Yürürken veya bisiklet sürerken “Merdivenlerden kaçın” seçeneğini etkinleştirin. Bisikletçiler ayrıca asfaltlanmamış yollardan da kaçınabilirler
+• Uygulama bir yürüyüş veya bisiklet rotasını yeniden hesaplarken yükseklik grafiği görünür kalır
+• KML olarak kaydedilen veya KMZ olarak paylaşılan rotalar, hesaplanırken kullanılan rota tercihlerini korur
+• Harita tamamen yakınlaştırılmışken CarPlay’e geçildiğinde meydana gelen çökme sorunu giderildi
+• Takip ettiğiniz izi veya bu izi içeren yer imi listesini silerseniz rehberlik sona erer
+• Koşullu hız sınırı olan bir yolun ortasında başlayan veya biten rotaların hesaplamaları düzeltildi
+• Sürüş sırasında kontur çizgilerini güncellemeye yönelik gereksiz bir uyarı kaldırıldı
 
-## CarPlay
-• Desteklenen araç head-up ekranlarında (HUD'lar) ve CarPlay gösterge panelinde manevra talimatları eklendi
-• CarPlay düğmeleri ve arama özelliği düzeltildi
+## Harita, arama ve indirmeler
+• Aralık ayı itibarıyla OpenStreetMap verileri
+• ABD ve Kanada’da adres araması iyileştirildi. Arama her yerde daha hızlıdır
+• Daha hızlı harita animasyonları
+• Kutupların yakınında ve sıkıştırma hareketinden hemen sonra kaydırma yapıldığında harita kaydırma sorunu düzeltildi
+• İndirmediğiniz bir bölgedeki bir izi seçtiğinizde, bir düğme aracılığıyla haritayı indirebilirsiniz
+• İndirme işlemi yeniden başlatılamazsa, uygulama bunun nedenini açıklar ve gerektiğinde mobil veriyi etkinleştirmeyi önerir
+• Haritayı güncellerken veya silerken meydana gelebilen bir çökme sorunu giderildi
+• Harita indirilirken bir sunucu yanıt vermemeye başlarsa, uygulama bir sonraki sunucuyu daha erken dener
+• Farsça, Arapça, Rusça ve Ukraynaca dillerinde gondol, telesiyej ve diğer teleferiklerin isimleri iyileştirildi
 
-## İzler
-• Tek tek izleri gizlemek için bir göz simgesi eklendi
-• Hatalar düzeltildi ve iz kaydı iyileştirildi
-• KMB dosyalarının içe aktarılması sorunu düzeltildi
+## Yerler ve düzenleme
+• Haftalık çalışma saatleri artık bugünden başlıyor ve öğle arasında kapanan mekanlar için ayrı zaman aralıkları gösteriliyor
+• Harita artık otopark komplekslerinin adlarını gösteriyor
+• Bir yer imini düzenledikten sonra yerin adı ayrıntılar bölümünde görünür kalır
+• “Kat” alanı artık zemin katın 0 olduğunu açıklamaktadır
+• Harita indirilmesi gereken bir yer eklenirken ve Katmanlar kapatıldıktan sonra menü açıldığında meydana gelen çökmeler düzeltildi
 
-## Arama
-• Görünür harita alanı 180° meridyenini (±180° boylam) geçtiğinde arama sorunları giderildi
-• Spotlight’ta kategori araması geri getirildi
-
-## Kullanıcı Arayüzü
-• Çalışma saatlerinde artık 12:00 için “Öğle”, 00:00 veya 24:00 için “Gece yarısı” ifadesi görüntülenmektedir
-• Çeşitli hatalar düzeltildi ve kullanıcı arayüzü iyileştirildi
-• İngilizce, Fransızca ve Asturya dillerindeki çeviriler düzeltildi
-• Yüklü bir navigasyon sesini seçme ve örnek olarak dinleme desteği eklendi
+Ayrıntılı sürüm notlarını organicmaps.app/tr/news adresinde inceleyin

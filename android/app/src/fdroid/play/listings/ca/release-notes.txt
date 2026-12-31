@@ -1,9 +1,9 @@
-• OSM: 28 de setembre; Wikipedia: 21 de setembre
-• Millors rutes alternatives i estimacions d'arribada
-• Una nova configuració optimitza l'ordre de les parades
-• Nous botons per afegir o substituir parades en rutes planificades
-• Es manté la ruta alternativa escollida durant la navegació
-• Correccions i millores en l'enregistrament de traçats
-• Corregida la importació de fitxers KMB
-• Correccions i millores de la interfície d'usuari
-…més a omaps.org/ca/news
+• Trieu l’inici al mapa o al perfil d’altitud i seguiu un recorregut desat en qualsevol sentit
+• Cerca més ràpida arreu i millor cerca d’adreces als EUA i al Canadà
+• Dades d’OSM del 2 de desembre
+• Eviteu escales a peu o en bici i camins sense pavimentar en bici
+• Les rutes a peu indiquen els senders difícils perquè els pugueu evitar
+• Millores en l’enregistrament de recorreguts i la recuperació del GPS
+• Correccions a Android Auto
+• Animacions més ràpides i fluides
+Més a omaps.org/ca/news

@@ -8175,7 +8175,7 @@ ro:Adăpost
 ru:4Укрытие|навес|4убежище
 sk:Prístrešok|úkryt
 sl:4Zavetišče|Nastrešek|Uporišče
-sr:Склониште|Sklonište
+sr:Склониште|надстрешница|Sklonište|nadstrešnica
 sv:Vindskydd
 sw:Malazi
 th:ที่อยู่อาศัย
@@ -8184,6 +8184,52 @@ uk:4Укриття|навіс
 vi:Chổ nương thân
 zh-Hans:2庇护所
 zh-Hant:1隱藏處
+
+amenity-shelter-bomb_shelter
+en:4Bomb Shelter|air-raid shelter|bunker|shelter
+ar:ملجأ من القنابل|ملاجئ من القنابل|الملجأ|الملاجئ|ملجأ للقنابل
+be:4Бомбасховішча|сховішча|укрыццё|бункер
+bg:4Бомбоубежище|убежище|скривалище|бункер
+ca:Refugi antiaeri
+cs:Protiletecký kryt|kryt|protiletecké kryty|bunkr
+cy:Lloches bomiau|llochesau bomiau|lloches fomiau
+da:Beskyttelsesrum
+de:4Schutzraum|Bunker|Luftschutzbunker|Luftschutzraum|Luftschutzkeller|Zivilschutzbunker
+el:Καταφύγιο βομβαρδισμού|αντιαεροπορικό καταφύγιο
+es:Refugio antiaéreo|búnker
+et:Varjend|4Pommivarjend|varjendid|varjendit|punker
+eu:Aterpe antiaereoa
+fa:پناهگاه بمباران
+fi:4Väestönsuoja|pommisuoja|bunkkeri
+fr:Abri antiaérien|abri anti-aérien|bunker|abris antiaériens
+he:3מקלט|מקלטים|מיגונית|מיגוניות|ממ"ד|ממ״ד|ממד|מרחב מוגן|המקלט|המקלטים|מרחבים מוגנים
+hi:बम आश्रय
+hu:Óvóhely|óvóhelyek
+id:Tempat perlindungan bom
+it:Rifugio antiaereo|bunker|rifugi antiaerei
+ja:防空壕|シェルター
+ko:방공호|대피소|민방위 대피소|민방위대피소|공습 대피소|공습대피소|벙커
+lt:Slėptuvė|slėptuvių|priedanga
+lv:Bumbu patvertne|patvertne|bunkurs
+mr:बॉम्ब निवारा
+nb:Tilfluktsrom
+nl:Schuilkelder|bunker
+pl:4Schron przeciwlotniczy|schron|schronu|schronów|bunkier|schron przeciwbombowy
+pt:Abrigo antiaéreo|bunker
+pt-BR:Abrigo antiaéreo|bunker
+ro:Adăpost antiaerian|adăposturi antiaeriene|buncăr
+ru:4Бомбоубежище|убежище|укрытие|бункер
+sk:Protiletecký kryt|kryt|protiletecké kryty
+sl:Zaklonišče
+sr:Противваздушно склониште|Protivvazdušno sklonište|Склониште|Sklonište|Бункер
+sv:Skyddsrum
+sw:Kimbilio dhidi ya mabomu
+th:หลุมหลบภัย
+tr:Sığınak|sığınaklar
+uk:4Бомбосховище|сховище|укриття|укриттів|бункер
+vi:Hầm trú ẩn
+zh-Hans:防空洞|防空避难所
+zh-Hant:防空洞|防空避難|防空避難處所|防空避難所|防空避難設施
 
 amenity-shelter-basic_hut
 en:3Bivouac Hut|Bivvy|Bothy|Hut
@@ -8221,7 +8267,7 @@ ro:Baracă de Bivuac
 ru:Хижина для ночлега
 sk:Bivaková Chata
 sl:3Bivak|Zavetišče|Koča
-sr:Надстрешница|nadstrešnica
+sr:Колиба за ноћење|Koliba za noćenje
 sv:Bivack Hydda|bivack
 sw:Kibanda cha Bivouac
 th:กระท่อมพักแรม
@@ -8267,6 +8313,7 @@ ro:Adăpost
 ru:Бивачный навес
 sk:Prístrešok|úkryt
 sl:4Nastrešek|zavetišče|uporišče|zavetje
+sr:Отворено склониште|Склониште типа шупе|Otvoreno sklonište|Sklonište tipa šupe
 sv:Vindskydd
 sw:Malazi
 th:ที่อยู่อาศัย
@@ -9791,6 +9838,7 @@ ro:Cabană de munte|hotel
 ru:4Горный приют|туристический домик|3хижина|4турприют|4приют|горный отель|горный хостел
 sk:4Horská chata|horský hotel|hotel
 sl:5Planinska koča|Planinski dom|Zavetišče|Koča|Dom
+sr:Планинарски дом|дома|домови|Планинарска колиба|Planinarski dom|doma|domovi|Planinarska koliba
 sv:Bergsboende|hotell|vandrarhem|fjällstuga
 th:บ้านพักบนภูเขา
 tr:3Dağda konaklama|otel|dağ köşkü

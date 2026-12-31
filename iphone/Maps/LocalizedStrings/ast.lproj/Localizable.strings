@@ -45,9 +45,6 @@
 "close" = "Zarrar";
 "download" = "Baxar";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Siguir";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Amestar llista nueva";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Marcadores y trayeutos";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Nome";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Señes";
@@ -204,11 +204,17 @@
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Trayeutos";
 
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Árees";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Ensin nome";
+
 /* Length of track in cell that describes route */
 "length" = "Llonxitú";
 "share_my_location" = "Compartir el mio allugamientu";
 "prefs_group_network" = "Rede";
-"prefs_group_route" = "Navigation";
+"prefs_group_route" = "Navegación";
 
 /* Setting name which enables or disables zoom buttons on the map screen. */
 "pref_zoom_title" = "“+” and “-” buttons on the map";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "Señes o nome d’usuariu";
-"level" = "Floor";
 "downloader_delete_map_dialog" = "All of your map edits will be deleted with the map.";
 "downloader_update_maps" = "Anovar mapes";
 "downloader_search_field_hint" = "Find map";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Avoid ferries";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Evitar les siendes difíciles";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Avoid stairs";
 "avoid_motorways" = "Avoid freeways";
 "unable_to_calc_alert_title" = "Unable to calculate route";
 "unable_to_calc_alert_subtitle" = "Nun pudo alcontrase una ruta. Quiciabes se deba a les opciones d’encaminamientu o a datos faltantes n’OpenStreetMap. Revisa les tos opciones d’encaminamientu y vuelvi intentalo.";
@@ -813,7 +824,7 @@
 "others_sorttype" = "Others";
 
 /* Failed planning route message in navigation view */
-"routing_planning_error" = "Route Planning Failed";
+"routing_planning_error" = "Nun pudo planificase la ruta";
 
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Download and update all map along the projected path to calculate route.";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "Your note will be sent to OpenStreetMap";
 "text_more_button" = "… más";
 "refresh" = "Anovar";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Disable recording of your recently travelled route?";
-"off_recent_track_background_button" = "Disable";
-"recent_track_background_dialog_message" = "Organic Maps uses your location in the background to record your recently travelled route.";
 "general_settings" = "General settings";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "Descensu";
 "elevation_profile_min_elevation" = "Elevación mín.";
 "elevation_profile_max_elevation" = "Elevación máx.";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Empieza a movete pa ver el perfil d'elevación";
 "isolines_toast_zooms_1_10" = "Zoom in to explore isolines";
 "downloader_loading_ios" = "Baxando";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "El trayeutu ta baleru; nun hai nada pa guardar";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Editar área";
 "downloader_updating_ios" = "Anovando";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Are you sure you want to delete this track?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "¿Quies desaniciar esta grabación del trayeutu?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Siguir grabando";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Track Name";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "Show track";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Anubrir área";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Amosar área";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Mapa";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Maximum number of stops reached";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Nun se pudo guardar la ruta como trayeutu";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Move and zoom the map to place the cross";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Invertir la ruta";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Introduz un númberu de planta válidu";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Planta (la planta baxa ye 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navegar";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Puntu esbilláu";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Entamu del tramu";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Final del tramu";
+
+/* Track start point label. */
+"navigate_track_start" = "Entamu del trayeutu";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Final del trayeutu";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Nun queda trayeutu nesta direición. Esbilla otru puntu.";

@@ -10,14 +10,11 @@ public class ChartView: UIView {
   private static let selectedPointCaptureRadius: CGFloat = 22
 
   let chartsContainerView = ExpandedTouchView()
-  let chartPreviewView = ChartPreviewView()
   let yAxisView = ChartYAxisView()
   let xAxisView = ChartXAxisView()
   let chartInfoView = ChartInfoView()
   let segmentLinesView = ChartSegmentLinesView()
-  private let placeholderLabel = UILabel()
   var lineViews: [ChartLineView] = []
-  var showPreview: Bool = false // Set true to show the preview
 
   private var tapGR: UITapGestureRecognizer!
   private var panStartPoint = 0
@@ -26,21 +23,16 @@ public class ChartView: UIView {
   private var pinchStartUpper = 0
   private var pinchGR: UIPinchGestureRecognizer!
 
+  public var isZoomEnabled = true {
+    didSet {
+      pinchGR.isEnabled = isZoomEnabled
+      panGR.isEnabled = isZoomEnabled
+    }
+  }
+
   public var myPosition: Double = -1 {
     didSet {
       setMyPosition(myPosition)
-    }
-  }
-
-  public var previewSelectorColor: UIColor = .lightGray.withAlphaComponent(0.9) {
-    didSet {
-      chartPreviewView.selectorColor = previewSelectorColor
-    }
-  }
-
-  public var previewTintColor: UIColor = .lightGray.withAlphaComponent(0.5) {
-    didSet {
-      chartPreviewView.selectorTintColor = previewTintColor
     }
   }
 
@@ -71,12 +63,6 @@ public class ChartView: UIView {
     }
   }
 
-  public var placeholderFont: UIFont = .systemFont(ofSize: 14, weight: .regular) {
-    didSet {
-      placeholderLabel.font = placeholderFont
-    }
-  }
-
   public var textColor: UIColor = .init(white: 0, alpha: 0.2) {
     didSet {
       xAxisView.textColor = textColor
@@ -85,29 +71,10 @@ public class ChartView: UIView {
     }
   }
 
-  public var placeholderTextColor: UIColor = .init(white: 0, alpha: 0.2) {
-    didSet {
-      placeholderLabel.textColor = placeholderTextColor
-    }
-  }
-
-  public var placeholderText: String? {
-    didSet {
-      placeholderLabel.text = placeholderText
-      placeholderLabel.isHidden = placeholderText?.isEmpty ?? true
-    }
-  }
-
   public var gridColor: UIColor = .init(white: 0, alpha: 0.2) {
     didSet {
       yAxisView.gridColor = gridColor
       segmentLinesView.lineColor = gridColor
-    }
-  }
-
-  public var isXAxisViewHidden: Bool = false {
-    didSet {
-      xAxisView.isHidden = isXAxisViewHidden
     }
   }
 
@@ -126,7 +93,6 @@ public class ChartView: UIView {
         let v = ChartLineView()
         v.clipsToBounds = true
         v.chartLine = line
-        v.lineWidth = 3
         v.frame = chartsContainerView.bounds
         v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         chartsContainerView.insertSubview(v, belowSubview: segmentLinesView)
@@ -146,9 +112,8 @@ public class ChartView: UIView {
       chartInfoView.textColor = textColor
       chartsContainerView.addSubview(chartInfoView)
 
-      xAxisView.values = chartData.xAxisValues.enumerated().map { ChartXAxisView.Value(index: $0.offset, value: $0.element, text: chartData.labels[$0.offset]) }
-      chartPreviewView.chartData = chartData
-      xAxisView.setBounds(lower: chartPreviewView.minX, upper: chartPreviewView.maxX)
+      xAxisView.chartData = chartData
+      xAxisView.setBounds(lower: 0, upper: chartData.pointsCount - 1)
       updateCharts()
     }
   }
@@ -162,6 +127,8 @@ public class ChartView: UIView {
 
   public typealias OnSelectedPointChangedClosure = (_ distance: Double) -> Void
   public var onSelectedPointChanged: OnSelectedPointChangedClosure?
+  public var onSelectionFinished: OnSelectedPointChangedClosure?
+  public var onSelectionCancelled: (() -> Void)?
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -182,17 +149,9 @@ public class ChartView: UIView {
     yAxisView.textColor = textColor
     yAxisView.gridColor = textColor
     chartInfoView.font = font
-    chartPreviewView.selectorTintColor = previewTintColor
-    chartPreviewView.selectorColor = previewSelectorColor
     chartInfoView.tooltipBackgroundColor = backgroundColor ?? .white
     yAxisView.textBackgroundColor = infoBackgroundColor.withAlphaComponent(0.7)
     segmentLinesView.lineColor = gridColor
-    placeholderLabel.font = placeholderFont
-    placeholderLabel.textColor = placeholderTextColor
-    placeholderLabel.textAlignment = .center
-    placeholderLabel.numberOfLines = 0
-    placeholderLabel.isHidden = true
-    placeholderLabel.isUserInteractionEnabled = false
 
     tapGR = UITapGestureRecognizer(target: self, action: #selector(onTap(_:)))
     tapGR.require(toFail: chartInfoView.selectionGestureRecognizer)
@@ -208,78 +167,65 @@ public class ChartView: UIView {
     segmentLinesView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     chartsContainerView.addSubview(segmentLinesView)
 
-    if showPreview {
-      addSubview(chartPreviewView)
-    }
-    chartPreviewView.delegate = self
     addSubview(xAxisView)
-    addSubview(placeholderLabel)
+  }
+
+  public func setHighlightedSection(entry: Double, finish: Int) {
+    chartData.setHighlightedSection(entry: entry, finish: finish)
+    lineViews.forEach { $0.updateGraph() }
+    // The marker height at a gap boundary follows the highlighted entry's side.
+    chartInfoView.update()
   }
 
   public func setSelectedPoint(_ x: Double) {
     let routeLength = chartData.distance(forChartX: CGFloat(chartData.pointsCount - 1))
-    let upper = chartData.xAxisValueAt(CGFloat(chartPreviewView.maxX))
-    var lower = chartData.xAxisValueAt(CGFloat(chartPreviewView.minX))
-    let rangeLength = upper - lower
+    var upper = chartData.xAxisValueAt(CGFloat(xAxisView.upperBound))
+    var lower = chartData.xAxisValueAt(CGFloat(xAxisView.lowerBound))
     if x < lower || x > upper, routeLength > 0 {
-      let current = Double(chartInfoView.infoX) * rangeLength + lower
-      let currentChartX = chartData.chartX(forDistance: current)
+      let currentChartX = chartX(atFraction: chartInfoView.infoX)
       let targetChartX = chartData.chartX(forDistance: x)
       let dIdx = Int(round(targetChartX - currentChartX))
-      var lowerIdx = chartPreviewView.minX + dIdx
-      var upperIdx = chartPreviewView.maxX + dIdx
-      if lowerIdx < 0 {
-        upperIdx -= lowerIdx
-        lowerIdx = 0
-      } else if upperIdx >= chartData.pointsCount {
-        lowerIdx -= upperIdx - chartData.pointsCount + 1
-        upperIdx = chartData.pointsCount - 1
-      }
-      // Do not echo a programmatic selection back to its source.
-      chartPreviewView.setX(min: lowerIdx, max: upperIdx, notifyDelegate: false)
-      updateViewport()
-      lower = chartData.xAxisValueAt(CGFloat(chartPreviewView.minX))
-      let updatedUpper = chartData.xAxisValueAt(CGFloat(chartPreviewView.maxX))
-      let currentRangeLength = updatedUpper - lower
-      guard currentRangeLength > 0 else { return }
-      chartInfoView.infoX = max(0, min(1, CGFloat((x - lower) / currentRangeLength)))
-      return
+      scrollViewport(toLowerBound: xAxisView.lowerBound + dIdx, notifySelection: false)
+      lower = chartData.xAxisValueAt(CGFloat(xAxisView.lowerBound))
+      upper = chartData.xAxisValueAt(CGFloat(xAxisView.upperBound))
     }
     let currentRangeLength = upper - lower
     guard currentRangeLength > 0 else { return }
     chartInfoView.infoX = max(0, min(1, CGFloat((x - lower) / currentRangeLength)))
   }
 
-  fileprivate func setMyPosition(_ x: Double) {
-    let upper = chartData.xAxisValueAt(CGFloat(chartPreviewView.maxX))
-    let lower = chartData.xAxisValueAt(CGFloat(chartPreviewView.minX))
+  private func setMyPosition(_ x: Double) {
+    let upper = chartData.xAxisValueAt(CGFloat(xAxisView.upperBound))
+    let lower = chartData.xAxisValueAt(CGFloat(xAxisView.lowerBound))
     let rangeLength = upper - lower
     guard rangeLength > 0 else { return }
     chartInfoView.myPositionX = CGFloat((x - lower) / rangeLength)
   }
 
-  private func updateViewport() {
-    xAxisView.setBounds(lower: chartPreviewView.minX, upper: chartPreviewView.maxX)
-    updateCharts(animationStyle: .none)
+  private var viewportSpan: Int { xAxisView.upperBound - xAxisView.lowerBound }
+
+  private func scrollViewport(toLowerBound proposedLower: Int, notifySelection: Bool = true) {
+    let lower = min(max(0, proposedLower), chartData.pointsCount - 1 - viewportSpan)
+    setViewport(lower: lower, upper: lower + viewportSpan, notifySelection: notifySelection)
+  }
+
+  func setViewport(lower: Int, upper: Int, notifySelection: Bool = true) {
+    guard lower < upper, lower != xAxisView.lowerBound || upper != xAxisView.upperBound else { return }
+    xAxisView.setBounds(lower: lower, upper: upper)
+    updateCharts()
     chartInfoView.update()
     setMyPosition(myPosition)
+    if notifySelection {
+      onSelectedPointChanged?(selectedDistance)
+    }
   }
 
   override public func layoutSubviews() {
     super.layoutSubviews()
 
-    let previewFrame = showPreview ? CGRect(x: bounds.minX, y: bounds.maxY - 30, width: bounds.width, height: 30) : .zero
-    chartPreviewView.frame = previewFrame
-
-    let xAxisFrame = CGRect(x: bounds.minX, y: bounds.maxY - previewFrame.height - 26, width: bounds.width, height: 26)
-    xAxisView.frame = xAxisFrame
-
-    let chartsFrame = CGRect(x: bounds.minX,
-                             y: bounds.minY,
-                             width: bounds.width,
-                             height: bounds.maxY - previewFrame.height - xAxisFrame.height)
-    chartsContainerView.frame = chartsFrame
-    placeholderLabel.frame = chartsFrame.insetBy(dx: 16, dy: 0)
+    let (axisFrame, chartFrame) = bounds.divided(atDistance: 26, from: .maxYEdge)
+    xAxisView.frame = axisFrame
+    chartsContainerView.frame = chartFrame
   }
 
   override public func point(inside point: CGPoint, with _: UIEvent?) -> Bool {
@@ -295,9 +241,11 @@ public class ChartView: UIView {
     updateCharts(animationStyle: .none)
     chartInfoView.update(point.x)
     chartInfoView(chartInfoView, didMoveToPoint: point.x)
+    notifySelectionFinished()
   }
 
   @objc func onPinch(_ sender: UIPinchGestureRecognizer) {
+    guard isZoomEnabled, chartData != nil else { return }
     if sender.state == .began {
       pinchStartLower = xAxisView.lowerBound
       pinchStartUpper = xAxisView.upperBound
@@ -310,54 +258,46 @@ public class ChartView: UIView {
     let rangeLength = CGFloat(pinchStartUpper - pinchStartLower)
     let dx = Int(round((rangeLength * sender.scale - rangeLength) / 2))
     let lower = max(pinchStartLower + dx, 0)
-    let upper = min(pinchStartUpper - dx, chartData.labels.count - 1)
+    let upper = min(pinchStartUpper - dx, chartData.pointsCount - 1)
 
-    guard upper - lower > max(1, chartData.labels.count / 10) else {
+    guard upper - lower > max(1, chartData.pointsCount / 10) else {
       return
     }
 
-    chartPreviewView.setX(min: lower, max: upper)
-    xAxisView.setBounds(lower: lower, upper: upper)
-    updateCharts(animationStyle: .none)
-    chartInfoView.update()
+    setViewport(lower: lower, upper: upper)
   }
 
   @objc func onPan(_ sender: UIPanGestureRecognizer) {
     guard chartData != nil else { return }
-    let t = sender.translation(in: chartsContainerView)
     if sender.state == .began {
       panStartPoint = xAxisView.lowerBound
     }
-
-    if sender.state != .changed {
-      return
-    }
-
-    let dx = Int(round(t.x / chartsContainerView.bounds.width * CGFloat(xAxisView.upperBound - xAxisView.lowerBound)))
-    let lower = panStartPoint - dx
-    let upper = lower + xAxisView.upperBound - xAxisView.lowerBound
-    if lower < 0 || upper > chartData.labels.count - 1 {
-      return
-    }
-
-    chartPreviewView.setX(min: lower, max: upper)
-    xAxisView.setBounds(lower: lower, upper: upper)
-    updateCharts(animationStyle: .none)
-    chartInfoView.update()
+    guard sender.state == .changed, chartsContainerView.bounds.width > 0 else { return }
+    let translation = sender.translation(in: chartsContainerView)
+    let dx = Int(round(translation.x / chartsContainerView.bounds.width * CGFloat(viewportSpan)))
+    scrollViewport(toLowerBound: panStartPoint - dx)
   }
 
   func updateCharts(animationStyle: ChartAnimation = .none) {
     var lower = CGFloat(Int.max)
     var upper = CGFloat(Int.min)
+    let minX = CGFloat(xAxisView.lowerBound)
+    let maxX = CGFloat(xAxisView.upperBound)
 
     for i in 0 ..< chartData.linesCount {
+      // Compare in the X coordinates of the drawn path: converting the viewport to distances can round past
+      // a vertex on the viewport edge, e.g. both vertices of a segment break.
       let line = chartData.lineAt(i)
-      let subrange = line.aggregatedValues[xAxisView.lowerBound ... xAxisView.upperBound]
-      for item in subrange {
+      let values = line.values.map { ChartValue(xValues: $0.x * line.xScale, y: $0.y) }
+      // Include the interpolated edges when the viewport cuts through a segment.
+      let lowerAltitude = values.interpolatedAltitude(at: minX)
+      let upperAltitude = values.interpolatedAltitude(at: maxX)
+      lower = min(lower, lowerAltitude, upperAltitude)
+      upper = max(upper, lowerAltitude, upperAltitude)
+      let start = values.firstIndexAtOrAfter(minX, by: \.x) ?? values.endIndex
+      for item in values[start...].prefix(while: { $0.x <= maxX }) {
         upper = max(item.y, upper)
-        if line.type == .line || line.type == .lineArea {
-          lower = min(item.y, lower)
-        }
+        lower = min(item.y, lower)
       }
     }
 
@@ -404,24 +344,32 @@ public class ChartView: UIView {
     return abs(clampedPointX - selectedPointX) <= Self.selectedPointCaptureRadius
   }
 
-  private func notifySelectedPointChanged(at chartX: CGFloat) {
-    onSelectedPointChanged?(chartData.distance(forChartX: chartX))
+  private func chartX(atFraction fraction: CGFloat) -> CGFloat {
+    fraction * CGFloat(viewportSpan) + CGFloat(xAxisView.lowerBound)
   }
-}
 
-extension ChartView: ChartPreviewViewDelegate {
-  func chartPreviewView(_: ChartPreviewView, didChangeMinX _: Int, maxX _: Int) {
-    updateViewport()
-    let chartX = chartInfoView.infoX * CGFloat(xAxisView.upperBound - xAxisView.lowerBound) + CGFloat(xAxisView.lowerBound)
-    notifySelectedPointChanged(at: chartX)
+  private var selectedDistance: Double {
+    chartData.distance(forChartX: chartX(atFraction: chartInfoView.infoX))
+  }
+
+  private func notifySelectionFinished() {
+    guard chartData != nil else { return }
+    onSelectionFinished?(selectedDistance)
   }
 }
 
 extension ChartView: ChartInfoViewDelegate {
+  func chartInfoViewDidFinishSelection(_: ChartInfoView) {
+    notifySelectionFinished()
+  }
+
+  func chartInfoViewDidCancelSelection(_: ChartInfoView) {
+    onSelectionCancelled?()
+  }
+
   func chartInfoView(_ view: ChartInfoView, didMoveToPoint pointX: CGFloat) {
-    let p = convert(CGPoint(x: pointX, y: 0), from: view)
-    let chartX = (p.x / bounds.width) * CGFloat(xAxisView.upperBound - xAxisView.lowerBound) + CGFloat(xAxisView.lowerBound)
-    notifySelectedPointChanged(at: chartX)
+    guard view.bounds.width > 0 else { return }
+    onSelectedPointChanged?(chartData.distance(forChartX: chartX(atFraction: pointX / view.bounds.width)))
   }
 
   func chartInfoView(_: ChartInfoView, shouldStartSelectingAtPoint pointX: CGFloat) -> Bool {
@@ -429,9 +377,8 @@ extension ChartView: ChartInfoViewDelegate {
   }
 
   func chartInfoView(_ view: ChartInfoView, infoAtPointX pointX: CGFloat) -> (String, [ChartLineInfo])? {
-    guard let chartData, bounds.width > 0 else { return nil }
-    let p = convert(CGPoint(x: pointX, y: .zero), from: view)
-    let chartX = (p.x / bounds.width) * CGFloat(xAxisView.upperBound - xAxisView.lowerBound) + CGFloat(xAxisView.lowerBound)
+    guard let chartData, view.bounds.width > 0 else { return nil }
+    let chartX = chartX(atFraction: pointX / view.bounds.width)
     guard chartX >= 0,
           chartX <= CGFloat(chartData.pointsCount - 1) else { return nil }
     let distance = CGFloat(chartData.distance(forChartX: chartX))
@@ -441,11 +388,18 @@ extension ChartView: ChartInfoViewDelegate {
     for i in 0 ..< chartData.linesCount {
       let line = chartData.lineAt(i)
       guard line.type != .lineArea else { continue }
-      let y = line.values.interpolatedAltitude(at: distance)
+      let y: CGFloat
+      if let section = line.highlighted, abs(section.entry.x - chartX) <= 4 * max(chartX.ulp, section.entry.x.ulp) {
+        // Two gap endpoints can share an X coordinate but have different heights.
+        y = section.entry.y + line.minY
+      } else {
+        y = line.values.interpolatedAltitude(at: distance)
+      }
       let py = round(chartsContainerView.bounds.height * CGFloat(y - yAxisView.lowerBound) /
         CGFloat(yAxisView.upperBound - yAxisView.lowerBound))
+      let markerY = chartsContainerView.convert(CGPoint(x: 0, y: py), to: view).y
       result.append(ChartLineInfo(color: line.color,
-                                  point: chartsContainerView.convert(CGPoint(x: p.x, y: py), to: view),
+                                  point: CGPoint(x: pointX, y: markerY),
                                   formattedValue: chartData.formatter.yAxisString(from: Double(y))))
     }
 

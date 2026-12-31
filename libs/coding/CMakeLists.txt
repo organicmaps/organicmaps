@@ -21,6 +21,7 @@ set(SRC
   dd_vector.hpp
   diff.hpp
   elias_coder.hpp
+  elias_fano_select.hpp
   endianness.hpp
   file_reader.cpp
   file_reader.hpp
@@ -97,7 +98,7 @@ target_link_libraries(${PROJECT_NAME}
     succinct
     expat::expat
     ICU::uc
-    ICU::i18n # For transliteration.
+    ICU::i18n
     minizip
     ZLIB::ZLIB
   PRIVATE

@@ -7,7 +7,6 @@
 
 #include "base/stl_helpers.hpp"
 
-#include <algorithm>
 #include <cstdint>
 #include <iterator>
 #include <utility>
@@ -30,7 +29,8 @@ Joint::Id GetCommonEndJoint(RoadJointIds const & r1, RoadJointIds const & r2)
   auto const & j21 = r2.GetJointId(0 /* point id */);
   auto const & j22 = r2.GetEndingJointId();
 
-  if (j11 == j21 || j11 == j22)
+  // Two missing starts compare equal. The last stored joint of each road is always valid.
+  if (j11 != Joint::kInvalidId && (j11 == j21 || j11 == j22))
     return j11;
 
   if (j12 == j21 || j12 == j22)
@@ -59,7 +59,7 @@ RestrictionLoader::RestrictionLoader(MwmValue const & mwmValue, IndexGraph & gra
     RestrictionSerializer::Deserialize(m_header, m_restrictions /* restriction No, without no_u_turn */,
                                        restrictionsOnly, m_noUTurnRestrictions, restrictionsOnlyUTurn, src);
 
-    ConvertRestrictionsOnlyToNo(graph, restrictionsOnly, m_restrictions);
+    ConvertRestrictionsOnlyToNo(graph, restrictionsOnly, m_restrictions, m_noUTurnRestrictions);
     ConvertRestrictionsOnlyUTurnToNo(graph, restrictionsOnlyUTurn, m_restrictions);
   }
   catch (Reader::OpenException const & e)
@@ -68,11 +68,6 @@ RestrictionLoader::RestrictionLoader(MwmValue const & mwmValue, IndexGraph & gra
     LOG(LERROR, ("File", m_countryFileName, "Error while reading", RESTRICTIONS_FILE_TAG, "section.", e.Msg()));
     throw;
   }
-}
-
-bool RestrictionLoader::HasRestrictions() const
-{
-  return !m_restrictions.empty();
 }
 
 RestrictionVec && RestrictionLoader::StealRestrictions()
@@ -104,8 +99,9 @@ bool IsRestrictionFromRoads(IndexGraph const & graph, std::vector<uint32_t> cons
 /// We create restrictionNo from features:
 /// featureId_1, ... , featureId_(M - 1), featureId_K
 /// where featureId_K - has common joint with featureId_(M - 1) and featureId_M.
+/// U-turns (featureId_K == featureId_(M - 1)) can't be banned this way, restrictionNoUTurn is created for them.
 void ConvertRestrictionsOnlyToNo(IndexGraph const & graph, RestrictionVec const & restrictionsOnly,
-                                 RestrictionVec & restrictionsNo)
+                                 RestrictionVec & restrictionsNo, std::vector<RestrictionUTurn> & restrictionsNoUTurn)
 {
   for (std::vector<uint32_t> const & restriction : restrictionsOnly)
   {
@@ -125,16 +121,18 @@ void ConvertRestrictionsOnlyToNo(IndexGraph const & graph, RestrictionVec const 
       if (common == Joint::kInvalidId)
         break;
 
-      std::vector<uint32_t> commonFeatures;
-      commonFeatures.resize(i + 1);
-      std::copy(restriction.begin(), restriction.begin() + i, commonFeatures.begin());
-
       graph.ForEachPoint(common, [&](RoadPoint const & rp)
       {
-        if (rp.GetFeatureId() != curFeatureId)
+        if (rp.GetFeatureId() == prevFeatureId)
         {
-          commonFeatures.back() = rp.GetFeatureId();
-          restrictionsNo.emplace_back(commonFeatures);
+          /// @todo U-turns at the next roads (i > 1) should be banned only after the previous roads.
+          if (i == 1)
+            restrictionsNoUTurn.emplace_back(prevFeatureId, rp.GetPointId() == 0 /* viaIsFirstPoint */);
+        }
+        else if (rp.GetFeatureId() != curFeatureId)
+        {
+          auto & ban = restrictionsNo.emplace_back(restriction.begin(), restriction.begin() + i + 1);
+          ban.back() = rp.GetFeatureId();
         }
       });
     }

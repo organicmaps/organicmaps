@@ -267,12 +267,27 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
       MWMPlacePageManagerHelper.routeRemoveStop(placePageData)
     case .routeTo:
       MWMPlacePageManagerHelper.route(to: placePageData)
+    case .routeAlongTrack:
+      guard let trackId = placePageData.trackData?.trackId else {
+        assertionFailure("Track place page without trackData")
+        return
+      }
+      let result = MWMRouter.navigateTrack(trackId)
+      guard result == .ok else {
+        Toast.show(withText: result.planningErrorMessage)
+        return
+      }
+      presenter?.close()
     case .avoidToll:
-      MWMPlacePageManagerHelper.avoidToll()
+      MWMPlacePageManagerHelper.avoidRoadType(.toll)
     case .avoidDirty:
-      MWMPlacePageManagerHelper.avoidDirty()
+      MWMPlacePageManagerHelper.avoidRoadType(.dirty)
     case .avoidFerry:
-      MWMPlacePageManagerHelper.avoidFerry()
+      MWMPlacePageManagerHelper.avoidRoadType(.ferry)
+    case .avoidSteps:
+      MWMPlacePageManagerHelper.avoidRoadType(.steps)
+    case .avoidDifficultTrails:
+      MWMPlacePageManagerHelper.avoidRoadType(.difficultTrail)
     case .more:
       fatalError("More button should've been handled in ActionBarViewContoller")
     case .track:
@@ -285,7 +300,10 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
       trackRecordingManager.stopAndSave { [weak self] result in
         switch result {
         case .success:
-          break
+          // During guidance the core doesn't show the saved track, so nothing replaces this place page.
+          if MWMRouter.isOnRoute() {
+            self?.presenter?.close()
+          }
         case .trackIsEmpty:
           self?.presenter?.close()
         }
@@ -333,17 +351,17 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
   }
 
   private func showTrackRecordingDiscardingConfirmationDialog() {
-    let alert = UIAlertController(title: nil,
-                                  message: L("placepage_delete_track_confirmation_alert_message"),
-                                  preferredStyle: .actionSheet)
+    let alert = UIAlertController(title: L("placepage_delete_track_recording_confirmation_alert_title"),
+                                  message: nil,
+                                  preferredStyle: .alert)
     let discardAction = UIAlertAction(title: L("delete"), style: .destructive) { [weak self] _ in
       guard let self = self else { return }
       self.trackRecordingManager.discard()
       self.presenter?.close()
     }
-    let continueAction = UIAlertAction(title: L("continue_button"), style: .default)
+    let continueRecordingAction = UIAlertAction(title: L("continue_track_recording"), style: .cancel)
     alert.addAction(discardAction)
-    alert.addAction(continueAction)
+    alert.addAction(continueRecordingAction)
     presenter?.showAlert(alert)
   }
 

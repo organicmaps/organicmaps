@@ -1,9 +1,9 @@
-• OSM-data: 28 september; Wikipedia-data: 21 september
-• Förbättrade alternativa rutter och beräknade ankomsttider
-• Ny inställning optimerar ordningen på mellanliggande stopp
-• Nya knappar lägger till eller ersätter stopp på en planerad rutt
-• Den valda alternativa rutten förblir vald under navigeringen
-• Spårinspelningen har åtgärdats och förbättrats
-• Import av KMB-filer har åtgärdats
-• Förbättringar och korrigeringar av användargränssnittet
-…mer information finns på omaps.org/sv/news
+• Välj startpunkt på kartan eller höjdprofilen och följ ett sparat spår åt valfritt håll
+• Bättre adressökning i USA och Kanada. Snabbare sökning överallt
+• OpenStreetMap-data från 2 december
+• Undvik trappor till fots och på cykel samt grus- och jordvägar på cykel
+• Svåra stigar markeras på gångrutter så att du kan undvika dem
+• Bättre spårinspelning och återhämtning när GPS-signalen försvinner
+• Rättelser för Android Auto
+• Snabbare, mjukare kartanimationer
+Mer på omaps.org/sv/news

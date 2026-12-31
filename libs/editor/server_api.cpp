@@ -15,32 +15,34 @@
 
 #include <pugixml.hpp>
 
-namespace
-{
-std::string KeyValueTagsToXML(osm::ServerApi06::KeyValueTags const & kvTags)
-{
-  std::ostringstream stream;
-  stream << "<osm>\n"
-            "<changeset>\n";
-  for (auto const & tag : kvTags)
-    stream << "  <tag k=\"" << tag.first << "\" v=\"" << tag.second << "\"/>\n";
-  stream << "</changeset>\n"
-            "</osm>\n";
-  return stream.str();
-}
-}  // namespace
-
 namespace osm
 {
 
 ServerApi06::ServerApi06(OsmOAuth const & auth) : m_auth(auth) {}
+
+// static
+std::string ServerApi06::ChangesetTagsToXML(KeyValueTags const & kvTags)
+{
+  // Tag values may come from OSM data or error messages, so let pugixml escape them.
+  pugi::xml_document doc;
+  pugi::xml_node changeset = doc.append_child("osm").append_child("changeset");
+  for (auto const & [key, value] : kvTags)
+  {
+    pugi::xml_node tag = changeset.append_child("tag");
+    tag.append_attribute("k").set_value(key.c_str());
+    tag.append_attribute("v").set_value(value.c_str());
+  }
+  std::ostringstream stream;
+  doc.print(stream, "  ");
+  return stream.str();
+}
 
 uint64_t ServerApi06::CreateChangeSet(KeyValueTags const & kvTags) const
 {
   if (!m_auth.IsAuthorized())
     MYTHROW(NotAuthorized, ("Not authorized."));
 
-  OsmOAuth::Response const response = m_auth.Request("/changeset/create", "PUT", KeyValueTagsToXML(kvTags));
+  OsmOAuth::Response const response = m_auth.Request("/changeset/create", "PUT", ChangesetTagsToXML(kvTags));
   if (response.first != OsmOAuth::HTTP::OK)
     MYTHROW(CreateChangeSetHasFailed, ("CreateChangeSet request has failed:", response));
 
@@ -105,7 +107,7 @@ void ServerApi06::DeleteElement(editor::XMLFeature const & element) const
 void ServerApi06::UpdateChangeSet(uint64_t changesetId, KeyValueTags const & kvTags) const
 {
   OsmOAuth::Response const response =
-      m_auth.Request("/changeset/" + strings::to_string(changesetId), "PUT", KeyValueTagsToXML(kvTags));
+      m_auth.Request("/changeset/" + strings::to_string(changesetId), "PUT", ChangesetTagsToXML(kvTags));
   if (response.first != OsmOAuth::HTTP::OK)
     MYTHROW(UpdateChangeSetHasFailed, ("UpdateChangeSet request has failed:", response));
 }

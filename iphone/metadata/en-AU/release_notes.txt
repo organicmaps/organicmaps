@@ -1,33 +1,39 @@
-## Routing
-• Improved alternative routes and their estimated arrival times
-• Added buttons for adding or replacing a stop in a planned route
-• Added a setting to optimise the order of intermediate route stops
-• The selected alternative route is now preserved when navigation recalculates the route
-• The order of route stops is now restored after restarting the app
+## Tracks & bookmarks
+• NEW! Follow a saved track. Tap “Navigate” and pick your starting point on the map or elevation chart
+• Reverse direction in the planner and see the elevation gain and loss for the section ahead
+• Tap a mapped hiking or cycling route to follow it without saving it first
+• Direction arrows appear only on the selected track or trail
+• Drag along the elevation chart to keep the selected point in view on the map, even on long tracks and routes
+• Fixed issues with recorded tracks
+• Imported tracks keep usable sections even when timestamps are incomplete
+• When you bookmark a place opened from a geo link, the bookmark keeps the custom name from the link
 
-## Map
-• OpenStreetMap data as of 28 September
-• Wikipedia data as of 21 September
-• Water reservoirs are now visible when zoomed further out
-• Waterway tunnels are no longer shown on the map
-• Fixed Suzhou Metro station and entrance icons
-• Fixed rare cases where labels shifted out of position on the metro map layer
+## Routing & navigation
+• NEW! Walking routes mark difficult trails and paths that are hard to see. Tap a warning to see how long the section is, or turn on “Avoid difficult trails”
+• Turn on “Avoid stairs” when walking or cycling. Cyclists can also avoid unpaved roads
+• The elevation chart stays visible while the app recalculates a walking or cycling route
+• Routes saved as KML or shared as KMZ keep the routing preferences used to calculate them
+• Fixed a crash when switching to CarPlay with the map fully zoomed in
+• Guidance ends if you delete the track you’re following or the bookmark list that contains it
+• Fixed route calculations when a route starts or ends partway along a road with a conditional speed limit
+• Removed an unnecessary prompt to update contour lines while driving
 
-## CarPlay
-• Added manoeuvre instructions on supported car head-up displays (HUDs) and the CarPlay dashboard
-• Fixed CarPlay buttons and search
+## Map, search & downloads
+• OpenStreetMap data as of 2 December
+• Improved address search in the US and Canada. Search is faster everywhere
+• Faster map animations
+• Fixed map scrolling near the poles and when swiping immediately after a pinch gesture
+• When you select a track in a region you haven’t downloaded, a button lets you download the map
+• If a download can’t restart, the app explains why and offers to enable mobile data when needed
+• Fixed a crash that could occur when updating or deleting a map
+• If a server stops responding during a map download, the app tries the next server sooner
+• Improved names for gondolas, chairlifts, and other lifts in Persian, Arabic, Russian, and Ukrainian
 
-## Tracks
-• Added an eye icon to hide individual tracks
-• Fixed bugs and improved track recording
-• Fixed importing KMB files
+## Places & editing
+• Weekly opening hours now start with today and show separate time ranges for places that close for lunch
+• The map now shows the names of garage complexes
+• Place details keep the title in view after you edit a bookmark
+• The “Floor” field now explains that the ground floor is 0
+• Fixed crashes when adding a place that needs a map download and when opening the menu after closing Layers
 
-## Search
-• Fixed searches when the visible map area crosses the 180° meridian (±180° longitude)
-• Restored category search in Spotlight
-
-## UI
-• Opening hours now display “Noon” for 12:00 and “Midnight” for 00:00 or 24:00
-• Fixed various bugs and improved the user interface
-• Corrected English, French and Asturian translations
-• Added support for choosing and previewing an installed navigation voice
+See the detailed release notes at organicmaps.app/news

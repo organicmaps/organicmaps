@@ -11,7 +11,9 @@ import android.widget.ListView;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
+import androidx.core.view.ViewCompat;
 import app.organicmaps.R;
+import app.organicmaps.base.BaseMwmFragment;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.settings.StorageItem;
 import app.organicmaps.sdk.settings.StoragePathManager;
@@ -21,11 +23,12 @@ import app.organicmaps.sdk.util.concurrency.ThreadPool;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.util.SharingUtils;
 import app.organicmaps.util.Utils;
+import app.organicmaps.util.WindowInsetUtils.ScrollableContentInsetsListener;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.File;
 import java.util.List;
 
-public class StoragePathFragment extends BaseSettingsFragment
+public class StoragePathFragment extends BaseMwmFragment
 {
   private TextView mHeader;
 
@@ -33,16 +36,11 @@ public class StoragePathFragment extends BaseSettingsFragment
   private StoragePathManager mPathManager;
 
   private ActivityResultLauncher<SharingUtils.SharingIntent> shareLauncher;
-  @Override
-  protected int getLayoutRes()
-  {
-    return R.layout.fragment_prefs_storage;
-  }
 
   @Override
   public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState)
   {
-    View root = super.onCreateView(inflater, container, savedInstanceState);
+    View root = inflater.inflate(R.layout.fragment_prefs_storage, container, false);
     mPathManager = new StoragePathManager(requireActivity());
     mAdapter = new StoragePathAdapter(mPathManager, requireActivity());
 
@@ -52,6 +50,8 @@ public class StoragePathFragment extends BaseSettingsFragment
     list.setAdapter(mAdapter);
 
     shareLauncher = SharingUtils.RegisterLauncher(this);
+
+    ViewCompat.setOnApplyWindowInsetsListener(root, new ScrollableContentInsetsListener(root));
 
     return root;
   }
@@ -146,11 +146,5 @@ public class StoragePathFragment extends BaseSettingsFragment
         updateList();
       });
     });
-  }
-
-  @Override
-  public boolean onBackPressed()
-  {
-    return false;
   }
 }

@@ -7,6 +7,7 @@
 #include "indexer/feature_data.hpp"
 #include "indexer/feature_processor.hpp"
 
+#include "coding/elias_fano_select.hpp"
 #include "coding/files_container.hpp"
 #include "coding/succinct_mapper.hpp"
 
@@ -23,7 +24,6 @@
 #include <algorithm>
 #include <vector>
 
-#include "3party/succinct/elias_fano.hpp"
 #include "3party/succinct/rs_bit_vector.hpp"
 
 using namespace feature;
@@ -185,12 +185,12 @@ void BuildRoadAltitudes(std::string const & mwmPath, AltitudeGetter & altitudeGe
       // Altitude offsets serialization.
       CHECK(base::IsSortedAndUnique(offsets), ());
 
-      succinct::elias_fano::elias_fano_builder builder(offsets.back(), offsets.size());
+      coding::EliasFanoSelect::Builder builder(offsets.back(), offsets.size());
       for (uint32_t offset : offsets)
         builder.push_back(offset);
 
       coding::FreezeVisitor<Writer> visitor(*w);
-      succinct::elias_fano(&builder).map(visitor);
+      coding::EliasFanoSelect(builder).map(visitor);
     }
     // Writing altitude info.
     header.m_altitudesOffset = base::checked_cast<uint32_t>(w->Pos() - startOffset);

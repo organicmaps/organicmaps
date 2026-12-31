@@ -1,9 +1,9 @@
-• OSM-tiedot: 28. syyskuuta; Wikipedia-tiedot: 21. syyskuuta
-• Parannetut vaihtoehtoiset reitit ja arvioidut saapumisajat
-• Uusi asetus optimoi välipysähdysten järjestyksen
-• Uudet painikkeet lisäävät tai korvaavat välipysähdyksiä suunnitellulla reitillä
-• Valittu vaihtoehtoinen reitti pysyy valittuna navigoinnin aikana
-• Jälkien tallennus korjattu ja parannettu
-• KMB-tiedostojen tuonti korjattu
-• Käyttöliittymän parannukset ja korjaukset
-…lisätietoja osoitteessa omaps.org/news
+• Valitse alku kartalta tai korkeusprofiilista ja seuraa tallennettua jälkeä kumpaan suuntaan tahansa
+• Parempi osoitehaku Yhdysvalloissa ja Kanadassa. Nopeampi haku kaikkialla
+• OSM-tiedot 2. joulukuuta
+• Vältä portaita kävellen ja pyörällä sekä päällystämättömiä teitä pyörällä
+• Vaikeat polut näkyvät kävelyreitillä, joten voit välttää niitä
+• Parempi jäljen tallennus ja GPS-yhteyden palautus
+• Android Auto -korjauksia
+• Nopeammat ja sulavammat kartta-animaatiot
+Lue lisää: omaps.org/news

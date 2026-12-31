@@ -16,22 +16,48 @@ final class RoutingOptionsSettingsTests: XCTestCase {
     let walk = RoutingOptions(routerType: .pedestrian)
     car.avoidFerry = false
     car.avoidToll = true
+    car.avoidDirty = false
     car.save()
     bike.avoidFerry = true
     bike.avoidDirty = true
     bike.save()
     walk.avoidFerry = false
+    walk.avoidDirty = false
     walk.save()
 
     XCTAssertTrue(RoutingOptions(routerType: .vehicle).avoidToll)
     XCTAssertFalse(RoutingOptions(routerType: .vehicle).avoidFerry)
     XCTAssertTrue(RoutingOptions(routerType: .bicycle).avoidFerry)
-    XCTAssertFalse(RoutingOptions(routerType: .bicycle).avoidDirty)
+    XCTAssertTrue(RoutingOptions(routerType: .bicycle).avoidDirty)
+    XCTAssertFalse(RoutingOptions(routerType: .vehicle).avoidDirty)
+    XCTAssertFalse(RoutingOptions(routerType: .pedestrian).avoidDirty)
     XCTAssertFalse(RoutingOptions(routerType: .pedestrian).avoidFerry)
-    XCTAssertEqual(RoutingOption.avoidanceOptions.filter { $0.isSupported(in: bike) }, [.ferryCrossings])
-    XCTAssertEqual(RoutingOption.avoidanceOptions.filter { $0.isSupported(in: walk) }, [.ferryCrossings])
+
+    XCTAssertEqual(RoutingOption.avoidanceOptions.filter { $0.isSupported(in: bike) }, [.unpavedRoads, .ferryCrossings, .steps])
+    XCTAssertEqual(RoutingOption.avoidanceOptions.filter { $0.isSupported(in: walk) },
+                   [.unpavedRoads, .ferryCrossings, .steps, .difficultTrails])
     XCTAssertTrue(RoutingOptions(routerType: .publicTransport).supportedOptions.isEmpty)
     XCTAssertTrue(RoutingOptions(routerType: .ruler).supportedOptions.isEmpty)
+  }
+
+  func test_WalkingUnpavedSwitchPersistsOnlyForWalking() {
+    let car = RoutingOptions(routerType: .vehicle)
+    let bike = RoutingOptions(routerType: .bicycle)
+    let walk = RoutingOptions(routerType: .pedestrian)
+    defer {
+      car.save()
+      bike.save()
+      walk.save()
+    }
+
+    let interactor = RoutingOptionsSettingsInteractor(routerType: .pedestrian)
+    interactor.handle(.didLoad)
+    for enabled in [true, false] {
+      interactor.handle(.didChangeSwitch(.unpavedRoads, isOn: enabled))
+      XCTAssertEqual(RoutingOptions(routerType: .pedestrian).avoidDirty, enabled)
+      XCTAssertEqual(RoutingOptions(routerType: .vehicle), car)
+      XCTAssertEqual(RoutingOptions(routerType: .bicycle), bike)
+    }
   }
 
   func test_RoutingOptionsEqualityIncludesProfile() {
@@ -44,6 +70,42 @@ final class RoutingOptionsSettingsTests: XCTestCase {
     sameBike.avoidFerry = false
     XCTAssertEqual(bike, sameBike)
     XCTAssertEqual(bike.hash, sameBike.hash)
+  }
+
+  func test_StepsAvoidancePersistsOnlyForWalkingAndCycling() {
+    let profiles: [MWMRouterType] = [.vehicle, .bicycle, .pedestrian, .publicTransport, .ruler]
+    let saved = profiles.map { RoutingOptions(routerType: $0) }
+    defer { saved.forEach { $0.save() } }
+    for profile in [MWMRouterType.bicycle, .pedestrian] {
+      let options = RoutingOptions(routerType: profile)
+      options.avoidFerry = false
+      options.avoidDirty = false
+      options.avoidDifficultTrails = false
+      options.avoidSteps = true
+      options.save()
+      let reloaded = RoutingOptions(routerType: profile)
+      XCTAssertTrue(reloaded.avoidSteps)
+      XCTAssertTrue(reloaded.hasOptions)
+      XCTAssertEqual(reloaded.enabledOptionsCount, 1)
+    }
+    for profile in [MWMRouterType.vehicle, .publicTransport, .ruler] {
+      let options = RoutingOptions(routerType: profile)
+      options.avoidSteps = true
+      options.save()
+      XCTAssertFalse(RoutingOptions(routerType: profile).avoidSteps)
+    }
+  }
+
+  func test_DifficultTrailAvoidancePersistsForWalkingOnly() {
+    let profiles: [MWMRouterType] = [.vehicle, .bicycle, .pedestrian, .publicTransport, .ruler]
+    let saved = profiles.map { RoutingOptions(routerType: $0) }
+    defer { saved.forEach { $0.save() } }
+    for profile in profiles {
+      let options = RoutingOptions(routerType: profile)
+      options.avoidDifficultTrails = true
+      options.save()
+      XCTAssertEqual(RoutingOptions(routerType: profile).avoidDifficultTrails, profile == .pedestrian)
+    }
   }
 
   func test_TransitKeepsOnlyTheGlobalOptimizationSection() {

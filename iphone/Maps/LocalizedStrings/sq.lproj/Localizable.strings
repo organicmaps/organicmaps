@@ -45,9 +45,6 @@
 "close" = "Mbyll";
 "download" = "Shkarko";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Vazhdo";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Shto një Listë të Re";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Faqeshënuesit dhe Gjurmët";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Emri";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Adresa";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Gjurmët";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Zonat";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Pa emër";
 
 /* Length of track in cell that describes route */
 "length" = "Gjatësia";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "Email ose emri i përdoruesit";
-"level" = "Kati";
 "downloader_delete_map_dialog" = "Të gjitha ndryshimet e hartës suaj do të fshihen së bashku me hartën.";
 "downloader_update_maps" = "Përditëso Hartat";
 "downloader_search_field_hint" = "Gjej hartën";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Shmang tragetet";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Shmang shtigjet e vështira";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Shmang shkallët";
 "avoid_motorways" = "Shmang autostradat";
 "unable_to_calc_alert_title" = "Nuk mund të llogaritet rruga";
 "unable_to_calc_alert_subtitle" = "Rruga nuk mund të gjendej. Kjo mund të shkaktohet nga opsionet tuaja të rrugëtimit ose të dhëna të paplota të OpenStreetMap. Ju lutemi ndryshoni opsionet tuaja të rrugëtimit dhe provoni përsëri.";
@@ -813,7 +824,7 @@
 "others_sorttype" = "Të tjera";
 
 /* Failed planning route message in navigation view */
-"routing_planning_error" = "Planifikimi i Rrugës Dështoi";
+"routing_planning_error" = "Planifikimi i rrugës dështoi";
 
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Shkarkoni dhe përditësoni të gjitha hartat përgjatë rrugës së planifikuar për të llogaritur rrugën.";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "Shënimi juaj do të dërgohet në OpenStreetMap";
 "text_more_button" = "…më shumë";
 "refresh" = "Përditëso";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Të çaktivizohet regjistrimi i rrugës suaj të udhëtuar së fundmi?";
-"off_recent_track_background_button" = "Çaktivizo";
-"recent_track_background_dialog_message" = "Organic Maps përdor vendndodhjen tuaj në sfond për të regjistruar rrugën tuaj të udhëtuar së fundmi.";
 "general_settings" = "Cilësimet e përgjithshme";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "Zbritje";
 "elevation_profile_min_elevation" = "Lartësia min.";
 "elevation_profile_max_elevation" = "Lartësia maks.";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Filloni të lëvizni për të parë profilin e lartësisë";
 "isolines_toast_zooms_1_10" = "Zmadhoni për të eksploruar izolinat";
 "downloader_loading_ios" = "Duke shkarkuar";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Gjurma është boshe - asgjë për t'u ruajtur";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Ndrysho Zonën";
 "downloader_updating_ios" = "Duke përditësuar";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Jeni i sigurt që dëshironi të fshini këtë gjurmë?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Të fshihet ky regjistrim i gjurmës?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Vazhdo regjistrimin";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Emri i Gjurmës";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "Show track";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Fshih zonën";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Shfaq zonën";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Harta";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Numri maksimal i ndalesave është arritur";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Rruga nuk mund të ruhej si gjurmë";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Lëvizni dhe zmadhoni hartën për të vendosur kryqin";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Përmbys rrugën";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Vendosni një numër të vlefshëm të katit";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Kati (kati përdhes është 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navigo";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Pika e zgjedhur";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Fillimi i segmentit";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Fundi i segmentit";
+
+/* Track start point label. */
+"navigate_track_start" = "Fillimi i gjurmës";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Fundi i gjurmës";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Nuk ka mbetur gjurmë në këtë drejtim. Zgjidhni një pikë tjetër.";

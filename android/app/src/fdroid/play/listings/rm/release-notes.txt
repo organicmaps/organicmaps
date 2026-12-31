@@ -1,9 +1,9 @@
-• Datas OSM dals 28 da settember; Wikipedia dals 21 da settember
-• Megliers percurs alternativs e temps stimads d’arrivada
-• Nova opziun per optimar l’urden da las fermadas intermediaras
-• Novs buttuns per agiuntar u remplazzar ina fermada sin in percurs planisà
-• Il percurs alternativ tschernì resta tschernì durant la navigaziun
-• Registraziun dals percurs curregida e meglierada
-• Import da datotecas KMB curregì
-• Interfatscha d’utilisader meglierada e curregida
-…dapli sin omaps.org/news
+• Suonda in fastiz memorisà en omaduas direcziuns d’in punct sin la charta u il profil d’autezza anora
+• Tschertga pli svelta dapertut, meglra tschertga d’adressas en ils SUA ed il Canada
+• Datas OSM dals 2 da december
+• Evitescha stgalas a pe ed en velo, e vias betg asfaltadas en velo
+• Sendas difficilas èn marcadas sin rutas a pe e sa laschan evitar
+• Registraziun da fastizs e recepziun GPS meglieradas
+• Correcturas per Android Auto
+• Animaziuns pli sveltas e fluidas
+Dapli sin omaps.org/news

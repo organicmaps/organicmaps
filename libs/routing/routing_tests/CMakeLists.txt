@@ -13,6 +13,7 @@ set(SRC
   coding_test.cpp
   cross_border_graph_tests.cpp
   cross_mwm_connector_test.cpp
+  cross_mwm_routing_tests.cpp
   cumulative_restriction_test.cpp
   edge_estimator_tests.cpp
   fake_graph_test.cpp
@@ -22,6 +23,7 @@ set(SRC
   index_graph_tools.cpp
   index_graph_tools.hpp
   maxspeeds_tests.cpp
+  mwm_data_source_test.cpp
   mwm_hierarchy_test.cpp
   nearest_edge_finder_tests.cpp
   opening_hours_serdes_tests.cpp

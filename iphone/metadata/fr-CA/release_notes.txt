@@ -1,33 +1,39 @@
-## Calcul d’itinéraire
-• Amélioration des itinéraires de rechange et de leurs heures d’arrivée estimées
-• Ajout de boutons permettant d’ajouter ou de remplacer un arrêt dans un itinéraire planifié
-• Ajout d’un paramètre permettant d’optimiser l’ordre des arrêts intermédiaires d’un itinéraire
-• L’itinéraire de rechange sélectionné est désormais conservé lorsque la navigation recalcule l’itinéraire
-• L’ordre des arrêts de l’itinéraire est désormais rétabli après le redémarrage de l’application
+## Parcours et signets
+• NOUVEAU! Suivez un parcours enregistré. Touchez « Naviguer », puis choisissez votre point de départ sur la carte ou le profil d’altitude
+• Inversez le sens du parcours dans le planificateur et consultez le dénivelé en montée et en descente pour la section à venir
+• Appuyez sur un itinéraire de randonnée ou de vélo affiché sur la carte pour le suivre sans avoir à l’enregistrer au préalable
+• Les flèches de direction n’apparaissent que sur le tracé ou le sentier sélectionné
+• Faites glisser votre doigt le long du graphique d’altitude pour garder le point sélectionné à l’écran sur la carte, même sur les longs itinéraires et parcours
+• Correction de problèmes liés aux tracés enregistrés
+• Les tracés importés conservent les sections utilisables même lorsque les horodatages sont incomplets
+• Lorsque vous ajoutez un lieu à vos signets à partir d’un lien géolocalisé, le signet conserve le nom personnalisé du lien
 
-## Carte
-• Données OpenStreetMap en date du 28 septembre
-• Données de Wikipédia en date du 21 septembre
-• Les réservoirs d’eau sont désormais visibles lorsque l’on effectue un zoom arrière
-• Les tunnels de cours d’eau n’apparaissent plus sur la carte
-• Correction des icônes des stations et des entrées du métro de Suzhou
-• Correction de rares cas où les étiquettes se déplaçaient hors de leur position sur la couche cartographique du métro
+## Itinéraires et navigation
+• NOUVEAU! Les itinéraires de marche indiquent les sentiers difficiles et les chemins peu visibles. Appuyez sur un avertissement pour voir la longueur du tronçon, ou activez « Éviter les sentiers difficiles »
+• Activez « Éviter les escaliers » lorsque vous marchez ou faites du vélo. Les cyclistes peuvent également éviter les routes non pavées
+• Le profil d’altitude reste visible pendant que l’application recalcule un itinéraire à pied ou à vélo
+• Les itinéraires sauvegardés au format KML ou partagés au format KMZ conservent les préférences d’itinéraire utilisées pour les calculer
+• Correction d’un plantage lors du passage à CarPlay alors que la carte était entièrement agrandie
+• Le guidage prend fin si vous supprimez le tracé que vous suivez ou la liste de signets qui le contient
+• Correction des calculs d’itinéraire lorsqu’un itinéraire commence ou se termine à mi-chemin sur une route comportant une limite de vitesse conditionnelle
+• Suppression d’une demande inutile de mise à jour des courbes de niveau pendant la conduite
 
-## CarPlay
-• Ajout d’instructions de manœuvre sur les affichages tête haute (HUD) des autos compatibles et sur le tableau de bord CarPlay
-• Correction des boutons CarPlay et de la fonction de recherche
+## Carte, recherche et téléchargements
+• Données OpenStreetMap en date du 2 décembre
+• Recherche d’adresse améliorée aux États-Unis et au Canada. La recherche est plus rapide partout
+• Animations cartographiques plus rapides
+• Correction du défilement de la carte près des pôles et lors d’un balayage effectué immédiatement après un geste de pincement
+• Lorsque vous sélectionnez un tracé dans une région que vous n’avez pas téléchargée, un bouton vous permet de télécharger la carte
+• Si un téléchargement ne peut pas redémarrer, l’application en explique la raison et propose d’activer les données mobiles au besoin
+• Correction d’un plantage pouvant survenir lors de la mise à jour ou de la suppression d’une carte
+• Si un serveur cesse de répondre pendant le téléchargement d’une carte, l’application tente de se connecter au serveur suivant plus rapidement
+• Noms améliorés pour les télécabines, les télésièges et autres remontées mécaniques en persan, en arabe, en russe et en ukrainien
 
-## Tracés
-• Ajout d’une icône en forme d’œil pour masquer des tracés individuels
-• Correction de bogues et amélioration de l’enregistrement des tracés
-• Correction de l’importation des fichiers KMB
+## Lieux et modification
+• Les heures d’ouverture hebdomadaires commencent désormais par la journée d’aujourd’hui et indiquent des plages horaires distinctes pour les établissements qui ferment pour le dîner
+• La carte affiche désormais les noms des complexes de garages
+• Détails du lieu : le titre reste affiché après la modification d’un signet
+• Le champ « Étage » précise désormais que le rez-de-chaussée correspond au niveau 0
+• Correction des plantages survenant lors de l’ajout d’un lieu nécessitant le téléchargement d’une carte et lors de l’ouverture du menu après la fermeture des couches
 
-## Recherche
-• Correction des recherches lorsque la zone visible de la carte traverse le méridien de 180° (longitude ±180°)
-• La recherche par catégorie a été rétablie dans Spotlight
-
-## Interface utilisateur
-• Les heures d’ouverture affichent désormais « Midi » pour 12 h et « Minuit » pour 00 h ou 24 h
-• Correction de divers bogues et amélioration de l’interface utilisateur
-• Corrections apportées aux traductions en anglais, en français et en asturien
-• Ajout de la possibilité de choisir une voix de navigation installée et d’en écouter un extrait
+Notes de mise à jour complètes à l’adresse organicmaps.app/fr/news

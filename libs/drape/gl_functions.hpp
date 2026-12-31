@@ -7,6 +7,7 @@
 #include "base/src_point.hpp"
 
 #include <string>
+#include <string_view>
 #include <thread>
 
 class GLFunctions
@@ -40,7 +41,7 @@ public:
 
   static std::string glGetString(glConst pname);
 
-  static int32_t glGetMaxLineWidth();
+  static int32_t glGetMaxLineWidth(std::string_view rendererVersion);
 
   static void glEnable(glConst mode);
   static void glDisable(glConst mode);

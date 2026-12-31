@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">ກະເຊົ້າໄຟຟ້າ</string>
     <string name="type.aerialway.chair_lift">ກະເຊົ້າບ່ອນນັ່ງ</string>
     <string name="type.aerialway.drag_lift">ກະເຊົ້າລາກ</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">ກະເຊົ້າຂົນສົ່ງສິນຄ້າ</string>
     <string name="type.aerialway.gondola">ກະເຊົ້າກົງໂດລາ</string>
     <string name="type.aerialway.mixed_lift">ກະເຊົ້າແບບປະສົມ</string>
     <string name="type.aerialway.station">ສະຖານີກະເຊົ້າ</string>
@@ -160,6 +162,8 @@
     <string name="type.amenity.shelter">ບ່ອນພັກເຊົາ</string>
     <!-- A weather shelter by the public transport stop. -->
     <string name="type.amenity.shelter.public_transport">ບ່ອນພັກລົດໂດຍສານ</string>
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">ບ່ອນຫຼົບໄພຈາກລະເບີດ</string>
     <!-- Compared to wilderness_hut its smaller and simpler, without a fireplace. -->
     <string name="type.amenity.shelter.basic_hut">ຕູບພັກ</string>
     <!-- A traditional 3-walled shelter (one side open), suitable for overnight camping. -->

@@ -20,7 +20,7 @@ void FeaturesOffsetsTable::Builder::PushOffset(uint32_t const offset)
   m_offsets.push_back(offset);
 }
 
-FeaturesOffsetsTable::FeaturesOffsetsTable(succinct::elias_fano::elias_fano_builder & builder) : m_table(&builder) {}
+FeaturesOffsetsTable::FeaturesOffsetsTable(coding::EliasFanoSelect::Builder & builder) : m_table(builder) {}
 
 // static
 std::unique_ptr<FeaturesOffsetsTable> FeaturesOffsetsTable::Build(Builder & builder)
@@ -30,7 +30,7 @@ std::unique_ptr<FeaturesOffsetsTable> FeaturesOffsetsTable::Build(Builder & buil
   size_t const numOffsets = offsets.size();
   uint32_t const maxOffset = offsets.empty() ? 0 : offsets.back();
 
-  succinct::elias_fano::elias_fano_builder elias_fano_builder(maxOffset, numOffsets);
+  coding::EliasFanoSelect::Builder elias_fano_builder(maxOffset, numOffsets);
   for (uint32_t offset : offsets)
     elias_fano_builder.push_back(offset);
 

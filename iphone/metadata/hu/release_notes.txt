@@ -1,33 +1,39 @@
-## Útvonaltervezés
-• Továbbfejlesztett alternatív útvonalak és azok becsült érkezési idejei
-• Gombok hozzáadása a tervezett útvonalon lévő megálló hozzáadásához vagy cseréjéhez
-• Hozzáadtunk egy beállítást a köztes megállók sorrendjének optimalizálásához
-• A kiválasztott alternatív útvonal mostantól megmarad, amikor a navigáció újraszámolja az útvonalat
-• Az alkalmazás újraindítása után az útvonal-megállók sorrendje ismét helyreáll
+## Nyomvonalak és könyvjelzők
+• ÚJ! Kövessen egy mentett nyomvonalat. Érintse meg a „Navigáció” gombot, és válassza ki a kiindulási pontját a térképen vagy a magassági ábrán
+• Fordítsa meg az irányt a tervezőben, és tekintse meg az előtte lévő szakasz magasságnyereségét és -veszteségét
+• Érintse meg a térképen megjelenő túra- vagy kerékpáros útvonalat, hogy kövesse azt anélkül, hogy előbb elmentené
+• Az iránynyilak csak a kiválasztott nyomvonalon vagy túraútvonalon jelennek meg
+• Húzza az emelkedési diagramot, hogy a kiválasztott pont a térképen látható maradjon, még hosszú nyomvonalak és útvonalak esetén is
+• A rögzített nyomvonalakkal kapcsolatos problémák kijavítása
+• Az importált nyomvonalak akkor is megőrzik a használható szakaszokat, ha az időbélyegek hiányosak
+• Ha egy földrajzi linkről megnyitott helyet jelöl meg könyvjelzővel, a könyvjelző megtartja a linkből származó egyéni nevet
 
-## Térkép
-• OpenStreetMap-adatok szeptember 28-i állapot szerint
-• A Wikipedia-adatok állapota: szeptember 21
-• A víztározók mostantól akkor is láthatók, ha távolabbra kicsinyítjük a térképet
-• A vízalagutak már nem jelennek meg a térképen
-• Javítva lettek a Suzhou Metro állomás- és bejárati ikonjai
-• Kijavítottuk azokat a ritka eseteket, amikor a metró térkép rétegen a címkék elmozdultak a helyükről
+## Útvonaltervezés és navigáció
+• ÚJ! A gyalogos útvonalak jelzik a nehezen észrevehető, nehéz ösvényeket és utakat. Érintse meg a figyelmeztetést, hogy megnézze, milyen hosszú az adott szakasz, vagy kapcsolja be a „Nehéz túraösvények elkerülése” funkciót
+• Gyaloglás vagy kerékpározás közben kapcsolja be a „Lépcsők elkerülése” funkciót. A kerékpárosok elkerülhetik a burkolatlan utakat is
+• A magassági diagram látható marad, amíg az alkalmazás újraszámolja a gyalogos vagy kerékpáros útvonalat
+• A KML formátumban mentett vagy KMZ formátumban megosztott útvonalak megőrzik a kiszámításukhoz használt útvonaltervezési beállításokat
+• Kijavítottuk azt a hibát, amely a térkép teljes nagyításakor a CarPlay-re való átváltáskor összeomlást okozott
+• A navigáció véget ér, ha törli a követett nyomvonalat vagy azt tartalmazó könyvjelzőlistát
+• Kijavítottuk az útvonal-számításokat, amikor az útvonal egy feltételes sebességkorlátozású út mentén félúton kezdődik vagy végződik
+• Eltávolítottuk a vezetés közbeni magassági vonalak frissítésére vonatkozó felesleges felhívást
 
-## CarPlay
-• Manőverezési utasítások kerültek hozzáadásra a támogatott autó head-up kijelzőin (HUD-okon) és a CarPlay műszerfalán
-• Javítva lettek a CarPlay gombok és a keresés
+## Térkép, keresés és letöltések
+• OpenStreetMap-adatok december 2-i állapot szerint
+• Továbbfejlesztett címkeresés az Egyesült Államokban és Kanadában. A keresés mindenhol gyorsabb
+• Gyorsabb térképanimációk
+• Javítva lett a térkép görgetése a sarkok közelében, valamint akkor, amikor közvetlenül egy összecsípő mozdulat után csúsztatnak
+• Ha olyan régióban választ ki egy nyomvonalat, amelyet még nem töltött le, egy gomb segítségével letöltheti a térképet
+• Ha a letöltés nem indítható újra, az alkalmazás megmagyarázza az okát, és szükség esetén felajánlja a mobiladat-kapcsolat engedélyezését
+• Kijavítottuk azt a programleállást, amely a térkép frissítésekor vagy törlésekor előfordulhatott
+• Ha a térkép letöltése közben egy szerver nem válaszol, az alkalmazás hamarabb megpróbálja a következő szervert
+• Javítottuk a kabinos és ülőliftek, valamint más felvonók perzsa, arab, orosz és ukrán elnevezését
 
-## Nyomvonalak
-• Hozzáadtunk egy szem ikont az egyes nyomvonalak elrejtéséhez
-• Hibákat javítottunk, és továbbfejlesztettük a nyomvonalak rögzítését
-• Javítva a KMB-fájlok importálása
+## Helyek és szerkesztés
+• A heti nyitvatartási idő mostantól a mai naptól kezdődik, és külön időtartományokat jelenít meg azoknál a helyeknél, amelyek ebédszünetre zárnak
+• A térkép most már megjeleníti a parkolóházak nevét
+• A könyvjelző szerkesztése után a hely neve látható marad az adatlapon
+• A „Szint” mező most már azt jelzi, hogy a földszint 0
+• Kijavítottuk az összeomlásokat, amikor olyan helyet adtak hozzá, amelyhez térképletöltés szükséges, valamint amikor a Rétegek bezárása után megnyitották a menüt
 
-## Keresés
-• Javítva lett a keresés, amikor a látható térképterület átlépi a 180°-os meridiánt (±180° hosszúság)
-• Helyreállítottuk a kategóriák szerinti keresést a Spotlightban
-
-## Felhasználói felület
-• A nyitvatartási időknél a 12:00-t mostantól „Dél”, a 00:00-t és a 24:00-t pedig „Éjfél” jelöli
-• Különböző hibákat javítottunk, és továbbfejlesztettük a felhasználói felületet
-• Javított angol, francia és asztúriai fordítások
-• Támogatást adtunk a telepített navigációs hang kiválasztásához és előzetes meghallgatásához
+Részletes kiadási megjegyzések az organicmaps.app/hu/news oldalon

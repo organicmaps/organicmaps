@@ -11,8 +11,8 @@ typedef struct
   packed_float2 u_contrastGamma;
   float u_opacity;
   float u_zScale;
-  float u_interpolation;
   float u_isOutlinePass;
+  float u_bookmarkScale;
   float u_dummy1;
   float u_dummy2;
   float4 u_terrainLightDir;
@@ -386,7 +386,6 @@ typedef struct
 {
   float4 position [[position]];
   float4 color;
-  //float2 halfLength;
 } LineFragment_T;
 
 vertex LineFragment_T vsLine(const LineVertex_T in [[stage_in]],
@@ -405,8 +404,6 @@ vertex LineFragment_T vsLine(const LineVertex_T in [[stage_in]],
                                                     uniforms.u_modelView, halfWidth);
   }
   
-  //out.halfLength = float2(sign(in.a_normal.z) * halfWidth, abs(in.a_normal.z));
-  
   float4 pos = float4(transformedAxisPos, in.a_position.z, 1.0) * uniforms.u_projection;
   out.position = ApplyPivotTransform(pos, uniforms.u_pivotTransform, 0.0);
   
@@ -418,15 +415,8 @@ vertex LineFragment_T vsLine(const LineVertex_T in [[stage_in]],
 
 fragment float4 fsLine(const LineFragment_T in [[stage_in]])
 {
-  // Disabled too agressive AA-like blurring of edges,
-  // see https://github.com/organicmaps/organicmaps/issues/6583.
-  //constexpr float kAntialiasingPixelsCount = 2.5;
-  
-  //float currentW = abs(in.halfLength.x);
-  //float diff = in.halfLength.y - currentW;
-  
+  // Avoid edge fading because it blurs thick lines (https://github.com/organicmaps/organicmaps/issues/6583).
   float4 color = in.color;
-  //color.a *= mix(0.3, 1.0, saturate(diff / kAntialiasingPixelsCount));
   return color;
 }
 
@@ -446,7 +436,6 @@ typedef struct
   float2 colorTexCoord;
   float2 maskTexCoord;
   float opacity;
-  //float2 halfLength;
 } DashedLineFragment_T;
 
 vertex DashedLineFragment_T vsDashedLine(const DashedLineVertex_T in [[stage_in]],
@@ -466,7 +455,6 @@ vertex DashedLineFragment_T vsDashedLine(const DashedLineVertex_T in [[stage_in]
   float uOffset = min(length(float4(kShapeCoordScalar, 0.0, 0.0, 0.0) * uniforms.u_modelView) * in.a_maskTexCoord.x, 1.0);
   out.maskTexCoord = float2(in.a_maskTexCoord.y + uOffset * in.a_maskTexCoord.z, in.a_maskTexCoord.w);
 
-  //out.halfLength = float2(sign(in.a_normal.z) * halfWidth, abs(in.a_normal.z));
   float4 pos = float4(transformedAxisPos, in.a_position.z, 1.0) * uniforms.u_projection;
 
   out.position = ApplyPivotTransform(pos, uniforms.u_pivotTransform, 0.0);
@@ -916,7 +904,7 @@ fragment float4 fsMaskedTexturing(const MaskedTexturingFragment_T in [[stage_in]
 typedef struct
 {
   float3 a_position [[attribute(0)]];
-  float3 a_normalAndAnimateOrZ [[attribute(1)]];
+  float3 a_normalAndDefaultDepth [[attribute(1)]];
   float4 a_texCoords [[attribute(2)]];
   float4 a_color [[attribute(3)]];
 } UserMarkVertex_T;
@@ -939,16 +927,14 @@ vertex UserMarkFragment_T vsUserMark(const UserMarkVertex_T in [[stage_in]],
 {
   UserMarkFragment_T out;
   
-  float2 normal = in.a_normalAndAnimateOrZ.xy;
-  if (in.a_normalAndAnimateOrZ.z > 0.0)
-    normal = uniforms.u_interpolation * normal;
+  float2 normal = uniforms.u_bookmarkScale * in.a_normalAndDefaultDepth.xy;
   
   float4 p = float4(in.a_position, 1.0) * uniforms.u_modelView;
   float4 pos = float4(normal, 0.0, 0.0) + p;
   float4 projectedPivot = p * uniforms.u_projection;
   out.position = ApplyPivotTransform(pos * uniforms.u_projection, uniforms.u_pivotTransform, 0.0);
   float newZ = projectedPivot.y / projectedPivot.w * 0.5 + 0.5;
-  out.position.z = abs(in.a_normalAndAnimateOrZ.z) * newZ  + (1.0 - abs(in.a_normalAndAnimateOrZ.z)) * out.position.z;
+  out.position.z = mix(out.position.z, newZ, in.a_normalAndDefaultDepth.z);
 
   out.texCoords = in.a_texCoords;
   out.maskColor = in.a_color;
@@ -961,16 +947,14 @@ vertex UserMarkFragment_T vsUserMarkBillboard(const UserMarkVertex_T in [[stage_
 {
   UserMarkFragment_T out;
   
-  float2 normal = in.a_normalAndAnimateOrZ.xy;
-  if (in.a_normalAndAnimateOrZ.z > 0.0)
-    normal = uniforms.u_interpolation * normal;
+  float2 normal = uniforms.u_bookmarkScale * in.a_normalAndDefaultDepth.xy;
   
   float4 pivot = float4(in.a_position.xyz, 1.0) * uniforms.u_modelView;
   float4 offset = float4(normal, 0.0, 0.0) * uniforms.u_projection;
   float4 projectedPivot = pivot * uniforms.u_projection;
   out.position = ApplyBillboardPivotTransform(projectedPivot, uniforms.u_pivotTransform, 0.0, offset.xy);
   float newZ = projectedPivot.y / projectedPivot.w * 0.5 + 0.5;
-  out.position.z = abs(in.a_normalAndAnimateOrZ.z) * newZ  + (1.0 - abs(in.a_normalAndAnimateOrZ.z)) * out.position.z;
+  out.position.z = mix(out.position.z, newZ, in.a_normalAndDefaultDepth.z);
 
   out.texCoords = in.a_texCoords;
   out.maskColor = in.a_color;

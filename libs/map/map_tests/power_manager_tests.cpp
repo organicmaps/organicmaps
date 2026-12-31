@@ -3,7 +3,7 @@
 #include "map/power_management/power_management_schemas.hpp"
 #include "map/power_management/power_manager.hpp"
 
-#include "platform//platform.hpp"
+#include "platform/platform.hpp"
 
 #include "coding/file_writer.hpp"
 
@@ -53,6 +53,18 @@ void TestAllFacilitiesEnabledExcept(PowerManager const & manager, std::vector<Fa
     auto const facility = static_cast<Facility>(i);
     TEST_EQUAL(manager.IsFacilityEnabled(facility), !base::IsExist(disabledFacilities, facility), ());
   }
+}
+
+UNIT_TEST(PowerManager_LoadMissingConfig)
+{
+  PowerManager manager;
+  manager.SetFacility(Facility::Buildings3d, false);
+  TEST(!manager.IsFacilityEnabled(Facility::Buildings3d), ());
+
+  FileWriter::DeleteFileX(PowerManager::GetConfigPath());
+  manager.Load();
+  TEST_EQUAL(manager.GetScheme(), Scheme::Normal, ());
+  TestIsAllFacilitiesInState(manager, true);
 }
 
 UNIT_TEST(PowerManager_SetFacility)

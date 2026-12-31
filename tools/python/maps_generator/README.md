@@ -173,3 +173,9 @@ In this example we skipped generation of the World\* files because they are ones
 ### Subways layer
 
 You can manually generate a subway layer file to use in the `SUBWAY_URL` ini setting. See [instructions](https://github.com/organicmaps/organicmaps/tree/master/docs/SUBWAY_GENERATION.md).
+
+### Borders
+
+`data/packed_polygons.bin` is built from `data/borders/*.poly` and is used by the app to find the region for a point and to highlight downloaded regions.
+
+Don't commit the output of `generator_tool --generate_packed_borders`: it has no display triangles and simplifies each region separately, which opens gaps between neighbours. After changing `.poly` files, ask the maintainers to regenerate the binary. See [the border tools](../borders/README.md) for how to edit and validate borders.

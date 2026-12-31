@@ -189,14 +189,20 @@
     <string name="osm_log_out_confirmation">هل أنت متأكد أنك تريد تسجيل الخروج من حساب OpenStreetMap الخاص بك؟</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">المسارات</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">المناطق</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">لا يوجد اسم</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">الطول</string>
     <string name="share_my_location">مشاركة موقعي</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">الإعدادات العامة</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">معلومات</string>
     <string name="prefs_group_route">الملاحة</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">الخرائط والبيانات</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">متقدم</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">أزرار + و- على الخريطة</string>
     <string name="pref_zoom_summary">عرض على الشاشة</string>
@@ -421,8 +427,6 @@
     <string name="select_cuisine">اختر المطبخ</string>
     <!-- login text field -->
     <string name="email_or_username">البريد الإلكتروني أو اسم المستخدم</string>
-    <string name="editor_add_phone">إضافة رقم هاتف</string>
-    <string name="level">طابق</string>
     <!-- Building level -->
     <string name="level_value_generic">المستوى: %s</string>
     <string name="downloader_delete_map_dialog">سيتم حذف جميع التغييرات بالخريطة بالإضافة إلى حذف الخريطة نفسها.</string>
@@ -576,6 +580,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">هذا الاسم موجود سابقا</string>
     <string name="bookmarks_error_message_list_name_already_taken">يرجى اختيار اسم آخر</string>
     <string name="please_wait">أرجو الإنتظار…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">رقم الهاتف</string>
     <string name="profile">ملف الشخصي على خريطة الشارع المفتوحة</string>
     <plurals name="bookmarks_detect_message">
@@ -672,6 +677,10 @@
     <string name="avoid_unpaved">تجنب الطرق الغير معبدة</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">تجنب استخدام العبّارات</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">تجنب مسارات المشي الصعبة</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">تجنب الدرج</string>
     <string name="avoid_motorways">تجنب الطريق السريع</string>
     <string name="unable_to_calc_alert_title">لا يمكن حساب الطريق</string>
     <string name="unable_to_calc_alert_subtitle">نأسف، لم نعثر على الطريق ربما بسبب الخيارات التي قمت بتحديدها. يرجى تغيير الإعدادات والمحاولة مجددًا.</string>
@@ -718,6 +727,10 @@
     <string name="moreyear_ago_sorttype">منذ أكثر من سنة</string>
     <string name="near_me_sorttype">قريب مني</string>
     <string name="others_sorttype">أخرى</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">تعذر بدء الملاحة. يرجى المحاولة مرة أخرى.</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">فشل في تخطيط المسار</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">مغلق الآن</string>
     <string name="opens_tomorrow_at">يُفتتح غداً في %s</string>
@@ -857,8 +870,8 @@
     <string name="outdoor_seating">مقاعد خارجية</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">للحصول على التنقل الأكثر دقة، نوصي بتعطيل وضع توفير الطاقة في إعدادات بطارية الهاتف.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">تنبيه تسجيل المسار في الخلفية</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">قد يتوقف تسجيل المسار</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">لمنع توقف تسجيل المسار عند إيقاف تشغيل الشاشة، يرجى استبعاد Organic Maps من عملية تحسين استهلاك البطارية. على أجهزة Samsung، أضفه إلى قائمة «التطبيقات التي لا تدخل في وضع السكون أبدًا».</string>
     <!-- Prompt to start recording a track. -->
@@ -873,14 +886,16 @@
     <string name="error_no_file_manager_app">غير قادر على عرض مربع حوار تحديد المجلد لأنه لا يوجد تطبيق مناسب مثبت على جهازك. يرجى تثبيت تطبيق مدير الملفات والمحاولة مرة أخرى.</string>
     <string name="choose_color">اختر اللون</string>
     <string name="edit_track">تعديل المسار</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">تعديل المنطقة</string>
     <string name="uri_open_location_failed">لم يتم تثبيت أي تطبيق يمكنه فتح الموقع</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">حسب النظام</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">شارك المسار</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">احذف %s؟</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">احذف %s؟</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="zero">تم تحديد %d</item>
         <item quantity="one">تم تحديد %d</item>
@@ -889,7 +904,7 @@
         <item quantity="many">تم تحديد %d</item>
         <item quantity="other">تم تحديد %d</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="zero">حذف %d عنصر؟</item>
         <item quantity="one">حذف %d عنصر؟</item>
@@ -906,6 +921,12 @@
     <string name="hide_track">إخفاء المسار</string>
     <!-- Text for the showing track. -->
     <string name="show_track">عرض المسار</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">إخفاء المنطقة</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">عرض المنطقة</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">الخريطة</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
@@ -948,6 +969,8 @@
     <string name="change_stop_along_route">تغيير نقطة التوقف</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">تم الوصول إلى الحد الأقصى لعدد نقاط التوقف</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">تعذّر حفظ المسار المخطّط كمسار مسجّل</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">حرك الخريطة وقم بتكبيرها أو تصغيرها لوضع الصليب</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
@@ -975,4 +998,22 @@
     <string name="transit_type_train">قطار</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">ترام</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">أدخل رقم طابق صحيح</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">طابق (الطابق الأرضي هو 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">الملاحة</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">النقطة المحددة</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">بداية المقطع</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">نهاية المقطع</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">بداية المسار</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">نهاية المسار</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">لم يتبقَّ أي جزء من المسار في هذا الاتجاه. اختر نقطة أخرى.</string>
 </resources>

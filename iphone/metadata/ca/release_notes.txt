@@ -1,33 +1,39 @@
-## Rutes
-• Millora de les rutes alternatives i dels seus horaris d'arribada estimats
-• S'han afegit botons per afegir o substituir una parada en una ruta planificada
-• S'ha afegit una configuració per optimitzar l'ordre de les parades intermèdies de la ruta
-• La ruta alternativa seleccionada ara es conserva quan la navegació recalcula la ruta
-• L'ordre de les parades de la ruta ara es restaura després de reiniciar l'aplicació
+## Rutes i marcadors
+• NOVETAT! Segueix un recorregut desat. Toca "Navega" i tria el teu punt de partida al mapa o al gràfic d'altituds.
+• Canvia el sentit al planificador i veu el desnivell positiu i negatiu del tram següent
+• Toca una ruta de senderisme o ciclisme cartografiada per seguir-la sense desar-la primer
+• Les fletxes de direcció apareixen només al recorregut o sender seleccionat
+• Arrossegueu pel gràfic d'altituds per mantenir el punt seleccionat a la vista al mapa, fins i tot en recorreguts i rutes llargues
+• S'han solucionat problemes amb els recorreguts enregistrats
+• Els recorreguts importats conserven les seccions útils fins i tot quan els segells de temps estan incomplets
+• Quan afegeixes un lloc a favorits des d'un enllaç geogràfic, el marcador conserva el nom personalitzat de l'enllaç
 
-## Mapa
-• Dades d'OpenStreetMap a data del 28 de setembre
-• Dades de la Viquipèdia a data de 21 de setembre
-• Els embassaments ara són visibles quan s’allunya més la vista
-• Els túnels d'aigua ja no es mostren al mapa
-• S'han corregit les icones de les estacions i d'entrades del metro de Suzhou
-• S'han corregit casos rars en què les etiquetes es desplaçaven de la seva posició a la capa del mapa de metro
+## Rutes i navegació
+• NOVETAT! Les rutes a peu indiquen els senders difícils o poc visibles. Toca un avís per veure la llargada del tram, o activa «Evita els senders difícils»
+• Activa "Evita escales" quan vagis a peu o en bicicleta. Els ciclistes també poden evitar les carreteres no asfaltades
+• El gràfic d'altitud es manté visible mentre l'aplicació recalcula una ruta a peu o en bicicleta
+• Les rutes desades com a KML o compartides com a KMZ conserven les preferències de ruteig utilitzades per calcular-les
+• S'ha corregit un bloqueig en canviar a CarPlay amb el mapa totalment zoomat
+• La guia finalitza si esborres el recorregut que estàs seguint o la llista de marcadors que el conté
+• S'han corregit els càlculs de ruta quan aquesta comença o acaba en un tram d'una carretera amb un límit de velocitat condicional.
+• S'ha eliminat una notificació innecessària per actualitzar les corbes de nivell mentre es condueix
 
-## CarPlay
-• S’han afegit indicacions de maniobra a les pantalles de visualització frontal (HUD) dels vehicles compatibles i al tauler de CarPlay
-• S'han solucionat els botons de CarPlay i la cerca
+## Mapa, cerca i descàrregues
+• Dades d'OpenStreetMap a data de 2 de desembre
+• Millorada la cerca d'adreces als EUA i al Canadà. La cerca és més ràpida a tot arreu
+• Animacions del mapa més ràpides
+• S'ha corregit el desplaçament del mapa a prop dels pols i en lliscar immediatament després d'un gest de pinça
+• Quan seleccioneu un recorregut en una regió que no heu descarregat, un botó us permet descarregar el mapa
+• Si una descàrrega no es pot reprendre, l'aplicació explica el motiu i ofereix activar les dades mòbils quan calgui
+• S'ha corregit un bloqueig que podia produir-se en actualitzar o suprimir un mapa
+• Si un servidor deixa de respondre durant la descàrrega d'un mapa, l'aplicació prova el següent servidor abans
+• S’han millorat els noms dels telecabines, telecadires i altres remuntadors en persa, àrab, rus i ucraïnès
 
-## Traçats
-• S'ha afegit una icona d'ull per amagar els traçats individuals
-• S'han corregit errors i s'ha millorat la gravació de traçats
-• S'ha solucionat la importació de fitxers KMB
+## Llocs i edició
+• L'horari setmanal ara comença avui i mostra franges horàries separades per als llocs que tanquen per dinar
+• El mapa ara mostra els noms dels conjunts de garatges
+• Els detalls del lloc mantenen el títol visible després d'editar un marcador
+• El camp "Planta" ara explica que la planta baixa és 0
+• S'han corregit els bloquejos en afegir un lloc que requereix la descàrrega d'un mapa i en obrir el menú després de tancar les capes
 
-## Cerca
-• S'han solucionat els problemes de cerca quan l'àrea visible del mapa creua el meridià 180° (±180° de longitud).
-• S'ha restablert la cerca per categoria a Spotlight
-
-## IU
-• L'horari ara mostra "Migdia" per a les 12:00 i "Mitjanit" per a les 00:00 o 24:00
-• S'han corregit diversos errors i s'ha millorat la interfície d'usuari
-• Correcció de les traduccions a l'anglès, al francès i a l'asturià
-• S'ha afegit l'opció de triar i escoltar una mostra d'una veu de navegació instal·lada
+Notes completes de la versió a organicmaps.app/ca/news

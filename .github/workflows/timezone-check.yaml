@@ -6,7 +6,8 @@ on:
     paths:
       - '.github/workflows/timezone-check.yaml'
       - 'data/generator/timezone/timezone_info.json'
-      - 'tools/python/timezone'
+      - 'tools/python/timezone/**'
+      - 'data/countries_meta.txt'
 
 jobs:
   timezone-check:

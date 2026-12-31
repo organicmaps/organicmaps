@@ -1,33 +1,39 @@
-## Tính năng định tuyến
-• Cải thiện các lộ trình thay thế và thời gian đến dự kiến của chúng
-• Đã thêm các nút để thêm hoặc thay thế một điểm dừng trong lộ trình đã lên kế hoạch
-• Đã thêm một cài đặt để tối ưu hóa thứ tự các điểm dừng trung gian trên lộ trình
-• Lộ trình thay thế đã chọn hiện được giữ nguyên khi hệ thống định vị tính toán lại lộ trình
-• Thứ tự các điểm dừng trên lộ trình hiện đã được khôi phục sau khi khởi động lại ứng dụng
+## Dấu vết & điểm đánh dấu
+• MỚI! Theo dõi một đường đi đã lưu. Nhấn vào “Dẫn đường” và chọn điểm xuất phát trên bản đồ hoặc biểu đồ độ cao
+• Đảo ngược hướng trong công cụ lập kế hoạch và xem độ cao tăng và giảm cho đoạn đường phía trước
+• Nhấn vào một tuyến đường đi bộ hoặc đạp xe trên bản đồ để đi theo tuyến đó mà không cần lưu lại trước
+• Các mũi tên chỉ hướng chỉ xuất hiện trên đường đi hoặc lối mòn đã chọn
+• Kéo dọc theo biểu đồ độ cao để giữ điểm đã chọn trong tầm nhìn trên bản đồ, ngay cả trên các đường đi và tuyến đường dài
+• Đã khắc phục các sự cố liên quan đến các đường đi đã ghi lại
+• Các đường đi được nhập vào vẫn giữ được các đoạn có thể sử dụng ngay cả khi dấu thời gian không đầy đủ
+• Khi bạn đánh dấu một địa điểm được mở từ liên kết địa lý, dấu trang sẽ giữ nguyên tên tùy chỉnh từ liên kết đó
 
-## Bản đồ
-• Dữ liệu OpenStreetMap tính đến ngày 28 tháng 9
-• Dữ liệu từ Wikipedia tính đến ngày 21 tháng 9
-• Các hồ chứa nước hiện đã hiển thị khi thu nhỏ bản đồ ra xa hơn
-• Các đường hầm dẫn nước không còn được hiển thị trên bản đồ
-• Đã sửa các biểu tượng trạm và lối vào của Metro Tô Châu
-• Đã khắc phục các trường hợp hiếm gặp khi nhãn bị lệch khỏi vị trí trên lớp bản đồ tàu điện ngầm
+## Lập lộ trình & điều hướng
+• MỚI! Các tuyến đường đi bộ đánh dấu những con đường mòn khó đi và những lối đi khó nhận biết. Nhấn vào cảnh báo để xem đoạn đường đó dài bao nhiêu, hoặc bật “Tránh đường mòn khó đi”
+• Bật “Tránh bậc thang” khi đi bộ hoặc đạp xe. Người đi xe đạp cũng có thể tránh các con đường chưa được trải nhựa
+• Biểu đồ độ cao vẫn hiển thị trong khi ứng dụng tính toán lại tuyến đường đi bộ hoặc đạp xe
+• Các tuyến đường được lưu dưới dạng KML hoặc chia sẻ dưới dạng KMZ sẽ giữ nguyên các tùy chọn định tuyến được sử dụng để tính toán chúng
+• Đã khắc phục lỗi ứng dụng bị treo khi chuyển sang CarPlay trong khi bản đồ đang được phóng to tối đa
+• Hướng dẫn sẽ kết thúc nếu bạn xóa dấu vết mà bạn đang theo dõi hoặc danh sách điểm đánh dấu chứa dấu vết đó
+• Đã sửa lỗi tính toán tuyến đường khi tuyến đường bắt đầu hoặc kết thúc ở giữa một đoạn đường có giới hạn tốc độ có điều kiện
+• Đã loại bỏ lời nhắc không cần thiết về việc cập nhật đường đồng mức trong khi lái xe
 
-## CarPlay
-• Đã thêm chỉ dẫn rẽ trên màn hình hiển thị trên kính lái (HUD) của xe được hỗ trợ và bảng điều khiển CarPlay
-• Đã sửa lỗi các nút và chức năng tìm kiếm trên CarPlay
+## Bản đồ, tìm kiếm & tải xuống
+• Dữ liệu OpenStreetMap tính đến ngày 2 tháng 12
+• Cải thiện tính năng tìm kiếm địa chỉ tại Mỹ và Canada. Tốc độ tìm kiếm nhanh hơn ở mọi nơi
+• Hiệu ứng chuyển động bản đồ nhanh hơn
+• Đã khắc phục lỗi cuộn bản đồ gần các cực và khi vuốt ngay sau thao tác thu nhỏ bằng hai ngón tay
+• Khi bạn chọn một đường đi trong một khu vực mà bạn chưa tải xuống, một nút sẽ cho phép bạn tải xuống bản đồ
+• Nếu quá trình tải xuống không thể tiếp tục, ứng dụng sẽ giải thích lý do và đề xuất bật dữ liệu di động khi cần thiết
+• Đã khắc phục lỗi gây treo ứng dụng có thể xảy ra khi cập nhật hoặc xóa bản đồ
+• Nếu máy chủ ngừng phản hồi trong quá trình tải bản đồ, ứng dụng sẽ thử kết nối với máy chủ tiếp theo sớm hơn
+• Cải thiện tên gọi cho các loại cáp treo, ghế treo và các phương tiện nâng khác bằng tiếng Ba Tư, tiếng Ả Rập, tiếng Nga và tiếng Ukraina
 
-## Hành trình đã ghi
-• Đã thêm biểu tượng hình con mắt để ẩn từng đường đi riêng lẻ
-• Đã sửa lỗi và cải thiện tính năng ghi lại đường đi
-• Đã khắc phục lỗi nhập tệp KMB
+## Địa điểm & chỉnh sửa
+• Giờ mở cửa hàng tuần hiện bắt đầu từ hôm nay và hiển thị các khoảng thời gian riêng biệt cho các địa điểm đóng cửa vào giờ ăn trưa
+• Bản đồ hiện hiển thị tên của các khu phức hợp gara
+• Tên địa điểm vẫn hiển thị trong phần thông tin sau khi bạn chỉnh sửa dấu trang
+• Trường “Tầng” hiện giải thích rằng tầng trệt là 0
+• Đã khắc phục lỗi treo ứng dụng khi thêm một địa điểm cần tải bản đồ và khi mở menu sau khi đóng Layers
 
-## Tìm kiếm
-• Đã khắc phục lỗi tìm kiếm khi khu vực bản đồ hiển thị vượt qua kinh tuyến 180° (kinh độ ±180°)
-• Đã khôi phục tính năng tìm kiếm theo danh mục trong Spotlight
-
-## Giao diện người dùng (UI)
-• Giờ mở cửa hiện hiển thị “Buổi trưa” cho 12:00 và “Nửa đêm” cho 00:00 hoặc 24:00
-• Đã khắc phục các lỗi khác nhau và cải thiện giao diện người dùng
-• Đã sửa các bản dịch tiếng Anh, tiếng Pháp và tiếng Asturian
-• Đã thêm tính năng hỗ trợ chọn và nghe thử giọng nói dẫn đường đã cài đặt
+Ghi chú phát hành đầy đủ tại organicmaps.app/news

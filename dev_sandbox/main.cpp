@@ -547,7 +547,7 @@ int main(int argc, char * argv[])
 
   // imGui UI
   static bool enableDebugRectRendering = false;
-  static bool enableAA = false;
+  static bool enableAntialiasing = false;
   static int currentTileBackground = 0;
   auto imGuiUI = [&]()
   {
@@ -573,15 +573,15 @@ int main(int argc, char * argv[])
         DestroyDrapeEngine();
         CreateDrapeEngine(apiVersion);
         framework.EnableDebugRectRendering(enableDebugRectRendering);
-        framework.GetDrapeEngine()->SetPosteffectEnabled(df::PostprocessRenderer::Antialiasing, enableAA);
+        framework.GetDrapeEngine()->SetAntialiasingEnabled(enableAntialiasing);
         framework.GetDrapeEngine()->SetTileBackgroundMode(static_cast<dp::BackgroundMode>(currentTileBackground),
                                                           0.5f /* satelliteAreaOpacity */);
       }
     }
     if (ImGui::Checkbox("Debug rect rendering", &enableDebugRectRendering))
       framework.EnableDebugRectRendering(enableDebugRectRendering);
-    if (ImGui::Checkbox("Antialiasing", &enableAA))
-      framework.GetDrapeEngine()->SetPosteffectEnabled(df::PostprocessRenderer::Antialiasing, enableAA);
+    if (ImGui::Checkbox("Antialiasing", &enableAntialiasing))
+      framework.GetDrapeEngine()->SetAntialiasingEnabled(enableAntialiasing);
     ImGui::NewLine();
     ImGui::Separator();
     ImGui::NewLine();

@@ -52,6 +52,7 @@ NSString * const kUDDidShowLongTapToShowSideButtonsToast = @"kUDDidShowLongTapTo
   if (self)
   {
     [NSBundle.mainBundle loadNibNamed:kMWMSideButtonsViewNibName owner:self options:nil];
+    self.sideView.frame = view.bounds;
     [view addSubview:self.sideView];
     [self.sideView setNeedsLayout];
     self.zoomSwipeEnabled = NO;
@@ -154,11 +155,32 @@ NSString * const kUDDidShowLongTapToShowSideButtonsToast = @"kUDDidShowLongTapTo
 
 - (BOOL)hidden
 {
-  return self.sideView.hidden;
+  return self.sideView.areButtonsHidden;
 }
 - (void)setHidden:(BOOL)hidden
 {
-  return [self.sideView setHidden:hidden animated:YES];
+  self.sideView.buttonsHidden = hidden;
+}
+
+- (CGFloat)visibleTrackRecordingButtonHeight
+{
+  UIView * const button = self.sideView.trackRecordingButton;
+  return button.hidden ? 0 : CGRectGetHeight(button.bounds);
+}
+
+- (CGFloat)compassMaxY
+{
+  return self.sideView.compassMaxY;
+}
+
+- (void)setCompassMaxY:(CGFloat)compassMaxY
+{
+  self.sideView.compassMaxY = compassMaxY;
+}
+
+- (void)setTrackRecordingButtonVisible:(BOOL)visible
+{
+  [self.sideView.trackRecordingButton setRecordingVisible:visible];
 }
 
 @end

@@ -46,14 +46,12 @@ enum SearchOnMap {
     let hasPartialMatch: Bool
     let isEmpty: Bool
     let count: Int
-    let suggestionsCount: Int
 
     init(_ results: [SearchResult]) {
       self.results = results
       hasPartialMatch = !results.allSatisfy(\.highlightRanges.isEmpty)
       isEmpty = results.isEmpty
       count = results.count
-      suggestionsCount = results.filter { $0.itemType == .suggestion }.count
     }
   }
 
@@ -74,9 +72,10 @@ enum SearchOnMap {
     case didSelectMapPoint(CGPoint)
     case didCancelMapPoint
     case refreshRoutePointActions
-    case didSelectPlaceOnMap
-    case didDeselectPlaceOnMap
-    case didUpdatePresentationStep(SearchOnMapModalPresentationStep)
+    case didSelectPlaceOnMap(fitsBesideSearch: Bool)
+    case didDeselectPlaceOnMap(restoreSearch: Bool)
+    case didChangePlacePageFit(fitsBesideSearch: Bool)
+    case didUpdatePresentationStep(SearchOnMapModalPresentationStep, usesSidePanel: Bool)
     case updateVisibleAreaInsets(UIEdgeInsets)
   }
 

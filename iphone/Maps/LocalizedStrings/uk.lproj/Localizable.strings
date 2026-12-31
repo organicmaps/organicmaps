@@ -45,9 +45,6 @@
 "close" = "Закрити";
 "download" = "Завантажити";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Продовжити";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Додати список";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Мітки та маршрути";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Назва";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Адреса";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Треки";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Зони";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Без назви";
 
 /* Length of track in cell that describes route */
 "length" = "Довжина";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "Ел. пошта або ім'я користувача";
-"level" = "Поверх";
 "downloader_delete_map_dialog" = "Разом з мапою будуть видалені й внесені Вами правки на цій мапі.";
 "downloader_update_maps" = "Оновити мапи";
 "downloader_search_field_hint" = "Знайти мапу";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Уникати поромів";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Уникати складних стежок";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Уникати сходів";
 "avoid_motorways" = "Уникати автострад";
 "unable_to_calc_alert_title" = "Неможливо побудувати маршрут";
 "unable_to_calc_alert_subtitle" = "Не вдалося знайти маршрут. Це може бути пов'язано з вашими параметрами прокладання маршруту або неповними даними OpenStreetMap. Змініть параметри і спробуйте ще раз.";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "Вашу замітку буде надіслано в OpenStreetMap";
 "text_more_button" = "…більше";
 "refresh" = "Оновити";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Вимкнути запис нещодавно пройденого шляху?";
-"off_recent_track_background_button" = "Вимкнути";
-"recent_track_background_dialog_message" = "Organic Maps використовує вашу геопозицію у фоновому режимі для запису нещодавно пройденого шляху.";
 "general_settings" = "Загальні налаштування";
 
 /* "traffic" as in road congestion */
@@ -913,7 +919,7 @@
 "not_all_shown_bookmarks_carplay" = "Відображаються не всі мітки";
 "switch_to_phone_bookmarks_carplay" = "Перейдіть на телефон, щоб побачити всі мітки";
 "speedcams_alert_title_carplay_1" = "Камери";
-"speedcams_alert_title_carplay_2" = "Інфо о камерах";
+"speedcams_alert_title_carplay_2" = "Попередження про камери";
 "download_map_carplay" = "Завантажте мапи в додатку Organic Maps на своєму пристрої";
 "carplay_roundabout_exit" = "%@ з’їзд";
 
@@ -942,7 +948,7 @@
 "fuel_places" = "Заправки";
 "medicine" = "Медицина";
 "search_in_the_list" = "Пошук у списку";
-"religious_places" = "Святі місця";
+"religious_places" = "Релігійні місця";
 
 /* Button that starts multi-selection in a bookmark list. */
 "select" = "Вибрати";
@@ -952,7 +958,7 @@
 
 /* Action that clears the multi-selection in a bookmark list. */
 "deselect_all" = "Скасувати вибір";
-"transit_not_found" = "Навігація на метро ще недоступна в цьому регіоні";
+"transit_not_found" = "Навігація в метро у цьому регіоні ще недоступна";
 "dialog_pedestrian_route_is_long_header" = "Жодного маршруту метро не знайдено";
 "dialog_pedestrian_route_is_long_message" = "Виберіть початкову чи кінцеву точку маршруту ближче до станції метро";
 
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "Спуск";
 "elevation_profile_min_elevation" = "Мін. висота";
 "elevation_profile_max_elevation" = "Макс. висота";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Почніть рухатися, щоб побачити профіль висоти";
 "isolines_toast_zooms_1_10" = "Збільште мапу, щоб побачити ізолінії";
 "downloader_loading_ios" = "Завантаження";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Трек порожній - нічого зберігати";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Редагувати зону";
 "downloader_updating_ios" = "Оновлення";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Ви дійсно хочете видалити цей трек?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Видалити цей запис треку?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Продовжити запис";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Назва треку";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "Показати трек";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Приховати зону";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Показати зону";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Мапа";
 
 /* Message for the bug report alert. */
@@ -1119,7 +1137,7 @@
 "icloud_synchronization_error_alert_title" = "Збій синхронізації iCloud";
 
 /* iCloud error message: Failed to synchronize due to connection error */
-"icloud_synchronization_error_connection_error" = "Помилка: Не вдалося синхронізувати через помилку з'єднання";
+"icloud_synchronization_error_connection_error" = "Помилка: не вдалося синхронізувати через збій з'єднання";
 
 /* iCloud error message: Failed to synchronize due to iCloud quota exceeded */
 "icloud_synchronization_error_quota_exceeded" = "Помилка: Не вдалося синхронізувати через перевищення квоти iCloud";
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Досягнуто максимальної кількості зупинок";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Не вдалося зберегти маршрут як трек";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Переміщайте та масштабуйте мапу, щоб розмістити хрестик";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Розвернути маршрут";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Введіть правильний номер поверху";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Поверх (перший поверх — 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Навігація";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Вибрана точка";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Початок ділянки";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Кінець ділянки";
+
+/* Track start point label. */
+"navigate_track_start" = "Початок треку";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Кінець треку";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "У цьому напрямку треку більше немає. Виберіть іншу точку.";

@@ -68,6 +68,9 @@ Install CMake (**3.22.1** minimum), Python **3.11+**, Qt 6, and the other depend
 
 Installing *ccache* can speed up active development.
 
+Location on Linux uses GIO callbacks, so the Qt app needs Qt's GLib event dispatcher. It is the default
+when Qt is built with GLib; don't set `QT_NO_GLIB=1`.
+
 #### Ubuntu
 
 ##### Fully supported versions
@@ -82,11 +85,11 @@ sudo apt update && sudo apt install -y \
     python3 \
     qt6-base-dev \
     qt6-l10n-tools \
-    qt6-positioning-dev \
     qt6-tools-dev \
     qt6-translations-l10n \
     libc++-dev \
     libfreetype-dev \
+    libgeoclue-2-dev \
     libglvnd-dev \
     libgl1-mesa-dev \
     libharfbuzz-dev \
@@ -120,13 +123,12 @@ sudo dnf install -y \
     gcc-c++ \
     ninja-build \
     freetype-devel \
+    geoclue2-devel \
     libicu-devel \
     libstdc++-devel \
     mesa-libGL-devel \
     libglvnd-devel \
     qt6-qtbase-devel \
-    qt6-qtpositioning \
-    qt6-qtpositioning-devel \
     qt6-qtsvg-devel \
     qt6-qttools-devel \
     qt6-qttranslations \
@@ -140,11 +142,11 @@ sudo apk add \
     cmake \
     freetype-dev \
     g++ \
+    geoclue-dev \
     icu-dev \
     mesa-gl \
     ninja-build \
     qt6-qtbase-dev \
-    qt6-qtpositioning-dev \
     qt6-qtsvg-dev \
     qt6-qttools-dev \
     qt6-qttranslations \
@@ -310,6 +312,15 @@ excludes the suites that are [known to be broken](https://github.com/organicmaps
 ctest --preset debug
 ```
 
+Live OSM tests are off by default because they create and edit data on the OpenStreetMap development server.
+Use a separate build directory to keep them out of your regular test runs.
+
+```bash
+cmake --preset debug -B build/osm-live -DBUILD_OSM_LIVE_TESTS=ON -DBUILD_DEV_SANDBOX=OFF
+cmake --build build/osm-live --target osm_auth_tests
+ctest --test-dir build/osm-live -L '^osm-live$' --no-tests=error --output-on-failure
+```
+
 Rendering tests need offscreen GL, so they are run via a separate preset:
 
 ```bash
@@ -326,6 +337,10 @@ On macOS, use the native Cocoa platform (`QT_QPA_PLATFORM=cocoa`). On headless L
 QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=true \
   xvfb-run -a -s '-screen 0 1280x1024x24 -noreset' ctest --preset drape-debug
 ```
+
+On Linux, `location_service_tests` start a private D-Bus bus and need the `dbus-daemon` executable
+(the `dbus-daemon` package on Ubuntu, Debian and Fedora, `dbus` on Arch and Alpine). A running system bus
+or `dbus-broker` alone is not enough.
 
 To run a limited set of tests, use `-R <regex>` flag. To exclude some tests, use `-E <regex>` flag:
 
@@ -622,22 +637,26 @@ For Xcode, run `cmake --preset xcode` to generate the project (`build/xcode/omim
 
 #### Enable Vulkan Validation
 
-1. Download Vulkan Validation Layers
-```bash
-./tools/android/download_vulkan_validation_layers.py
-```
+Set `app.organicmaps.enableVulkanDiagnostics=ON` in `gradle.properties`. Validation layers are
+downloaded automatically and packed into the app.
 
-2. Set `enableVulkanDiagnostics=ON` in `gradle.properties`.
+Gradle supplies the validation libraries. Remove any `libVkLayer_khronos_validation.so` files from
+`android/app/src/main/jniLibs/` so source-set copies do not override the selected dependency.
+Keep all other JNI libraries in place.
+
+```bash
+find android/app/src/main/jniLibs -name libVkLayer_khronos_validation.so -delete 2>/dev/null
+```
 
 If you build the app from command line, the parameter can be passed via command line.
 
 E.g.
 ```
-./gradlew -Parm64 -PenableVulkanDiagnostics=ON runGoogleDebug
+./gradlew -Parm64 -Papp.organicmaps.enableVulkanDiagnostics=ON runGoogleDebug
 ```
 
 #### Enable tracing
-1. Set `enableTrace=ON` in `gradle.properties`.
+1. Set `app.organicmaps.enableTrace=ON` in `gradle.properties`.
 2. Follow the guide https://perfetto.dev/docs/quickstart/android-tracing to set-up Perfetto
 Example of command line for running system tracing:
 ```

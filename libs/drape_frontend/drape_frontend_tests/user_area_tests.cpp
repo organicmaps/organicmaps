@@ -176,11 +176,12 @@ public:
   kml::AreaIdSet const & GetGroupAreaIds(kml::MarkGroupId) const override { return m_groupAreas; }
   kml::AreaIdSet const & GetCreatedAreaIds() const override { return m_noAreas; }
   kml::AreaIdSet const & GetRemovedAreaIds() const override { return m_removedAreas; }
+  kml::AreaIdSet const & GetUpdatedAreaIds() const override { return m_updatedAreas; }
   kml::AreaData const * GetUserArea(kml::AreaId) const override { return &m_area; }
 
   bool m_visible = true;
   kml::GroupIdSet m_updatedGroups, m_removedGroups, m_becameVisibleGroups, m_becameInvisibleGroups;
-  kml::AreaIdSet m_removedAreas;
+  kml::AreaIdSet m_removedAreas, m_updatedAreas;
 
 private:
   kml::AreaIdSet m_groupAreas = {1, 2}, m_noAreas;
@@ -375,6 +376,40 @@ UNIT_TEST(UserAreas_UpdatesRemoveAndResendAreas)
   update = df::DrapeEngine::CollectUserMarksUpdate(&shown, df::DrapeEngine::UserMarksUpdateMode::Titles,
                                                    settings::Placement::None);
   TEST(update.m_areas->empty() && update.m_lines->empty() && update.m_groups.empty(), ());
+}
+
+UNIT_TEST(UserAreas_ChangedAreasAreResentInShownGroups)
+{
+  AreasProvider changed;
+  changed.m_updatedGroups = {kGroupId};
+  changed.m_updatedAreas = {2};
+  auto update = df::DrapeEngine::CollectUserMarksUpdate(&changed, df::DrapeEngine::UserMarksUpdateMode::Changes,
+                                                        settings::Placement::None);
+  TEST_EQUAL(SentAreaIds(update), std::vector<kml::AreaId>({2}), ());
+  TEST_EQUAL(update.m_groups.at(kGroupId)->m_areaIds, kml::AreaIdCollection({1, 2}), ());
+
+  // A hidden category has no areas in the backend, they come when it's shown.
+  changed.m_visible = false;
+  update = df::DrapeEngine::CollectUserMarksUpdate(&changed, df::DrapeEngine::UserMarksUpdateMode::Changes,
+                                                   settings::Placement::None);
+  TEST(update.m_areas->empty(), ());
+  TEST(update.m_groups.at(kGroupId)->m_areaIds.empty(), ());
+}
+
+UNIT_CLASS_TEST(VisualParamsFixture, UserAreas_ResentAreaReplacesItsParams)
+{
+  df::UserMarkGenerator generator([](df::TUserMarksRenderData &&) {});
+  ShowAreas(generator, 1, [](kml::AreaId) { return df::GenerateAreaRenderInfo(MakeArea()); });
+
+  auto area = MakeArea();
+  area.m_style.m_fillColor = 0x00FF00FF;
+  auto areas = make_unique_dp<df::UserAreasRenderCollection>();
+  areas->emplace(1, df::GenerateAreaRenderInfo(area));
+  generator.SetUserAreas(std::move(areas));
+
+  auto const toCache = generator.GetAreasToCache(df::TileKey(0, 0, 5));
+  TEST_EQUAL(toCache.size(), 1, ());
+  TEST_EQUAL(toCache.front().first->m_fillColor, dp::Color(0x00FF00FF), ());
 }
 
 UNIT_CLASS_TEST(VisualParamsFixture, UserAreas_HolesOutsideShellsAreInTileBounds)

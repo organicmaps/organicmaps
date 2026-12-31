@@ -1,6 +1,6 @@
 Organic Maps je hitra in podrobna aplikacija za offline zemljevide in GPS navigacijo za potovanja, pohodništvo, treking in kolesarske dogodivščine. Načrtujte, uvozite in beležite poti ter uživajte v tekočem vodenju brez praznjenja baterije in brez internetne povezave. Aplikacija ponuja neomejen prenos zemljevidov in posodobitve vsaka dva tedna. Temelji na OpenStreetMap, ustvarjajo jo prostovoljci, daje prednost zasebnosti, deluje 100 % offline in je popolnoma brezplačna.
 
-<b>OFFLINE:</b> Aplikacija deluje 100 % offline – vključno z iskanjem in navigacijo. Zemljevid lahko raziskujete in se po njem vodite brez internetne povezave ter tako prihranite mobilne podatke in stroške gostovanja. Ker v ozadju ni prenosa podatkov, baterija zdrži precej dlje.
+<b>OFFLINE:</b> Aplikacija deluje 100 % offline – vključno z iskanjem in navigacijo. Zemljevid lahko raziskujete in se po njem vodite brez internetne povezave ter tako prihranite mobilne podatke in stroške gostovanja.
 
 <b>HITRO:</b> Povečevanje, iskanje in izračun poti delujejo opazno hitro.
 
@@ -15,6 +15,8 @@ Organic Maps je hitra in podrobna aplikacija za offline zemljevide in GPS naviga
 <b>RAZISKOVANJE KRAJEV:</b> Iščite po naslovu, imenu ali kategoriji, odkrijte milijone zanimivih krajev in si oglejte podrobnosti, kot so delovni čas, članki z Wikipedije, dostopnost za invalidske vozičke in druge koristne informacije.
 
 <b>GPS NAVIGACIJA:</b> Glasovna navodila ob vsakem zavoju. Ustvarite peš, pohodniške, kolesarske ali avtomobilske poti – tudi med mesti in državami ter z več vmesnimi točkami. Podprt je Android Auto.
+
+<b>WEAR OS:</b> Sledite navodilom s telefona na uri.
 
 <b>POHODNIŠKE IN KOLESARSKE POTI Z VSEGA SVETA:</b> Vklopite posebne sloje zemljevida in odkrijte priljubljene pohodniške in kolesarske poti po vsem svetu – vse iz OpenStreetMap. Preklapljajte med sloji in si oglejte barvne kolesarske in MTB poti ter uradne pohodniške poti.
 

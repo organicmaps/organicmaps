@@ -24,25 +24,36 @@ public:
 
   bool Read()
   {
+    if (m_finished)
+      return false;
+
     char * buffer = static_cast<char *>(m_parser.GetBuffer(kBufferSize));
     ASSERT(buffer, ());
 
     m_numRead = m_source.Read(buffer, kBufferSize);
-    if (m_numRead == 0)
-      return false;
-
-    if (m_parser.ParseBuffer(static_cast<uint32_t>(m_numRead), false) == XML_STATUS_ERROR)
+    // Expat defers a long token until enough input comes, so the last buffer must be final.
+    m_finished = m_numRead < kBufferSize;
+    if (m_parser.ParseBuffer(static_cast<uint32_t>(m_numRead), m_finished) == XML_STATUS_ERROR &&
+        !(m_finished && IsCutOff(m_parser.GetErrorCode())))
       MYTHROW(XmlParseError, (m_parser.GetErrorMessage()));
 
     m_res += m_numRead;
-    return m_numRead == kBufferSize;
+    return !m_finished;
   }
 
 private:
+  // A document which is cut off, like a GPX log of a killed app, is still read up to its end.
+  static bool IsCutOff(XML_Error error)
+  {
+    return error == XML_ERROR_NO_ELEMENTS || error == XML_ERROR_UNCLOSED_TOKEN || error == XML_ERROR_PARTIAL_CHAR ||
+           error == XML_ERROR_UNCLOSED_CDATA_SECTION;
+  }
+
   uint32_t static const kBufferSize = 16 * 1024;
 
   uint64_t m_res = 0;
   uint64_t m_numRead = 0;
+  bool m_finished = false;
   Sequence & m_source;
   XmlParser<XMLDispatcher> m_parser;
 };

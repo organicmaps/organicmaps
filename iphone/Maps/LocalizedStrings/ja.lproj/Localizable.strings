@@ -45,9 +45,6 @@
 "close" = "閉じる";
 "download" = "ダウンロード";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "続行";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "新しいセットを作成";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "ブックマークとトラック";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "名称";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "住所";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "トラック";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "エリア";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "名前なし";
 
 /* Length of track in cell that describes route */
 "length" = "距離";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "メールアドレスまたはユーザー名";
-"level" = "階";
 "downloader_delete_map_dialog" = "すべてのマップの変更はマップとともに削除されます。";
 "downloader_update_maps" = "地図を更新";
 "downloader_search_field_hint" = "地図を検索";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "フェリーを利用しない";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "難易度の高い登山道を避ける";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "階段を利用しない";
 "avoid_motorways" = "高速道路を避ける";
 "unable_to_calc_alert_title" = "ルートを計算できません";
 "unable_to_calc_alert_subtitle" = "ルートが計算できませんでした。 これは、経路オプションまたは不完全な OpenStreetMap データが原因である可能性があります。 経路オプションを変更して再試行してください。";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "あなたのメモはOpenStreetMapに送られる";
 "text_more_button" = "…続き";
 "refresh" = "更新";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "最近の走行ルートの記録を無効にしますか？";
-"off_recent_track_background_button" = "無効にする";
-"recent_track_background_dialog_message" = "Organic Mapsは、あなたの位置情報をバックグラウンドで使用して最近の走行ルートを記録します。";
 "general_settings" = "一般設定";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "下降";
 "elevation_profile_min_elevation" = "最小標高";
 "elevation_profile_max_elevation" = "最大標高";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "移動を開始すると標高プロファイルが表示されます";
 "isolines_toast_zooms_1_10" = "等高線を調べるようにズームインしてください";
 "downloader_loading_ios" = "ダウンロード中";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "ルートが空です - 保存するものがありません";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "エリアを編集";
 "downloader_updating_ios" = "更新中";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "このトラックを削除してもよろしいですか？";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "このトラック記録を削除しますか？";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "記録を続ける";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "トラック名";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "ルートを表示";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "エリアを非表示";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "エリアを表示";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "地図";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "経由地の最大数に達しました";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "経路をトラックとして保存できませんでした";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "地図を移動・拡大縮小して、十字を配置してください";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "ルートを逆にする";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "有効な階を入力してください";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "階（1階は0）";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "ナビゲーション";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "選択した地点";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "区間の始点";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "区間の終点";
+
+/* Track start point label. */
+"navigate_track_start" = "トラックの始点";
+
+/* Track finish point label. */
+"navigate_track_finish" = "トラックの終点";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "この方向にはトラックが残っていません。別の地点を選択してください。";

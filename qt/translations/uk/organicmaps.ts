@@ -71,7 +71,7 @@
 <message id="name">
 <extracomment>Add bookmark dialog - bookmark name</extracomment>
 <source>Name</source>
-<translation>Ім&#x27;я</translation>
+<translation>Назва</translation>
 </message>
 <message id="settings">
 <extracomment>Settings button in system menu</extracomment>
@@ -237,6 +237,16 @@
 <extracomment>Title for tracks category in bookmarks manager</extracomment>
 <source>Tracks</source>
 <translation>Треки</translation>
+</message>
+<message id="areas_title">
+<extracomment>Title for the section of imported polygon areas (zones or regions) in a bookmark list</extracomment>
+<source>Areas</source>
+<translation>Зони</translation>
+</message>
+<message id="unnamed_area">
+<extracomment>Placeholder for an imported polygon area without a name.</extracomment>
+<source>No name</source>
+<translation>Без назви</translation>
 </message>
 <message id="prefs_group_route">
 <source>Navigation</source>
@@ -676,7 +686,7 @@
 </message>
 <message id="religious_places">
 <source>Religious places</source>
-<translation>Святі місця</translation>
+<translation>Релігійні місця</translation>
 </message>
 <message id="button_layer_terrain">
 <extracomment>Layers menu: label of the 3D terrain layer button</extracomment>
@@ -1091,11 +1101,6 @@
 <message id="unnamed_track">
 <source>No name</source>
 <translation>No name</translation>
-</message>
-<message id="unnamed_area">
-<extracomment>Placeholder for an imported polygon area without a name.</extracomment>
-<source>No name</source>
-<translation>Без назви</translation>
 </message>
 <message id="bookmark_title_with_type">
 <extracomment>Bookmark tree item or place page title. %@ is the name.</extracomment>

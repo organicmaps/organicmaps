@@ -4,7 +4,12 @@ extension NavigationDashboard {
     private let router: MWMRouter.Type
     private let mapViewController: MapViewController
     private let searchManager: SearchOnMapManager
-    private var routeElevationActivePointDistance: Double?
+    // Track previews use the core entry unless a chart gesture is in progress.
+    private var chartSelectionDistance: Double?
+    private var displayedElevationDistance: Double? {
+      chartSelectionDistance ?? router.routeElevationActivePointDistance()?.doubleValue
+    }
+
     private var presentationStep: NavigationDashboardModalPresentationStep = .hidden
     private var isValid = true
 
@@ -34,15 +39,23 @@ extension NavigationDashboard {
       presenter.process(response)
     }
 
+    private var planningMode: PlanningMode { router.hasTrackNavigationSession() ? .navigateTrack : .default }
+
     private func resolve(_ event: Request) -> Response {
       switch event {
       case .updateState(let state):
         return .updateState(state)
 
       case .updateRoutePoints:
-        return .show(points: router.points(), routerType: router.type())
+        return showRoutePoints()
 
       case .selectRouterType(let routerType):
+        assert(planningMode.transportOptions.contains(routerType))
+        if router.hasTrackNavigationSession() {
+          let result = router.setFollowTrackProfile(routerType)
+          showTrackError(result)
+          return showRoutePoints()
+        }
         router.setType(routerType)
         router.rebuild(withBestRouter: false)
         return .none
@@ -66,7 +79,7 @@ extension NavigationDashboard {
 
       case .deleteRoutePoint(let point):
         router.removePointAndRebuild(point)
-        return .show(points: router.points(), routerType: router.type())
+        return showRoutePoints()
 
       case .startNavigation:
         clearRouteElevationActivePoint()
@@ -96,7 +109,10 @@ extension NavigationDashboard {
         return .none
 
       case .saveRouteAsTrackButtonDidTap:
-        router.saveRouteAsTrack()
+        guard router.saveRouteAsTrack() else {
+          Toast.show(withText: L("routing_save_route_error"))
+          return .none
+        }
         return .setRouteAsTrackSaved
 
       case .updateRouteBuildingProgress(let progress, let routerType):
@@ -121,17 +137,27 @@ extension NavigationDashboard {
         return .updateSearchState(state)
 
       case .updateDrivingOptionsState:
-        let routingOptions = RoutingOptions(routerType: router.type())
+        let routingOptions = RoutingOptions(routerType: router.renderType())
         return .updateDrivingOptionsState(routingOptions)
 
       case .moveRoutePoint(let from, let to):
         router.movePoint(at: from, to: to)
         router.rebuild(withBestRouter: false)
-        return .show(points: router.points(), routerType: router.type())
+        return showRoutePoints()
 
       case .reverseRoutePoints:
-        router.reverseRoute()
-        return .show(points: router.points(), routerType: router.type())
+        if router.hasTrackNavigationSession() {
+          let result = router.reverseFollowedTrack()
+          if result == .ok {
+            // At a loop trailhead the new preview selects the other end of the chart.
+            chartSelectionDistance = nil
+          } else {
+            showTrackError(result)
+          }
+        } else {
+          router.reverseRoute()
+        }
+        return showRoutePoints()
 
       case .updateVisibleAreaInsets(let insets):
         mapViewController.updateVisibleAreaInsets(for: self, insets: insets, updatingViewport: true)
@@ -154,15 +180,32 @@ extension NavigationDashboard {
       }
     }
 
+    private func showRoutePoints() -> Response {
+      let points = router.followedTrackInfo().map(RoutePoints.init(track:))
+        ?? RoutePoints(points: router.points())
+      return .show(points: points, routerType: router.renderType())
+    }
+
+    private func restoreAcceptedTrackEntry() {
+      chartSelectionDistance = nil
+      presenter.process(.updateElevationActivePoint(displayedElevationDistance))
+      restoreRouteElevationActivePoint()
+    }
+
+    private func showTrackError(_ result: MWMFollowTrackResult) {
+      guard result != .ok, result != .busy else { return }
+      Toast.show(withText: result.planningErrorMessage)
+    }
+
     fileprivate func clearRouteElevationActivePoint() {
       guard isValid else { return }
-      routeElevationActivePointDistance = nil
+      chartSelectionDistance = nil
       router.resetRouteElevationActivePoint()
     }
 
     fileprivate func restoreRouteElevationActivePoint() {
-      guard isValid, let routeElevationActivePointDistance else { return }
-      router.setRouteElevationActivePointDistance(routeElevationActivePointDistance)
+      guard isValid, let distance = displayedElevationDistance else { return }
+      router.setRouteElevationActivePointDistance(distance, keepInView: false)
     }
   }
 }
@@ -170,10 +213,32 @@ extension NavigationDashboard {
 // MARK: - ElevationProfileViewControllerDelegate
 
 extension NavigationDashboard.Interactor: ElevationProfileViewControllerDelegate {
+  func routeElevationSection(atDistance distance: Double) -> (entry: Double, finish: Int)? {
+    guard isValid else { return nil }
+    let section = router.routeElevationSection(atDistance: distance)
+    guard section.finishPointIndex >= 0 else { return nil }
+    return (section.entryPointIndex, section.finishPointIndex)
+  }
+
   func updateMapPoint(distance: Double) {
     guard isValid else { return }
-    routeElevationActivePointDistance = distance
-    router.setRouteElevationActivePointDistance(distance)
+    chartSelectionDistance = distance
+    presenter.recordElevationActivePoint(distance)
+    router.setRouteElevationActivePointDistance(distance, keepInView: true)
+  }
+
+  func didFinishSelectingPoint(distance: Double) {
+    guard isValid, router.hasTrackNavigationSession(), !router.isOnRoute() else { return }
+    chartSelectionDistance = nil
+    guard router.routeElevationActivePointDistance()?.doubleValue != distance else { return }
+    let result = router.updateFollowedTrackEntry(atDistance: distance)
+    restoreAcceptedTrackEntry()
+    showTrackError(result)
+  }
+
+  func didCancelSelectingPoint() {
+    guard isValid, router.hasTrackNavigationSession(), !router.isOnRoute() else { return }
+    restoreAcceptedTrackEntry()
   }
 }
 
@@ -209,8 +274,15 @@ extension NavigationDashboard.Interactor: NavigationDashboardView {
   }
 
   func statePrepare() {
-    clearRouteElevationActivePoint()
+    if !router.hasTrackNavigationSession() {
+      clearRouteElevationActivePoint()
+    }
     process(.updateState(.prepare))
+  }
+
+  func clearRouteElevationPreview() {
+    guard !router.hasTrackNavigationSession() else { return }
+    process(.updateElevationInfo(nil, activePointDistance: nil))
   }
 
   func statePlanning() {
@@ -219,12 +291,14 @@ extension NavigationDashboard.Interactor: NavigationDashboardView {
   }
 
   func stateReady() {
+    guard isValid else { return }
     process(.updateState(.ready))
     buildElevationInfoIfNeeded()
     process(.updateRoutePoints)
   }
 
   func stateClosed() {
+    guard isValid else { return }
     clearRouteElevationActivePoint()
     process(.updateState(.closed))
   }
@@ -253,19 +327,23 @@ extension NavigationDashboard.Interactor: NavigationDashboardView {
 
   private func buildElevationInfoIfNeeded() {
     guard isValid else { return }
+    // Place Page deselects its marker after the route-ready callback, even without elevation data.
+    defer {
+      DispatchQueue.main.async { [weak self] in self?.restoreRouteElevationActivePoint() }
+    }
     guard let elevationInfo = router.routeElevationProfileData() else {
-      clearRouteElevationActivePoint()
+      if !router.hasTrackNavigationSession() {
+        clearRouteElevationActivePoint()
+      }
       process(.updateElevationInfo(nil, activePointDistance: nil))
       return
     }
 
     let maxDistance = elevationInfo.elevationProfileData?.points.last?.distance ?? 0
-    let activePointDistance = routeElevationActivePointDistance.map { min(max(0, $0), maxDistance) }
-    routeElevationActivePointDistance = activePointDistance
-    process(.updateElevationInfo(elevationInfo, activePointDistance: activePointDistance))
-    // Restore on the next run loop because Place Page finishes deselecting its map marker after the route-ready callback.
-    DispatchQueue.main.async { [weak self] in
-      self?.restoreRouteElevationActivePoint()
+    let activePointDistance = displayedElevationDistance.map { min(max(0, $0), maxDistance) }
+    if chartSelectionDistance != nil {
+      chartSelectionDistance = activePointDistance
     }
+    process(.updateElevationInfo(elevationInfo, activePointDistance: activePointDistance))
   }
 }

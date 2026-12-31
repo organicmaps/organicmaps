@@ -4,6 +4,7 @@ import app.organicmaps.wear.protocol.WearDistance
 import app.organicmaps.wear.protocol.WearDistanceUnit
 import app.organicmaps.wear.protocol.WearNavigationData
 import app.organicmaps.wear.protocol.WearNavigationDetails
+import app.organicmaps.wear.protocol.WearTurn
 import com.google.android.gms.wearable.DataMap
 
 /** Encodes and decodes ephemeral Wear navigation details using the DataMap format. */
@@ -32,6 +33,12 @@ object WearNavigationDetailsDataMapCodec {
         details.remainingTimeSeconds
             ?.takeIf { it >= 0 }
             ?.let { dataMap.putInt(WearNavigationData.KEY_REMAINING_TIME_SECONDS, it) }
+
+        details.turn?.let { dataMap.putString(WearNavigationData.KEY_TURN, it.name) }
+
+        details.roundaboutExit
+            ?.takeIf { it > 0 }
+            ?.let { dataMap.putInt(WearNavigationData.KEY_ROUNDABOUT_EXIT, it) }
     }
 
     fun decode(dataMap: DataMap): WearNavigationDetails? {
@@ -60,6 +67,14 @@ object WearNavigationDetailsDataMapCodec {
                 dataMap
                     .getInt(WearNavigationData.KEY_REMAINING_TIME_SECONDS, -1)
                     .takeIf { it >= 0 },
+            turn =
+                dataMap
+                    .getString(WearNavigationData.KEY_TURN)
+                    ?.let { name -> WearTurn.entries.find { it.name == name } },
+            roundaboutExit =
+                dataMap
+                    .getInt(WearNavigationData.KEY_ROUNDABOUT_EXIT, 0)
+                    .takeIf { it > 0 },
         )
     }
 

@@ -12,29 +12,22 @@ import android.text.TextUtils;
 import android.util.Pair;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * {@code TtsPlayer} class manages available TTS voice languages.
- * Single TTS language is described by {@link LanguageData} item.
+ * Plays voice instructions and previews, sharing audio focus across consecutive phrases.
  * <p>
- * We support a set of languages listed in {@code libs/platform/languages.hpp} and passed to Java by
- * {@link #nativeGetSupportedLanguages()}.
- * During loading each item in this list is marked as {@code downloaded} or {@code not downloaded},
- * unsupported voices are excluded.
- * <p>
- * At startup we check whether currently selected language is in our list of supported voices and its data is
- * downloaded. If not, we check system default locale. If failed, the same check is made for English language. Finally,
- * if mentioned checks fail we manually disable TTS, so the user must go to the settings and select preferred voice
- * language by hand. <p> If no core supported languages can be used by the system, TTS is locked down and can not be
- * enabled and used.
+ * Uses a downloaded voice supported by both the engine and {@code libs/platform/languages.hpp}.
+ * Tries the selected language, the device language and English before disabling speech.
  */
 public enum TtsPlayer
 {
@@ -44,7 +37,7 @@ public enum TtsPlayer
   private static final Locale DEFAULT_LOCALE = Locale.US;
   private static final float SPEECH_RATE = 1.0f;
   private static final int TTS_SPEAK_DELAY_MILLIS = 50;
-  private static final String TTS_SILENT_UTTERANCE_ID = "SILENT_DELAY";
+  private static final long PLAYBACK_CHECK_INTERVAL_MILLIS = 30_000;
 
   @Nullable
   private static List<Pair<String, String>> sSupportedLanguages = null;
@@ -53,66 +46,72 @@ public enum TtsPlayer
 
   private static final CopyOnWriteArrayList<Runnable> sStateChangedListeners = new CopyOnWriteArrayList<>();
 
-  private ContentObserver mTtsEngineObserver;
+  private enum UtteranceState
+  {
+    QUEUED,
+    STARTED
+  }
+
   private TextToSpeech mTts;
-  private final AtomicInteger mTtsQueueSize = new AtomicInteger(0);
+  // A queued phrase can fail synthesis while an earlier one is still playing.
+  private final Map<String, UtteranceState> mPendingUtterances = new HashMap<>();
+  private long mNextUtteranceId;
+  private final Runnable mPlaybackCheck = this::checkPlayback;
+
   private final UtteranceProgressListener mUtteranceProgressListener = new UtteranceProgressListener() {
     @Override
     public void onStart(@NonNull String utteranceId)
     {
-      Logger.d(TAG, "TTS Utterance started: " + utteranceId);
+      // replace() ignores starts from flushed or stopped utterances.
+      UiThread.runLater(() -> mPendingUtterances.replace(utteranceId, UtteranceState.STARTED));
     }
 
     @Override
     public void onDone(@NonNull String utteranceId)
     {
-      handleStop(utteranceId);
+      Logger.d(TAG, "TTS Utterance done: " + utteranceId);
+      onUtteranceFinished(utteranceId);
     }
 
     @Override
-    @SuppressWarnings("deprecated") // abstract method must be implemented
+    @SuppressWarnings("deprecation") // Required abstract overload.
     public void onError(@NonNull String utteranceId)
     {
-      handleError(utteranceId, -1);
+      onError(utteranceId, TextToSpeech.ERROR);
     }
 
     @Override
     public void onError(@NonNull String utteranceId, int errorCode)
     {
-      handleError(utteranceId, errorCode);
-    }
-
-    private void handleError(@NonNull String utteranceId, int errorCode)
-    {
       Logger.w(TAG, "TTS Utterance error: " + utteranceId + ", code: " + errorCode);
-      handleStop(utteranceId);
+      onUtteranceFinished(utteranceId);
     }
 
-    private void handleStop(@NonNull String utteranceId)
+    @Override
+    public void onStop(@NonNull String utteranceId, boolean interrupted)
     {
       Logger.d(TAG, "TTS Utterance stopped: " + utteranceId);
-      if (mTtsQueueSize.decrementAndGet() <= 0)
-        mAudioFocusManager.releaseAudioFocus();
-      if (mTtsQueueSize.get() < 0)
-        mTtsQueueSize.set(0);
+      onUtteranceFinished(utteranceId);
+    }
+
+    private void onUtteranceFinished(@NonNull String utteranceId)
+    {
+      // Even an inline callback must wait until the entire batch has been submitted.
+      UiThread.runLater(() -> {
+        if (mPendingUtterances.remove(utteranceId) != null && mPendingUtterances.isEmpty())
+          releasePlayback();
+      });
     }
   };
 
   private boolean mInitializing;
-  // Bumped on every initialize() start; the captured value lets the init callback
-  // detect that it belongs to a TextToSpeech we've already shutdown and bail out.
+  // An engine can finish initializing after the user switches to another one.
   private int mInitGeneration;
-  private boolean mReloadTriggered = false;
   private AudioFocusManager mAudioFocusManager;
 
   private final Bundle mParams = new Bundle();
 
-  @SuppressWarnings("NotNullFieldNotInitialized")
-  @NonNull
-  private Context mContext;
-
-  // Lockdown reasons: init ERROR, no OM-supported languages, engine IllegalArgumentException.
-  // Reset on ContentObserver.onChange so a switched engine can re-initialize.
+  // Failed initialization or language discovery disables speech until the engine changes.
   private boolean mUnavailable;
   // Engine is ready and a downloaded, OM-supported voice language is selected.
   // Reflects the result of the latest refreshLanguages() pass.
@@ -158,18 +157,11 @@ public enum TtsPlayer
     return null;
   }
 
-  private boolean setLanguageInternal(@NonNull LanguageData lang)
+  public void setLanguage(@NonNull LanguageData lang)
   {
     mTts.setLanguage(lang.locale);
     nativeSetTurnNotificationsLocale(lang.internalCode);
     Config.TTS.setLanguage(lang.internalCode);
-
-    return true;
-  }
-
-  public boolean setLanguage(LanguageData lang)
-  {
-    return (lang != null && setLanguageInternal(lang));
   }
 
   private static @Nullable LanguageData getDefaultLanguage(List<LanguageData> langs)
@@ -202,75 +194,64 @@ public enum TtsPlayer
     setEnabled(false);
   }
 
+  @androidx.annotation.UiThread
   public void initialize(@NonNull Context context)
   {
-    mContext = context;
-
-    if (mTts != null || mInitializing || mUnavailable)
+    Assert.debug(UiThread.isUiThread(), "TTS initialization must run on the main thread");
+    if (mTts != null)
       return;
 
+    final Context appContext = context.getApplicationContext();
+    mAudioFocusManager = new AudioFocusManager(appContext, this::stop);
+    initializeEngine(appContext);
+
+    final ContentObserver observer = new ContentObserver(new Handler(Looper.getMainLooper())) {
+      @Override
+      public void onChange(boolean selfChange)
+      {
+        initializeEngine(appContext);
+      }
+    };
+    appContext.getContentResolver().registerContentObserver(Settings.Secure.getUriFor("tts_default_synth"), false,
+                                                            observer);
+  }
+
+  @androidx.annotation.UiThread
+  private void initializeEngine(@NonNull Context context)
+  {
+    if (mTts != null)
+    {
+      // Disconnection can suppress terminal callbacks, so release focus explicitly.
+      releasePlayback();
+      mTts.shutdown();
+    }
+
+    mUnavailable = false;
     mInitializing = true;
     final int generation = ++mInitGeneration;
-    // TextToSpeech.OnInitListener() can be called from a non-main thread
-    // on LineageOS '20.0-20231127-RELEASE-thyme' 'Xiaomi/thyme/thyme'.
-    // https://github.com/organicmaps/organicmaps/issues/6903
-    mTts = new TextToSpeech(context, status -> UiThread.run(() -> {
-      // Stale callback from a TextToSpeech we've already shut down via onChange();
-      // mTts now points to the new engine, so running this body would clobber its
-      // in-flight initialization.
+    // The callback can run on a binder thread or before the constructor returns.
+    mTts = new TextToSpeech(context, status -> UiThread.runLater(() -> {
       if (generation != mInitGeneration)
         return;
+      mInitializing = false;
       if (status == TextToSpeech.ERROR)
       {
         Logger.e(TAG, "Failed to initialize TextToSpeech");
         lockDown();
-        mInitializing = false;
         notifyStateChanged();
-        return;
       }
-      refreshLanguages();
-      mTts.setSpeechRate(SPEECH_RATE);
-      mTts.setAudioAttributes(AudioFocusManager.AUDIO_ATTRIBUTES);
-      mTts.setOnUtteranceProgressListener(mUtteranceProgressListener);
-      mAudioFocusManager = new AudioFocusManager(context, this::stop);
-      mParams.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume());
-      mInitializing = false;
-      if (mReloadTriggered && sOnReloadCallback != null)
+      else
       {
-        sOnReloadCallback.run();
-        mReloadTriggered = false;
+        mTts.setSpeechRate(SPEECH_RATE);
+        mTts.setAudioAttributes(AudioFocusManager.AUDIO_ATTRIBUTES);
+        mTts.setOnUtteranceProgressListener(mUtteranceProgressListener);
+        mParams.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume());
+        refreshLanguages();
       }
-      notifyStateChanged();
+      // Settings can open while the first engine is still starting.
+      if (sOnReloadCallback != null)
+        sOnReloadCallback.run();
     }));
-
-    if (mTtsEngineObserver == null)
-    {
-      mTtsEngineObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
-        @Override
-        public void onChange(boolean selfChange)
-        {
-          Logger.d(TAG, "System TTS engine changed – reloading TTS engine");
-          mReloadTriggered = true;
-          if (mTts != null)
-          {
-            mTts.shutdown();
-            mTts = null;
-          }
-          // Clear lockdown for the new engine; clear mInitializing because a pending
-          // old-engine callback will detect its stale generation and bail without resetting it.
-          mUnavailable = false;
-          mInitializing = false;
-          initialize(mContext);
-        }
-      };
-      mContext.getContentResolver().registerContentObserver(Settings.Secure.getUriFor("tts_default_synth"), false,
-                                                            mTtsEngineObserver);
-    }
-  }
-
-  private static boolean isReady()
-  {
-    return INSTANCE.mTts != null && !INSTANCE.mUnavailable && !INSTANCE.mInitializing;
   }
 
   /**
@@ -308,90 +289,90 @@ public enum TtsPlayer
     return Config.TTS.isEnabled() ? State.READY_ON : State.READY_OFF;
   }
 
+  @androidx.annotation.UiThread
   public void speak(@NonNull String textToSpeak)
   {
-    if (!isReady())
-      return;
-
-    if (!speakFirstString(textToSpeak))
-      stop();
+    playTurnNotifications(new String[] {textToSpeak});
   }
 
+  @androidx.annotation.UiThread
   public void playTurnNotifications(@NonNull String[] turnNotifications)
   {
-    if (!isReady())
+    Assert.debug(UiThread.isUiThread(), "TTS playback must run on the main thread");
+    if (turnNotifications.length == 0 || !isEnabled())
       return;
 
-    for (int i = 0; i < turnNotifications.length; i++)
+    if (!mAudioFocusManager.requestAudioFocus())
+      return;
+
+    // QUEUE_FLUSH replaces the previous batch. Its callbacks may arrive late or never.
+    mPendingUtterances.clear();
+    if (mAudioFocusManager.isMusicActive())
     {
-      final String text = turnNotifications[i];
-      final boolean result = i == 0 ? speakFirstString(text) : addToQueue(text);
-      if (!result)
+      final String id = Long.toString(++mNextUtteranceId);
+      if (mTts.playSilentUtterance(TTS_SPEAK_DELAY_MILLIS, TextToSpeech.QUEUE_FLUSH, id) == TextToSpeech.SUCCESS)
+        mPendingUtterances.put(id, UtteranceState.QUEUED);
+    }
+
+    for (String text : turnNotifications)
+    {
+      final String id = Long.toString(++mNextUtteranceId);
+      final int mode = mPendingUtterances.isEmpty() ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
+      if (mTts.speak(text, mode, mParams, id) != TextToSpeech.SUCCESS)
       {
-        stop();
+        // A rejected flush can leave the old speech playing.
+        Logger.w(TAG, "Failed to queue TTS utterance");
+        stopPlayback();
         return;
       }
-    }
-  }
-
-  private boolean speakFirstString(@NonNull String text)
-  {
-    if (!Config.TTS.isEnabled())
-      return false;
-    if (!mAudioFocusManager.requestAudioFocus())
-      return false;
-
-    mTtsQueueSize.set(0);
-
-    final boolean isMusicActive = mAudioFocusManager.isMusicActive();
-    boolean result = true;
-    if (isMusicActive)
-      result = mTts.playSilentUtterance(TTS_SPEAK_DELAY_MILLIS, TextToSpeech.QUEUE_FLUSH, TTS_SILENT_UTTERANCE_ID)
-            == TextToSpeech.SUCCESS;
-    if (result)
-      mTtsQueueSize.incrementAndGet();
-    else
-    {
-      Logger.d(TAG, "Failed to play silent utterance for music active delay");
-      return false;
+      mPendingUtterances.put(id, UtteranceState.QUEUED);
     }
 
-    result = mTts.speak(text, isMusicActive ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, mParams, text)
-          == TextToSpeech.SUCCESS;
-    if (result)
-      mTtsQueueSize.incrementAndGet();
-    else
-      Logger.d(TAG, "Failed to speak text: " + text);
-    return result;
+    UiThread.cancelDelayedTasks(mPlaybackCheck);
+    UiThread.runLater(mPlaybackCheck, PLAYBACK_CHECK_INTERVAL_MILLIS);
   }
 
-  private boolean addToQueue(@NonNull String text)
+  private void checkPlayback()
   {
-    final boolean result = mTts.speak(text, TextToSpeech.QUEUE_ADD, mParams, text) == TextToSpeech.SUCCESS;
-    if (result)
-      mTtsQueueSize.incrementAndGet();
+    // isSpeaking() includes stalled synthesis. Only extend the wait for speech that actually started.
+    if (mPendingUtterances.containsValue(UtteranceState.STARTED) && mTts.isSpeaking())
+      UiThread.runLater(mPlaybackCheck, PLAYBACK_CHECK_INTERVAL_MILLIS);
     else
-      Logger.d(TAG, "Failed to add text to TTS queue: " + text);
-    return result;
+      stopPlayback();
   }
 
+  @androidx.annotation.UiThread
   public void stop()
   {
-    if (!isReady())
-      return;
+    Assert.debug(UiThread.isUiThread(), "Stopping TTS must run on the main thread");
+    if (!mPendingUtterances.isEmpty())
+      stopPlayback();
+  }
 
-    mAudioFocusManager.releaseAudioFocus();
+  private void stopPlayback()
+  {
     mTts.stop();
-    mTtsQueueSize.set(0);
+    releasePlayback();
+  }
+
+  private void releasePlayback()
+  {
+    UiThread.cancelDelayedTasks(mPlaybackCheck);
+    mPendingUtterances.clear();
+    mAudioFocusManager.releaseAudioFocus();
   }
 
   public static boolean isEnabled()
   {
-    return (isReady() && nativeAreTurnNotificationsEnabled());
+    return getState() == State.READY_ON;
   }
 
+  @androidx.annotation.UiThread
   public static void setEnabled(boolean enabled)
   {
+    if (!enabled)
+      INSTANCE.stop();
+
     final boolean wasEnabled = Config.TTS.isEnabled();
     Config.TTS.setEnabled(enabled);
     nativeEnableTurnNotifications(enabled);
@@ -462,13 +443,14 @@ public enum TtsPlayer
 
   public @NonNull List<LanguageData> refreshLanguages()
   {
-    List<LanguageData> res = new ArrayList<>();
-    if (mUnavailable || mTts == null)
-      return res;
+    if (mUnavailable || mTts == null || mInitializing)
+      return List.of();
 
-    LanguageData lang = refreshLanguagesInternal(res);
+    final List<LanguageData> res = new ArrayList<>();
+    final LanguageData lang = refreshLanguagesInternal(res);
     mHasUsableLanguage = lang != null;
-    setLanguage(lang);
+    if (lang != null)
+      setLanguage(lang);
 
     setEnabled(Config.TTS.isEnabled());
     notifyStateChanged();
@@ -486,9 +468,7 @@ public enum TtsPlayer
   }
 
   private native static void nativeEnableTurnNotifications(boolean enable);
-  private native static boolean nativeAreTurnNotificationsEnabled();
   private native static void nativeSetTurnNotificationsLocale(String code);
-  private native static String nativeGetTurnNotificationsLocale();
   @NonNull
   private native static List<Pair<String, String>> nativeGetSupportedLanguages();
 }

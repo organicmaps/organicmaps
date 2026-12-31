@@ -1,9 +1,9 @@
-• OSM: 28 sentyabr; Wikipedia: 21 sentyabr
-• Yaxshiroq muqobil yo'nalishlar va yetib kelish taxminlari
-• Yangi sozlama to'xtashlar tartibini optimallashtiradi
-• Yangi tugmalar rejalashtirilgan yo'nalishlardagi to'xtash joylarini qo'shadi yoki almashtiradi
-• Tanlangan muqobil yo'l navigatsiya paytida saqlanadi
-• Trek yozuvidagi xatolar tuzatildi va yozuv yaxshilandi
-• KMB importi tuzatildi
-• Foydalanuvchi interfeysi bo'yicha tuzatishlar va yaxshilanishlar
-…batafsil ma'lumot omaps.org/news
+• Xarita yoki balandlik grafigida boshlanishini tanlab, saqlangan trekdan ikki yoʻnalishda ham boring
+• Tezroq qidiruv, AQSh va Kanadada yaxshiroq manzil natijalari
+• OSM: 2-dekabr
+• Piyoda yoki velosipedda zinapoyalarni, velosipedda esa tuproq yoʻllarni ham chetlab oʻting
+• Piyoda yoʻnalishlarida qiyin soʻqmoqlar belgilanadi, ularni chetlab oʻtish mumkin
+• Trek yozish va GPS tiklanishi yaxshilandi
+• Android Auto tuzatishlari
+• Xarita animatsiyasi tezroq va ravonroq
+Batafsil: omaps.org/news

@@ -101,6 +101,8 @@
     <string name="by_date">Theo ngày</string>
     <!-- Android -->
     <string name="by_name">Theo Tên</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">Không thể bắt đầu điều hướng. Vui lòng thử lại.</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
     <string name="downloader_loading_ios">Tải xuống</string>
@@ -109,4 +111,14 @@
     <string name="aa_request_permission_activity_text">Organic Maps trên Android Auto cần quyền truy cập vị trí để hoạt động hiệu quả</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Cấp quyền</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Điểm đầu đoạn đường</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Điểm cuối đoạn đường</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Điểm đầu hành trình</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Điểm cuối hành trình</string>
 </resources>

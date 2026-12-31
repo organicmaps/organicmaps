@@ -1,33 +1,39 @@
-## Cálculo de percursos
-• Rotas alternativas melhoradas e os respetivos tempos estimados de chegada
-• Foram adicionados botões para adicionar ou substituir uma paragem numa rota planeada
-• Foi adicionada uma configuração para otimizar a ordem das paragens intermédias da rota
-• A rota alternativa selecionada é agora mantida quando a navegação recalcula a rota
-• A ordem das paragens da rota é agora restaurada após o reinício da aplicação
+## Trajetos e favoritos
+• NOVO! Siga um trajeto guardado. Toque em «Navegar» e escolha o seu ponto de partida no mapa ou no gráfico de elevação
+• Inverta a direção no planeador e veja o ganho e a perda de altitude para o troço à frente
+• Toque numa rota de caminhada ou de ciclismo no mapa para a seguir sem a guardar primeiro
+• As setas de direção aparecem apenas no trajeto ou trilho selecionado
+• Arraste ao longo do gráfico de elevação para manter o ponto selecionado visível no mapa, mesmo em trajetos e rotas longos
+• Corrigidos problemas com percursos gravados
+• Os trajetos importados mantêm as secções utilizáveis mesmo quando os registos de data e hora estão incompletos
+• Quando marca um local aberto a partir de um link geográfico, o marcador mantém o nome personalizado do link
 
-## Mapa
-• Dados do OpenStreetMap a 28 de setembro
-• Dados da Wikipédia a 21 de setembro
-• Os reservatórios de água estão agora visíveis ao afastar ainda mais o zoom
-• Os túneis de água já não são apresentados no mapa
-• Corrigidos os ícones das estações e entradas do Metro de Suzhou
-• Corrigiram-se casos raros em que as legendas ficavam deslocadas na camada do mapa do metro
+## Cálculo de percursos e navegação
+• NOVO! As rotas pedestres assinalam trilhos difíceis e percursos que são difíceis de ver. Toque num aviso para ver a extensão do troço ou ative «Evitar trilhos difíceis»
+• Ative «Evitar escadas» ao caminhar ou andar de bicicleta. Os ciclistas também podem evitar estradas não pavimentadas
+• O gráfico de elevação permanece visível enquanto a aplicação recalcula um percurso a pé ou de bicicleta
+• As rotas guardadas como KML ou partilhadas como KMZ mantêm as preferências de percurso utilizadas para as calcular
+• Corrigida uma falha ao mudar para o CarPlay com o mapa totalmente ampliado
+• A orientação termina se eliminar o trajeto que está a seguir ou a lista de favoritos que o contém
+• Corrigidos os cálculos de rota quando uma rota começa ou termina a meio de uma estrada com um limite de velocidade condicional
+• Removida uma solicitação desnecessária para atualizar as curvas de nível durante a condução
 
-## CarPlay
-• Foram adicionadas instruções de manobra nos ecrãs de visualização frontal (HUD) dos automóveis compatíveis e no painel de instrumentos do CarPlay
-• Corrigidos os botões do CarPlay e a função de pesquisa
+## Mapa, pesquisa e downloads
+• Dados do OpenStreetMap a 2 de dezembro
+• Pesquisa de endereços melhorada nos EUA e no Canadá. A pesquisa é mais rápida em todo o lado
+• Animações de mapas mais rápidas
+• Corrigida a rolagem do mapa perto dos pólos e ao deslizar imediatamente após um gesto de pinça
+• Quando seleciona um trajeto numa região que ainda não descarregou, um botão permite-lhe descarregar o mapa
+• Se um download não puder ser reiniciado, a aplicação explica o motivo e sugere ativar os dados móveis, se necessário
+• Corrigida uma falha que podia ocorrer ao atualizar ou eliminar um mapa
+• Se um servidor deixar de responder durante o download de um mapa, a aplicação tenta o servidor seguinte mais cedo
+• Melhores designações para telecabinas, telecadeiras e outros meios de elevação em persa, árabe, russo e ucraniano
 
-## Percursos gravados
-• Foi adicionado um ícone de olho para ocultar percursos individuais
-• Corrigiram-se erros e melhorou-se o registo de percursos
-• Corrigida a importação de ficheiros KMB
+## Locais e edição
+• O horário de funcionamento semanal começa agora a contar a partir de hoje e apresenta intervalos de tempo separados para os locais que encerram para o almoço
+• O mapa mostra agora os nomes dos complexos de garagens
+• O nome do local continua visível na ficha depois de editar um favorito
+• O campo «Andar» explica agora que o rés-do-chão corresponde a 0
+• Corrigidas falhas ao adicionar um local que requer o download do mapa e ao abrir o menu após fechar as Camadas
 
-## Pesquisar
-• Corrigiram-se as pesquisas quando a área visível do mapa atravessa o meridiano de 180° (±180° de longitude)
-• Foi restaurada a pesquisa por categoria no Spotlight
-
-## IU
-• Os horários de funcionamento passaram a apresentar «Meio-dia» para as 12:00 e «Meia-noite» para as 00:00 ou 24:00
-• Foram corrigidos vários erros e melhorada a interface do utilizador
-• Traduções corrigidas em inglês, francês e asturiano
-• Foi adicionada a possibilidade de selecionar uma voz de navegação instalada e ouvir uma amostra
+Notas completas em organicmaps.app/pt/news

@@ -1,6 +1,7 @@
 #include "drape_frontend/gui/ruler.hpp"
 
 #include "drape_frontend/animation/show_hide_animation.hpp"
+#include "drape_frontend/animation_constants.hpp"
 #include "drape_frontend/batcher_bucket.hpp"
 #include "drape_frontend/gui/drape_gui.hpp"
 #include "drape_frontend/gui/gui_text.hpp"
@@ -50,54 +51,35 @@ public:
   BaseRulerHandle(uint32_t id, dp::Anchor anchor, m2::PointF const & pivot, bool isAppearing)
     : TBase(id, anchor, pivot)
     , m_isAppearing(isAppearing)
-    , m_isVisibleAtEnd(true)
-    , m_animation(false, 0.4)
+    , m_animation(false, df::kRulerFadeTimeSec)
   {}
 
-  bool Update(ScreenBase const & screen)
+  bool Update(ScreenBase const & screen) override
   {
     RulerHelper & helper = DrapeGui::GetRulerHelper();
 
-    TBase::SetIsVisible(true);
-    bool isVisible = RulerHelper::IsVisible(screen);
-    if (!isVisible)
-    {
-      m_animation.HideAnimated();
-      m_isVisibleAtEnd = false;
-    }
-    else if (helper.IsTextDirty())
-    {
+    // On a new length, one copy fades in with it and the other one fades out with the old length.
+    bool const isVisible = RulerHelper::IsVisible(screen);
+    if (isVisible && helper.IsTextDirty())
       m_isAppearing = !m_isAppearing;
-      if (m_isAppearing)
-      {
-        m_animation.ShowAnimated();
-        m_isVisibleAtEnd = true;
-      }
-      else
-      {
-        m_animation.HideAnimated();
-        m_isVisibleAtEnd = false;
-      }
-    }
+    m_animation.AnimateVisibility(isVisible && m_isAppearing);
+    TBase::SetIsVisible(m_animation.IsVisible());
+    if (!TBase::IsVisible())
+      return false;
 
     bool const result = TBase::Update(screen);
-    UpdateImpl(screen, helper);
-
-    if (m_animation.IsFinished())
-      TBase::SetIsVisible(m_isVisibleAtEnd);
-
+    UpdateImpl(helper);
     return result;
   }
 
 protected:
-  virtual void UpdateImpl(ScreenBase const & /*screen*/, RulerHelper const & /*helper*/) {}
+  virtual void UpdateImpl(RulerHelper const & /*helper*/) {}
 
   bool IsAppearing() const { return m_isAppearing; }
-  float GetOpacity() const { return static_cast<float>(m_animation.GetT()); }
+  float GetOpacity() const { return static_cast<float>(m_animation.GetVisibility()); }
 
 private:
   bool m_isAppearing;
-  bool m_isVisibleAtEnd;
   df::ShowHideAnimation m_animation;
 };
 
@@ -111,11 +93,8 @@ public:
   {}
 
 private:
-  void UpdateImpl(ScreenBase const & screen, RulerHelper const & helper) override
+  void UpdateImpl(RulerHelper const & helper) override
   {
-    if (!IsVisible())
-      return;
-
     if (IsAppearing())
       m_params.m_length = helper.GetRulerPixelLength();
     m_params.m_position = m_pivot;
@@ -138,10 +117,12 @@ public:
 
   bool Update(ScreenBase const & screen) override
   {
-    SetIsVisible(RulerHelper::IsVisible(screen));
-    if (IsVisible() && (DrapeGui::GetRulerHelper().IsTextDirty() || m_firstUpdate))
+    // The copy that fades in on a new length, the outgoing one before the swap, takes the new text. The other one fades
+    // out with the old text next to the old length.
+    auto const & helper = DrapeGui::GetRulerHelper();
+    if (RulerHelper::IsVisible(screen) && (m_firstUpdate || (helper.IsTextDirty() && !IsAppearing())))
     {
-      SetContent(DrapeGui::GetRulerHelper().GetRulerText());
+      SetContent(helper.GetRulerText());
       m_firstUpdate = false;
     }
 
@@ -154,11 +135,7 @@ public:
   }
 
 protected:
-  void UpdateImpl(ScreenBase const & /*screen*/, RulerHelper const & /*helper*/) override
-  {
-    if (IsVisible())
-      m_params.m_opacity = GetOpacity();
-  }
+  void UpdateImpl(RulerHelper const & /*helper*/) override { m_params.m_opacity = GetOpacity(); }
 
 private:
   bool m_firstUpdate;

@@ -45,9 +45,6 @@
 "close" = "Loka";
 "download" = "Sækja";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Halda áfram";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Bæta við nýjum lista";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Bókamerki og ferlar";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Nafn";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Heimilisfang";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Ferlar";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Svæði";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Ekkert nafn";
 
 /* Length of track in cell that describes route */
 "length" = "Lengd";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "Tölvupóstur eða notandanafn";
-"level" = "Hæð";
 "downloader_delete_map_dialog" = "Öllum breytingunum þínum verður eytt með kortinu.";
 "downloader_update_maps" = "Uppfæra kort";
 "downloader_search_field_hint" = "Finna kort";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Forðast ferjur";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Forðast erfiða göngustíga";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Forðast stiga";
 "avoid_motorways" = "Forðast hraðbrautir";
 "unable_to_calc_alert_title" = "Tókst ekki að reikna leið";
 "unable_to_calc_alert_subtitle" = "Leið fannst ekki. Það gæti stafað af stillingum þínum fyrir leiðagerð eða ófullkomnum gögnum í OpenStreetMap. Breyttu stillingum þínum fyrir leiðagerð og prófaðu aftur.";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "Minnispunkturinn þinn verður sendur til OpenStreetMap";
 "text_more_button" = "…meira";
 "refresh" = "Uppfæra";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Gera óvirka upptöku af leiðinni sem þú varst að ferðast eftir?";
-"off_recent_track_background_button" = "Gera óvirkt";
-"recent_track_background_dialog_message" = "Organic Maps notar staðsetningu þína í bakgrunni til að skrá leiðina sem þú varst að ferðast eftir.";
 "general_settings" = "Almennar stillingar";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "Lækkun";
 "elevation_profile_min_elevation" = "Lágm.hæð";
 "elevation_profile_max_elevation" = "Hám.hæð";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Byrjaðu að hreyfa þig til að sjá hæðarsniðið";
 "isolines_toast_zooms_1_10" = "Renndu að til að skoða hæðarlínur";
 "downloader_loading_ios" = "Sæki";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Ferill er tómur - ekkert til að vista";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Breyta svæði";
 "downloader_updating_ios" = "Uppfæri";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Ertu viss um að þú viljir eyða þessum ferli?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Eyða þessari ferilskráningu?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Halda skráningu áfram";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Heiti ferils";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "Show track";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Fela svæði";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Sýna svæði";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Landakort";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Hámarksfjölda stoppa er náð";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Ekki tókst að vista leiðina sem feril";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Hreyfðu og stækkaðu kortið til að staðsetja krossinn";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Snúa leið við";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Settu inn gilt hæðarnúmer";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Hæð (jarðhæð er 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Leiðsögn";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Valinn punktur";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Upphaf kafla";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Lok kafla";
+
+/* Track start point label. */
+"navigate_track_start" = "Upphaf ferils";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Endir ferils";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Enginn ferill er eftir í þessa átt. Veldu annan punkt.";

@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Кабинков влек</string>
     <string name="type.aerialway.chair_lift">Седалков лифт</string>
     <string name="type.aerialway.drag_lift">Влек</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Товарна въжена линия</string>
     <string name="type.aerialway.mixed_lift">Смесен влек</string>
     <string name="type.aerialway.station">Аерогара</string>
     <string name="type.aeroway">Летателно съоръжение</string>
@@ -146,6 +148,8 @@
     <string name="type.amenity.shelter">Подслон</string>
     <!-- A weather shelter by the public transport stop. -->
     <string name="type.amenity.shelter.public_transport">Подслон</string>
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">Бомбоубежище</string>
     <!-- Compared to wilderness_hut its smaller and simpler, without a fireplace. -->
     <string name="type.amenity.shelter.basic_hut">Колибка за бивак</string>
     <!-- A traditional 3-walled shelter (one side open), suitable for overnight camping. -->

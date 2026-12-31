@@ -189,14 +189,20 @@
     <string name="osm_log_out_confirmation">您確定要登出您的 OpenStreetMap 帳戶嗎？</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">軌跡</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">區域</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">無名稱</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">長度</string>
     <string name="share_my_location">分享我的位置</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">一般設定</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">資訊</string>
     <string name="prefs_group_route">導航</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">地圖和資料</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">進階</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">地圖上的「+」和「-」按鈕</string>
     <string name="pref_zoom_summary">在螢幕上顯示</string>
@@ -421,8 +427,6 @@
     <string name="select_cuisine">選擇料理</string>
     <!-- login text field -->
     <string name="email_or_username">電子郵件或使用者名稱</string>
-    <string name="editor_add_phone">新增電話號碼</string>
-    <string name="level">樓層</string>
     <!-- Building level -->
     <string name="level_value_generic">樓層：%s</string>
     <string name="downloader_delete_map_dialog">所有對地圖的修改都將與地圖一起被刪除。</string>
@@ -572,6 +576,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">這個名稱已經被使用了</string>
     <string name="bookmarks_error_message_list_name_already_taken">請選擇其他名稱</string>
     <string name="please_wait">請稍候…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">電話號碼</string>
     <string name="profile">OpenStreetMap 資料</string>
     <plurals name="bookmarks_detect_message">
@@ -656,6 +661,10 @@
     <string name="avoid_unpaved">避開無鋪面道路</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">避開渡輪</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">避開難走的步道</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">避開階梯</string>
     <string name="avoid_motorways">避開高速公路</string>
     <string name="unable_to_calc_alert_title">無法規劃路線</string>
     <string name="unable_to_calc_alert_subtitle">很遺憾，我們無法使用所選的繞行設定規劃路線。請更改設定，然後重試。</string>
@@ -702,6 +711,10 @@
     <string name="moreyear_ago_sorttype">一年多以前</string>
     <string name="near_me_sorttype">在我附近</string>
     <string name="others_sorttype">其他</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">無法啟動導航。請重試。</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">路線規劃失敗</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">現已關門</string>
     <string name="opens_tomorrow_at">明天 %s 營業</string>
@@ -841,8 +854,8 @@
     <string name="outdoor_seating">戶外座位</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">為了獲得最準確的導航，我們建議在手機電池設定中停用省電模式。</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">背景軌跡記錄提醒</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">軌跡記錄可能會中斷</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">為避免螢幕關閉時軌跡記錄中斷，請將 Organic Maps 排除在電池最佳化之外。在 Samsung 裝置上，請將其加入「永不自動進入休眠的應用程式」清單中。</string>
     <!-- Prompt to start recording a track. -->
@@ -857,19 +870,21 @@
     <string name="error_no_file_manager_app">無法顯示資料夾選擇對話框，因為您的裝置上沒有安裝合適的應用程式。請安裝檔案總管應用程式並重試。</string>
     <string name="choose_color">選擇顏色</string>
     <string name="edit_track">編輯軌跡</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">編輯區域</string>
     <string name="uri_open_location_failed">沒有安裝可以打開該位置的應用程式</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">跟隨系統</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">分享軌跡</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">刪除 %s？</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">刪除 %s？</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="zero">已選擇 %d 項</item>
         <item quantity="other">已選擇 %d 項</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="zero">刪除 %d 項？</item>
         <item quantity="other">刪除 %d 項？</item>
@@ -882,6 +897,12 @@
     <string name="hide_track">隱藏軌跡</string>
     <!-- Text for the showing track. -->
     <string name="show_track">顯示軌跡</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">隱藏區域</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">顯示區域</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">地圖</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
@@ -924,6 +945,8 @@
     <string name="change_stop_along_route">變更途經點</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">已達到最大途經點數量</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">無法將路線儲存為軌跡</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">移動並縮放地圖以定位十字</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
@@ -946,4 +969,22 @@
     <string name="transit_type_train">火車</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">路面電車</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">請輸入有效的樓層號碼</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">樓層（一樓為0）</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">導航</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">所選位置</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">路段起點</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">路段終點</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">軌跡起點</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">軌跡終點</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">此方向上已無剩餘軌跡。請選擇其他點。</string>
 </resources>

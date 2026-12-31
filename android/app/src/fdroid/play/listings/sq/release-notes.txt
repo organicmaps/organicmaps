@@ -1,9 +1,9 @@
-• OSM: 28 shtator; Wikipedia: 21 shtator
-• Rrugë alternative më të mira dhe vlerësime të mbërritjes
-• Caktim i ri optimizon renditjen e ndalesave
-• Butonat e rinj shtojnë ose zëvendësojnë ndalesat në rrugët e planifikuara
-• Rruga alternative e zgjedhur ruhet gjatë navigimit
-• Korrigjime dhe përmirësime në regjistrimin e gjurmëve
-• Importi i KMB-së është rregulluar
-• Rregullime dhe përmirësime të ndërfaqes
-…më shumë në omaps.org/news
+• Gjurma e ruajtur ndiqet në të dy drejtimet nga një pikë në hartë ose në profilin e lartësisë
+• Kërkim më i mirë i adresave në SHBA dhe Kanada. Kërkim më i shpejtë kudo
+• OSM: 2 dhjetor
+• Shmangni shkallët në këmbë e me biçikletë, si dhe rrugët e pashtruara me biçikletë
+• Shtigjet e vështira në rrugët për këmbësorë shënohen dhe mund të shmangen
+• Regjistrim gjurmësh dhe rikthim GPS më i mirë
+• Korrigjimet e Android Auto
+• Animacione më të shpejta e më të rrjedhshme
+Më shumë në omaps.org/news

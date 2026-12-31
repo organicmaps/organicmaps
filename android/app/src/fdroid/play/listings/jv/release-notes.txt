@@ -1,9 +1,9 @@
-• Data OSM per 28 September, Wikipedia per 21 September
-• Rute alternatif sing luwih apik lan perkiraan wektu teka
-• Ditambahaké setelan kanggo ngoptimalaké urutan mandhègan rute antaran
-• Ditambah tombol kanggo nambah utawa ngganti mandeg ing rute sing wis direncanakake
-• Rute alternatif sing dipilih saiki dijaga sajrone navigasi
-• Rekaman trek wis dibenerake lan ditingkatake
-• Masalah ngimpor berkas KMB wis didandani
-• Peningkatan lan perbaikan antarmuka pangguna
-…omaps.org/news
+• Pilih wiwitan ing peta utawa grafik dhuwur, banjur susuri trek sing disimpen menyang salah siji arah
+• Telusuran luwih cepet, asil alamat luwih apik ing AS lan Kanada
+• Data OSM: 2 Desember
+• Aja nganggo tangga yen mlaku utawa sepedaan. Yen sepedaan, dalan tanpa aspal uga bisa disingkiri
+• Rute mlaku nandhani jalur angel supaya sampeyan bisa ngindhari
+• Rekaman trek sing luwih apik lan pamulihan GPS
+• Perbaikan Android Auto
+• Animasi peta sing luwih cepet lan alus
+Liyane ing omaps.org/news

@@ -1,33 +1,39 @@
-## Planiranje ruta
-• Poboljšane alternativne rute i njihova procijenjena vremena dolaska
-• Dodani su gumbi za dodavanje ili zamjenu usputne točke u isplaniranoj ruti
-• Dodana je postavka za optimizaciju redoslijeda usputnih točaka na ruti
-• Odabrana alternativna ruta sada se zadržava kada navigacija ponovno izračuna rutu
-• Redoslijed usputnih točaka na ruti sada je vraćen nakon ponovnog pokretanja aplikacije
+## Staze i zabilješke
+• NOVO! Slijedite spremljenu stazu. Dodirnite "Navigacija" i odaberite svoju polaznu točku na karti ili visinskom profilu.
+• Promijenite smjer u planeru i pogledajte dobitak i gubitak nadmorske visine za predstojeći dio
+• Dodirnite označenu pješačku ili biciklističku rutu kako biste je pratili bez prethodnog spremanja
+• Strelice za smjer pojavljuju se samo na odabranoj stazi ili putu
+• Povucite po grafikonu nadmorske visine kako biste zadržali odabranu točku vidljivom na karti, čak i na dugim stazama i rutama
+• Popravljeni problemi s zabilježenim stazama
+• Uvezeni zapisi zadržavaju upotrebljive dionice čak i kada su vremenski pečati nepotpuni
+• Kada spremite mjesto otvoreno putem geo poveznice u oznaku, oznaka zadržava prilagođeni naziv iz poveznice
 
-## Karta
-• Podaci OpenStreetMapa od 28. rujna
-• Podaci iz Wikipedije od 21. rujna
-• Vodeni rezervoari sada su vidljivi pri većem odmaku
-• Vodeni tuneli više se ne prikazuju na karti
-• Popravljene ikone stanica i ulaza Suzhou Metroa
-• Popravljeni rijetki slučajevi pomicanja oznaka s položaja na sloju karte metroa
+## Ručanje i navigacija
+• NOVO! Pješačke rute označavaju teške staze i puteve koji su teško vidljivi. Dodirnite upozorenje da vidite koliko je duga dionica ili uključite "Izbjegni zahtjevne staze"
+• Uključite "Izbjegni stepenice" pri hodanju ili vožnji biciklom. Biciklisti također mogu izbjegavati neasfaltirane ceste
+• Grafikon nadmorske visine ostaje vidljiv dok aplikacija preračunava pješačku ili biciklističku rutu
+• Rute spremljene kao KML ili podijeljene kao KMZ zadržavaju postavke rutiranja koje su se koristile za njihovo izračunavanje
+• Popravljen je pad aplikacije pri prebacivanju na CarPlay s potpuno zumiranom kartom
+• Vodstvo prestaje ako izbrišete stazu koju pratite ili popis oznaka koji je sadrži
+• Popravljeno izračunavanje ruta kada ruta započinje ili završava usred ceste s uvjetnim ograničenjem brzine
+• Uklonjen nepotrebni upit za ažuriranje izohipa tijekom vožnje
 
-## CarPlay
-• Dodane su upute za manevriranje na podržanim automobilskim HUD-ovima i na nadzornoj ploči CarPlay.
-• Popravljeni su gumbi za CarPlay i pretraživanje
+## Karta, pretraživanje i preuzimanja
+• Podaci OpenStreetMap od 2. prosinca
+• Poboljšan pretraživanje adrese u SAD-u i Kanadi. Pretraživanje je svugdje brže
+• Brže animacije karte
+• Popravljeno pomicanje karte u blizini polova i pri klizanju odmah nakon geste stiskanja
+• Kada odaberete stazu u regiji koju niste preuzeli, gumb vam omogućuje preuzimanje karte
+• Ako se preuzimanje ne može ponovno pokrenuti, aplikacija objašnjava zašto i nudi omogućavanje mobilnih podataka kada je to potrebno
+• Popravljen je pad koji se mogao dogoditi pri ažuriranju ili brisanju karte
+• Ako poslužitelj prestane odgovarati tijekom preuzimanja karte, aplikacija prije pokuša sljedeći poslužitelj
+• Poboljšani su nazivi za gondolske žičare, sjedežnice i druge vrste žičara na perzijskom, arapskom, ruskom i ukrajinskom
 
-## Staze
-• Dodana je ikona oka za skrivanje pojedinačnih staza
-• Ispravljene su greške i poboljšano snimanje staze
-• Ispravljen je uvoz KMB datoteka
+## Mjesta i uređivanje
+• Tjedno radno vrijeme sada počinje od današnjeg dana i prikazuje odvojene vremenske raspone za mjesta koja zatvaraju zbog ručka
+• Karta sada prikazuje nazive garažnih kompleksa
+• Nakon uređivanja zabilješke naziv mjesta ostaje vidljiv u pojedinostima
+• Polje "Kat" sada objašnjava da je prizemlje 0
+• Popravljeni su padovi pri dodavanju mjesta za koje je potrebno preuzeti kartu i pri otvaranju izbornika nakon zatvaranja slojeva
 
-## Pretraživanje
-• Popravljeno pretraživanje kada vidljivo područje karte prelazi 180° meridijan (±180° geografske dužine)
-• Obnovljena je pretraga kategorija u Spotlightu
-
-## Korisničko sučelje
-• Radno vrijeme sada prikazuje „Podne” za 12:00 i „Ponoć” za 00:00 ili 24:00
-• Ispravljene su razne greške i poboljšano je korisničko sučelje
-• Ispravljeni prijevodi na engleski, francuski i asturijski jezik
-• Dodana je mogućnost odabira instaliranog navigacijskog glasa i preslušavanja primjera
+Detaljne bilješke o izdanju potražite na organicmaps.app/news

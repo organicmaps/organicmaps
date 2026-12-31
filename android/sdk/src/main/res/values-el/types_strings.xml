@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Τελεφερίκ</string>
     <string name="type.aerialway.chair_lift">Αναβατήρας καρεκλών</string>
     <string name="type.aerialway.drag_lift">Συρόμενος αναβατήρας</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Τελεφερίκ φορτίων</string>
     <string name="type.aerialway.gondola">Γόνδολα</string>
     <string name="type.aerialway.mixed_lift">Συνδυασμένος αναβατήρας</string>
     <string name="type.aerialway.station">Σταθμός τελεφερίκ</string>
@@ -160,6 +162,8 @@
     <string name="type.amenity.shelter">Καταφύγιο</string>
     <!-- A weather shelter by the public transport stop. -->
     <string name="type.amenity.shelter.public_transport">Καταφύγιο</string>
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">Καταφύγιο βομβαρδισμού</string>
     <!-- Compared to wilderness_hut its smaller and simpler, without a fireplace. -->
     <string name="type.amenity.shelter.basic_hut">Καταφύγιο μπιβουάκ</string>
     <!-- A traditional 3-walled shelter (one side open), suitable for overnight camping. -->

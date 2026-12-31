@@ -473,8 +473,18 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, FailedDownloadSizeMatchesRetry)
       storage.GetNodeAttrs(id, attrs);
       TEST_EQUAL(attrs.m_status, NodeStatus::Error, (id, withDiff));
       TEST_EQUAL(attrs.m_downloadSize, expectedSize, (id, withDiff));
+      auto const info = storage.GetRetryInfo(id);
+      TEST_EQUAL(info.m_numberOfMwmFilesToUpdate, id == "West" ? 1 : 2, (id));
+      TEST_EQUAL(info.m_totalSpaceInBytes, withDiff ? 150 : 140, (id));
+      TEST_EQUAL(info.m_maxFileSpaceInBytes, withDiff ? 110 : 100, (id));
     }
+    // East queues the shared block before the rest of the folder is retried.
+    storage.DownloadTerrain("East");
+    auto const remaining = storage.GetRetryInfo("Group");
+    TEST_EQUAL(remaining.m_numberOfMwmFilesToUpdate, 1, ());
+    TEST_EQUAL(remaining.m_totalDownloadSizeInBytes, expectedSize - 30, ());
     storage.RetryDownloadNode(storage.GetRootId());
+    TEST_EQUAL(storage.GetRetryInfo("Group").m_numberOfMwmFilesToUpdate, 0, ());
     uint64_t requestedSize = 0;
     pending.GetQueue().ForEachCountry([&](QueuedCountry const & country)
     {
@@ -1413,17 +1423,7 @@ UNIT_TEST(Storage_TerrainGridParse)
                "mwms": {"A": ["N45E008"]}})",
        })
   {
-    bool thrown = false;
-    try
-    {
-      TerrainGrid badGrid;
-      badGrid.Parse(bad);
-    }
-    catch (RootException const &)
-    {
-      thrown = true;
-    }
-    TEST(thrown, (bad));
+    TEST_THROW(TerrainGrid().Parse(bad), RootException, (bad));
   }
 }
 
@@ -1627,65 +1627,37 @@ UNIT_TEST(Storage_TerrainQueuedArtifactsResumeAndCancel)
   resume.Reset();
 }
 
-UNIT_TEST(Storage_TerrainUpdateNetGrowth)
+UNIT_TEST(Storage_TerrainUpdateInfoExcludesQueuedBlocks)
 {
   WritableDirChanger const writableDirChanger(kTerrainTestDir, WritableDirChanger::SettingsDirPolicy::UseWritableDir);
-  tests_support::ScopedFile countries("terrain_growth.json", R"({"id":"Countries","v":260101,"g":[
-    {"id":"Group","g":[{"id":"West","s":100},{"id":"East","s":200}]},
-    {"id":"Other","g":[{"id":"West","s":100}]}]})");
+  tests_support::ScopedFile countries("terrain_update_info.json", R"({"id":"Countries","v":260101,"g":[
+    {"id":"West","s":100},{"id":"East","s":200}]})");
+  tests_support::ScopedFile grid(TERRAIN_GRID_FILE, R"({"v":2,"blocks":[
+    {"id":"N45E008","sx":3,"sy":2,"s":30,"h":"aA"},
+    {"id":"N45E011","sx":3,"sy":2,"s":50,"h":"aA"}],
+    "mwms":{"West":["N45E008"],"East":["N45E011"]}})");
   tests_support::ScopedDir mapsDir("260101");
   tests_support::ScopedFile west("260101/West.mwm", std::string(100, 'm'));
   tests_support::ScopedFile east("260101/East.mwm", std::string(200, 'm'));
-  tests_support::ScopedDir terrainDir(TERRAIN_DIR);
-  tests_support::ScopedDir versionDir(terrainDir, "1");
-  tests_support::ScopedDirCleanup const currentVersionDir(
-      base::JoinPath(GetPlatform().WritableDir(), TERRAIN_DIR, "2"));
-  std::string const splitGrid = R"({"v":2,"blocks":[
-    {"id":"N45E008","sx":3,"sy":2,"s":30,"h":"aA"},
-    {"id":"N45E011","sx":3,"sy":2,"s":30,"h":"aA"}],
-    "mwms":{"West":["N45E008"],"East":["N45E011"]}})";
-  std::string const mergedGrid = R"({"v":2,"blocks":[
-    {"id":"N45E008","sx":6,"sy":2,"s":60,"h":"aA"}],
-    "mwms":{"West":["N45E008"],"East":["N45E008"]}})";
-  using OldBlock = std::pair<terrain::GridBlock, size_t>;
-  auto const check = [&](std::string const & gridJson, std::vector<OldBlock> const & oldBlocks, CountryId const & node,
-                         bool queueWest, uint64_t downloadSize, int64_t difference, uint64_t maxFileSize)
+  Storage storage("terrain_update_info.json");
+  storage.RegisterAllLocalMaps();
+  storage.SetDownloaderForTesting(std::make_unique<PendingTerrainDownloader>());
+
+  auto const check = [&](MwmCounter count, MwmSize transfer, MwmSize requiredSpace)
   {
-    tests_support::ScopedFile grid(TERRAIN_GRID_FILE, gridJson);
-    std::vector<std::unique_ptr<tests_support::ScopedFile>> oldFiles;
-    std::vector<terrain::TwmFile> scanned;
-    for (auto const & [block, size] : oldBlocks)
-    {
-      auto file = std::make_unique<tests_support::ScopedFile>(base::JoinPath(TERRAIN_DIR, "1", block.GetFileName()),
-                                                              std::string(size, 't'));
-      scanned.push_back(
-          {base::FilenameWithoutExt(block.GetFileName()), 1, file->GetFullPath(), block.GetRectMercator()});
-      oldFiles.push_back(std::move(file));
-    }
-    Storage storage("terrain_growth.json");
-    storage.RegisterAllLocalMaps();
-    storage.RegisterLocalTerrainFiles(std::move(scanned));
-    storage.SetDownloaderForTesting(std::make_unique<PendingTerrainDownloader>());
-    if (queueWest)
-      storage.DownloadTerrain("West");
     Storage::UpdateInfo info;
-    TEST(storage.GetUpdateInfo(node, info), (node));
-    TEST_EQUAL(info.m_totalDownloadSizeInBytes, downloadSize, (node, queueWest));
-    TEST_EQUAL(info.m_sizeDifference, difference, (node, queueWest));
-    TEST_EQUAL(info.m_maxFileSizeInBytes, maxFileSize, (node, queueWest));
-    storage.CancelTerrain(storage.GetRootId());
+    TEST(storage.GetUpdateInfo(storage.GetRootId(), info), ());
+    TEST_EQUAL(info.m_numberOfMwmFilesToUpdate, count, ());
+    TEST_EQUAL(info.m_totalDownloadSizeInBytes, transfer, ());
+    TEST_EQUAL(info.m_totalSpaceInBytes, transfer, ());
+    TEST_EQUAL(info.m_maxFileSpaceInBytes, requiredSpace, ());
   };
-  // Actual local bytes, rather than overlap alone, determine growth and shrinkage.
-  check(splitGrid, {{{8, 45, 3, 2}, 10}, {{11, 45, 3, 2}, 10}}, "Group", false, 60, 40, 30);
-  check(splitGrid, {{{8, 45, 3, 2}, 50}, {{11, 45, 3, 2}, 50}}, "Group", false, 60, -40, 30);
-  // One old file is subtracted once when split; a merged shared file is downloaded once.
-  check(splitGrid, {{{8, 45, 6, 2}, 20}}, "Countries", false, 60, 40, 30);
-  check(mergedGrid, {{{8, 45, 3, 2}, 10}, {{11, 45, 3, 2}, 10}}, "Countries", false, 60, 40, 60);
-  // Another region's retained file and an already queued replacement give no credit.
-  check(splitGrid, {{{8, 45, 3, 2}, 10}, {{11, 45, 3, 2}, 50}}, "West", false, 30, 20, 30);
-  check(splitGrid, {{{8, 45, 3, 2}, 10}, {{11, 45, 3, 2}, 10}}, "Group", true, 30, 20, 30);
-  check(mergedGrid, {{{8, 45, 6, 2}, 20}}, "Group", true, 0, 0, 0);
-  check(splitGrid, {}, "Group", false, 60, 60, 30);
+  check(2, 80, 50);
+  storage.DownloadTerrain("West");
+  check(1, 50, 50);
+  storage.DownloadTerrain("East");
+  check(0, 0, 0);
+  storage.CancelTerrain(storage.GetRootId());
 }
 
 UNIT_TEST(Storage_TerrainUpdatesUseCombinedStatusAndActions)
@@ -1721,6 +1693,7 @@ UNIT_TEST(Storage_TerrainUpdatesUseCombinedStatusAndActions)
       TEST(storage.GetUpdateInfo(id, info), (id));
       TEST_EQUAL(info.m_numberOfMwmFilesToUpdate, storage.IsLeaf(id) ? 1 : 2, (id));
       TEST_EQUAL(info.m_totalDownloadSizeInBytes, 30, (id));
+      TEST_EQUAL(info.m_maxFileSpaceInBytes, 30, (id));
       NodeStatuses statuses;
       storage.GetNodeStatuses(id, statuses);
       TEST_EQUAL(statuses.m_status, NodeStatus::OnDiskOutOfDate, (id));

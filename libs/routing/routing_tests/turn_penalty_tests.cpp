@@ -16,6 +16,8 @@
 
 #include "indexer/classificator_loader.hpp"
 
+#include "platform/platform_tests_support/helpers.hpp"
+
 #include "geometry/mercator.hpp"
 #include "geometry/point2d.hpp"
 
@@ -23,6 +25,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <memory>
 #include <vector>
 
@@ -307,14 +310,356 @@ double CalculateJointsRoute(IndexGraphStarter & starter, vector<Segment> & route
   RoutingResult<JointSegment, RouteWeight> result;
   TEST_EQUAL(JointsAlgorithm().FindPathBidirectional(params, result), JointsAlgorithm::Result::OK, ());
 
-  route.clear();
-  for (auto const & joint : result.m_path)
-    for (auto const & segment : jointsStarter.ReconstructJoint(joint))
-      if (route.empty() || route.back() != segment)
-        route.push_back(segment);
+  route = jointsStarter.ReconstructPath(result.m_path);
 
   graph.SetMode(mode);
   return result.m_distance.GetWeight();
+}
+
+UNIT_CLASS_TEST(RestrictionTest, BackwardSearch_RejectedBranchKeepsAcceptedCost)
+{
+  // The 150-joint approach takes 15 seconds and makes the backward wave reach
+  // the fork first. The branches take 100 + 20 and 100 + 70 seconds.
+  auto loader = make_unique<TestGeometryLoader>();
+  vector<Joint> joints;
+  map<Segment, double> weights;
+  auto const addRoad = [&](uint32_t id, RoadGeometry::Points const & points, double seconds)
+  {
+    loader->AddRoad(id, true /* oneWay */, 1.0, points);
+    for (uint32_t i = 0; i + 1 < points.size(); ++i)
+      weights.emplace(Segment(kTestNumMwmId, id, i, true), seconds);
+  };
+  RoadGeometry::Points approach;
+  for (uint32_t i = 0; i <= 150; ++i)
+  {
+    approach.emplace_back(i * 0.001, 0);
+    if (i != 150)
+      joints.push_back(MakeJoint({{0, i}}));
+  }
+  addRoad(0, approach, 0.1);
+  addRoad(1, {{0.150, 0}, {0.151, 0}, {0.152, 0}}, 1);
+  addRoad(2, {{0.152, 0}, {0.153, 0.001}, {0.154, 0}}, 100);
+  addRoad(3, {{0.152, 0}, {0.153, -0.001}, {0.154, 0}}, 100);
+  addRoad(4, {{0.154, 0}, {0.155, 0}}, 1);
+  weights.at(Segment(kTestNumMwmId, 2, 1, true)) = 20;
+  weights.at(Segment(kTestNumMwmId, 3, 1, true)) = 70;
+  joints.push_back(MakeJoint({{0, 150}, {1, 0}}));
+  joints.push_back(MakeJoint({{1, 2}, {2, 0}, {3, 0}}));
+  joints.push_back(MakeJoint({{2, 1}}));
+  joints.push_back(MakeJoint({{3, 1}}));
+  joints.push_back(MakeJoint({{2, 2}, {3, 2}, {4, 0}}));
+  Init(BuildWorldGraph(std::move(loader), make_shared<WeightedEdgeEstimator>(weights), joints));
+
+  // The backward wave evaluates road 1 at 08:59:21 and 09:00:11. Only the
+  // rejected branch is within an hour of the closure at the interior point.
+  RoadAccess access;
+  RoadAccess::PointToAccessConditional points;
+  points[{1, 1}].Insert(RoadAccess::Type::No, osmoh::OpeningHours("10:00-19:00"));
+  access.SetAccessConditional({}, std::move(points));
+  auto & index = m_graph->GetIndexGraphForTests(kTestNumMwmId);
+  using namespace platform::tests_support;
+  auto const start = GetUnixtimeByWeekday(2020, Month::Apr, Weekday::Monday, 8, 59);
+  index.SetCurrentTimeGetter([start] { return start; });
+  index.SetRoadAccess(std::move(access));
+  SetStarter(MakeFakeEnding(0, 0, {0, 0}, *m_graph), MakeFakeEnding(4, 0, {0.155, 0}, *m_graph));
+  m_starter->GetGraph().SetMode(WorldGraphMode::JointSingleMwm);
+  IndexGraphStarterJoints graph(*m_starter, m_starter->GetStartSegment(), m_starter->GetFinishSegment());
+  using Search = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+  Search::ParamsForTests<> params(graph, graph.GetStartJoint(), graph.GetFinishJoint());
+  RoutingResult<JointSegment, RouteWeight> result;
+  auto const status = Search().FindPathBidirectional(params, result);
+  TEST_EQUAL(status, Search::Result::OK, ());
+  double constexpr expected = 15 + 2 + 100 + 20 + 1;
+  TEST_ALMOST_EQUAL_ABS(result.m_distance.GetIntegratedWeight(), expected, kWeightEps, (result.m_distance));
+}
+
+UNIT_CLASS_TEST(RestrictionTest, BackwardSearch_NarrowGrid)
+{
+  // A long grid forces the waves to switch and gives the backward search alternative
+  // ways to reach the same joint.
+  uint32_t constexpr rows = 3;
+  uint32_t constexpr columns = 200;
+  auto const point = [](uint32_t x, uint32_t y) { return m2::PointD(x * 0.001, y * 0.001); };
+  auto loader = make_unique<TestGeometryLoader>();
+  vector<Joint> joints;
+  for (uint32_t y = 0; y < rows; ++y)
+  {
+    RoadGeometry::Points road;
+    for (uint32_t x = 0; x < columns; ++x)
+    {
+      road.push_back(point(x, y));
+      joints.push_back(MakeJoint({{y, x}, {rows + x, y}}));
+    }
+    loader->AddRoad(y, false /* oneWay */, 50.0, road);
+  }
+  for (uint32_t x = 0; x < columns; ++x)
+    loader->AddRoad(rows + x, false /* oneWay */, 50.0, {point(x, 0), point(x, 1), point(x, 2)});
+
+  traffic::TrafficCache const traffic;
+  Init(BuildWorldGraph(std::move(loader), CreateEstimatorForCar(traffic), joints));
+  SetStarter(MakeFakeEnding(0, 0, point(0, 0), *m_graph),
+             MakeFakeEnding(rows - 1, columns - 2, point(columns - 1, rows - 1), *m_graph));
+  m_starter->GetGraph().SetMode(WorldGraphMode::JointSingleMwm);
+  using Joints = IndexGraphStarterJoints<IndexGraphStarter>;
+  using Search = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+  Joints graph(*m_starter, m_starter->GetStartSegment(), m_starter->GetFinishSegment());
+  Search::ParamsForTests<> params(graph, graph.GetStartJoint(), graph.GetFinishJoint());
+  RoutingResult<JointSegment, RouteWeight> forward, bidirectional;
+  TEST_EQUAL(Search().FindPath(params, forward), Search::Result::OK, ());
+  TEST_EQUAL(Search().FindPathBidirectional(params, bidirectional), Search::Result::OK, ());
+  TEST_ALMOST_EQUAL_ABS(bidirectional.m_distance.GetWeight(), forward.m_distance.GetWeight(), kWeightEps, ());
+}
+
+// Like a leg of a cross-mwm route, which ends at a real border segment and has no joints before it.
+UNIT_CLASS_TEST(RestrictionTest, JointsStarter_RealFinishBeforeFirstJoint)
+{
+  auto loader = make_unique<TestGeometryLoader>();
+  loader->AddRoad(0, true /* oneWay */, 50.0, {{0, 0}, {0.001, 0}, {0.002, 0}, {0.003, 0}});
+
+  traffic::TrafficCache const traffic;
+  Init(BuildWorldGraph(std::move(loader), CreateEstimatorForCar(traffic), {MakeJoint({{0, 0}}), MakeJoint({{0, 3}})}));
+  SetStarter(MakeFakeEnding(0, 0, {0.0005, 0}, *m_graph), MakeFakeEnding(0, 2, {0.0025, 0}, *m_graph));
+  m_starter->GetGraph().SetMode(WorldGraphMode::JointSingleMwm);
+
+  using Joints = IndexGraphStarterJoints<IndexGraphStarter>;
+  using Search = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+  Segment const finish(kTestNumMwmId, 0, 1, true /* forward */);
+  Joints graph(*m_starter, m_starter->GetStartSegment(), finish);
+  Search::ParamsForTests<> params(graph, graph.GetStartJoint(), graph.GetFinishJoint());
+  RoutingResult<JointSegment, RouteWeight> result;
+  TEST_EQUAL(Search().FindPathBidirectional(params, result), Search::Result::OK, ());
+
+  TEST_EQUAL(graph.GetPoint(graph.GetFinishJoint(), true), m_starter->GetPoint(finish, true /* front */), ());
+
+  auto const path = graph.ReconstructPath(result.m_path);
+  TEST_EQUAL(path.back(), finish, (path));
+  TEST_EQUAL(std::ranges::count(path, finish), 1, (path));
+}
+
+// The progress of the search is measured by the fronts of the joints.
+UNIT_CLASS_TEST(RestrictionTest, JointsStarter_FrontOfLongJoint)
+{
+  auto loader = make_unique<TestGeometryLoader>();
+  loader->AddRoad(0, false /* oneWay */, 50.0, {{0, 0}, {0.001, 0}, {0.002, 0}, {0.003, 0}});
+
+  traffic::TrafficCache const traffic;
+  Init(BuildWorldGraph(std::move(loader), CreateEstimatorForCar(traffic), {MakeJoint({{0, 0}}), MakeJoint({{0, 3}})}));
+  SetStarter(MakeFakeEnding(0, 0, {0.0005, 0}, *m_graph), MakeFakeEnding(0, 2, {0.0025, 0}, *m_graph));
+
+  IndexGraphStarterJoints<IndexGraphStarter> graph(*m_starter, m_starter->GetStartSegment(),
+                                                   m_starter->GetFinishSegment());
+
+  auto const getSegment = [](uint32_t idx, bool forward) { return Segment(kTestNumMwmId, 0, idx, forward); };
+  auto const point0 = m_starter->GetPoint(getSegment(0, true), false /* front */);
+  auto const point3 = m_starter->GetPoint(getSegment(2, true), true /* front */);
+
+  JointSegment const forward(getSegment(0, true), getSegment(2, true));
+  TEST_EQUAL(graph.GetPoint(forward, true /* front */), point3, ());
+  TEST_EQUAL(graph.GetPoint(forward, false /* front */), point0, ());
+
+  JointSegment const backward(getSegment(2, false), getSegment(0, false));
+  TEST_EQUAL(graph.GetPoint(backward, true /* front */), point0, ());
+  TEST_EQUAL(graph.GetPoint(backward, false /* front */), point3, ());
+}
+
+// Like a leg of a cross-mwm route from the point on the border segment.
+UNIT_CLASS_TEST(RestrictionTest, JointsStarter_StartOnRealFinish)
+{
+  auto loader = make_unique<TestGeometryLoader>();
+  loader->AddRoad(0, true /* oneWay */, 50.0, {{0, 0}, {0.001, 0}, {0.002, 0}, {0.003, 0}});
+
+  traffic::TrafficCache const traffic;
+  Init(BuildWorldGraph(std::move(loader), CreateEstimatorForCar(traffic), {MakeJoint({{0, 0}}), MakeJoint({{0, 3}})}));
+  SetStarter(MakeFakeEnding(0, 1, {0.0015, 0}, *m_graph), MakeFakeEnding(0, 2, {0.0025, 0}, *m_graph));
+  m_starter->GetGraph().SetMode(WorldGraphMode::JointSingleMwm);
+
+  using Joints = IndexGraphStarterJoints<IndexGraphStarter>;
+  using Search = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+  Segment const finish(kTestNumMwmId, 0, 1, true /* forward */);
+  Joints graph(*m_starter, m_starter->GetStartSegment(), finish);
+  Search::ParamsForTests<> params(graph, graph.GetStartJoint(), graph.GetFinishJoint());
+  RoutingResult<JointSegment, RouteWeight> result;
+  TEST_EQUAL(Search().FindPathBidirectional(params, result), Search::Result::OK, ());
+
+  // Only the part of the finish segment.
+  auto path = graph.ReconstructPath(result.m_path);
+  TEST_EQUAL(std::ranges::count(path, finish), 0, (path));
+  TEST(m_starter->ConvertToReal(path.back()), (path));
+  TEST_EQUAL(path.back(), finish, (path));
+
+  // The backward wave finds the same.
+  Joints::EdgeListT edges;
+  graph.GetIngoingEdgesList({graph.GetFinishJoint(), {}}, edges);
+  TEST(std::ranges::any_of(edges, [&](auto const & e) { return e.GetTarget() == result.m_path[1]; }), ());
+}
+
+UNIT_CLASS_TEST(RestrictionTest, TurnPenalty_ConditionalPartOfSegment)
+{
+  class ConditionalRoads : public TestGeometryLoader
+  {
+  public:
+    explicit ConditionalRoads(uint16_t speed) : m_speed(speed)
+    {
+      AddRoad(0, true /* oneWay */, 50.0, {{-0.001, 0}, {0, 0}});
+      AddRoad(1, true /* oneWay */, 50.0, {{0, 0}, {0.001, 0}});
+    }
+
+    void Load(uint32_t id, RoadGeometry & road) override
+    {
+      TestGeometryLoader::Load(id, road);
+      if (id == 1)
+      {
+        Maxspeed maxspeed(measurement_utils::Units::Metric, 50, kInvalidSpeed);
+        maxspeed.SetConditional(m_speed, osmoh::OpeningHours("24/7"));
+        road = RoadGeometry(true /* oneWay */, maxspeed, {{0, 0}, {0.001, 0}});
+      }
+      road.SetHighwayTypeForTests(HighwayType::HighwayResidential);
+    }
+
+  private:
+    uint16_t const m_speed;
+  };
+
+  traffic::TrafficCache const trafficCache;
+  for (uint16_t const speed : {10, 100})
+  {
+    auto const estimator = CreateEstimatorForCar(trafficCache);
+    Init(BuildWorldGraph(make_unique<ConditionalRoads>(speed), estimator,
+                         {MakeJoint({{0, 0}}), MakeJoint({{0, 1}, {1, 0}}), MakeJoint({{1, 1}})}));
+    auto & graph = m_graph->GetIndexGraphForTests(kTestNumMwmId);
+    graph.SetCurrentTimeGetter([] { return time_t(1794312000); });
+
+    SetStarter(MakeFakeEnding(0, 0, {-0.001, 0}, *m_graph), MakeFakeEnding(1, 0, {0.0001, 0}, *m_graph));
+
+    Segment const from(kTestNumMwmId, 0, 0, true /* forward */);
+    Segment const to(kTestNumMwmId, 1, 0, true /* forward */);
+    double const whole =
+        graph.CalculateEdgeWeight(Purpose::Weight, true /* isOutgoing */, from, to, RouteWeight(0)).GetWeight();
+    double const part = whole * 0.1;
+    IndexGraphStarter::EdgeListT edges;
+    m_starter->GetEdgesList(from, true /* isOutgoing */, edges);
+    auto const next = std::ranges::find_if(edges, [&](SegmentEdge const & edge)
+    {
+      auto target = edge.GetTarget();
+      return IndexGraphStarter::IsFakeSegment(target) && m_starter->ConvertToReal(target) && target == to;
+    });
+    TEST(next != edges.end(), (speed));
+    TEST_ALMOST_EQUAL_ABS(next->GetWeight().GetWeight(), part, kWeightEps, (speed));
+
+    auto const partialSegment = next->GetTarget();
+    m_starter->GetEdgesList(partialSegment, false /* isOutgoing */, edges);
+    auto const previous =
+        std::ranges::find_if(edges, [&](SegmentEdge const & edge) { return edge.GetTarget() == from; });
+    TEST(previous != edges.end(), (speed));
+    TEST_ALMOST_EQUAL_ABS(previous->GetWeight().GetWeight(), part, kWeightEps, (speed));
+
+    double const expectedRoute = m_starter->CalcSegmentWeight(from, Purpose::Weight).GetWeight() + part;
+    vector<Segment> route;
+    double weight = 0.0;
+    TEST_EQUAL(CalculateRoute(*m_starter, route, weight), Algorithm::Result::OK, (speed));
+    TEST_ALMOST_EQUAL_ABS(weight, expectedRoute, kWeightEps, (speed));
+    TEST_ALMOST_EQUAL_ABS(CalculateJointsRoute(*m_starter, route), expectedRoute, kWeightEps, (speed));
+  }
+}
+
+UNIT_TEST(TurnPenalty_UnequalBorderTwinPartOfSegment)
+{
+  // Supply the border relation while the two IndexGraphs compute the edge prices.
+  class BorderGraph final : public WorldGraph
+  {
+  public:
+    BorderGraph(unique_ptr<TestIndexGraphLoader> loader, shared_ptr<EdgeEstimator> estimator)
+      : m_inner(nullptr, std::move(loader), std::move(estimator), MwmHierarchyHandler())
+    {}
+
+    void GetEdgeList(astar::VertexData<Segment, RouteWeight> const & vertex, bool outgoing, bool options,
+                     bool conditional, SegmentEdgeListT & edges) override
+    {
+      m_inner.GetEdgeList(vertex, outgoing, options, conditional, edges);
+      if (GetMode() != WorldGraphMode::SingleMwm)
+        GetTwins(vertex.m_vertex, outgoing, options, edges);
+    }
+
+    void GetEdgeList(astar::VertexData<JointSegment, RouteWeight> const &, Segment const &, bool, bool,
+                     JointEdgeListT &, WeightListT &) override
+    {
+      UNREACHABLE();
+    }
+
+    bool CheckLength(RouteWeight const &, double) const override { return true; }
+    LatLonWithAltitude const & GetJunction(Segment const & s, bool front) override
+    {
+      return m_inner.GetJunction(s, front);
+    }
+    bool IsOneWay(NumMwmId id, uint32_t f) override { return m_inner.IsOneWay(id, f); }
+    void ClearCachedGraphs() override { m_inner.ClearCachedGraphs(); }
+    void SetMode(WorldGraphMode mode) override { m_inner.SetMode(mode); }
+    WorldGraphMode GetMode() const override { return m_inner.GetMode(); }
+    RouteWeight HeuristicCostEstimate(ms::LatLon const & a, ms::LatLon const & b) override
+    {
+      return m_inner.HeuristicCostEstimate(a, b);
+    }
+    RouteWeight CalcSegmentWeight(Segment const & s, Purpose p) override { return m_inner.CalcSegmentWeight(s, p); }
+    RouteWeight CalcLeapWeight(ms::LatLon const &, ms::LatLon const &, NumMwmId) const override { UNREACHABLE(); }
+    RouteWeight CalcOffroadWeight(ms::LatLon const & a, ms::LatLon const & b, Purpose p) const override
+    {
+      return m_inner.CalcOffroadWeight(a, b, p);
+    }
+    double CalculateETA(Segment const &, Segment const &, time_t) override { UNREACHABLE(); }
+    double CalculateETAWithoutPenalty(Segment const &) override { UNREACHABLE(); }
+    IndexGraph & GetIndexGraph(NumMwmId id) override { return m_inner.GetIndexGraph(id); }
+    void GetTwinsInner(Segment const & s, bool outgoing, TwinSegmentsListT & twins) override
+    {
+      if (!outgoing && s == Segment(kTestNumMwmId, 0, 0, true /* forward */))
+        twins.emplace_back(kTestNumMwmId + 1, 0, 0, true /* forward */);
+    }
+
+  private:
+    SingleVehicleWorldGraph m_inner;
+  };
+
+  classificator::Load();
+  traffic::TrafficCache const trafficCache;
+  auto const estimator = CreateEstimatorForCar(trafficCache);
+  NumMwmId constexpr kTwinMwmId = kTestNumMwmId + 1;
+  auto loader = make_unique<TestIndexGraphLoader>();
+  for (NumMwmId const id : {kTestNumMwmId, kTwinMwmId})
+  {
+    auto roads = make_unique<TestGeometryLoader>();
+    roads->AddRoad(0, true /* oneWay */, id == kTestNumMwmId ? 50 : 100, {{0, 0}, {0.001, 0}});
+    roads->AddRoad(1, true /* oneWay */, 50, {{-0.001, 0}, {0, 0}});
+    roads->SetHighwayType(0, HighwayType::HighwayResidential);
+    roads->SetHighwayType(1, HighwayType::HighwayResidential);
+    loader->AddGraph(id, routing::BuildIndexGraph(std::move(roads), estimator, {MakeJoint({{1, 1}, {0, 0}})}));
+  }
+  BorderGraph graph(std::move(loader), estimator);
+  auto const starter =
+      MakeStarter(MakeFakeEnding(1, 0, {-0.0005, 0}, graph), MakeFakeEnding(0, 0, {0.0001, 0}, graph), graph);
+
+  Segment const local(kTestNumMwmId, 0, 0, true /* forward */);
+  Segment const localPredecessor(kTestNumMwmId, 1, 0, true /* forward */);
+  Segment const twin(kTwinMwmId, 0, 0, true /* forward */);
+  Segment const twinPredecessor(kTwinMwmId, 1, 0, true /* forward */);
+  double const twinPrice = GetEdgeWeight(graph.GetIndexGraph(kTwinMwmId), twinPredecessor, twin, true /* isOutgoing */);
+  TEST_LESS(twinPrice,
+            GetEdgeWeight(graph.GetIndexGraph(kTestNumMwmId), localPredecessor, local, true /* isOutgoing */), ());
+
+  IndexGraphStarter::EdgeListT edges;
+  starter->GetEdgesList(localPredecessor, true /* isOutgoing */, edges);
+  auto const part = std::ranges::find_if(edges, [&](SegmentEdge const & edge)
+  {
+    auto target = edge.GetTarget();
+    return IndexGraphStarter::IsFakeSegment(target) && starter->ConvertToReal(target) && target == local;
+  });
+  TEST(part != edges.end(), ());
+  auto const finishPart = part->GetTarget();
+  starter->GetEdgesList(finishPart, false /* isOutgoing */, edges);
+  auto const incoming =
+      std::ranges::find_if(edges, [&](SegmentEdge const & edge) { return edge.GetTarget() == twinPredecessor; });
+  TEST(incoming != edges.end(), ());
+  double const charged = incoming->GetWeight().GetWeight();
+  TEST_GREATER_OR_EQUAL(charged, 0.0, ());
+  TEST_ALMOST_EQUAL_ABS(charged, 0.1 * twinPrice, kWeightEps, ());
 }
 
 void TestGeometry(IndexGraphStarter const & starter, vector<Segment> const & route,

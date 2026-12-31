@@ -37,9 +37,9 @@ public:
   using Points = std::vector<m2::PointD>;
   RoadGeometry(bool oneWay, Maxspeed const & maxspeed, Points const & points);
 
-  /// @param[in] altitudes May be nullptr.
-  void Load(VehicleModelInterface const & vehicleModel, FeatureType & feature, geometry::Altitudes const * altitudes,
-            RoadAttrsGetter & attrs);
+  /// @param[in] altitudes Empty when altitude loading is disabled.
+  void Load(VehicleModelInterface const & vehicleModel, FeatureType & feature, geometry::Altitudes const & altitudes,
+            bool hasAltitude, RoadAttrsGetter & attrs, RoutingOptionsClassifier const & optionsClassifier);
 
   SpeedKMpH GetSpeed(bool forward, time_t time = 0) const;
   std::optional<HighwayType> GetHighwayType() const { return m_highwayType; }
@@ -106,19 +106,18 @@ public:
 
   using VehicleModelPtrT = std::shared_ptr<VehicleModelInterface>;
 
-  /// @param[in] handle should be alive, its caller responsibility to check it.
-  static std::unique_ptr<GeometryLoader> Create(MwmSet::MwmHandle const & handle, VehicleModelPtrT const & vehicleModel,
-                                                bool loadAltitudes);
+  /// @param[in] handle Must be alive. It is stored by reference, so this exact object must outlive the loader.
+  static std::unique_ptr<GeometryLoader> Create(MwmSet::MwmHandle const & handle, VehicleType vehicleType,
+                                                VehicleModelPtrT const & vehicleModel, bool loadAltitudes);
 
-  /// This is for stand-alone work.
-  /// Use in generator_tool and unit tests.
+  /// Loads standalone car routing geometry for generator and track tools.
   static std::unique_ptr<GeometryLoader> CreateFromFile(std::string const & filePath,
                                                         VehicleModelPtrT const & vehicleModel);
 };
 
 /// \brief This class supports loading geometry of roads for routing.
 /// \note Loaded information about road geometry is kept in a fixed-size cache |m_featureIdToRoad|.
-/// On the other hand methods GetRoad() and GetPoint() return geometry information by reference.
+/// On the other hand method GetRoad() returns geometry information by reference.
 /// The reference may be invalid after the next call of GetRoad() or GetPoint() because the cache
 /// item which is referred by returned reference may be evicted. It's done for performance reasons.
 /// \note The cache |m_featureIdToRoad| is used for road geometry for single-directional
@@ -136,9 +135,8 @@ public:
   /// of GetPoint() methods.
   RoadGeometry const & GetRoad(uint32_t featureId);
 
-  /// \note The reference returned by the method is valid until the next call of GetRoad()
-  /// of GetPoint() methods.
-  ms::LatLon const & GetPoint(RoadPoint const & rp) { return GetRoad(rp.GetFeatureId()).GetPoint(rp.GetPointId()); }
+  /// \note Returns by value, because the next call can evict the road from the cache.
+  ms::LatLon GetPoint(RoadPoint const & rp) { return GetRoad(rp.GetFeatureId()).GetPoint(rp.GetPointId()); }
 
   Maxspeed GetSavedMaxspeed(uint32_t featureId) { return m_loader->GetSavedMaxspeed(featureId); }
 

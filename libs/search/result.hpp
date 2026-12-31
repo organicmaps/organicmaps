@@ -211,7 +211,6 @@ public:
   ConstIter end() const { return m_results.cend(); }
 
   size_t GetCount() const { return m_results.size(); }
-  size_t GetSuggestsCount() const;
 
   Result const & operator[](size_t i) const
   {

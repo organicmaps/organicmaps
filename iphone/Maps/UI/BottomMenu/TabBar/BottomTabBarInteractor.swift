@@ -23,13 +23,21 @@ class BottomTabBarInteractor {
   private func subscribeOnAppLifecycleNotifications() {
     NotificationCenter.default.addObserver(self, selector: #selector(configureTabBar), name: UIApplication.willEnterForegroundNotification, object: nil)
   }
+
+  static func aboutButtonIcon(hasDonateUrl: Bool, isCrowdfunding: Bool, isNY: Bool) -> ImageResource {
+    guard hasDonateUrl else { return .logo }
+    if isCrowdfunding { return .icCrowdfunding }
+    return isNY ? .icChristmasTree : .logo
+  }
 }
 
 extension BottomTabBarInteractor: BottomTabBarInteractorProtocol {
   @objc
   func configureTabBar() {
-    let isCrowdfunding = Settings.canShowCrowdfundingPromo() && Settings.donateUrl() != nil
-    viewController?.updateAboutButtonIcon(isCrowdfunding: isCrowdfunding)
+    let icon = Self.aboutButtonIcon(hasDonateUrl: Settings.donateUrl() != nil,
+                                    isCrowdfunding: Settings.canShowCrowdfundingPromo(),
+                                    isNY: Settings.isNY())
+    viewController?.updateAboutButtonIcon(icon)
   }
 
   func openSearch() {
@@ -50,12 +58,11 @@ extension BottomTabBarInteractor: BottomTabBarInteractorProtocol {
       fatalError("ERROR: Failed to retrieve the current MapViewControlsManager's state.")
     }
     switch state {
-    case .inactive: controlsManager?.menuState = .active
+    case .inactive, .layers: controlsManager?.menuState = .active
     case .active: controlsManager?.menuState = .inactive
     case .hidden:
       // When the current controls manager's state is hidden, accidental taps on the menu button during the hiding animation should be skipped.
       break
-    case .layers: fallthrough
     @unknown default: fatalError("ERROR: Unexpected MapViewControlsManager's state: \(state)")
     }
   }

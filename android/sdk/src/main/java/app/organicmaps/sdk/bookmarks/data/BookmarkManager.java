@@ -282,28 +282,58 @@ public enum BookmarkManager {
   }
 
   /**
-   * Deletes several bookmarks and tracks at once. Ids that no longer exist are skipped.
+   * @return null if the area is already deleted.
    */
-  public void deleteBookmarksAndTracks(@NonNull long[] bookmarkIds, @NonNull long[] trackIds)
+  @Nullable
+  public AreaInfo getAreaInfo(long areaId)
   {
-    nativeDeleteBookmarksAndTracks(bookmarkIds, trackIds);
+    return nativeGetAreaInfo(areaId);
+  }
+
+  public void deleteArea(long areaId)
+  {
+    nativeDeleteArea(areaId);
+  }
+
+  public void setAreaVisibility(long areaId, boolean visible)
+  {
+    nativeSetAreaVisibility(areaId, visible);
   }
 
   /**
-   * Moves several bookmarks and tracks into {@code newCategoryId} at once. Ids that no longer exist and items that
-   * already belong to the destination category are skipped.
+   * A null name or description is kept as is. A non-null one replaces the text in every language.
    */
-  public void moveBookmarksAndTracks(@NonNull long[] bookmarkIds, @NonNull long[] trackIds, long newCategoryId)
+  public void setAreaParams(long areaId, @Nullable String name, @Nullable String description, @ColorInt int color)
   {
-    nativeMoveBookmarksAndTracks(bookmarkIds, trackIds, newCategoryId);
+    nativeSetAreaParams(areaId, name, description, color);
   }
 
   /**
-   * Applies a custom color to several bookmarks and tracks at once. Ids that no longer exist are skipped.
+   * Deletes several bookmarks, tracks and areas at once. Ids that no longer exist are skipped.
    */
-  public void changeBookmarksAndTracksColor(@NonNull long[] bookmarkIds, @NonNull long[] trackIds, @ColorInt int color)
+  public void deleteBookmarksAndTracks(@NonNull long[] bookmarkIds, @NonNull long[] trackIds, @NonNull long[] areaIds)
   {
-    nativeChangeBookmarksAndTracksColor(bookmarkIds, trackIds, color);
+    nativeDeleteBookmarksAndTracks(bookmarkIds, trackIds, areaIds);
+  }
+
+  /**
+   * Moves several bookmarks, tracks and areas into {@code newCategoryId} at once. Ids that no longer exist and items
+   * that already belong to the destination category are skipped.
+   */
+  public void moveBookmarksAndTracks(@NonNull long[] bookmarkIds, @NonNull long[] trackIds, @NonNull long[] areaIds,
+                                     long newCategoryId)
+  {
+    nativeMoveBookmarksAndTracks(bookmarkIds, trackIds, areaIds, newCategoryId);
+  }
+
+  /**
+   * Applies a custom color to several bookmarks, tracks and areas at once. Ids that no longer exist are skipped.
+   * Areas keep the opacities of their fill and outline.
+   */
+  public void changeBookmarksAndTracksColor(@NonNull long[] bookmarkIds, @NonNull long[] trackIds,
+                                            @NonNull long[] areaIds, @ColorInt int color)
+  {
+    nativeChangeBookmarksAndTracksColor(bookmarkIds, trackIds, areaIds, color);
   }
 
   public long createCategory(@NonNull String name)
@@ -630,13 +660,24 @@ public enum BookmarkManager {
 
   private static native boolean nativeHasTrack(long trackId);
 
-  private static native void nativeDeleteBookmarksAndTracks(@NonNull long[] bookmarkIds, @NonNull long[] trackIds);
+  @Nullable
+  private static native AreaInfo nativeGetAreaInfo(long areaId);
+
+  private static native void nativeDeleteArea(long areaId);
+
+  private static native void nativeSetAreaVisibility(long areaId, boolean visible);
+
+  private static native void nativeSetAreaParams(long areaId, @Nullable String name, @Nullable String description,
+                                                 @ColorInt int color);
+
+  private static native void nativeDeleteBookmarksAndTracks(@NonNull long[] bookmarkIds, @NonNull long[] trackIds,
+                                                            @NonNull long[] areaIds);
 
   private static native void nativeMoveBookmarksAndTracks(@NonNull long[] bookmarkIds, @NonNull long[] trackIds,
-                                                          long newCatId);
+                                                          @NonNull long[] areaIds, long newCatId);
 
   private static native void nativeChangeBookmarksAndTracksColor(@NonNull long[] bookmarkIds, @NonNull long[] trackIds,
-                                                                 @ColorInt int color);
+                                                                 @NonNull long[] areaIds, @ColorInt int color);
 
   /**
    * @return category Id

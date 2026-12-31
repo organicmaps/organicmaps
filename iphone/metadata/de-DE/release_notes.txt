@@ -1,33 +1,39 @@
-## Routenplanung
-• Verbesserte Alternativrouten und deren voraussichtliche Ankunftszeiten
-• Es wurden Schaltflächen zum Hinzufügen oder Ersetzen eines Zwischenstopps in einer geplanten Route hinzugefügt
-• Es wurde eine Einstellung hinzugefügt, um die Reihenfolge der Zwischenstopps auf der Route zu optimieren
-• Die ausgewählte alternative Route bleibt nun erhalten, wenn die Navigation die Route neu berechnet
-• Die Reihenfolge der Routenstopps wird nun nach einem Neustart der App wiederhergestellt
+## Tracks & Lesezeichen
+• NEU! Folge einem gespeicherten Track. Tippe auf „Navigieren“ und wähle deinen Einstiegspunkt auf der Karte oder im Höhenprofil
+• Im Routenplaner kannst du die Richtung umkehren und sehen, wie viele Höhenmeter es auf dem Abschnitt vor dir bergauf und bergab geht
+• Tippe auf eine Wander- oder Radroute auf der Karte, um ihr zu folgen, ohne sie vorher zu speichern
+• Richtungspfeile erscheinen nur auf dem ausgewählten Track oder Wanderweg
+• Fahre mit dem Finger über das Höhenprofil. Der ausgewählte Punkt bleibt auch bei langen Tracks und Routen auf der Karte sichtbar
+• Probleme mit aufgezeichneten Tracks behoben
+• Importierte Tracks behalten nutzbare Abschnitte auch dann bei, wenn Zeitstempel unvollständig sind
+• Wenn du einen Ort über einen Geo-Link öffnest und als Lesezeichen speicherst, bleibt der Name aus dem Link erhalten
 
-## Karte
-• OpenStreetMap-Daten vom 28. September
-• Wikipedia-Daten vom 21. September
-• Wasserreservoire sind nun sichtbar, wenn weiter herausgezoomt wird
-• Wassertunnel werden nicht mehr auf der Karte angezeigt
-• Die Symbole für die Stationen und Eingänge der Suzhou-U-Bahn wurden korrigiert
-• Seltene Fälle behoben, in denen Beschriftungen auf der U-Bahn-Kartenebene verschoben wurden
+## Routenplanung & Navigation
+• NEU! Auf Wanderrouten sind schwierige und schwer erkennbare Pfade markiert. Tippe auf eine Warnung, um die Länge des Abschnitts zu sehen, oder aktiviere „Schwierige Pfade vermeiden“
+• Zu Fuß und mit dem Rad kannst du „Treppen vermeiden“ aktivieren. Mit dem Rad kannst du auch unbefestigte Wege meiden
+• Das Höhenprofil bleibt sichtbar, während die App eine Wander- oder Fahrradroute neu berechnet
+• Routen, die als KML gespeichert oder als KMZ geteilt werden, behalten die bei ihrer Berechnung verwendeten Routeneinstellungen bei
+• Absturz beim Wechsel zu CarPlay bei maximalem Kartenzoom behoben
+• Die Navigation endet, wenn du den Track löschst, dem du folgst, oder die Liste, in der er gespeichert ist
+• Routenberechnungen wurden korrigiert, wenn eine Route auf einer Straße mit bedingter Geschwindigkeitsbegrenzung beginnt oder endet
+• Eine unnötige Aufforderung zur Aktualisierung der Höhenlinien während der Fahrt wurde entfernt
 
-## CarPlay
-• Abbiegehinweise werden nun auf unterstützten Head-up-Displays (HUDs) im Auto und auf dem CarPlay-Dashboard angezeigt
-• CarPlay-Schaltflächen und Suche korrigiert
+## Karte, Suche & Downloads
+• OpenStreetMap-Daten vom 2. Dezember
+• Verbesserte Adresssuche in den USA und Kanada. Die Suche ist überall schneller
+• Schnellere Kartenanimationen
+• Die Karte lässt sich in Polnähe und unmittelbar nach dem Zoomen mit zwei Fingern wieder richtig verschieben
+• Wählst du einen Track in einem Gebiet ohne heruntergeladene Karte aus, kannst du die fehlende Karte direkt herunterladen
+• Wenn ein Download nicht neu gestartet werden kann, erklärt die App den Grund dafür und bietet bei Bedarf an, mobile Daten zu aktivieren
+• Ein Absturz wurde behoben, der beim Aktualisieren oder Löschen einer Karte auftreten konnte
+• Wenn ein Server während eines Kartendownloads nicht mehr reagiert, versucht die App früher, den nächsten Server zu nutzen
+• Verbesserte Bezeichnungen für Gondeln, Sessellifte und andere Liftanlagen auf Persisch, Arabisch, Russisch und Ukrainisch
 
-## Tracks
-• Ein Augensymbol zum Ausblenden einzelner Tracks wurde hinzugefügt
-• Fehler behoben und die Trackaufzeichnung verbessert
-• Fehler beim Import von KMB-Dateien behoben
+## Orte & Bearbeitung
+• Die Wochenübersicht der Öffnungszeiten beginnt mit dem heutigen Tag. Bei einer Mittagspause sind die Öffnungszeiten davor und danach getrennt aufgeführt
+• Die Karte zeigt jetzt die Namen von Garagenanlagen an
+• Der Ortsname bleibt in der Detailansicht sichtbar, nachdem du ein Lesezeichen bearbeitet hast
+• Das Feld „Stockwerk“ erklärt nun, dass das Erdgeschoss 0 ist
+• Abstürze beim Hinzufügen eines Ortes, für den ein Kartendownload erforderlich ist, sowie beim Öffnen des Menüs nach dem Schließen von „Ebenen“ wurden behoben
 
-## Suche
-• Fehler bei der Suche behoben, wenn der sichtbare Kartenbereich den 180°-Meridian (±180° Längengrad) überschreitet
-• Die Kategoriesuche in Spotlight wurde wiederhergestellt
-
-## Benutzeroberfläche
-• Bei den Öffnungszeiten wird nun für 12:00 Uhr „Mittag“ und für 00:00 Uhr bzw. 24:00 Uhr „Mitternacht“ angezeigt
-• Verschiedene Fehler wurden behoben und die Benutzeroberfläche verbessert
-• Korrigierte Übersetzungen ins Englische, Französische und Asturische
-• Unterstützung für die Auswahl und das Probehören einer installierten Navigationsstimme hinzugefügt
+Vollständige Versionshinweise unter organicmaps.app/de/news

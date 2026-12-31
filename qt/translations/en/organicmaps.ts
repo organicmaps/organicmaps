@@ -238,6 +238,16 @@
 <source>Tracks</source>
 <translation>Tracks</translation>
 </message>
+<message id="areas_title">
+<extracomment>Title for the section of imported polygon areas (zones or regions) in a bookmark list</extracomment>
+<source>Areas</source>
+<translation>Areas</translation>
+</message>
+<message id="unnamed_area">
+<extracomment>Placeholder for an imported polygon area without a name.</extracomment>
+<source>No name</source>
+<translation>No name</translation>
+</message>
 <message id="prefs_group_route">
 <source>Navigation</source>
 <translation>Navigation</translation>
@@ -1089,11 +1099,6 @@
 <translation>Select a category, bookmark or track to delete.</translation>
 </message>
 <message id="unnamed_track">
-<source>No name</source>
-<translation>No name</translation>
-</message>
-<message id="unnamed_area">
-<extracomment>Placeholder for an imported polygon area without a name.</extracomment>
 <source>No name</source>
 <translation>No name</translation>
 </message>

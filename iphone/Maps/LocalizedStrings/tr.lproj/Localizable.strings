@@ -45,9 +45,6 @@
 "close" = "Kapat";
 "download" = "İndir";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Sürdür";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Yeni Liste Ekle";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Yer İmleri ve İzler";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Adı";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Adres";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "İzler";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Alanlar";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Adsız";
 
 /* Length of track in cell that describes route */
 "length" = "Uzunluk";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "E-posta veya kullanıcı adı";
-"level" = "Kat";
 "downloader_delete_map_dialog" = "Harita ile birlikte tüm harita değişiklikleri de silinecektir.";
 "downloader_update_maps" = "Haritaları güncelle";
 "downloader_search_field_hint" = "Harita bul";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Vapurdan kaçın";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Zorlu patikalardan kaçın";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Merdivenlerden kaçın";
 "avoid_motorways" = "Otobandan kaçın";
 "unable_to_calc_alert_title" = "Rota hesaplanamıyor";
 "unable_to_calc_alert_subtitle" = "Rota bulunamadı. Bunun nedeni, belirlediğiniz seçenekler ya da eksik OpenStreetMap verisi olabilir. Lütfen rota seçeneklerinizi değiştirin ve yeniden deneyin.";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "Notunuz OpenStreetMap'e gönderilecektir";
 "text_more_button" = "…daha fazla";
 "refresh" = "Yenile";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "En son seyahat edilen rotanızı kaydetmeyi devre dışı bırakmak istiyor musunuz?";
-"off_recent_track_background_button" = "Devre Dışı Bırak";
-"recent_track_background_dialog_message" = "Organic Maps, en son seyahat ettiğiniz rotayı kaydetmek için arka planda coğrafi konumunuzu kullanır.";
 "general_settings" = "Genel ayarlar";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "İniş";
 "elevation_profile_min_elevation" = "Min. yükselti";
 "elevation_profile_max_elevation" = "Maks. yükselti";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Yükseklik profilini görmek için hareket etmeye başlayın";
 "isolines_toast_zooms_1_10" = "İzohipsleri görmek için haritayı büyütün";
 "downloader_loading_ios" = "İndiriliyor";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "İz boş - kaydedilecek bir şey yok";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Alanı Düzenle";
 "downloader_updating_ios" = "Güncelleniyor";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Bu izi silmek istediğinizden emin misiniz?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Bu iz kaydı silinsin mi?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Kayda devam et";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "İz Adı";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "İzi göster";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Alanı gizle";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Alanı göster";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Harita";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Maksimum ara nokta sayısına ulaşıldı";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Rota iz olarak kaydedilemedi";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Çarpı imini yerleştirmek için haritayı kaydırın ve yakınlaştırın";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Rotayı tersine çevir";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Geçerli bir kat numarası girin";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Kat (zemin kat 0'dır)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navigasyon";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Seçilen nokta";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Etap başlangıcı";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Etap sonu";
+
+/* Track start point label. */
+"navigate_track_start" = "İz başlangıcı";
+
+/* Track finish point label. */
+"navigate_track_finish" = "İz bitişi";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Bu yönde iz kalmadı. Başka bir nokta seçin.";

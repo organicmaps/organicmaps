@@ -38,12 +38,18 @@ import app.organicmaps.util.UiUtils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 
 public class EditorFragment extends BaseMwmFragment implements View.OnClickListener
 {
   final static String LAST_INDEX_OF_NAMES_ARRAY = "LastIndexOfNamesArray";
+  private final static String STATE_HOUSE_NUMBER = "HouseNumber";
+  private final static String STATE_DESCRIPTION = "Description";
+  private final static String STATE_ADDITIONAL_NAMES_SHOWN = "AdditionalNamesShown";
+  private final static int INPUT_TYPE_URI =
+      InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_URI;
 
   private TextView mCategory;
   private View mCardName;
@@ -93,40 +99,19 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
 
   private TextView mStreet;
   private TextInputEditText mHouseNumber;
-  private TextInputEditText mBuildingLevels;
 
   // Define Metadata entries, that have more tricky logic, separately.
-  private TextView mPhone;
-  private TextView mEditPhoneLink;
+  private PhoneListAdapter mPhonesAdapter;
+  private RecyclerView mPhonesRecycler;
+
   private TextView mCuisine;
   private SwitchCompat mWifi;
   private TextView mSelfService;
   private SwitchCompat mOutdoorSeating;
 
-  // Default Metadata entries.
-  private static final class MetadataEntry
-  {
-    TextInputEditText mEdit;
-    TextInputLayout mInput;
-  }
-  Map<Metadata.MetadataType, MetadataEntry> mMetadata = new HashMap<>();
-
-  private void initMetadataEntry(Metadata.MetadataType type, @StringRes int error)
-  {
-    final MetadataEntry e = mMetadata.get(type);
-    final int id = type.toInt();
-    e.mEdit.setText(Editor.nativeGetMetadata(id));
-    e.mEdit.addTextChangedListener(new StringUtils.SimpleTextWatcher() {
-      @Override
-      public void onTextChanged(CharSequence s, int start, int before, int count)
-      {
-        UiUtils.setInputError(e.mInput, Editor.nativeIsMetadataValid(id, s.toString()) ? 0 : error);
-      }
-    });
-  }
+  private final Map<Metadata.MetadataType, TextInputEditText> mMetadata = new EnumMap<>(Metadata.MetadataType.class);
 
   private TextInputLayout mInputHouseNumber;
-  private TextInputLayout mInputBuildingLevels;
 
   private View mEmptyOpeningHours;
   private TextView mOpeningHours;
@@ -137,6 +122,16 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
   private TextView mReset;
 
   private EditorHostFragment mParent;
+
+  @Override
+  public void onCreate(@Nullable Bundle savedInstanceState)
+  {
+    super.onCreate(savedInstanceState);
+    final EditTextDialogFragment dialog =
+        (EditTextDialogFragment) getChildFragmentManager().findFragmentByTag(EditTextDialogFragment.TAG);
+    if (dialog != null)
+      initPlaceDoesntExistDialog(dialog);
+  }
 
   @Nullable
   @Override
@@ -162,42 +157,16 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
       @Override
       public void onTextChanged(CharSequence s, int start, int before, int count)
       {
-        UiUtils.setInputError(mInputHouseNumber,
-                              Editor.nativeIsHouseValid(s.toString()) ? 0 : R.string.error_enter_correct_house_number);
+        final boolean isValid = isHouseNumberUnchangedOrValid(s.toString());
+        UiUtils.setInputError(mInputHouseNumber, isValid ? 0 : R.string.error_enter_correct_house_number);
       }
     });
 
-    initMetadataEntry(Metadata.MetadataType.FMD_POSTCODE, R.string.error_enter_correct_zip_code);
-
-    mBuildingLevels.setText(Editor.nativeGetBuildingLevels());
-    mBuildingLevels.addTextChangedListener(new StringUtils.SimpleTextWatcher() {
-      @Override
-      public void onTextChanged(CharSequence s, int start, int before, int count)
-      {
-        final Context context = mInputBuildingLevels.getContext();
-        final boolean isValid = Editor.nativeIsLevelValid(s.toString());
-        UiUtils.setInputError(mInputBuildingLevels,
-                              isValid ? null
-                                      : context.getString(R.string.error_enter_correct_storey_number,
-                                                          Editor.nativeGetMaxEditableBuildingLevels()));
-      }
-    });
-
-    mPhone.setText(Editor.nativeGetPhone());
-
-    initMetadataEntry(Metadata.MetadataType.FMD_WEBSITE, R.string.error_enter_correct_web);
-    initMetadataEntry(Metadata.MetadataType.FMD_WEBSITE_MENU, R.string.error_enter_correct_web);
-    initMetadataEntry(Metadata.MetadataType.FMD_EMAIL, R.string.error_enter_correct_email);
-    initMetadataEntry(Metadata.MetadataType.FMD_CONTACT_FACEBOOK, R.string.error_enter_correct_facebook_page);
-    initMetadataEntry(Metadata.MetadataType.FMD_CONTACT_INSTAGRAM, R.string.error_enter_correct_instagram_page);
-    initMetadataEntry(Metadata.MetadataType.FMD_CONTACT_TWITTER, R.string.error_enter_correct_twitter_page);
-    initMetadataEntry(Metadata.MetadataType.FMD_CONTACT_VK, R.string.error_enter_correct_vk_page);
-    initMetadataEntry(Metadata.MetadataType.FMD_CONTACT_LINE, R.string.error_enter_correct_line_page);
+    setupPhoneRecyclerView(view.getContext());
 
     mCuisine.setText(Editor.nativeGetFormattedCuisine());
     String selfServiceMetadata = Editor.nativeGetMetadata(Metadata.MetadataType.FMD_SELF_SERVICE.toInt());
     mSelfService.setText(Utils.getTagValueLocalized(view.getContext(), "self_service", selfServiceMetadata));
-    initMetadataEntry(Metadata.MetadataType.FMD_OPERATOR, 0);
     mWifi.setChecked(Editor.nativeHasWifi());
     // TODO Reimplement this to avoid https://github.com/organicmaps/organicmaps/issues/9049
     // mOutdoorSeating.setChecked(Editor.nativeGetSwitchInput(Metadata.MetadataType.FMD_OUTDOOR_SEATING.toInt(),"yes"));
@@ -206,11 +175,41 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
     refreshResetButton();
   }
 
+  private void setupPhoneRecyclerView(@NonNull Context context)
+  {
+    mPhonesAdapter = new PhoneListAdapter(Editor.nativeGetPhone());
+    mPhonesAdapter.setHasStableIds(false);
+    LinearLayoutManager manager = new LinearLayoutManager(context);
+    mPhonesRecycler.setLayoutManager(manager);
+    mPhonesRecycler.setAdapter(mPhonesAdapter);
+  }
+
   @Override
-  public void onSaveInstanceState(Bundle outState)
+  public void onSaveInstanceState(@NonNull Bundle outState)
   {
     super.onSaveInstanceState(outState);
-    setEdits();
+    outState.putString(STATE_HOUSE_NUMBER, mHouseNumber.getText().toString());
+    outState.putString(STATE_DESCRIPTION, mDescription.getText().toString());
+    for (var e : mMetadata.entrySet())
+      outState.putString(e.getKey().name(), e.getValue().getText().toString());
+    outState.putBoolean(STATE_ADDITIONAL_NAMES_SHOWN, mNamesAdapter.areAdditionalLanguagesShown());
+  }
+
+  @Override
+  public void onViewStateRestored(@Nullable Bundle savedInstanceState)
+  {
+    // All inputs share R.id.input, so the restored view state must be overwritten.
+    super.onViewStateRestored(savedInstanceState);
+    if (savedInstanceState == null)
+      return;
+
+    mHouseNumber.setText(savedInstanceState.getString(STATE_HOUSE_NUMBER));
+    mDescription.setText(savedInstanceState.getString(STATE_DESCRIPTION));
+    for (var e : mMetadata.entrySet())
+      e.getValue().setText(savedInstanceState.getString(e.getKey().name()));
+    // Don't collapse the names expanded for a newly added language.
+    if (savedInstanceState.getBoolean(STATE_ADDITIONAL_NAMES_SHOWN))
+      showAdditionalNames(true);
   }
 
   boolean setEdits()
@@ -219,16 +218,21 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
       return false;
 
     Editor.nativeSetHouseNumber(mHouseNumber.getText().toString());
-    Editor.nativeSetBuildingLevels(mBuildingLevels.getText().toString());
     Editor.nativeSetHasWifi(mWifi.isChecked());
     Editor.nativeSetNames(mParent.getNamesAsArray());
+    Editor.nativeSetPhone(mPhonesAdapter.getPhoneList());
 
     // TODO Reimplement this to avoid https://github.com/organicmaps/organicmaps/issues/9049
     // Editor.nativeSetSwitchInput(Metadata.MetadataType.FMD_OUTDOOR_SEATING.toInt(), mOutdoorSeating.isChecked(),
     // "yes", "no");
 
     for (var e : mMetadata.entrySet())
-      Editor.nativeSetMetadata(e.getKey().toInt(), e.getValue().mEdit.getText().toString());
+    {
+      final int id = e.getKey().toInt();
+      final String value = e.getValue().getText().toString();
+      if (!value.equals(Editor.nativeGetMetadata(id)))
+        Editor.nativeSetMetadata(id, value);
+    }
 
     return true;
   }
@@ -241,27 +245,33 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
 
   private boolean validateFields()
   {
-    if (Editor.nativeIsAddressEditable())
+    if (!isHouseNumberUnchangedOrValid(mHouseNumber.getText().toString()))
     {
-      if (!Editor.nativeIsHouseValid(mHouseNumber.getText().toString()))
-      {
-        mHouseNumber.requestFocus();
-        InputUtils.showKeyboard(mHouseNumber);
-        return false;
-      }
+      mHouseNumber.requestFocus();
+      InputUtils.showKeyboard(mHouseNumber);
+      return false;
+    }
 
-      if (!Editor.nativeIsLevelValid(mBuildingLevels.getText().toString()))
-      {
-        mBuildingLevels.requestFocus();
-        InputUtils.showKeyboard(mBuildingLevels);
-        return false;
-      }
+    // Validate phones
+    int invalidPhoneIdx = mPhonesAdapter.findInvalidPhone();
+    if (invalidPhoneIdx != -1)
+    {
+      mPhonesRecycler.scrollToPosition(invalidPhoneIdx);
+      mPhonesRecycler.post(() -> {
+        final var holder = mPhonesRecycler.findViewHolderForAdapterPosition(invalidPhoneIdx);
+        if (holder == null)
+          return;
+        final View input = holder.itemView.findViewById(R.id.input);
+        input.requestFocus();
+        InputUtils.showKeyboard(input);
+      });
+      return false;
     }
 
     for (var e : mMetadata.entrySet())
     {
-      final TextInputEditText edit = e.getValue().mEdit;
-      if (!Editor.nativeIsMetadataValid(e.getKey().toInt(), edit.getText().toString()))
+      final TextInputEditText edit = e.getValue();
+      if (!isUnchangedOrValid(e.getKey().toInt(), edit.getText().toString()))
       {
         edit.requestFocus();
         InputUtils.showKeyboard(edit);
@@ -270,6 +280,16 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
     }
 
     return validateNames();
+  }
+
+  private static boolean isUnchangedOrValid(int id, @NonNull String value)
+  {
+    return value.equals(Editor.nativeGetMetadata(id)) || Editor.nativeIsMetadataValid(id, value);
+  }
+
+  private static boolean isHouseNumberUnchangedOrValid(@NonNull String houseNumber)
+  {
+    return houseNumber.equals(Editor.nativeGetHouseNumber()) || Editor.nativeIsHouseValid(houseNumber);
   }
 
   private boolean validateNames()
@@ -364,10 +384,11 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
       showAdditionalNames(false);
       return;
     }
+    final int position = args.getInt(LAST_INDEX_OF_NAMES_ARRAY);
+    args.remove(LAST_INDEX_OF_NAMES_ARRAY);
     showAdditionalNames(true);
     UiUtils.waitLayout(mNamesView, () -> {
       LinearLayoutManager lm = (LinearLayoutManager) mNamesView.getLayoutManager();
-      int position = args.getInt(LAST_INDEX_OF_NAMES_ARRAY);
 
       View nameItem = lm.findViewByPosition(position);
 
@@ -385,15 +406,36 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
   }
 
   private View initBlock(View view, Metadata.MetadataType type, @IdRes int idBlock, @DrawableRes int idIcon,
-                         @StringRes int idName, int inputType)
+                         @StringRes int hint, @StringRes int error, int inputType)
   {
-    View block = view.findViewById(idBlock);
-    MetadataEntry e = new MetadataEntry();
-    e.mEdit = findInputAndInitBlock(block, idIcon, idName);
-    if (inputType > 0)
-      e.mEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | inputType);
-    e.mInput = block.findViewById(R.id.custom_input);
-    mMetadata.put(type, e);
+    return initBlock(view, type, idBlock, idIcon, getString(hint), error == 0 ? null : getString(error), inputType);
+  }
+
+  private View initBlock(View view, Metadata.MetadataType type, @IdRes int idBlock, @DrawableRes int idIcon,
+                         @NonNull String hint, @Nullable String error, int inputType)
+  {
+    final View block = view.findViewById(idBlock);
+    final TextInputEditText edit = findInputAndInitBlock(block, idIcon, hint);
+    // setInputType() adds a digits key listener that would strip pasted separators such as ';'.
+    if ((inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER)
+      edit.setRawInputType(inputType);
+    else if (inputType != 0)
+      edit.setInputType(inputType);
+
+    final int id = type.toInt();
+    edit.setText(Editor.nativeGetMetadata(id));
+    if (error != null)
+    {
+      final TextInputLayout input = block.findViewById(R.id.custom_input);
+      edit.addTextChangedListener(new StringUtils.SimpleTextWatcher() {
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count)
+        {
+          UiUtils.setInputError(input, isUnchangedOrValid(id, s.toString()) ? null : error);
+        }
+      });
+    }
+    mMetadata.put(type, edit);
     return block;
   }
 
@@ -418,42 +460,45 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
     mInputHouseNumber = blockHouseNumber.findViewById(R.id.custom_input);
 
     initBlock(view, Metadata.MetadataType.FMD_POSTCODE, R.id.block_zipcode, R.drawable.ic_address,
-              R.string.editor_zip_code, 0);
+              R.string.editor_zip_code, R.string.error_enter_correct_zip_code, 0);
 
     // Details
-    View mBlockLevels = view.findViewById(R.id.block_levels);
-    mBuildingLevels =
-        findInputAndInitBlock(mBlockLevels, R.drawable.ic_floor,
-                              getString(R.string.editor_storey_number, Editor.nativeGetMaxEditableBuildingLevels()));
-    mBuildingLevels.setInputType(InputType.TYPE_CLASS_NUMBER);
-    mInputBuildingLevels = mBlockLevels.findViewById(R.id.custom_input);
+    final int maxBuildingLevels = Editor.nativeGetMaxEditableBuildingLevels();
+    initBlock(view, Metadata.MetadataType.FMD_BUILDING_LEVELS, R.id.block_levels, R.drawable.ic_floor,
+              getString(R.string.editor_storey_number, maxBuildingLevels),
+              getString(R.string.error_enter_correct_storey_number, maxBuildingLevels), InputType.TYPE_CLASS_NUMBER);
     View blockPhone = view.findViewById(R.id.block_phone);
-    mPhone = blockPhone.findViewById(R.id.phone);
-    mEditPhoneLink = blockPhone.findViewById(R.id.edit_phone);
-    mEditPhoneLink.setOnClickListener(this);
-    mPhone.setOnClickListener(this);
+    mPhonesRecycler = blockPhone.findViewById(R.id.edit_phones_recycler);
+
     View websiteBlock = initBlock(view, Metadata.MetadataType.FMD_WEBSITE, R.id.block_website, R.drawable.ic_website,
-                                  R.string.website, InputType.TYPE_TEXT_VARIATION_URI);
+                                  R.string.website, R.string.error_enter_correct_web, INPUT_TYPE_URI);
     View websiteMenuBlock =
         initBlock(view, Metadata.MetadataType.FMD_WEBSITE_MENU, R.id.block_website_menu, R.drawable.ic_website_menu,
-                  R.string.website_menu, InputType.TYPE_TEXT_VARIATION_URI);
-    View emailBlock = initBlock(view, Metadata.MetadataType.FMD_EMAIL, R.id.block_email, R.drawable.ic_email,
-                                R.string.email, InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+                  R.string.website_menu, R.string.error_enter_correct_web, INPUT_TYPE_URI);
+    View emailBlock = initBlock(
+        view, Metadata.MetadataType.FMD_EMAIL, R.id.block_email, R.drawable.ic_email, R.string.email,
+        R.string.error_enter_correct_email,
+        InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+    View levelBlock =
+        initBlock(view, Metadata.MetadataType.FMD_LEVEL, R.id.block_level, R.drawable.ic_level_white,
+                  R.string.editor_level, R.string.error_enter_correct_level,
+                  InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_NUMBER_FLAG_DECIMAL);
     View facebookContactBlock =
         initBlock(view, Metadata.MetadataType.FMD_CONTACT_FACEBOOK, R.id.block_facebook, R.drawable.ic_facebook_white,
-                  R.string.facebook, InputType.TYPE_TEXT_VARIATION_URI);
-    View instagramContactBlock =
-        initBlock(view, Metadata.MetadataType.FMD_CONTACT_INSTAGRAM, R.id.block_instagram,
-                  R.drawable.ic_instagram_white, R.string.instagram, InputType.TYPE_TEXT_VARIATION_URI);
+                  R.string.facebook, R.string.error_enter_correct_facebook_page, INPUT_TYPE_URI);
+    View instagramContactBlock = initBlock(view, Metadata.MetadataType.FMD_CONTACT_INSTAGRAM, R.id.block_instagram,
+                                           R.drawable.ic_instagram_white, R.string.instagram,
+                                           R.string.error_enter_correct_instagram_page, INPUT_TYPE_URI);
     View twitterContactBlock =
         initBlock(view, Metadata.MetadataType.FMD_CONTACT_TWITTER, R.id.block_twitter, R.drawable.ic_twitterx_white,
-                  R.string.twitter, InputType.TYPE_TEXT_VARIATION_URI);
+                  R.string.twitter, R.string.error_enter_correct_twitter_page, INPUT_TYPE_URI);
     View vkContactBlock = initBlock(view, Metadata.MetadataType.FMD_CONTACT_VK, R.id.block_vk, R.drawable.ic_vk_white,
-                                    R.string.vk, InputType.TYPE_TEXT_VARIATION_URI);
-    View lineContactBlock = initBlock(view, Metadata.MetadataType.FMD_CONTACT_LINE, R.id.block_line,
-                                      R.drawable.ic_line_white, R.string.line, InputType.TYPE_TEXT_VARIATION_URI);
+                                    R.string.vk, R.string.error_enter_correct_vk_page, INPUT_TYPE_URI);
+    View lineContactBlock =
+        initBlock(view, Metadata.MetadataType.FMD_CONTACT_LINE, R.id.block_line, R.drawable.ic_line_white,
+                  R.string.line, R.string.error_enter_correct_line_page, INPUT_TYPE_URI);
     View operatorBlock = initBlock(view, Metadata.MetadataType.FMD_OPERATOR, R.id.block_operator,
-                                   R.drawable.ic_operator, R.string.editor_operator, 0);
+                                   R.drawable.ic_operator, R.string.editor_operator, 0, 0);
 
     View blockCuisine = view.findViewById(R.id.block_cuisine);
     blockCuisine.setOnClickListener(this);
@@ -495,6 +540,7 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
     mDetailsBlocks.put(Metadata.MetadataType.FMD_WEBSITE, websiteBlock);
     mDetailsBlocks.put(Metadata.MetadataType.FMD_WEBSITE_MENU, websiteMenuBlock);
     mDetailsBlocks.put(Metadata.MetadataType.FMD_EMAIL, emailBlock);
+    mDetailsBlocks.put(Metadata.MetadataType.FMD_LEVEL, levelBlock);
     mDetailsBlocks.put(Metadata.MetadataType.FMD_OPERATOR, operatorBlock);
 
     mSocialMediaBlocks.put(Metadata.MetadataType.FMD_CONTACT_FACEBOOK, facebookContactBlock);
@@ -528,8 +574,6 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
     final int id = v.getId();
     if (id == R.id.edit_opening_hours || id == R.id.empty_opening_hours || id == R.id.opening_hours)
       mParent.editTimetable();
-    else if (id == R.id.phone || id == R.id.edit_phone)
-      mParent.editPhone();
     else if (id == R.id.block_wifi)
       mWifi.toggle();
     else if (id == R.id.block_self_service)
@@ -660,11 +704,15 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
 
   private void placeDoesntExist()
   {
-    EditTextDialogFragment dialogFragment = EditTextDialogFragment.show(
+    initPlaceDoesntExistDialog(EditTextDialogFragment.show(
         getString(R.string.editor_place_doesnt_exist), "", getString(R.string.editor_comment_hint),
-        getString(R.string.editor_report_problem_send_button), getString(R.string.cancel), this);
-    dialogFragment.setValidator(getDeleteCommentValidator());
-    dialogFragment.setTextSaveListener(this::commitPlaceDoesntExists);
+        getString(R.string.editor_report_problem_send_button), getString(R.string.cancel), this));
+  }
+
+  private void initPlaceDoesntExistDialog(@NonNull EditTextDialogFragment dialog)
+  {
+    dialog.setValidator(getDeleteCommentValidator());
+    dialog.setTextSaveListener(this::commitPlaceDoesntExists);
   }
 
   private void commitPlaceDoesntExists(@NonNull String text)

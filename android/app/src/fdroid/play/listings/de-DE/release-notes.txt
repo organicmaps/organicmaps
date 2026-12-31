@@ -1,9 +1,9 @@
-• OSM: 28. September; Wikipedia: 21. September
-• Alternative Routen und voraussichtliche Ankunftszeiten verbessert
-• Neue Einstellung optimiert die Reihenfolge der Zwischenstopps
-• Neue Schaltflächen zum Hinzufügen/Ersetzen von Stopps in geplanten Routen
-• Gewählte Alternativroute bleibt bei der Navigation erhalten
-• Fehler bei der Trackaufzeichnung behoben; Aufzeichnung verbessert
-• KMB-Import korrigiert
-• Oberfläche verbessert und Fehler behoben
-…mehr auf omaps.org/de/news
+• Start auf Karte oder Höhenprofil wählen und gespeicherten Track in beide Richtungen verfolgen
+• Bessere Adresssuche in den USA und Kanada. Weltweit schnellere Suche
+• OpenStreetMap-Daten vom 2. Dezember
+• Treppen zu Fuß und mit dem Rad meiden, unbefestigte Wege auch beim Radfahren
+• Schwierige Wanderwege sind markiert und lassen sich meiden
+• Bessere Trackaufzeichnung und GPS-Wiederherstellung
+• Android Auto korrigiert
+• Schnellere, flüssigere Kartenanimationen
+Mehr auf omaps.org/de/news

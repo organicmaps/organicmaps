@@ -189,14 +189,20 @@
     <string name="osm_log_out_confirmation">האם אתה בטוח שברצונך להתנתק מחשבון OpenStreetMap שלך?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">מסלולים</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">אזורים</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">ללא שם</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">אורך</string>
     <string name="share_my_location">שיתוף מיקום שלי</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">הגדרות כלליות</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">מידע</string>
     <string name="prefs_group_route">ניווט</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">מפות ונתונים</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">מתקדם</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">כפתורי + ו- על המפה</string>
     <string name="pref_zoom_summary">הצג על המסך</string>
@@ -421,8 +427,6 @@
     <string name="select_cuisine">בחר סיגנון בישול</string>
     <!-- login text field -->
     <string name="email_or_username">דוא\"ל או שם משתמש</string>
-    <string name="editor_add_phone">הוסף טלפון</string>
-    <string name="level">קומה</string>
     <!-- Building level -->
     <string name="level_value_generic">רמה: %s</string>
     <string name="downloader_delete_map_dialog">כל העריכות שלך במפה יימחקו יחד עם המפה.</string>
@@ -572,6 +576,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">השם הזה כבר תפוס</string>
     <string name="bookmarks_error_message_list_name_already_taken">נא לבחור שם אחר</string>
     <string name="please_wait">נא להמתין…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">מספר טלפון</string>
     <string name="profile">פרופיל OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -657,6 +662,10 @@
     <string name="avoid_unpaved">הימנע מדרכי עפר</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">הימנע ממעבורות</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">הימנע משבילים קשים</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">הימנע ממדרגות</string>
     <string name="avoid_motorways">הימנע מכבישים מהירים</string>
     <string name="unable_to_calc_alert_title">לא ניתן לחשב מסלול</string>
     <string name="unable_to_calc_alert_subtitle">לא נמצא מסלול. ייתכן כי זה נגרם מאפשרויות המסלול שלך או ממידע לא שלם של OpenStreetMap. נא לשנות אפשרויות מסלול ולנסות שנית.</string>
@@ -703,6 +712,10 @@
     <string name="moreyear_ago_sorttype">לפני יותר משנה</string>
     <string name="near_me_sorttype">קרוב אלי</string>
     <string name="others_sorttype">אחרים</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">לא ניתן להפעיל את הניווט. אנא נסה שוב.</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">תכנון המסלול נכשל</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">סגור כעת</string>
     <string name="opens_tomorrow_at">נפתח מחר ב-%s</string>
@@ -832,8 +845,8 @@
     <string name="outdoor_seating">ישיבה בחוץ</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">לניווט המדויק ביותר, אנו ממליצים להשבית את מצב חיסכון בחשמל בהגדרות הסוללה של הטלפון.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">התראה על הקלטה ברקע</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">הקלטת המסלול עשויה להיפסק</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">כדי למנוע הפסקת הקלטת המסלול כשהמסך כבוי, אנא הוציאו את Organic Maps מהאופטימיזציה של הסוללה. במכשירי Samsung, הוסיפו אותה לרשימת \"אפליקציות שלא נכנסות למצב שינה\".</string>
     <!-- Prompt to start recording a track. -->
@@ -848,19 +861,21 @@
     <string name="error_no_file_manager_app">לא ניתן להציג תיבת דו-שיח לבחירת תיקיות מכיוון שלא מותקנת אפליקציה מתאימה במכשיר שלך. אנא התקן אפליקציית מנהל קבצים ונסה שוב</string>
     <string name="choose_color">בחר צבע</string>
     <string name="edit_track">עריכת מסלול</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">עריכת אזור</string>
     <string name="uri_open_location_failed">לא מותקנת אפליקציה שיכולה לפתוח את המיקום</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">לפי הגדרות המערכת</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">שתף מסלול</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">למחוק %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">למחוק %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="one">%d נבחר</item>
         <item quantity="other">%d נבחרו</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="one">למחוק %d פריט?</item>
         <item quantity="other">למחוק %d פריטים?</item>
@@ -873,6 +888,12 @@
     <string name="hide_track">הסתר מסלול</string>
     <!-- Text for the showing track. -->
     <string name="show_track">הצג מסלול</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">הסתר אזור</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">הצג אזור</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">מפה</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
@@ -915,6 +936,8 @@
     <string name="change_stop_along_route">שינוי העצירה</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">המספר המרבי של העצירות הושג</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">לא ניתן לשמור את הנתיב כמסלול</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">הזז את המפה ושנה את רמת הזום כדי למקם את הצלב</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
@@ -940,4 +963,22 @@
     <string name="transit_type_train">רכבת</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">חשמלית</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">הזן מספר קומה תקין</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">קומה (קומת הקרקע היא 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">ניווט</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">נקודה שנבחרה</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">תחילת המקטע</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">סוף המקטע</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">תחילת המסלול</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">סוף המסלול</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">לא נותר מסלול בכיוון הזה. יש לבחור נקודה אחרת.</string>
 </resources>

@@ -1,33 +1,39 @@
-## Cálculo de rutas
-• Se han mejorado las rutas alternativas y sus tiempos estimados de llegada
-• Se han añadido botones para añadir o sustituir una parada en una ruta planificada
-• Se ha añadido un ajuste para optimizar el orden de las paradas intermedias de la ruta
-• Ahora se conserva la ruta alternativa seleccionada cuando la navegación vuelve a calcular la ruta.
-• Ahora se restaura el orden de las paradas de la ruta tras reiniciar la aplicación.
+## Trayectos y marcadores
+• ¡NUEVO! Sigue un recorrido guardado. Toca «Navegar» y elige tu punto de partida en el mapa o en el gráfico de altitud
+• Invierte la dirección en el planificador y consulta el desnivel positivo y negativo del tramo que tienes por delante
+• Toca una ruta de senderismo o ciclismo en el mapa para seguirla sin guardarla primero
+• Las flechas de dirección solo aparecen en el recorrido o sendero seleccionado
+• Desliza el cursor por el gráfico de elevación para mantener el punto seleccionado a la vista en el mapa, incluso en trayectorias y rutas largas
+• Se han solucionado problemas con los trayectos grabados
+• Los recorridos importados conservan las secciones utilizables incluso cuando las marcas de tiempo están incompletas
+• Cuando añades a los marcadores un lugar abierto desde un enlace geolocalizado, el marcador conserva el nombre personalizado del enlace
 
-## Mapa
-• Datos de OpenStreetMap a fecha de 28 de septiembre
-• Datos de Wikipedia a fecha de 21 de septiembre
-• Ahora se pueden ver los embalses al alejar el zoom aún más
-• Los túneles de agua ya no se muestran en el mapa
-• Se han corregido los iconos de las estaciones y entradas del metro de Suzhou
-• Se han corregido casos excepcionales en los que las etiquetas se desplazaban de su posición en la capa del mapa del metro
+## Planificación de rutas y navegación
+• ¡NUEVO! Las rutas a pie señalan senderos difíciles y caminos que son difíciles de ver. Toca una advertencia para ver la longitud del tramo, o activa «Evitar senderos difíciles»
+• Activa «Evitar escaleras» cuando camines o vayas en bicicleta. Los ciclistas también pueden evitar las carreteras sin asfaltar
+• El gráfico de elevación permanece visible mientras la aplicación recalcula una ruta a pie o en bicicleta
+• Las rutas guardadas como KML o compartidas como KMZ conservan las preferencias de trazado utilizadas para calcularlas
+• Se ha corregido un fallo que provocaba un bloqueo al cambiar a CarPlay con el mapa totalmente ampliado
+• La guía finaliza si eliminas el recorrido que estás siguiendo o la lista de marcadores que lo contiene
+• Se han corregido los cálculos de ruta cuando una ruta comienza o termina a mitad de una carretera con un límite de velocidad condicional
+• Se ha eliminado un mensaje innecesario que solicitaba actualizar las curvas de nivel mientras se conducía
 
-## CarPlay
-• Se han añadido instrucciones de maniobra en las pantallas de visualización frontal (HUD) de los coches compatibles y en el panel de CarPlay
-• Se han corregido los botones y la función de búsqueda de CarPlay
+## Mapa, búsqueda y descargas
+• Datos de OpenStreetMap a fecha de diciembre de 2
+• Se ha mejorado la búsqueda de direcciones en EE. UU. y Canadá. La búsqueda es más rápida en todas partes
+• Animaciones de mapas más rápidas
+• Se ha corregido el desplazamiento del mapa cerca de los polos y al deslizar el dedo inmediatamente después de un gesto de pellizco
+• Cuando seleccionas un recorrido en una región que no has descargado, un botón te permite descargar el mapa
+• Si no se puede reanudar una descarga, la aplicación explica el motivo y ofrece la opción de activar los datos móviles cuando sea necesario
+• Se ha corregido un fallo que podía producirse al actualizar o eliminar un mapa
+• Si un servidor deja de responder durante la descarga de un mapa, la aplicación prueba con el siguiente servidor lo antes posible
+• Nombres mejorados para telecabinas, telesillas y otros remontes en persa, árabe, ruso y ucraniano
 
-## Trazas
-• Se ha añadido un icono con forma de ojo para ocultar trazas individuales
-• Se han corregido errores y se ha mejorado el registro de trazas
-• Se ha corregido la importación de archivos KMB
+## Lugares y edición
+• El horario semanal de apertura ahora comienza hoy y muestra franjas horarias separadas para los locales que cierran a la hora del almuerzo
+• El mapa muestra ahora los nombres de los complejos de aparcamientos
+• El nombre del lugar sigue visible en su ficha después de editar un marcador
+• El campo «Piso» ahora explica que la planta baja es el 0
+• Se han solucionado los fallos al añadir un lugar que requiere la descarga de un mapa y al abrir el menú tras cerrar «Capas»
 
-## Buscar
-• Se han corregido los problemas de búsqueda cuando el área visible del mapa cruza el meridiano de 180° (±180° de longitud).
-• Se ha restablecido la búsqueda por categorías en Spotlight
-
-## Interfaz de usuario
-• El horario de apertura muestra ahora «Mediodía» para las 12:00 y «Medianoche» para las 00:00 o las 24:00
-• Se han corregido varios errores y se ha mejorado la interfaz de usuario
-• Se han corregido las traducciones al inglés, francés y asturiano
-• Se ha añadido la posibilidad de seleccionar y escuchar una muestra de la voz de navegación instalada
+Notas completas de la versión en organicmaps.app/es/news

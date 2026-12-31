@@ -59,9 +59,6 @@ NS_SWIFT_NAME(Settings)
 + (void)setPowerManagement:(MWMSettingsPowerManagement)powerManagement;
 + (BOOL)isPowerManagementMaximum;
 
-+ (BOOL)isTrackWarningAlertShown;
-+ (void)setTrackWarningAlertShown:(BOOL)shown;
-
 + (NSString *)donateUrl;
 + (BOOL)isNY;
 

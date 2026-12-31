@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <item name="match_parent" type="dimen">-1</item>
-  <dimen name="track_circle_size">40dp</dimen>
+  <dimen name="color_circle_size">40dp</dimen>
   <dimen name="select_color_circle_size">24dp</dimen>
   <dimen name="bookmark_icon_size">24dp</dimen>
   <dimen name="dp_400">400dp</dimen>
@@ -91,6 +91,7 @@
   <dimen name="corner_radius_pill">28dp</dimen>
   <dimen name="bottom_sheet_corner_radius">24dp</dimen>
   <dimen name="dialog_corner_radius">24dp</dimen>
+  <dimen name="settings_card_corner_radius">@dimen/bookmark_card_corner_radius</dimen>
   <!-- Matches the pill-rounded fields of the bookmark editor (MwmWidget.TextInput.Filled). -->
   <dimen name="bookmark_card_corner_radius">28dp</dimen>
   <!-- Clamped to half the bar's height, whatever it grows to. -->
@@ -200,6 +201,7 @@
   <!--   Routing Bottom Buttons -->
   <dimen name="routing_bottom_buttons_padding">10dp</dimen>
   <dimen name="routing_bottom_buttons_max_height">70dp</dimen>
+  <dimen name="routing_bottom_button_size">40dp</dimen>
 
 
   <!-- Placeholder-->

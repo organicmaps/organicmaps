@@ -9,6 +9,7 @@ FOUNDATION_EXPORT const unsigned char CoreApiVersionString[];
 #import <CoreApi/DeepLinkParser.h>
 #import <CoreApi/DeepLinkSearchData.h>
 #import <CoreApi/Logger.h>
+#import <CoreApi/MWMArea.h>
 #import <CoreApi/MWMBookmark.h>
 #import <CoreApi/MWMBookmarkGroup.h>
 #import <CoreApi/MWMBookmarksManager.h>
@@ -21,7 +22,6 @@ FOUNDATION_EXPORT const unsigned char CoreApiVersionString[];
 #import <CoreApi/MWMMapNodeAttributes.h>
 #import <CoreApi/MWMMapOverlayManager.h>
 #import <CoreApi/MWMMapSearchResult.h>
-#import <CoreApi/MWMMapUpdateInfo.h>
 #import <CoreApi/MWMNetworkPolicy.h>
 #import <CoreApi/MWMSearchFrameworkHelper.h>
 #import <CoreApi/MWMStorage.h>

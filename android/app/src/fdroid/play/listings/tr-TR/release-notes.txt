@@ -1,9 +1,9 @@
-• OSM verileri: 28 Eylül; Wikipedia verileri: 21 Eylül
-• Alternatif rotalar ve tahmini varış süreleri iyileştirildi
-• Yeni ayar, ara durak sırasını optimize eder
-• Yeni düğmeler, planlanan bir rotaya durak ekler veya mevcut durakları değiştirir
-• Seçilen alternatif rota, navigasyon sırasında seçili kalır
-• İz kaydı düzeltildi ve iyileştirildi
-• KMB dosyası içe aktarma sorunu düzeltildi
-• Kullanıcı arayüzü iyileştirmeleri ve düzeltmeler
-…daha fazla ayrıntı için omaps.org/tr/news
+• Haritada veya yükseklik profilinde başlangıç noktasını seçip kayıtlı izi istediğiniz yönde takip edin
+• Daha hızlı arama, ABD ve Kanada'da daha iyi adres sonuçları
+• OSM verileri: 2 Aralık
+• Yürürken veya bisikletle merdivenlerden, bisikletle ise asfaltsız yollardan kaçının
+• Yürüyüşlerdeki zorlu yollar: uyarılar ve bunları önleme seçeneği
+• Daha iyi iz kaydı ve GPS kurtarma
+• Android Auto düzeltmeleri
+• Daha hızlı, daha akıcı harita animasyonları
+Ayrıntılar: omaps.org/tr/news

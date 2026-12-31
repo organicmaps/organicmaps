@@ -229,13 +229,13 @@ using namespace storage;
     LOG(LERROR, ("editTrack called for non-track object"));
     return;
   }
-  EditTrackViewController * editTrackController =
-      [[EditTrackViewController alloc] initWithTrackId:data.trackData.trackId
-                                        editCompletion:^(BOOL edited) {
-                                          if (!edited)
-                                            return;
-                                          [MWMFrameworkHelper updatePlacePageData];
-                                        }];
+  EditTrackOrAreaViewController * editTrackController =
+      [[EditTrackOrAreaViewController alloc] initWithTrackId:data.trackData.trackId
+                                              editCompletion:^(BOOL edited) {
+                                                if (!edited)
+                                                  return;
+                                                [MWMFrameworkHelper updatePlacePageData];
+                                              }];
   [[MapViewController sharedController].navigationController pushViewController:editTrackController animated:YES];
 }
 
@@ -244,21 +244,9 @@ using namespace storage;
   [self.ownerViewController openFullPlaceDescriptionWithHtml:htmlString];
 }
 
-- (void)avoidDirty
+- (void)avoidRoadType:(MWMRoadType)type
 {
-  [MWMRouter avoidRoadTypeAndRebuild:MWMRoadTypeDirty];
-  [self closePlacePage];
-}
-
-- (void)avoidFerry
-{
-  [MWMRouter avoidRoadTypeAndRebuild:MWMRoadTypeFerry];
-  [self closePlacePage];
-}
-
-- (void)avoidToll
-{
-  [MWMRouter avoidRoadTypeAndRebuild:MWMRoadTypeToll];
+  [MWMRouter avoidRoadTypeAndRebuild:type];
   [self closePlacePage];
 }
 

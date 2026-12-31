@@ -91,6 +91,11 @@
   return [self.manager tracksForGroup:self.categoryId];
 }
 
+- (NSArray<MWMArea *> *)areas
+{
+  return [self.manager areasForGroup:self.categoryId];
+}
+
 - (BOOL)isHtmlDescription
 {
   return [self.manager isHtmlDescription:self.categoryId];

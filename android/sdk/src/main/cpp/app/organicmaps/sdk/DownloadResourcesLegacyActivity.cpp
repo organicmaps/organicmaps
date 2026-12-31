@@ -42,6 +42,8 @@ static std::vector<platform::CountryFile> g_filesToDownload;
 static uint64_t g_totalDownloadedBytes;
 static uint64_t g_totalBytesToDownload;
 static std::shared_ptr<downloader::HttpRequest> g_currentRequest;
+// The destination is reserved while waiting for the server list too.
+static std::shared_ptr<jobject> g_pendingRequest;
 
 }  // namespace
 
@@ -50,6 +52,9 @@ extern "C"
 JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGetBytesToDownload(JNIEnv * env,
                                                                                                  jclass clazz)
 {
+  if (g_currentRequest || g_pendingRequest)
+    return ERR_FILE_IN_PROGRESS;
+
   // clear all
   g_filesToDownload.clear();
   g_totalBytesToDownload = 0;
@@ -84,8 +89,6 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeGe
     default: res = static_cast<jint>(g_totalBytesToDownload);
     }
   }
-
-  g_currentRequest.reset();
 
   if (status == WAS_MOVED)
   {
@@ -141,6 +144,7 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeSt
 {
   using namespace std::placeholders;
 
+  CHECK(!g_pendingRequest && !g_currentRequest, ());
   if (g_filesToDownload.empty())
     return ERR_NO_MORE_FILES;
 
@@ -149,8 +153,13 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeSt
   auto const & storage = g_framework->GetStorage();
   downloader->SetDataVersion(storage.GetCurrentDataVersion());
 
-  downloader->EnsureMetaConfigReady([&storage, ptr = jni::make_global_ref(listener)]()
+  g_pendingRequest = jni::make_global_ref(listener);
+  downloader->EnsureMetaConfigReady([&storage, pending = std::weak_ptr(g_pendingRequest)]()
   {
+    auto const ptr = pending.lock();
+    if (!ptr)
+      return;
+    g_pendingRequest.reset();
     auto const & curFile = g_filesToDownload.back();
     auto const fileName = curFile.GetFileName(MapFileType::Map);
     LOG(LINFO, ("Downloading file", fileName));
@@ -159,6 +168,13 @@ JNIEXPORT jint Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeSt
         downloader->MakeUrlListLegacy(fileName), storage.GetFilePath(curFile.GetName(), MapFileType::Map),
         curFile.GetRemoteSize(), std::bind(&DownloadFileFinished, ptr, _1), std::bind(&DownloadFileProgress, ptr, _1),
         false));
+    // Until #14553 guarantees completion, an open failure can return null without a callback.
+    if (!g_currentRequest)
+    {
+      auto * env = jni::GetEnv();
+      auto const onFinish = jni::GetMethodID(env, *ptr, "onFinish", "(I)V");
+      env->CallVoidMethod(*ptr, onFinish, ERR_DISK_ERROR);
+    }
   });
 
   return ERR_FILE_IN_PROGRESS;
@@ -168,6 +184,7 @@ JNIEXPORT void Java_app_organicmaps_sdk_DownloadResourcesLegacyActivity_nativeCa
                                                                                                 jclass clazz)
 {
   LOG(LDEBUG, ("cancelCurrentFile, currentRequest=", g_currentRequest));
+  g_pendingRequest.reset();
   g_currentRequest.reset();
 }
 }

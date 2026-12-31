@@ -52,6 +52,7 @@ class EditBookmarkFragment :
     private var deleted: Boolean = false
 
     private val trackTarget: TrackEditTarget? get() = target as? TrackEditTarget
+    private val hideableTarget: HideableEditTarget? get() = target as? HideableEditTarget
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,7 +79,7 @@ class EditBookmarkFragment :
         tvBookmarkGroup = view.findViewById<TextInputEditText>(R.id.tv__bookmark_set)
             .apply { setOnClickListener { selectBookmarkSet() } }
         ivColor = view.findViewById(R.id.iv__bookmark_color)
-        ivVisibility = view.findViewById<ImageView>(R.id.iv__track_visibility)
+        ivVisibility = view.findViewById<ImageView>(R.id.iv__visibility)
             .apply { setOnClickListener { toggleVisibility() } }
         toolbar = view.findViewById(R.id.toolbar)
         nestedScrollView = view.findViewById(R.id.edit_bookmark_scroll)
@@ -105,10 +106,11 @@ class EditBookmarkFragment :
         val loaded: EditTarget? = when (kind) {
             TargetKind.BOOKMARK -> BookmarkManager.INSTANCE.getBookmarkInfo(id)?.let(::BookmarkEditTarget)
             TargetKind.TRACK -> BookmarkManager.INSTANCE.getTrack(id)?.let(::TrackEditTarget)
+            TargetKind.AREA -> BookmarkManager.INSTANCE.getAreaInfo(id)?.let(::AreaEditTarget)
         }
         return loaded?.also { t ->
             t.color = savedInstanceState?.getInt(STATE_COLOR, t.color) ?: t.color
-            if (t is TrackEditTarget && savedInstanceState != null) {
+            if (t is HideableEditTarget && savedInstanceState != null) {
                 t.stagedVisibility = savedInstanceState.getBoolean(STATE_VISIBLE, t.stagedVisibility)
             }
         }
@@ -204,30 +206,30 @@ class EditBookmarkFragment :
     }
 
     private fun confirmDelete() {
-        val t = trackTarget
-        if (t == null) {
+        val t = target
+        if (t == null || t is BookmarkEditTarget) {
             deleteAndDismiss()
             return
         }
         DeleteConfirmationDialogFragment.showDialog(
             childFragmentManager,
-            getString(R.string.delete_track_dialog_title, t.name),
+            getString(R.string.delete_item_dialog_title, t.displayName(requireContext())),
         )
     }
 
     private fun toggleVisibility() {
-        val t = trackTarget ?: return
+        val t = hideableTarget ?: return
         t.stagedVisibility = !t.stagedVisibility
         refreshVisibility()
     }
 
     private fun refreshVisibility() {
-        val t = trackTarget
+        val t = hideableTarget
         ivVisibility.isVisible = t != null
         if (t == null) return
         ivVisibility.setImageResource(if (t.stagedVisibility) R.drawable.ic_show else R.drawable.ic_hide)
         ivVisibility.contentDescription =
-            getString(if (t.stagedVisibility) R.string.hide_track else R.string.show_track)
+            getString(if (t.stagedVisibility) t.hideDescriptionRes else t.showDescriptionRes)
     }
 
     override fun onCancel(dialog: DialogInterface) {
@@ -250,7 +252,7 @@ class EditBookmarkFragment :
         if (!t.isDirty(newName, newDescription, bookmarkCategory)) return
         val movedFromCategory = t.save(newName, newDescription, bookmarkCategory)
         setEditResult(t, ACTION_SAVED, movedFromCategory)
-        trackTarget?.applyStagedVisibility()
+        hideableTarget?.applyStagedVisibility()
     }
 
     private fun setEditResult(t: EditTarget, action: String, movedFromCategory: Boolean = false) {
@@ -279,7 +281,7 @@ class EditBookmarkFragment :
         super.onSaveInstanceState(outState)
         outState.putParcelable(STATE_BOOKMARK_CATEGORY, bookmarkCategory)
         target?.let { outState.putInt(STATE_COLOR, it.color) }
-        trackTarget?.let { outState.putBoolean(STATE_VISIBLE, it.stagedVisibility) }
+        hideableTarget?.let { outState.putBoolean(STATE_VISIBLE, it.stagedVisibility) }
     }
 
     private fun selectBookmarkSet() {
@@ -327,7 +329,7 @@ class EditBookmarkFragment :
         refreshCategory()
     }
 
-    private enum class TargetKind { BOOKMARK, TRACK }
+    private enum class TargetKind { BOOKMARK, TRACK, AREA }
 
     companion object {
         const val REQUEST_KEY = "EditBookmarkFragmentResult"
@@ -353,6 +355,10 @@ class EditBookmarkFragment :
         @JvmStatic
         fun editTrack(categoryId: Long, trackId: Long, manager: FragmentManager) =
             show(manager, argsFor(TargetKind.TRACK, categoryId, trackId))
+
+        @JvmStatic
+        fun editArea(categoryId: Long, areaId: Long, manager: FragmentManager) =
+            show(manager, argsFor(TargetKind.AREA, categoryId, areaId))
 
         private fun argsFor(kind: TargetKind, categoryId: Long, id: Long): Bundle = bundleOf(
             EXTRA_KIND to kind.name,

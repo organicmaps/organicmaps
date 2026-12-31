@@ -45,9 +45,6 @@
 "close" = "Užverti";
 "download" = "Atsiųsti";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Tęsti";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Naujo sąrašo pridėjimas";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Žymės ir trasos";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Pavadinimas";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Adresas";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Trasos";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Zonos";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Be pavadinimo";
 
 /* Length of track in cell that describes route */
 "length" = "Ilgis";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "El. paštas arba naudotojo vardas";
-"level" = "Aukštas";
 "downloader_delete_map_dialog" = "Visi jūsų žemėlapio pakeitimai bus pašalinti kartu su žemėlapiu.";
 "downloader_update_maps" = "Naujinti žemėlapius";
 "downloader_search_field_hint" = "Rasti žemėlapį";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Vengti keltų";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Vengti sudėtingų takų";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Vengti laiptų";
 "avoid_motorways" = "Vengti greitkelių";
 "unable_to_calc_alert_title" = "Nepavyko apskaičiuoti maršruto";
 "unable_to_calc_alert_subtitle" = "Deja, nepavyko rasti maršruto. Tikėtina, jog taip yra dėl jūsų pasirinktų parinkčių arba trūkstamų „OpenStreetMap“ duomenų. Pakeiskite parinktis ir bandykite dar kartą.";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "Jūsų pastaba bus nusiųsta į „OpenStreetMap“";
 "text_more_button" = "…daugiau";
 "refresh" = "Naujinti";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Išjungti paskiausiai keliautų trasų įrašymą?";
-"off_recent_track_background_button" = "Išjungti";
-"recent_track_background_dialog_message" = "„Organic Maps“ naudoja jūsų vietos duomenis fone, kad įrašytų jūsų paskiausiai keliautą trasą.";
 "general_settings" = "Bendrieji nustatymai";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "Nusileidimas";
 "elevation_profile_min_elevation" = "Min. aukštis";
 "elevation_profile_max_elevation" = "Maks. aukštis";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Pradėkite judėti, kad matytumėte aukščio profilį";
 "isolines_toast_zooms_1_10" = "Priartinkite, jei norite patyrinėti izolinijas";
 "downloader_loading_ios" = "Atsiunčiama";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Trasa tuščia – nėra ką įrašyti";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Redaguoti zoną";
 "downloader_updating_ios" = "Naujinama";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Ar tikrai norite pašalinti šią trasą?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Pašalinti šį trasos įrašą?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Tęsti įrašymą";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Trasos pavadinimas";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "Rodyti trasą";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Paslėpti zoną";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Rodyti zoną";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Žemėlapis";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Pasiektas maksimalus stotelių skaičius";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Nepavyko išsaugoti maršruto kaip trasos";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Slinkite ir keiskite žemėlapio mastelį, kad nustatytumėte kryžiuko padėtį";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Apgręžti maršrutą";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Įveskite teisingą aukšto numerį";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Aukštas (pirmas aukštas yra 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Naviguoti";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Pasirinktas taškas";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Atkarpos pradžia";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Atkarpos pabaiga";
+
+/* Track start point label. */
+"navigate_track_start" = "Trasos pradžia";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Trasos pabaiga";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Šia kryptimi trasos nebeliko. Pasirinkite kitą tašką.";

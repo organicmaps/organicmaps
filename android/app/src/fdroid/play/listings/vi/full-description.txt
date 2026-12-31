@@ -1,6 +1,6 @@
 Organic Maps là ứng dụng bản đồ ngoại tuyến nhanh, chi tiết và dẫn đường GPS dành cho du lịch, đi bộ đường dài, trekking và các chuyến phiêu lưu bằng xe đạp. Lập kế hoạch, nhập và ghi lại lộ trình, đồng thời tận hưởng điều hướng mượt mà mà không tốn pin hay cần kết nối Internet. Khám phá địa điểm và điều hướng an toàn trong mọi hành trình ngoài trời và chuyến du lịch khắp thế giới. Ứng dụng cho phép tải bản đồ không giới hạn và cập nhật hai lần mỗi tháng. Dựa trên OpenStreetMap, được xây dựng bởi cộng đồng tình nguyện, ưu tiên quyền riêng tư, 100% ngoại tuyến và hoàn toàn miễn phí.
 
-<b>NGOẠI TUYẾN:</b> Ứng dụng hoạt động 100% ngoại tuyến — bao gồm tìm kiếm và dẫn đường. Bạn có thể xem bản đồ và điều hướng mà không cần Internet, giúp tiết kiệm dữ liệu di động và chi phí chuyển vùng. Không có truyền dữ liệu nền, nên pin của bạn sẽ dùng được lâu hơn.
+<b>NGOẠI TUYẾN:</b> Ứng dụng hoạt động 100% ngoại tuyến — bao gồm tìm kiếm và dẫn đường. Bạn có thể xem bản đồ và điều hướng mà không cần Internet, giúp tiết kiệm dữ liệu di động và chi phí chuyển vùng.
 
 <b>NHANH:</b> Phóng to/thu nhỏ, tìm kiếm và tính toán lộ trình đều cực kỳ nhanh.
 
@@ -15,6 +15,8 @@ Organic Maps là ứng dụng bản đồ ngoại tuyến nhanh, chi tiết và 
 <b>KHÁM PHÁ ĐỊA ĐIỂM:</b> Tìm kiếm theo địa chỉ, tên hoặc danh mục; khám phá hàng triệu địa điểm và xem thông tin chi tiết như giờ mở cửa, bài viết Wikipedia, khả năng tiếp cận xe lăn và nhiều thông tin hữu ích khác.
 
 <b>ĐIỀU HƯỚNG GPS:</b> Hướng dẫn bằng giọng nói với chỉ đường từng bước. Tạo lộ trình đi bộ, trekking, đi xe đạp hoặc lái xe — bao gồm lộ trình giữa các thành phố, quốc gia và nhiều điểm dừng. Hỗ trợ Android Auto.
+
+<b>WEAR OS:</b> Xem chỉ đường từ điện thoại ngay trên đồng hồ.
 
 <b>ĐƯỜNG MÒN ĐI BỘ & XE ĐẠP TOÀN CẦU:</b> Bật các lớp bản đồ đặc biệt để khám phá các tuyến đi bộ và đạp xe phổ biến trên toàn thế giới từ OpenStreetMap. Chuyển đổi để xem tuyến xe đạp, MTB và các đường mòn đi bộ chính thức.
 

@@ -1,9 +1,9 @@
-• OSM: 28 Setyembre; Wikipedia: 21 Setyembre
-• Mas mahusay na alternatibong ruta at pagtataya ng pagdating
-• Bagong setting na nag-o-optimize sa pagkakasunod-sunod ng mga hintuan
-• Ang mga bagong pindutan ay nagdaragdag o pumapalit ng mga hintuan sa mga planadong ruta
-• Ang napiling alternatibong ruta ay pinananatili habang nagna-navigate
-• Mga pag-aayos at pagpapabuti sa pagre-record ng track
-• Naayos ang pag-import ng KMB
-• Pag-aayos at pagpapabuti ng UI
-…mas marami sa omaps.org/news
+• Piliin sa mapa o profile ng taas kung saan susundan ang naka-save na track sa alinmang direksiyon
+• Mas mabilis ang paghahanap, mas tumpak ang mga address sa US at Canada
+• OSM data: 2 Disyembre
+• Iwasan ang hagdan sa paglakad o pagbisikleta at di-aspaltadong daan sa pagbisikleta
+• Nakalagay sa ruta ang mahihirap na landas na puwedeng iwasan
+• Mas maayos na pagrekord ng track at pagbawi ng GPS
+• Mga ayos sa Android Auto
+• Mas mabilis at makinis na galaw ng mapa
+Higit pa: omaps.org/news

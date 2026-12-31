@@ -1,33 +1,39 @@
-## Ruteplanlægning
-• Forbedrede alternative ruter og deres forventede ankomsttider
-• Der er tilføjet knapper til at tilføje eller erstatte et stop på en planlagt rute
-• Der er tilføjet en indstilling til at optimere rækkefølgen af rutens mellemstop
-• Den valgte alternative rute bevares nu, når navigationen genberegner ruten
-• Rækkefølgen af rutens stop genoprettes nu efter genstart af appen
+## Spor og bogmærker
+• NYT! Følg en gemt spor. Tryk på »Naviger« og vælg dit startpunkt på kortet eller højdeprofilen
+• Vend retningen i planlæggeren og se stigningen og faldet for det kommende afsnit
+• Tryk på en vandre- eller cykelrute på kortet for at følge den uden først at gemme den
+• Retningspile vises kun på det valgte spor eller den valgte sti
+• Træk langs højdeprofilen for at holde det valgte punkt synligt på kortet, selv på lange spor og ruter
+• Løste problemer med optagede spor
+• Importerede spor bevarer brugbare afsnit, selv når tidsstemplerne er ufuldstændige
+• Når du bogmærker et sted, der er åbnet via et geolink, bevarer bogmærket det brugerdefinerede navn fra linket
 
-## Kort
-• OpenStreetMap-data pr. 28. september
-• Wikipedia-data pr. 21. september
-• Vandreservoirer er nu synlige, når man zoomer længere ud
-• Vandtunneler vises ikke længere på kortet
-• Ikonerne for Suzhou Metro-stationer og indgange er blevet rettet
-• Der er rettet sjældne tilfælde, hvor etiketterne skiftede position på metrokortlaget
+## Ruteplanlægning og navigation
+• NYT! Vandruter markerer vanskelige stier og veje, der er svære at se. Tryk på en advarsel for at se, hvor lang strækningen er, eller aktiver »Undgå krævende stier«
+• Aktivér »Undgå trapper«, når du går eller cykler. Cyklister kan også undgå uasfalterede veje
+• Højdekurven forbliver synlig, mens appen genberegner en vandre- eller cykelrute
+• Ruter, der er gemt som KML eller delt som KMZ, bevarer de ruteindstillinger, der blev brugt til at beregne dem
+• Rettet et nedbrud, når der skiftes til CarPlay, mens kortet er zoomet helt ind
+• Navigationen slutter, hvis du sletter det spor, du følger, eller den bogmærkeliste, det ligger i
+• Ruteberegninger er rettet, når en rute starter eller slutter midt på en vej med en betinget hastighedsbegrænsning
+• Fjernet en unødvendig opfordring til at opdatere højdekurver under kørsel
 
-## CarPlay
-• Der er tilføjet manøvreinstruktioner på understøttede head-up-displays (HUD'er) i biler og på CarPlay-dashboardet
-• CarPlay-knapper og søgning er rettet
+## Kort, søgning og downloads
+• OpenStreetMap-data pr. 2. december
+• Forbedret adressesøgning i USA og Canada. Søgningen er hurtigere overalt
+• Hurtigere kortanimationer
+• Rettelse af kortrulning nær polerne og ved at stryge umiddelbart efter en knibebevægelse
+• Når du vælger en spor i et område, du ikke har downloadet, kan du via en knap downloade kortet
+• Hvis en download ikke kan genstartes, forklarer appen hvorfor og tilbyder at aktivere mobildata, når det er nødvendigt
+• Rettet et nedbrud, der kunne opstå ved opdatering eller sletning af et kort
+• Hvis en server holder op med at svare under en kortdownload, prøver appen den næste server hurtigere
+• Forbedrede navne på gondoler, stolelifte og andre lifte på persisk, arabisk, russisk og ukrainsk
 
-## Spor
-• Der er tilføjet et øjeikon til at skjule enkelte spor
-• Rettede fejl og forbedret sporoptagelse
-• Import af KMB-filer er nu rettet
+## Steder og redigering
+• De ugentlige åbningstider starter nu med i dag og viser separate tidsintervaller for steder, der lukker til frokost
+• Kortet viser nu navne på garageanlæg
+• Stedsdetaljer: Titlen forbliver synlig, efter du har redigeret et bogmærke
+• Feltet »Etage« forklarer nu, at stueetagen er 0
+• Nedbrud ved tilføjelse af et sted, der kræver kortdownload, og ved åbning af menuen efter lukning af Lag er nu rettet
 
-## Søg
-• Rettelse af søgninger, når det synlige kortområde krydser 180°-meridianen (±180° længdegrad)
-• Kategorisøgning i Spotlight er genindført
-
-## Brugergrænseflade
-• Åbningstiderne viser nu »Middag« for kl. 12.00 og »Midnat« for kl. 00.00 eller 24.00
-• Forskellige fejl er rettet, og brugergrænsefladen er forbedret
-• Korrigerede oversættelser til engelsk, fransk og asturisk
-• Der er nu mulighed for at vælge en installeret navigationsstemme og lytte til en prøve af den
+Se de detaljerede udgivelsesnoter på organicmaps.app/news

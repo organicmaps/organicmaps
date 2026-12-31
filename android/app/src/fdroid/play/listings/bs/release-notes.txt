@@ -1,9 +1,9 @@
-• OSM podaci od 28. septembra, Wikipedija od 21. septembra
-• Poboljšane alternativne rute i njihova procijenjena vremena dolaska
-• Dodana je postavka za optimizaciju redoslijeda međutačaka na ruti
-• Dodata su dugmad za dodavanje ili zamjenu usputne tačke u planiranoj ruti
-• Odabrana alternativna ruta sada se čuva tokom navigacije
-• Popravljeno i poboljšano snimanje staze
-• Popravljen je uvoz KMB datoteka
-• Poboljšanja i ispravke korisničkog interfejsa
-…više detalja na omaps.org/news
+• Odaberite gdje ćete se na mapi ili profilu nadmorske visine priključiti na spremljenu stazu. Pratite je u bilo kojem smjeru
+• Bolja pretraga adresa u SAD-u i Kanadi. Brža pretraga svugdje
+• OpenStreetMap podaci od 2. decembra
+• Izbjegavajte stepenice pješice ili biciklom, i neasfaltirane ceste biciklom
+• Pješačke rute označavaju teške staze kako biste ih mogli izbjeći
+• Poboljšano snimanje staze i GPS oporavak
+• Popravci za Android Auto
+• Brže i glađe animacije karte
+Više na omaps.org/news

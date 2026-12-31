@@ -45,9 +45,6 @@
 "close" = "Sluit";
 "download" = "Downloaden";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "Ga verder";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "Voeg nieuwe groep toe";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "Bladwijzers en tracks";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "Naam";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "Adres";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "Tracks";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "Gebieden";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "Geen naam";
 
 /* Length of track in cell that describes route */
 "length" = "Lengte";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "E-mailadres of gebruikersnaam";
-"level" = "Verdieping";
 "downloader_delete_map_dialog" = "Alle wijzigingen aan de kaart zullen samen met de kaart worden verwijderd.";
 "downloader_update_maps" = "Update kaarten";
 "downloader_search_field_hint" = "Vind een kaart";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Vermijd veerboten";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Vermijd moeilijke paden";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Vermijd trappen";
 "avoid_motorways" = "Vermijd snelwegen";
 "unable_to_calc_alert_title" = "Kan route niet berekenen";
 "unable_to_calc_alert_subtitle" = "Helaas konden we geen route berekenen. Dit kan komen door uw gekozen opties of door incomplete OpenStreetMap-data. Wijzig de instellingen en probeer het opnieuw.";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "Je opmerking wordt verzonden naar OpenStreetMap";
 "text_more_button" = "…meer";
 "refresh" = "Update";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "Vastleggen van uw onlangs afgelegde route uitschakelen?";
-"off_recent_track_background_button" = "Schakel uit";
-"recent_track_background_dialog_message" = "Organic Maps gebruikt uw geografische positie op de achtergrond om uw onlangs afgelegde route vast te leggen.";
 "general_settings" = "Algemene instellingen";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "Daling";
 "elevation_profile_min_elevation" = "Min. hoogte";
 "elevation_profile_max_elevation" = "Max. hoogte";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Begin met bewegen om het hoogteprofiel te zien";
 "isolines_toast_zooms_1_10" = "Zoom in om hoogte/dal lijnen te bekijken";
 "downloader_loading_ios" = "Downloaden";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Route is leeg - niets om op te slaan";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "Gebied bewerken";
 "downloader_updating_ios" = "Updaten";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Weet u zeker dat u deze track wilt verwijderen?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "Deze track-opname verwijderen?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "Opname voortzetten";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "Trajectnaam";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "Route tonen";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "Gebied verbergen";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "Gebied tonen";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Kaart";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Het maximale aantal stops is bereikt";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "De route kon niet als track worden opgeslagen";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Verplaats en zoom in of uit op de kaart om het kruis te plaatsen";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "Route omkeren";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Voer een geldig verdiepingsnummer in";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Verdieping (begane grond is 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navigeren";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Geselecteerd punt";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Begin van het segment";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Einde van het segment";
+
+/* Track start point label. */
+"navigate_track_start" = "Begin van track";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Einde van track";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Er is in deze richting geen track meer over. Selecteer een ander punt.";

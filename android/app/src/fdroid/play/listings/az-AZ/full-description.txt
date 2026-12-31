@@ -1,44 +1,46 @@
-Organic Maps — səyahət, yürüş, trekking və velosiped macəraları üçün sürətli, ətraflı oflayn xəritə və GPS naviqasiya tətbiqidir. Marşrutlar planlaşdırın, idxal edin və qeyd edin, batareyanı tükətmədən və internet bağlantısı olmadan hamar naviqasiyadan zövq alın. Dünyanın hər yerində yerləri kəşf edin və açıq havada təhlükəsiz şəkildə naviqasiya edin. Tətbiq limitsiz xəritə yükləmələri və iki həftədə bir yeniləmələr təklif edir. OpenStreetMap əsaslı, könüllülər tərəfindən hazırlanmış, məxfilik yönümlü, 100% oflayn və tamamilə pulsuzdur.
+Organic Maps səyahət, piyada yürüş və velosiped səfərləri üçün ətraflı oflayn xəritələr və GPS naviqasiyası təklif edir. Marşrutlar planlaşdırın, trekləri idxal edin və yazın. İnternetə qoşulmadan və batareyanın enerjisini tez tükətmədən dünyanın hər yerində yolunuzu rahat tapın. İstədiyiniz qədər xəritə yükləyin və iki həftədən bir yeniləyin. Könüllülərin hazırladığı bu pulsuz tətbiq OpenStreetMap məlumatlarına əsaslanır, məxfiliyinizi qoruyur və tam oflayn işləyir.
 
-<b>OFLAYN:</b> Tətbiq 100% oflayn işləyir — axtarış və naviqasiya daxil olmaqla. Xəritəni internet olmadan araşdıra və naviqasiya edə bilərsiniz, bu da mobil internet və rouminq xərclərinə qənaət edir. Arxa planda məlumat ötürülmədiyi üçün batareyanız daha uzun dayanır.
+<b>OFLAYN:</b> İnternetə qoşulmadan xəritəyə baxın, axtarış edin və yolunuzu tapın. Mobil internet və rouminq xərclərinə qənaət edin.
 
-<b>SÜRƏTLİ:</b> Miqyaslama, axtarış və marşrut hesablamaları nəzərəçarpacaq dərəcədə sürətlidir.
+<b>SÜRƏTLİ:</b> Xəritənin miqyası tez dəyişir, axtarış və marşrut hesablamaları sürətlə aparılır.
 
-<b>ƏTRAFLI VƏ YENİLƏNƏN:</b> Xəritələr detallıdır və ayda iki dəfə yenilənir. Bir çox rəqiblərdən fərqli olaraq, onlar bina adları, skamyalar, yürüş cığırları və digər faydalı məlumatları ehtiva edir.
+<b>ƏTRAFLI XƏRİTƏLƏR:</b> Xəritələr ayda iki dəfə yenilənir. Bir çox tətbiqdə tapa bilməyəcəyiniz bina adlarını, skamyaları, piyada cığırlarını və digər faydalı məlumatları burada görə bilərsiniz.
 
-<b>OPENSTREETMAP ƏSASLI:</b> OpenStreetMap milyonlarla könüllü tərəfindən yaradılan və saxlanılan, viki-üslublu dünya xəritəsidir. Bu icmanın işi daha az xəritələnmiş bölgələrdə belə yüksək dəqiqlik təmin edir. Organic Maps OpenStreetMap məlumatlarını hər iki həftədən bir yeniləyir və xəritələrinizi aktual saxlayır. Nəsə çatışmırsa, siz özünüz OpenStreetMap-ə əlavə edə və xəritəni daha da yaxşılaşdıra bilərsiniz.
+<b>OPENSTREETMAP:</b> OpenStreetMap yaşadıqları ərazini yaxşı tanıyan milyonlarla könüllünün hazırladığı və yenilədiyi dünya xəritəsidir. Xüsusən də az xəritələnmiş bölgələrdə bu xəritə kommersiya xəritələrindən daha dəqiq və ətraflı ola bilər. Organic Maps iki həftədən bir OpenStreetMap-dən yeni məlumatlar alır. Xəritədə olmayan yerləri siz də OpenStreetMap-ə əlavə edə bilərsiniz.
 
-<b>MƏXFİLİK ÜSTÜNLÜYÜ:</b> Heç bir məlumat və identifikator toplanmır. Bu, məlumat sızması riskini aradan qaldırır və reklamlar və lazımsız bildirişlər olmadan təmiz, şəxsi xəritə təcrübəsi yaradır.
+<b>MƏXFİLİK:</b> Heç bir məlumat və ya identifikator toplamırıq. Xəritədən məlumat sızması riski, reklam və lazımsız bildirişlər olmadan istifadə edin.
 
-<b>Vacib XÜSUSİYYƏTLƏR</b>
+<b>ƏSAS FUNKSİYALAR</b>
 
-<b>YERLƏRİ KƏŞF EDİN:</b> Ünvan, ad və ya kateqoriya üzrə axtarın, milyonlarla POI tapın və iş saatları, Vikipediya məqalələri, əlçatanlıq və digər faydalı məlumatları görün.
+<b>YENİ YERLƏR KƏŞF EDİN:</b> Milyonlarla məkan arasında ünvana, ada və ya kateqoriyaya görə axtarış aparın. İş saatlarına baxın, Vikipediya məqalələrini oxuyun, təkərli oturacaqla girişin mümkün olub-olmadığını öyrənin.
 
-<b>GPS NAVİQASİYA:</b> Səsli, addım-addım naviqasiyadan istifadə edin. Gəzinti, yürüş, velosiped və avtomobil marşrutları yaradın — şəhərlər, ölkələr və çoxlu dayanacaqlar arasında. Metro və gündəlik gedişlər üçün ən yaxşı marşrutları tapın. Android Auto dəstəklənir.
+<b>GPS NAVİQATOR:</b> Hər döngədə səsli göstərişlər alın. Piyada gəzinti və yürüşlər, velosiped və avtomobil səfərləri üçün marşrutlar qurun. Şəhərlər və ölkələr arasında səfərlərə bir neçə dayanacaq əlavə edin. İctimai nəqliyyatla gündəlik gediş-gəlişinizi planlaşdırın. Android Auto dəstəklənir.
 
-<b>DÜNYANIN YÜRÜŞ VƏ VELOSEPED MARŞRUTLARI:</b> Xüsusi xəritə qatlarını aktiv edin və OpenStreetMap mənbəli məşhur yürüş və velosiped yollarını kəşf edin. Rəngli velosiped və MTB marşrutlarını, eləcə də rəsmi yürüş yollarını görmək üçün qatları dəyişin.
+<b>WEAR OS:</b> Telefonunuzdakı istiqamətləri saatınızda izləyin.
 
-<b>3D RELYEF VƏ DƏRİNLİKLƏR:</b> Dağların hündürlüyünü, dənizlərin dərinliyini və ətraflı izoxətləri görün. Hündürlüyü öyrənmək üçün xəritənin istənilən yerinə toxunun.
+<b>PİYADA VƏ VELOSİPED MARŞRUTLARI:</b> Xəritə qatlarını dəyişərək OpenStreetMap-dəki məşhur marşrutları kəşf edin. Dünyanın hər yerində rənglərlə işarələnmiş velosiped və dağ velosipedi (MTB) marşrutlarına, eləcə də rəsmi yürüş cığırlarına baxın.
 
-<b>İCTİMAİ NƏQLİYYAT:</b> İctimai nəqliyyatdan istifadə edərək marşrutları planlaşdıra bilərsiniz. Real vaxt cədvəllərinə dəstək hazırlanır.
+<b>3D RELYEF VƏ DƏRİNLİKLƏR:</b> Kölgələndirilmiş relyefə, dəniz dərinliklərinə və kontur xətlərinə baxın. Hündürlüyü öyrənmək üçün xəritədə istənilən nöqtəyə toxunun.
 
-<b>XƏRİTƏ ÜSLUBLARI:</b> Açıq hava, relyef xətləri, yürüş, velosiped və ya metro üçün uyğun xəritə üslubu seçin.
+<b>İCTİMAİ NƏQLİYYAT:</b> Metro, yüngül relsli nəqliyyat, avtobus və tramvayla səfərlərinizi planlaşdırın. Dayanacaqlarda marşrut nömrələrinə baxın. Cədvəlləri real vaxtda göstərmək üçün çalışırıq.
 
-<b>MARŞRUT QEYDİ:</b> Marşrutlarınızı və sevimli yerlərinizi qeyd edin, idxal edin, ixrac edin və paylaşın. KML, KMZ, GPX və GeoJSON formatlarını dəstəkləyir.
+<b>XƏRİTƏ ÜSLUBLARI:</b> Açıq hava, kontur xətləri, piyada yürüş, velosiped və metro qatlarından sizə uyğun olanı seçin.
 
-<b>VİKİPEDİYA MƏQALƏLƏRİ:</b> Xəritədə tapdığınız yerlər üçün Vikipediya məqalələrini oxuyun. Axtarışda “?wiki” yazaraq Vikipediya məqaləsi olan bütün yerləri tapın.
+<b>TREK YAZIN:</b> Keçdiyiniz yolu trek kimi yazın. Trekləri və sevimli yerlərinizi idxal edin, ixrac edin və paylaşın. KML, KMZ, GPX və GeoJSON formatları dəstəklənir.
 
-<b>XƏRİTƏ REDAKTORU:</b> Organic Maps-dən birbaşa OpenStreetMap-də çatışmayan yerləri əlavə edin və ya xəritəni redaktə edin.
+<b>VİKİPEDİYA MƏQALƏLƏRİ:</b> Xəritədə tapdığınız yerlər haqqında oxuyun. Vikipediya məqaləsi olan bütün yerləri görmək üçün axtarışa “?wiki” yazın.
 
-<b>TÜND REJİM:</b> Gecələri rahat istifadə üçün tünd rejimə keçin.
+<b>XƏRİTƏ REDAKTORU:</b> Birbaşa Organic Maps-dən OpenStreetMap-ə yeni yerlər əlavə edin və ya mövcud məlumatları düzəldin.
 
-Tətbiqi sınayın — 100% pulsuzdur, reklamsızdır, sürətlidir və tam oflayndır.
+<b>TÜND REJİM:</b> Gecə xəritəyə rahat baxmaq üçün tünd rejimə keçin.
 
-Organic Maps — yüzlərlə töhfəçinin iştirak etdiyi, açıq mənbəli, icma tərəfindən idarə olunan indie layihəsidir. Onlar yeni funksiyalar əlavə etməyə, problemləri həll etməyə, tərcümə etməyə və layihəni irəli aparmağa kömək edirlər.
+Sınayın — tətbiq pulsuzdur, reklamsızdır, sürətlidir və tam oflayn işləyir.
 
-Layihəni dəstəkləməyin digər yolları: https://organicmaps.app/contribute/
+Organic Maps açıq mənbəli, müstəqil icma layihəsidir. Yüzlərlə könüllü yeni funksiyalar hazırlayır, xətaları aradan qaldırır və tətbiqi tərcümə edir.
 
-Dürüst rəyləriniz bizi motivasiya edir! Suallarınız varsa, əlavə məlumat və FAQ üçün organicmaps.app saytını ziyarət edin.
+Layihəni necə dəstəkləyə bilərsiniz? https://organicmaps.app/contribute/
+
+Mağazada yazdığınız səmimi rəylər bizi həvəsləndirir! Əlavə məlumat və tez-tez verilən suallara cavablar üçün organicmaps.app saytına baxın.
 
 Instagram: @organicmaps.app
-Telegram: @OrganicMapsTR
+Telegram: @OrganicMapsApp

@@ -1,33 +1,39 @@
-## Reititys
-• Parannetut vaihtoehtoiset reitit ja niiden arvioidut saapumisajat
-• Lisätty painikkeet pysähdyksen lisäämiseksi tai korvaamiseksi suunnitellulla reitillä
-• Lisätty asetus reitin välipysähdysten järjestyksen optimoimiseksi
-• Valittu vaihtoehtoinen reitti säilyy nyt, kun navigointi laskee reitin uudelleen
-• Reittipysähdysten järjestys palautuu nyt sovelluksen uudelleenkäynnistyksen jälkeen
+## Reitit ja kirjanmerkit
+• UUTTA! Seuraa tallennettua reittiä. Napauta ”Navigoi” ja valitse lähtöpiste kartalta tai korkeusprofiilista
+• Käännä suunnan suunnittelutyökalussa ja katso edessä olevan osuuden korkeusnousu ja -lasku
+• Napauta kartalla näkyvää vaellus- tai pyöräilyreittiä seurataaksesi sitä tallentamatta sitä ensin
+• Suuntanuolet näkyvät vain valitulla reitillä tai polulla
+• Vedä korkeuskaaviota pitkin pitääksesi valitun pisteen näkyvissä kartalla, myös pitkien reittien ja reittisuunnitelmien kohdalla
+• Korjattuja ongelmia tallennettujen reittien kanssa
+• Tuodut reitit säilyttävät käyttökelpoiset osuudet, vaikka aikaleimat olisivat puutteellisia
+• Kun lisäät kirjanmerkin paikalle, joka on avattu geolinkistä, kirjanmerkki säilyttää linkin mukaisen mukautetun nimen
 
-## Kartta
-• OpenStreetMap-tiedot 28. syyskuuta
-• Wikipedia-tiedot 21. syyskuuta
-• Vesialtaat näkyvät nyt, kun karttaa loitonnetaan entisestään
-• Vesitunneleita ei enää näytetä kartalla
-• Korjattu Suzhou Metron asemien ja sisäänkäyntien kuvakkeet
-• Korjattu harvinaisia tapauksia, joissa merkinnät siirtyivät pois paikaltaan metrokarttakerroksessa
+## Reititys ja navigointi
+• UUTTA! Kävelyreitit merkitsevät vaikeita polkuja ja reittejä, joita on vaikea havaita. Napauta varoitusta nähdäksesi, kuinka pitkä kyseinen osuus on, tai ota käyttöön ”Vältä vaikeita polkuja”
+• Ota ”Vältä portaita” käyttöön kävellessäsi tai pyöräillessäsi. Pyöräilijät voivat myös välttää päällystämättömiä teitä
+• Korkeuskaavio pysyy näkyvissä, kun sovellus laskee kävely- tai pyöräilyreitin uudelleen
+• KML-muodossa tallennetut tai KMZ-muodossa jaetut reitit säilyttävät niiden laskemisessa käytetyt reitityasetukset
+• Korjattu kaatuminen, joka ilmeni vaihdettaessa CarPlay-tilaan, kun kartta oli zoomattu täyteen
+• Ohjaus päättyy, jos poistat seuraamasi reitin tai sen sisältävän kirjanmerkkiluettelon
+• Korjattu reitin laskenta, kun reitti alkaa tai päättyy keskellä tietä, jolla on ehdollinen nopeusrajoitus
+• Poistettu tarpeeton kehotus päivittää korkeuskäyrät ajon aikana
 
-## CarPlay
-• Lisätty ajo-ohjeet tuetuille auton head-up-näytöille (HUD) ja CarPlay-kojelautaan
-• CarPlay-painikkeet ja haku on korjattu
+## Kartta, haku ja lataukset
+• OpenStreetMap-tiedot joulukuun 2. päivän tilanteen mukaan
+• Parannettu osoitehaku Yhdysvalloissa ja Kanadassa. Haku on nopeampaa kaikkialla
+• Nopeammat kartta-animaatiot
+• Korjattu kartan vieritys napojen lähellä ja pyyhkäisyn yhteydessä heti puristeleikkauksen jälkeen
+• Kun valitset reitin alueelta, jota et ole ladannut, voit ladata kartan painikkeen avulla
+• Jos latausta ei voi käynnistää uudelleen, sovellus selittää syyn ja ehdottaa mobiilidatan käyttöönottoa tarvittaessa
+• Korjattu kaatuminen, joka saattoi ilmetä karttaa päivitettäessä tai poistettaessa
+• Jos palvelin lakkaa vastaamasta kartan latauksen aikana, sovellus yrittää seuraavaa palvelinta aikaisemmin
+• Parannetut nimet gondoleille, tuolihisseille ja muille hisseille persiaksi, arabiaksi, venäjäksi ja ukrainaksi
 
-## Jäljet
-• Lisätty silmäkuvake yksittäisten jälkien piilottamista varten
-• Korjattu virheitä ja parannettu jälkien tallennusta
-• KMB-tiedostojen tuonti on korjattu
+## Paikat ja muokkaus
+• Viikoittaiset aukioloajat alkavat nyt tänään ja näyttävät erilliset aikavälit paikoille, jotka sulkeutuvat lounastauon ajaksi
+• Kartalla näkyy nyt autotallikompleksien nimet
+• Paikan nimi pysyy näkyvissä paikan tiedoissa kirjanmerkin muokkaamisen jälkeen
+• ”Kerros”-kentässä selitetään nyt, että pohjakerros on 0
+• Korjattu kaatumiset, kun lisätään paikka, joka vaatii kartan lataamista, ja kun avataan valikko kerrosten sulkemisen jälkeen
 
-## Haku
-• Korjattu hakutoiminto tilanteissa, joissa näkyvä kartta-alue ylittää 180°:n meridiaanin (pituusaste ±180°)
-• Kategoriahaku on palautettu Spotlightiin
-
-## Käyttöliittymä
-• Aukioloajoissa näytetään nyt ”Keskipäivä” klo 12.00 ja ”Keskiyö” klo 00.00 tai 24.00.
-• Korjattu useita virheitä ja parannettu käyttöliittymää
-• Korjattuja englannin-, ranskan- ja asturiankielisiä käännöksiä
-• Lisätty tuki asennetun navigointiäänen valintaan ja ääninäytteen kuunteluun
+Katso yksityiskohtaiset julkaisutiedot osoitteessa organicmaps.app/news

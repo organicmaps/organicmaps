@@ -1,9 +1,9 @@
-• OSM: 28 sentyabr; Wikipedia: 21 sentyabr
-• Daha yaxşı alternativ marşrutlar və gəliş təxminləri
-• Yeni parametr dayanacaqların sırasını optimallaşdırır
-• Yeni düymələr planlaşdırılmış marşrutlardakı dayanacaqları əlavə edir və ya əvəz edir
-• Seçilmiş alternativ marşrut naviqasiya zamanı saxlanılır
-• Trek yazılmasında düzəlişlər və təkmilləşdirmələr
-• KMB idxalı düzəldildi
-• UI düzəlişləri və təkmilləşdirmələri
-…daha çox omaps.org/news
+• Xəritə və ya yüksəklik qrafikində başlanğıcı seçib saxlanmış treki hər iki istiqamətdə izləyin
+• ABŞ və Kanadada ünvan axtarışı təkmilləşdi. Axtarış hər yerdə sürətləndi
+• OSM məlumatları: 2 dekabr
+• Piyada və ya velosipedlə pilləkənlərdən, velosipedlə isə asfalt olunmamış yollardan yayın
+• Piyada marşrutlarında çətin cığırlar göstərilir və onlardan yan keçmək olur
+• Trek yazısı və GPS bərpası yaxşılaşdı
+• Android Auto düzəlişləri
+• Daha sürətli və axıcı animasiyalar
+Ətraflı: omaps.org/news

@@ -84,6 +84,9 @@ public class MapView extends SurfaceView
       mMap = new Map(displayType);
     }
     getHolder().addCallback(new SurfaceHolderCallback());
+    // Keeps the map out of the window's transparent region hint: the hint is updated only on layout,
+    // so a view moved over the map without one (a sliding bottom sheet) would stay hidden.
+    setWillNotDraw(false);
   }
 
   /**

@@ -189,14 +189,20 @@
     <string name="osm_log_out_confirmation">Ar tikrai norite atsijungti nuo „OpenStreetMap“ paskyros?</string>
     <!-- Title for tracks category in bookmarks manager -->
     <string name="tracks_title">Trasos</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Zonos</string>
+    <!-- Placeholder for an imported polygon area without a name. -->
+    <string name="unnamed_area">Be pavadinimo</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Ilgis</string>
     <string name="share_my_location">Bendrinti mano vietą</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">Bendrieji nustatymai</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">Informacija</string>
     <string name="prefs_group_route">Navigacija</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">Žemėlapiai ir duomenys</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">Išplėstiniai</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">Mygtukai „+“ ir „-“ žemėlapyje</string>
     <string name="pref_zoom_summary">Rodyti žemėlapyje</string>
@@ -421,8 +427,6 @@
     <string name="select_cuisine">Pasirinkite virtuvę</string>
     <!-- login text field -->
     <string name="email_or_username">El. paštas arba naudotojo vardas</string>
-    <string name="editor_add_phone">Pridėti telefono numerį</string>
-    <string name="level">Aukštas</string>
     <!-- Building level -->
     <string name="level_value_generic">Aukštas: %s</string>
     <string name="downloader_delete_map_dialog">Visi jūsų žemėlapio pakeitimai bus pašalinti kartu su žemėlapiu.</string>
@@ -573,6 +577,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Toks pavadinimas jau naudojamas</string>
     <string name="bookmarks_error_message_list_name_already_taken">Įveskite kitą pavadinimą</string>
     <string name="please_wait">Luktelėkite…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefono numeris</string>
     <string name="profile">„OpenStreetMap“ profilis</string>
     <plurals name="bookmarks_detect_message">
@@ -661,6 +666,10 @@
     <string name="avoid_unpaved">Vengti negrįstų kelių</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">Vengti keltų</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">Vengti sudėtingų takų</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">Vengti laiptų</string>
     <string name="avoid_motorways">Vengti greitkelių</string>
     <string name="unable_to_calc_alert_title">Nepavyko apskaičiuoti maršruto</string>
     <string name="unable_to_calc_alert_subtitle">Deja, nepavyko rasti maršruto. Tikėtina, jog taip yra dėl jūsų pasirinktų parinkčių arba trūkstamų „OpenStreetMap“ duomenų. Pakeiskite parinktis ir bandykite dar kartą.</string>
@@ -707,6 +716,10 @@
     <string name="moreyear_ago_sorttype">Virš metų senumo</string>
     <string name="near_me_sorttype">Netoliese</string>
     <string name="others_sorttype">Kitkas</string>
+    <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
+    <string name="navigation_start_error">Nepavyko paleisti navigacijos. Bandykite dar kartą.</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Maršruto planavimas nepavyko</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Dabar uždaryta</string>
     <string name="opens_tomorrow_at">Atsidaro rytoj %s</string>
@@ -846,8 +859,8 @@
     <string name="outdoor_seating">Sėdimosios vietos lauke</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Tikslesnei navigacijai pasiekti, rekomenduojame išjungti energijos taupymo veikseną telefono akumuliatoriaus nustatymuose.</string>
-    <!-- Title of the one-time warning about battery optimization when starting track recording on Android. -->
-    <string name="background_recording_warning_title">Įspėjimas apie įrašymą fone</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Trasos įrašymas gali nutrūkti</string>
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Kad trasos įrašymas nenutrūktų išjungus ekraną, išjunkite „Organic Maps“ akumuliatoriaus optimizavimą. „Samsung“ įrenginiuose įtraukite programėlę į sąrašą „Niekada nemiegančios programėlės“.</string>
     <!-- Prompt to start recording a track. -->
@@ -862,20 +875,22 @@
     <string name="error_no_file_manager_app">Nepavyko parodyti aplanko pasirinkimo dialogo, nes jūsų įrenginyje neįdiegta tinkama programa. Įdiekite failų tvarkyklės programą ir bandykite dar kartą.</string>
     <string name="choose_color">Pasirinkite spalvą</string>
     <string name="edit_track">Redaguoti trasą</string>
+    <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
+    <string name="edit_area">Redaguoti zoną</string>
     <string name="uri_open_location_failed">Neįdiegta programėlė, galinti atverti vietą</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Pagal sistemą</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Dalintis trasa</string>
-    <!-- Title for the dialog when deleting a track with the track name passed in %@ -->
-    <string name="delete_track_dialog_title">Šalinti %s?</string>
-    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks and tracks. -->
+    <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
+    <string name="delete_item_dialog_title">Šalinti %s?</string>
+    <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
     <plurals name="n_items_selected">
         <item quantity="one">Pasirinkta: %d</item>
         <item quantity="few">Pasirinkta: %d</item>
         <item quantity="other">Pasirinkta: %d</item>
     </plurals>
-    <!-- Title for the dialog when deleting several bookmarks and tracks at once. %d is their number. -->
+    <!-- Title for the dialog when deleting several bookmarks, tracks and areas at once. %d is their number. -->
     <plurals name="delete_n_items_dialog_title">
         <item quantity="one">Ištrinti %d elementą?</item>
         <item quantity="few">Ištrinti %d elementus?</item>
@@ -889,6 +904,12 @@
     <string name="hide_track">Paslėpti trasą</string>
     <!-- Text for the showing track. -->
     <string name="show_track">Rodyti trasą</string>
+    <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="hide_area">Paslėpti zoną</string>
+    <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
+    <string name="show_area">Rodyti zoną</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Žemėlapis</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
@@ -931,6 +952,8 @@
     <string name="change_stop_along_route">Keisti stotelę</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">Pasiektas maksimalus stotelių skaičius</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">Nepavyko išsaugoti maršruto kaip trasos</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">Slinkite ir keiskite žemėlapio mastelį, kad nustatytumėte kryžiuko padėtį</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
@@ -955,4 +978,22 @@
     <string name="transit_type_train">Traukinys</string>
     <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
     <string name="transit_type_tram">Tramvajus</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Įveskite teisingą aukšto numerį</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Aukštas (pirmas aukštas yra 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Naviguoti</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Pasirinktas taškas</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Atkarpos pradžia</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Atkarpos pabaiga</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Trasos pradžia</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Trasos pabaiga</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">Šia kryptimi trasos nebeliko. Pasirinkite kitą tašką.</string>
 </resources>

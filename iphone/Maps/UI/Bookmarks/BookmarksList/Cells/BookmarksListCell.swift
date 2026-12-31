@@ -149,10 +149,12 @@ final class BookmarksListCell: MWMTableViewCell {
       leadingButton.isHidden = true
       leadingButton.setImage(nil, for: .normal)
       leadingButton.action = nil
-    case .image(let image, let tintColor, let action):
+      leadingButton.accessibilityLabel = nil
+    case .image(let image, let tintColor, let accessibilityLabel, let action):
       leadingButton.isHidden = false
       leadingButton.setImage(image, for: .normal)
       leadingButton.tintColor = tintColor
+      leadingButton.accessibilityLabel = accessibilityLabel
       leadingButton.action = action
     }
   }
@@ -186,6 +188,7 @@ final class BookmarksListCell: MWMTableViewCell {
     innerTrailingButton.isHidden = isShowingEditControl || innerTrailingButton.action == nil
     trailingButton.isHidden = isShowingEditControl || trailingButton.action == nil
     leadingButton.isUserInteractionEnabled = !isEditing && leadingButton.action != nil
+    leadingButton.isAccessibilityElement = leadingButton.isUserInteractionEnabled && leadingButton.accessibilityLabel != nil
     updateInsets()
   }
 

@@ -12,7 +12,6 @@ import android.view.View;
 import android.window.SplashScreenView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
@@ -22,7 +21,6 @@ import androidx.core.view.ViewCompat;
 import app.organicmaps.downloader.DownloaderActivity;
 import app.organicmaps.intent.Factory;
 import app.organicmaps.sdk.display.DisplayManager;
-import app.organicmaps.sdk.display.DisplayType;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationUtils;
 import app.organicmaps.sdk.util.Config;
@@ -48,12 +46,17 @@ public class SplashActivity extends AppCompatActivity
   private ActivityResultLauncher<Intent> mApiRequest;
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
+  private ActivityResultLauncher<Intent> mDisplayChoice;
+  @SuppressWarnings("NotNullFieldNotInitialized")
+  @NonNull
   private ActivityResultLauncher<String[]> mPermissionRequest;
   @NonNull
   private ActivityResultLauncher<SharingUtils.SharingIntent> mShareLauncher;
 
   @NonNull
   private final Runnable mInitCoreDelayedTask = this::init;
+  @NonNull
+  private final Runnable mMapsReadyTask = this::processNavigation;
 
   @Override
   protected void onCreate(@Nullable Bundle savedInstanceState)
@@ -73,14 +76,31 @@ public class SplashActivity extends AppCompatActivity
       finish();
     });
     mShareLauncher = SharingUtils.RegisterLauncher(this);
+    mDisplayChoice = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+      if (result.getResultCode() == RESULT_OK)
+        getIntent().putExtra(MwmActivity.EXTRA_UPDATE_THEME, true);
+      else
+        finish();
+    });
+  }
 
+  private void resumeStartup()
+  {
     final DisplayManager displayManager = MwmApplication.from(this).getDisplayManager();
-    displayManager.init(DisplayType.Device);
 
-    if (displayManager.isCarDisplayUsed())
+    if (displayManager.isCarDisplayUsed() && MwmApplication.from(this).getOrganicMaps().arePlatformAndCoreInitialized())
     {
-      startActivity(new Intent(this, MapPlaceholderActivity.class));
-      finish();
+      // Keep the original request, its URI grants and its result recipient in this activity.
+      mDisplayChoice.launch(new Intent(this, MapPlaceholderActivity.class));
+    }
+    else if (!Config.isLocationRequested() && !LocationUtils.checkLocationPermission(this))
+    {
+      Logger.d(TAG, "Requesting location permissions");
+      mPermissionRequest.launch(new String[] {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION});
+    }
+    else
+    {
+      UiThread.runLater(mInitCoreDelayedTask, DELAY);
     }
   }
 
@@ -88,16 +108,8 @@ public class SplashActivity extends AppCompatActivity
   protected void onResume()
   {
     super.onResume();
-    if (mCanceled)
-      return;
-    if (!Config.isLocationRequested() && !LocationUtils.checkLocationPermission(this))
-    {
-      Logger.d(TAG, "Requesting location permissions");
-      mPermissionRequest.launch(new String[] {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION});
-      return;
-    }
-
-    UiThread.runLater(mInitCoreDelayedTask, DELAY);
+    if (!mCanceled && !isFinishing())
+      resumeStartup();
   }
 
   @Override
@@ -105,16 +117,7 @@ public class SplashActivity extends AppCompatActivity
   {
     super.onPause();
     UiThread.cancelDelayedTasks(mInitCoreDelayedTask);
-  }
-
-  @Override
-  protected void onDestroy()
-  {
-    super.onDestroy();
-    mPermissionRequest.unregister();
-    mPermissionRequest = null;
-    mApiRequest.unregister();
-    mApiRequest = null;
+    MwmApplication.from(this).getMapsReadiness().cancel(mMapsReadyTask);
   }
 
   private void showFatalErrorDialog(@StringRes int titleId, @StringRes int messageId, Exception error)
@@ -133,10 +136,9 @@ public class SplashActivity extends AppCompatActivity
   private void init()
   {
     MwmApplication app = MwmApplication.from(this);
-    boolean asyncContinue = false;
     try
     {
-      asyncContinue = app.initOrganicMaps(this::processNavigation);
+      app.initOrganicMaps();
     }
     catch (IOException error)
     {
@@ -152,21 +154,11 @@ public class SplashActivity extends AppCompatActivity
         locationHelper.start();
     }
 
-    if (!asyncContinue)
-      processNavigation();
+    app.getMapsReadiness().runWhenReady(mMapsReadyTask);
   }
 
-  // Called from MwmApplication::nativeInitFramework like callback.
-  @Keep
-  @SuppressWarnings({"unused", "unchecked"})
-  public void processNavigation()
+  private void processNavigation()
   {
-    if (isDestroyed())
-    {
-      Logger.w(TAG, "Ignore late callback from core because activity is already destroyed");
-      return;
-    }
-
     // Re-use original intent with the known safe subset of flags to retain security permissions.
     // https://github.com/organicmaps/organicmaps/issues/6944
     final Intent intent = Objects.requireNonNull(getIntent());

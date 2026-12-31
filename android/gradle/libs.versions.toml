@@ -30,6 +30,7 @@ androidx-media = "1.7.1"
 androidx-preference = "1.2.1"
 androidx-recyclerview = "1.4.0"
 androidx-test-runner = "1.7.0"
+androidx-wear-ongoing = "1.1.1"
 # Newer versions require minSdk 23
 # noinspection GradleDependency
 androidx-work = "2.10.5"
@@ -71,6 +72,8 @@ triplet-play-publisher = "4.1.1"
 
 vanniktech-maven-publish = "0.37.0"
 
+vulkan-validation-layers = "1.4.363.0"
+
 [libraries]
 android-tools-desugaring = { module = "com.android.tools:desugar_jdk_libs", version.ref = "android-tools-desugaring" }
 
@@ -80,6 +83,7 @@ androidx-appcompat-resources = { module = "androidx.appcompat:appcompat-resource
 androidx-car-app = { module = "androidx.car.app:app", version.ref = "androidx-car" }
 androidx-car-app-automotive = { module = "androidx.car.app:app-automotive", version.ref = "androidx-car" }
 androidx-car-app-projected = { module = "androidx.car.app:app-projected", version.ref = "androidx-car" }
+androidx-car-app-testing = { module = "androidx.car.app:app-testing", version.ref = "androidx-car" }
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "androidx-constraintlayout" }
 androidx-core = { module = "androidx.core:core", version.ref = "androidx-core" }
 androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "androidx-fragment" }
@@ -89,6 +93,7 @@ androidx-media = { module = "androidx.media:media", version.ref = "androidx-medi
 androidx-preference = { module = "androidx.preference:preference", version.ref = "androidx-preference" }
 androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "androidx-recyclerview" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
+androidx-wear-ongoing = { module = "androidx.wear:wear-ongoing", version.ref = "androidx-wear-ongoing" }
 androidx-work = { module = "androidx.work:work-runtime", version.ref = "androidx-work" }
 
 detekt-cli = { module = "io.gitlab.arturbosch.detekt:detekt-cli", version.ref = "detekt" }
@@ -115,6 +120,8 @@ mockito-inline = { module = "org.mockito:mockito-inline", version.ref = "mockito
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+
+vulkan-validation-layers = { module = "org.khronos.vulkan:android-binaries", version.ref = "vulkan-validation-layers" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

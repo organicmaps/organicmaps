@@ -529,9 +529,9 @@ mapswithme
 highway|path|expert
 *man_made|reservoir_covered
 *man_made|water_works
-mapswithme
+*aerialway|goods
 leisure|nature_reserve
-mapswithme
+*amenity|shelter|bomb_shelter
 mapswithme
 mapswithme
 mapswithme

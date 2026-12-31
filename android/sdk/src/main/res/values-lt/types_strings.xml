@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Kabininis keltuvas</string>
     <string name="type.aerialway.chair_lift">Kėdutinis keltuvas</string>
     <string name="type.aerialway.drag_lift">Vilkimo keltuvas</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Krovininis keltuvas</string>
     <string name="type.aerialway.gondola">Gondola</string>
     <string name="type.aerialway.mixed_lift">Mišrus keltuvas</string>
     <string name="type.aerialway.station">Keltuvo stotis</string>
@@ -160,6 +162,8 @@
     <string name="type.amenity.shelter">Pastogė</string>
     <!-- A weather shelter by the public transport stop. -->
     <string name="type.amenity.shelter.public_transport">Pastogė</string>
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">Slėptuvė</string>
     <!-- Compared to wilderness_hut its smaller and simpler, without a fireplace. -->
     <string name="type.amenity.shelter.basic_hut">Bivako Namelis</string>
     <!-- A traditional 3-walled shelter (one side open), suitable for overnight camping. -->

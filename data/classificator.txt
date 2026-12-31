@@ -8,6 +8,7 @@ world  +
         chair_lift  -
         drag_lift  -
         gondola  -
+        goods  -
         j-bar  -
         magic_carpet  -
         mixed_lift  -
@@ -164,6 +165,7 @@ world  +
         school  -
         shelter  +
             basic_hut  -
+            bomb_shelter  -
             lean_to  -
             public_transport  -
             {}

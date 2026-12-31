@@ -34,7 +34,7 @@ enum class HighwayCategory : uint8_t
   Usual,
   Minor,
   Transit,
-  Unknown
+  Count
 };
 
 // IndexGraphStarter adds fake start and finish vertices for AStarAlgorithm.
@@ -83,7 +83,7 @@ public:
   bool ConvertToReal(Segment & segment) const;
   LatLonWithAltitude const & GetJunction(Segment const & segment, bool front) const;
   LatLonWithAltitude const & GetRouteJunction(std::vector<Segment> const & route, size_t pointIndex) const;
-  ms::LatLon const & GetPoint(Segment const & segment, bool front) const;
+  ms::LatLon GetPoint(Segment const & segment, bool front) const;
 
   bool IsRoutingOptionsGood(Segment const & segment) const;
   RoutingOptions GetRoutingOptions(Segment const & segment) const;
@@ -204,7 +204,8 @@ public:
                                   LatLonWithAltitude realTo,
                                   std::vector<std::pair<FakeVertex, Segment>> const & partsOfReal);
 
-  HighwayCategory GetHighwayCategory(Segment seg) const;
+  /// @param[in] seg Real segment.
+  HighwayCategory GetHighwayCategory(Segment const & seg) const;
 
 private:
   // Creates fake edges for fake ending and adds it to fake graph. |otherEnding| is used to

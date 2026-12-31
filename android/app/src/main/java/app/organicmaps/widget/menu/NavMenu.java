@@ -34,6 +34,7 @@ public class NavMenu implements DefaultLifecycleObserver
   private final View mHeaderFrame;
 
   private final ImageView mTts;
+  private final ImageView mTrackRecording;
   private final View mSpeedViewContainer;
   private final TextView mSpeedValue;
   private final TextView mSpeedUnits;
@@ -116,6 +117,8 @@ public class NavMenu implements DefaultLifecycleObserver
     mSettings.setOnClickListener(v -> onSettingsClicked());
     mTts = bottomFrame.findViewById(R.id.tts_volume);
     mTts.setOnClickListener(v -> onTtsClicked());
+    mTrackRecording = bottomFrame.findViewById(R.id.track_recording);
+    mTrackRecording.setOnClickListener(v -> mNavMenuListener.onTrackRecordingClicked());
     Button stop = bottomFrame.findViewById(R.id.stop);
     stop.setOnClickListener(v -> onStopClicked());
     UiUtils.updateRedButton(stop);
@@ -142,15 +145,11 @@ public class NavMenu implements DefaultLifecycleObserver
 
   private void onTtsClicked()
   {
-    switch (TtsPlayer.getState())
-    {
-    case INITIALIZING: return;
-    case UNAVAILABLE:
-    case NEEDS_LANGUAGE: mNavMenuListener.onTtsVoiceSettingsClicked(); return;
-    case READY_ON:
-    case READY_OFF: TtsPlayer.setEnabled(!TtsPlayer.isEnabled()); return;
-    default: return;
-    }
+    final TtsPlayer.State state = TtsPlayer.getState();
+    if (state.isReady())
+      TtsPlayer.setEnabled(state == TtsPlayer.State.READY_OFF);
+    else if (state != TtsPlayer.State.INITIALIZING)
+      mNavMenuListener.onTtsVoiceSettingsClicked();
   }
 
   private void toggleNavMenu()
@@ -202,6 +201,13 @@ public class NavMenu implements DefaultLifecycleObserver
     default: icon = Graphics.tint(mActivity, R.drawable.ic_voice_off, R.attr.iconTintDisabled); break;
     }
     mTts.setImageDrawable(icon);
+  }
+
+  public void refreshTrackRecording(boolean isRecording)
+  {
+    mTrackRecording.setActivated(isRecording);
+    mTrackRecording.setContentDescription(
+        mActivity.getString(isRecording ? R.string.track_recording_title : R.string.start_track_recording));
   }
 
   private void updateTime(int seconds)
@@ -289,5 +295,7 @@ public class NavMenu implements DefaultLifecycleObserver
     void onSettingsClicked();
 
     void onTtsVoiceSettingsClicked();
+
+    void onTrackRecordingClicked();
   }
 }

@@ -12,11 +12,6 @@
 
 #include "storage/storage_integration_tests/test_defines.hpp"
 
-#if defined(OMIM_OS_DESKTOP)
-#include "generator/generator_tests_support/test_mwm_builder.hpp"
-#endif  // defined(OMIM_OS_DESKTOP)
-
-#include "indexer/classificator_loader.hpp"
 #include "indexer/indexer_tests/test_mwm_set.hpp"
 
 #include "platform/country_file.hpp"
@@ -993,45 +988,25 @@ UNIT_TEST(StorageTest_GetNodeAttrsSingleMwm)
   TEST(!nodeAttrs.m_present, ());
 }
 
-#if defined(OMIM_OS_DESKTOP)
 UNIT_TEST(StorageTest_GetUpdateInfoSingleMwm)
 {
-  classificator::Load();
-  WritableDirChanger writableDirChanger(kMapTestDir);
-
-  string const kVersion1Dir = base::JoinPath(GetPlatform().WritableDir(), "1");
-  CHECK_EQUAL(Platform::MkDir(kVersion1Dir), Platform::ERR_OK, ());
-
-  LocalCountryFile country1(kVersion1Dir, CountryFile("OutdatedCountry1"), 1);
-  LocalCountryFile country2(kVersion1Dir, CountryFile("OutdatedCountry2"), 1);
-
-  using namespace generator::tests_support;
-  {
-    TestMwmBuilder builder(country1, feature::DataHeader::MapType::Country);
-  }
-  {
-    TestMwmBuilder builder(country2, feature::DataHeader::MapType::Country);
-  }
-
+  WritableDirChanger const writableDirChanger(kMapTestDir);
   Storage storage(kCountriesTxt, make_unique<TestMapFilesDownloader>());
+  for (auto const * id : {"OutdatedCountry1", "OutdatedCountry2"})
+    CreateDummyMapFile(storage.GetCountryFile(id), 1 /* version */, 1 /* size */);
   storage.RegisterAllLocalMaps();
-
-  country1.SyncWithDisk();
-  country2.SyncWithDisk();
-  auto const country1Size = country1.GetSize(MapFileType::Map);
-  auto const country2Size = country2.GetSize(MapFileType::Map);
 
   Storage::UpdateInfo updateInfo;
 
   storage.GetUpdateInfo("OutdatedCountry1", updateInfo);
   TEST_EQUAL(updateInfo.m_numberOfMwmFilesToUpdate, 1, ());
   TEST_EQUAL(updateInfo.m_totalDownloadSizeInBytes, 50, ());
-  TEST_EQUAL(updateInfo.m_sizeDifference, 50 - static_cast<int64_t>(country1Size), ());
+  TEST_EQUAL(updateInfo.m_maxFileSpaceInBytes, 50, ());
 
   storage.GetUpdateInfo("OutdatedCountry2", updateInfo);
   TEST_EQUAL(updateInfo.m_numberOfMwmFilesToUpdate, 1, ());
   TEST_EQUAL(updateInfo.m_totalDownloadSizeInBytes, 1000, ());
-  TEST_EQUAL(updateInfo.m_sizeDifference, 1000 - static_cast<int64_t>(country2Size), ());
+  TEST_EQUAL(updateInfo.m_maxFileSpaceInBytes, 1000, ());
 
   storage.GetUpdateInfo("Abkhazia", updateInfo);
   TEST_EQUAL(updateInfo.m_numberOfMwmFilesToUpdate, 0, ());
@@ -1048,9 +1023,7 @@ UNIT_TEST(StorageTest_GetUpdateInfoSingleMwm)
   storage.GetUpdateInfo(storage.GetRootId(), updateInfo);
   TEST_EQUAL(updateInfo.m_numberOfMwmFilesToUpdate, 2, ());
   TEST_EQUAL(updateInfo.m_totalDownloadSizeInBytes, 1050, ());
-  TEST_EQUAL(updateInfo.m_sizeDifference, (1000 + 50) - static_cast<int64_t>((country1Size + country2Size)), ());
 }
-#endif  // defined(OMIM_OS_DESKTOP)
 
 UNIT_TEST(StorageTest_GetUpdateInfoDisputedMwm)
 {
@@ -1066,15 +1039,14 @@ UNIT_TEST(StorageTest_GetUpdateInfoDisputedMwm)
     TEST(storage.GetUpdateInfo(id, info), (id));
     TEST_EQUAL(info.m_numberOfMwmFilesToUpdate, 1, (id));
     TEST_EQUAL(info.m_totalDownloadSizeInBytes, 1234, (id));
-    TEST_EQUAL(info.m_maxFileSizeInBytes, 1234, (id));
-    TEST_EQUAL(info.m_sizeDifference, 1214, (id));
+    TEST_EQUAL(info.m_maxFileSpaceInBytes, 1234, (id));
   }
 
   TEST(storage.GetUpdateInfo(storage.GetRootId(), info), ());
   TEST_EQUAL(info.m_numberOfMwmFilesToUpdate, 2, ());
   TEST_EQUAL(info.m_totalDownloadSizeInBytes, 1284, ());
-  TEST_EQUAL(info.m_maxFileSizeInBytes, 1234, ());
-  TEST_EQUAL(info.m_sizeDifference, 1254, ());
+  TEST_EQUAL(info.m_totalSpaceInBytes, 1284, ());
+  TEST_EQUAL(info.m_maxFileSpaceInBytes, 1234, ());
 }
 
 UNIT_TEST(StorageTest_ParseStatus)

@@ -29,11 +29,9 @@ typedef void (^TrackRecordingUpdatedHandler)(TrackInfo * _Nonnull trackInfo);
 
 + (void)startTrackRecording;
 + (void)setTrackRecordingUpdateHandler:(TrackRecordingUpdatedHandler _Nullable)trackRecordingDidUpdate;
-+ (void)stopTrackRecording;
 + (void)discardTrackRecording;
-+ (void)saveTrackRecordingWithName:(nonnull NSString *)name;
++ (BOOL)saveTrackRecordingWithName:(nonnull NSString *)name;
 + (BOOL)isTrackRecordingEnabled;
-+ (BOOL)isTrackRecordingEmpty;
 + (ElevationProfileData * _Nullable)trackRecordingElevationInfo;
 
 @end
@@ -89,6 +87,7 @@ NS_SWIFT_NAME(FrameworkHelper)
 + (void)showOnMap:(MWMMarkGroupID)categoryId;
 + (void)showBookmark:(MWMMarkID)bookmarkId;
 + (void)showTrack:(MWMTrackID)trackId;
++ (BOOL)showArea:(MWMAreaID)areaId;
 + (void)selectTrackCandidate:(PlacePageTrackSelectionData *)trackSelection;
 + (void)updatePlacePageData;
 + (void)updateAfterDeleteBookmark;

@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">缆车</string>
     <string name="type.aerialway.chair_lift">吊椅式缆车</string>
     <string name="type.aerialway.drag_lift">拖牵式缆车</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">货物索道</string>
     <string name="type.aerialway.gondola">吊舱式缆车</string>
     <string name="type.aerialway.mixed_lift">混合式缆车</string>
     <string name="type.aerialway.station">缆车车站</string>
@@ -160,6 +162,8 @@
     <string name="type.amenity.shelter">庇护所</string>
     <!-- A weather shelter by the public transport stop. -->
     <string name="type.amenity.shelter.public_transport">庇护所</string>
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">防空洞</string>
     <!-- Compared to wilderness_hut its smaller and simpler, without a fireplace. -->
     <string name="type.amenity.shelter.basic_hut">行军床</string>
     <!-- A traditional 3-walled shelter (one side open), suitable for overnight camping. -->

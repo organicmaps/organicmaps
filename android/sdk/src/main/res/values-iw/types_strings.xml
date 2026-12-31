@@ -8,6 +8,8 @@
     <string name="type.aerialway.cable_car">רכבל</string>
     <string name="type.aerialway.chair_lift">רכבל סקי</string>
     <string name="type.aerialway.drag_lift">מעלית גרר לסקי</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">רכבל משא</string>
     <string name="type.aerialway.gondola">מעלית גונדולה</string>
     <string name="type.aerialway.mixed_lift">רכבל מעורב</string>
     <string name="type.aerialway.station">תחנת רכבל</string>
@@ -153,6 +155,8 @@
     <string name="type.amenity.shelter">מחסה</string>
     <!-- A weather shelter by the public transport stop. -->
     <string name="type.amenity.shelter.public_transport">מחסה</string>
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">מקלט</string>
     <!-- Compared to wilderness_hut its smaller and simpler, without a fireplace. -->
     <string name="type.amenity.shelter.basic_hut">בקתת לינה</string>
     <!-- A traditional 3-walled shelter (one side open), suitable for overnight camping. -->

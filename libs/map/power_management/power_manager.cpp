@@ -40,9 +40,17 @@ std::string PowerManager::GetConfigPath()
 
 void PowerManager::Load()
 {
+  auto const path = GetConfigPath();
+  Platform::EFileType type;
+  if (Platform::GetFileType(path, type) == Platform::ERR_FILE_DOES_NOT_EXIST)
+  {
+    m_config = {};
+    return;
+  }
+
   try
   {
-    FileReader reader(GetConfigPath());
+    FileReader reader(path);
     NonOwningReaderSource source(reader);
 
     coding::DeserializerJson des(source);

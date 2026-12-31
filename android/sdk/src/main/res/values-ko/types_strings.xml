@@ -5,6 +5,9 @@
     <string name="type.addr_interpolation">주소/블록</string>
     <string name="type.addr_interpolation.even">주소/블록</string>
     <string name="type.addr_interpolation.odd">주소/블록</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">화물 삭도</string>
+    <string name="type.aerialway.gondola">곤돌라 리프트</string>
     <string name="type.aerialway.station">케이블카 역</string>
     <string name="type.aeroway.aerodrome">공항</string>
     <string name="type.aeroway.aerodrome.international">공항</string>
@@ -135,6 +138,8 @@
     <string name="type.amenity.shelter">대피소</string>
     <!-- A weather shelter by the public transport stop. -->
     <string name="type.amenity.shelter.public_transport">대피소</string>
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">방공호</string>
     <!-- Compared to wilderness_hut its smaller and simpler, without a fireplace. -->
     <string name="type.amenity.shelter.basic_hut">비박 오두막</string>
     <string name="type.amenity.public_bath">대중목욕탕</string>

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "coding/elias_fano_select.hpp"
 #include "coding/files_container.hpp"
 #include "coding/memory_region.hpp"
 #include "coding/reader.hpp"
@@ -16,7 +17,6 @@
 #pragma clang diagnostic ignored "-Wunused-private-field"
 #endif
 
-#include "3party/succinct/elias_fano.hpp"
 #include "3party/succinct/rs_bit_vector.hpp"
 
 #if defined(__clang__)
@@ -223,7 +223,7 @@ private:
   std::unique_ptr<CopiedMemoryRegion> m_offsetsRegion;
 
   succinct::rs_bit_vector m_ids;
-  succinct::elias_fano m_offsets;
+  coding::EliasFanoSelect m_offsets;
 
   ReadBlockCallback m_readBlockCallback;
 
@@ -284,13 +284,13 @@ public:
     }
 
     {
-      succinct::elias_fano::elias_fano_builder builder(offsets.empty() ? 0 : offsets.back() + 1, offsets.size());
+      coding::EliasFanoSelect::Builder builder(offsets.empty() ? 0 : offsets.back() + 1, offsets.size());
       for (auto const & offset : offsets)
         builder.push_back(offset);
 
       header.m_positionsOffset = base::checked_cast<uint32_t>(writer.Pos() - startOffset);
       coding::FreezeVisitor<WriterT> visitor(writer);
-      succinct::elias_fano(&builder).map(visitor);
+      coding::EliasFanoSelect(builder).map(visitor);
     }
 
     {

@@ -171,6 +171,7 @@ public:
   Segment const & GetSegment() const { return m_segment; }
   Segment & GetSegment() { return m_segment; }
   geometry::PointWithAltitude const & GetJunction() const { return m_junction; }
+  void SetAltitude(geometry::Altitude altitude) { m_junction.SetAltitude(altitude); }
   RoadNameInfo const & GetRoadNameInfo() const { return m_roadNameInfo; }
   turns::TurnItem const & GetTurn() const { return m_turn; }
   void ClearTurnLanes() { m_turn.m_lanes.clear(); }
@@ -226,8 +227,7 @@ private:
   /// Distance from the route (not the subroute) beginning to the farthest end of |m_segment| in mercator.
   double m_distFromBeginningMerc = 0.0;
 
-  /// ETA from the route beginning (not the subroute) in seconds to reach the farthest from the route beginning
-  /// end of |m_segment|.
+  /// Estimated travel time in seconds from the start of the entire route to the end of |m_segment|.
   double m_timeFromBeginningS = 0.0;
 
   traffic::SpeedGroup m_traffic = traffic::SpeedGroup::Unknown;
@@ -292,6 +292,9 @@ public:
 
   RouteBase() = default;
 
+  void SetRoadRoutingPreferences(RoadRoutingPreferences const & preferences) { m_roadRoutingPreferences = preferences; }
+  std::optional<RoadRoutingPreferences> const & GetRoadRoutingPreferences() const { return m_roadRoutingPreferences; }
+
   std::vector<RouteSegment> & GetRouteSegments() { return m_routeSegments; }
   std::vector<RouteSegment> const & GetRouteSegments() const { return m_routeSegments; }
 
@@ -307,8 +310,8 @@ public:
   // A route is "valid" (for display purposes) when it has at least one segment and a starting subroute.
   bool IsValid() const { return !m_routeSegments.empty() && !m_subrouteAttrs.empty(); }
 
-  /// \returns The midpoint of the longest divergence span — used to place the ETA balloon
-  /// where the alt actually differs from |origin| — or nullopt if the route fails the threshold (equal).
+  /// \returns The midpoint of the longest stretch that differs from |origin|, or nullopt if
+  /// the total differing length falls below the threshold.
   /// Diff is measured by real road-segment feature identity (suitable for road vehicles).
   std::optional<m2::PointD> FindMaxDiffMidpoint(std::vector<RouteSegment> const & origin) const;
 
@@ -328,12 +331,16 @@ public:
     return GetMidpoint(0, m_routeSegments.size() - 1);
   }
 
-  /// \returns Pivot point for the alt's ETA balloon, set by FindMaxDiffMidpoint on the alt side
-  /// and used by RoutingManager::CreateRouteAltMarks. Unset on the active route.
+  /// \returns The travel time balloon's pivot on this route, if a divergence midpoint was found.
   std::optional<m2::PointD> const & GetDiffMidpoint() const { return m_diffMidpoint; }
   void SetDiffMidpoint(m2::PointD const & pt) { m_diffMidpoint = pt; }
 
   double GetTotalTimeSec() const;
+
+  double GetSegmentStartDistanceMerc(size_t index) const
+  {
+    return index == 0 ? 0.0 : m_routeSegments[index - 1].GetDistFromBeginningMerc();
+  }
 
   m2::RectD GetLimitRect() const;
 
@@ -348,7 +355,7 @@ public:
   SubrouteAttrs const & GetSubrouteAttrs(size_t subrouteIdx) const;
 
   void GetAltitudes(geometry::Altitudes & altitudes) const;
-  bool HaveAltitudes() const { return m_haveAltitudes; }
+  bool HaveAltitudes() const;
   // Unset for ordinary routes; zero when a geometric track starts without an approach.
   std::optional<double> GetTrackStartDistanceMeters() const { return m_trackStartDistanceM; }
   bool IsTrack() const { return m_trackStartDistanceM.has_value(); }
@@ -399,8 +406,9 @@ protected:
 
   std::vector<RouteSegment> m_routeSegments;
   // True if every segment's end junction has a valid altitude.
-  bool m_haveAltitudes = false;
+  bool m_haveSegmentAltitudes = false;
   std::optional<double> m_trackStartDistanceM;
+  std::optional<RoadRoutingPreferences> m_roadRoutingPreferences;
 
   // Subroute
   size_t m_currentSubrouteIdx = 0;
@@ -412,7 +420,7 @@ protected:
   // Point-like warnings (barrier nodes) sitting on route vertices.
   std::vector<RouteWarning> m_warnings;
 
-  // Pivot for the alternative-route ETA balloon — midpoint of the longest segment span.
+  // Midpoint of the longest stretch unique to this route.
   std::optional<m2::PointD> m_diffMidpoint;
 };
 

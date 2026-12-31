@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">हवाई मार्ग</string>
     <string name="type.aerialway.chair_lift">हवाई मार्ग</string>
     <string name="type.aerialway.drag_lift">हवाई मार्ग</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">मालवाहू रोपवे</string>
     <string name="type.aerialway.gondola">हवाई मार्ग</string>
     <string name="type.aerialway.mixed_lift">हवाई मार्ग</string>
     <string name="type.aerialway.station">हवाई स्थानक</string>
@@ -134,6 +136,8 @@
     <string name="type.amenity.shelter">निवारा</string>
     <!-- A weather shelter by the public transport stop. -->
     <string name="type.amenity.shelter.public_transport">निवारा</string>
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">बॉम्ब निवारा</string>
     <!-- Compared to wilderness_hut its smaller and simpler, without a fireplace. -->
     <string name="type.amenity.shelter.basic_hut">बिव्होक झोपडी</string>
     <string name="type.amenity.public_bath">सार्वजनिक स्नान</string>

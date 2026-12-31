@@ -2,7 +2,9 @@
 
 #include "geometry/latlon.hpp"
 
-#include <list>
+#include <optional>
+
+#include <boost/container/small_vector.hpp>
 
 namespace routing
 {
@@ -18,7 +20,9 @@ public:
   /// AStarProgress::m_subProgresses after current), in order to return true progress
   /// back to the upper level of subProgresses, we should do progress backpropagation of
   /// subProgress of current subProgress - |subSubProgressValue|
-  double UpdateProgress(double subSubProgressValue);
+  double UpdateProgress(double subSubProgressValue) const;
+
+  double GetProgress() const { return m_currentProgress; }
 
   void Flush(double progress);
   double GetMaxContribution() const;
@@ -32,32 +36,37 @@ private:
   double m_forwardDistance = 0.0;
   double m_backwardDistance = 0.0;
 
-  ms::LatLon m_startPoint;
   ms::LatLon m_finishPoint;
 };
 
 class AStarProgress
 {
 public:
-  static double const kMaxPercent;
+  static double constexpr kMaxPercent = 99.0;
 
-  AStarProgress();
+  /// \param begin, end The range of percents, e.g. the active route and the alternative one take a half each.
+  explicit AStarProgress(double begin = 0.0, double end = kMaxPercent);
   ~AStarProgress();
 
-  double GetLastPercent() const;
+  /// \returns the last percent, if it has grown enough since the previous returned one to be shown to the user.
+  std::optional<double> GetPercentToReport();
+
+  /// The last sub-progress is done, so it takes its whole share.
   void PushAndDropLastSubProgress();
   void DropLastSubProgress();
   void AppendSubProgress(AStarSubProgress const & subProgress);
   double UpdateProgress(ms::LatLon const & current, ms::LatLon const & end);
 
 private:
-  using ListItem = std::list<AStarSubProgress>::iterator;
+  void UpdateLastPercent(double lastSubProgressValue);
 
-  double UpdateProgressImpl(ListItem subProgress, ms::LatLon const & current, ms::LatLon const & end);
+  // These values are in range: [0, kMaxPercent].
+  double m_beginPercentValue;
+  double m_lastPercentValue;
+  double m_reportedPercentValue;
 
-  // This value is in range: [0, 1].
-  double m_lastPercentValue = 0.0;
-
-  std::list<AStarSubProgress> m_subProgresses;
+  // No allocations for the usual depth: route, subroute, its stage and a leg.
+  // Not buffer_vector, which needs a default constructor of the element and has no reverse iterators.
+  boost::container::small_vector<AStarSubProgress, 4> m_subProgresses;
 };
 }  //  namespace routing

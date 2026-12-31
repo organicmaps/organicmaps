@@ -2,7 +2,7 @@ Organic Maps er hraðvirkt, nákvæmt kort- og GPS leiðsagnarforrit án netteng
 
 <b>ÁN NETTENGINGAR:</b>
 
-Forritið virkar 100% án nettengingar — þar með talið leit og leiðsögn. Þú getur skoðað kortið og ratað án nettengingar, sem sparar þér farsímagögn og gjaldeyri fyrir gagnaumferð. Og þar sem engin bakgrunnsflutningur gagna fer fram, endist rafhlaðan mun lengur.
+Forritið virkar 100% án nettengingar — þar með talið leit og leiðsögn. Þú getur skoðað kortið og ratað án nettengingar, sem sparar þér farsímagögn og gjaldeyri fyrir gagnaumferð.
 
 <b>FLJÓT:</b>
 
@@ -25,6 +25,10 @@ Leitaðu eftir heimilisfangi, nafni eða flokki, uppgötvaðu milljónir áhugav
 <b>GPS-LEIÐSÖGN:</b>
 
 Njóttu talstýrðra, skref-fyrir-skref leiðbeininga. Búðu til göngu-, gönguferða-, hjóla- eða akstursleiðir — þar á meðal leiðir milli borga, landa og margra áfangastaða. Finndu bestu leiðirnar fyrir neðanjarðarlestarferðir þínar og daglega ferðalög. Android Auto er studdur.
+
+<b>WEAR OS:</b>
+
+Fylgdu leiðsögn símans á úrinu þínu.
 
 <b>GÖNGU- OG HJÓLALEIÐIR FRÁ HEIMINUM ALLS:</b>
 

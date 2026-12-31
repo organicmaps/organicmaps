@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <string>
+#include <string_view>
 
 namespace dp
 {
@@ -19,7 +20,6 @@ struct SupportManager::Configuration
   Version m_driverVersion;
 };
 
-std::string_view kSupportedAntialiasing = "Antialiasing";
 std::string_view constexpr kVulkanForbidden = "VulkanForbidden";
 
 void SupportManager::Init(ref_ptr<GraphicsContext> context)
@@ -28,14 +28,14 @@ void SupportManager::Init(ref_ptr<GraphicsContext> context)
   if (m_isInitialized)
     return;
 
-  m_rendererName = context->GetRendererName();
-  m_rendererVersion = context->GetRendererVersion();
-  LOG(LINFO, ("Renderer =", m_rendererName, "| Api =", context->GetApiVersion(), "| Version =", m_rendererVersion));
-
+  auto const rendererName = context->GetRendererName();
+  auto const rendererVersion = context->GetRendererVersion();
   auto const apiVersion = context->GetApiVersion();
+  LOG(LINFO, ("Renderer =", rendererName, "| Api =", apiVersion, "| Version =", rendererVersion));
+
   if (apiVersion == dp::ApiVersion::OpenGLES3)
   {
-    m_maxLineWidth = static_cast<float>(std::max(1, GLFunctions::glGetMaxLineWidth()));
+    m_maxLineWidth = static_cast<float>(GLFunctions::glGetMaxLineWidth(rendererVersion));
     m_maxTextureSize = static_cast<uint32_t>(GLFunctions::glGetInteger(gl_const::GLMaxTextureSize));
     m_maxTextureArrayLayers = static_cast<uint32_t>(GLFunctions::glGetInteger(gl_const::GLMaxArrayTextureLayers));
   }
@@ -59,26 +59,11 @@ void SupportManager::Init(ref_ptr<GraphicsContext> context)
     // creating texture 2d arrays with arrayLayers=64 for tile background rendering.
     // Affected SoCs: s5e9955 (Mali-G720), s5e8845 (Mali-G615), Android 13-16.
     // Disable texture arrays to force SimpleTexturePool fallback.
-    if (m_rendererName.starts_with("Mali-G6") || m_rendererName.starts_with("Mali-G7"))
+    if (rendererName.starts_with("Mali-G6") || rendererName.starts_with("Mali-G7"))
       m_maxTextureArrayLayers = 1;
   }
   LOG(LINFO, ("Max line width =", m_maxLineWidth, "| Max texture size =", m_maxTextureSize,
               "| Max texture array layers =", m_maxTextureArrayLayers));
-
-  // Set up default antialiasing value.
-  // Turn off AA for a while by energy-saving issues.
-  //  bool val;
-  //  if (!settings::Get(kSupportedAntialiasing, val))
-  //  {
-  // #ifdef OMIM_OS_ANDROID
-  //    std::vector<std::string> const models = {"Mali-G71", "Mali-T880", "Adreno (TM) 540",
-  //                                             "Adreno (TM) 530", "Adreno (TM) 430"};
-  //    m_isAntialiasingEnabledByDefault = base::IsExist(models, m_rendererName);
-  // #else
-  //    m_isAntialiasingEnabledByDefault = true;
-  // #endif
-  //    settings::Set(kSupportedAntialiasing, m_isAntialiasingEnabledByDefault);
-  //  }
 
   m_isInitialized = true;
 }

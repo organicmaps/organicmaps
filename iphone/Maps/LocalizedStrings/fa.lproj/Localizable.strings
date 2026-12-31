@@ -45,9 +45,6 @@
 "close" = "بستن";
 "download" = "دانلود";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "ادامه";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "افزودن فهرست جدید";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "نشانک‌ها و مسیرها";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "نام";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "نشانی";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "مسیرها";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "ناحیه‌ها";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "بدون نام";
 
 /* Length of track in cell that describes route */
 "length" = "طول";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "ایمیل یا نام کاربری";
-"level" = "طبقه";
 "downloader_delete_map_dialog" = "تمام ویرایش‌های که بر روی نقشه انجام داده اید به همراه نقشه حذف شد.";
 "downloader_update_maps" = "به‌روزرسانی نقشه‌ها";
 "downloader_search_field_hint" = "یافتن نقشه";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "اجتناب از گذرگاه‌های کشتی";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "پرهیز از پاکوب‌های دشوار";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "اجتناب از پله‌ها";
 "avoid_motorways" = "از بزرگراه دوری کنید";
 "unable_to_calc_alert_title" = "امکان محاسبه مسیر نیست";
 "unable_to_calc_alert_subtitle" = "مسیر یافت نشد. این مشکل ممکن است به دلیل تنظیمات مسیر‌یابی شما یا داده‌های ناقص OpenStreetMap باشد. لطفا تنظیمات مسیر‌یابی خود را تغییر دهید و دوباره امتحان کنید.";
@@ -775,7 +786,7 @@
 "ferry_crossing" = "گذرگاه جاده‌ای";
 
 /* Route warning shown on the map for this obstacle type. */
-"road_warning_steps" = "مسیر";
+"road_warning_steps" = "پله‌ها";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_gate" = "دروازه";
@@ -813,7 +824,7 @@
 "others_sorttype" = "دیگران";
 
 /* Failed planning route message in navigation view */
-"routing_planning_error" = "برنامه ریزی مسیر ناموفق";
+"routing_planning_error" = "برنامه‌ریزی مسیر ناموفق";
 
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "برای محاسبه مسیر، همه نقشه‌های مسیر پیش‌بینی‌شده را دانلود و به‌روزرسانی کنید.";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "یادداشت شما به OpenStreetMap ارسال خواهد شد";
 "text_more_button" = "…بیشتر";
 "refresh" = "به‌روزرسانی";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "ضبط مسیر طی‌شده اخیر، غیرفعال شود؟";
-"off_recent_track_background_button" = "غیرفعال";
-"recent_track_background_dialog_message" = "Organic Maps از اطلاعات موقعیت مکانی شما در پس ضمینه برای ذخیره مسیر‌هایی که اخیرا سفر کرده اید استفاده می کند.";
 "general_settings" = "تنظیمات عمومی";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "پایین آمدن";
 "elevation_profile_min_elevation" = "کم ارتفاع";
 "elevation_profile_max_elevation" = "بیش ارتفاع";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "برای دیدن نمایه ارتفاع حرکت را شروع کنید";
 "isolines_toast_zooms_1_10" = "برای بررسی خطوط تراز زوم کنید";
 "downloader_loading_ios" = "در حال دانلود";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "مسیر خالی است - چیزی برای ذخیره کردن وجود ندارد";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "ویرایش ناحیه";
 "downloader_updating_ios" = "در حال به‌روزرسانی";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "آیا مطمئن هستید که می خواهید این آهنگ را حذف کنید؟";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "این مسیر ضبط‌شده حذف شود؟";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "ادامهٔ ضبط";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "نام مسیر";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "نمایش مسیر";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "مخفی کردن ناحیه";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "نمایش ناحیه";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "نقشه";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "حداکثر تعداد توقف‌ها رسیده است";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "مسیر به‌عنوان مسیر ثبت‌شده ذخیره نشد";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "نقشه را جابجا و بزرگنمایی کنید تا صلیب را قرار دهید";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "معکوس کردن مسیر";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "یک شماره طبقه معتبر وارد کنید";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "طبقه (همکف 0 است)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "مسیریابی";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "نقطهٔ انتخاب‌شده";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "آغاز بخش";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "پایان بخش";
+
+/* Track start point label. */
+"navigate_track_start" = "آغاز مسیر";
+
+/* Track finish point label. */
+"navigate_track_finish" = "پایان مسیر";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "در این جهت مسیری باقی نمانده است. نقطهٔ دیگری را انتخاب کنید.";

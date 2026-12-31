@@ -45,9 +45,6 @@
 "close" = "ປິດ";
 "download" = "ດາວໂຫລດ";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "ຕໍ່ໄປ";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "ເພີ່ມລາຍການໃໝ່";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "ບຸກມາກ ແລະ ເສັ້ນທາງ";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "ຊື່";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "ທີ່ຢູ່";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "ເສັ້ນທາງ";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "ເຂດ";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "ບໍ່ມີຊື່";
 
 /* Length of track in cell that describes route */
 "length" = "ຄວາມຍາວ";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "ອີເມລ ຫຼື ຊື່ຜູ້ໃຊ້";
-"level" = "ຊັ້ນ";
 "downloader_delete_map_dialog" = "ການແກ້ໄຂແຜນທີ່ທັງໝົດຂອງທ່ານຈະຖືກລຶບໄປພ້ອມກັບແຜນທີ່.";
 "downloader_update_maps" = "ອັບເດດແຜນທີ່";
 "downloader_search_field_hint" = "ຊອກຫາແຜນທີ່";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "ເລ່ຽງເຮືອຂ້າມຟາກ";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "ຫຼີກລ່ຽງທາງຍ່າງທີ່ຍາກ";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "ເລ່ຽງຂັ້ນໄດ";
 "avoid_motorways" = "ເລ່ຽງທາງດ່ວນ";
 "unable_to_calc_alert_title" = "ບໍ່ສາມາດຄິດໄລ່ເສັ້ນທາງໄດ້";
 "unable_to_calc_alert_subtitle" = "ບໍ່ພົບເສັ້ນທາງ. ນີ້ອາດຈະເກີດຈາກຕົວເລືອກການສ້າງເສັ້ນທາງຂອງທ່ານ ຫຼື ຂໍ້ມູນ OpenStreetMap ບໍ່ສົມບູນ. ກະລຸນາປ່ຽນຕົວເລືອກການສ້າງເສັ້ນທາງຂອງທ່ານ ແລະ ລອງໃໝ່.";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "ໝາຍເຫດຂອງທ່ານຈະຖືກສົ່ງໄປຫາ OpenStreetMap";
 "text_more_button" = "…ເພີ່ມເຕີມ";
 "refresh" = "ອັບເດດ";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "ປິດການບັນທຶກເສັ້ນທາງການເດີນທາງຫຼ້າສຸດຂອງທ່ານຫຼືບໍ່?";
-"off_recent_track_background_button" = "ປິດໃຊ້ງານ";
-"recent_track_background_dialog_message" = "Organic Maps ໃຊ້ຕຳແໜ່ງຂອງທ່ານໃນເບື້ອງຫຼັງເພື່ອບັນທຶກເສັ້ນທາງການເດີນທາງຫຼ້າສຸດຂອງທ່ານ.";
 "general_settings" = "ການຕັ້ງຄ່າທົ່ວໄປ";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "ທາງລົງ";
 "elevation_profile_min_elevation" = "ລະດັບຄວາມສູງຕ່ຳສຸດ";
 "elevation_profile_max_elevation" = "ລະດັບຄວາມສູງສູງສຸດ";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "ເລີ່ມເຄື່ອນທີ່ເພື່ອເບິ່ງໂປຣໄຟລ໌ລະດັບຄວາມສູງ";
 "isolines_toast_zooms_1_10" = "ຊູມເຂົ້າເພື່ອເບິ່ງເສັ້ນລະດັບຄວາມສູງ";
 "downloader_loading_ios" = "ກຳລັງດາວໂຫລດ";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "ເສັ້ນທາງວ່າງເປົ່າ - ບໍ່ມີຫຍັງໃຫ້ບັນທຶກ";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "ແກ້ໄຂເຂດ";
 "downloader_updating_ios" = "ກຳລັງອັບເດດ";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "ທ່ານແນ່ໃຈຫຼືບໍ່ວ່າຕ້ອງການລຶບເສັ້ນທາງນີ້?";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "ລຶບບັນທຶກເສັ້ນທາງນີ້ບໍ?";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "ບັນທຶກຕໍ່";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "ຊື່ເສັ້ນທາງ";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "Show track";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "ເຊື່ອງເຂດ";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "ສະແດງເຂດ";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "ແຜນທີ່";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "ຮອດຈຳນວນຈຸດຈອດສູງສຸດແລ້ວ";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "ບໍ່ສາມາດບັນທຶກເສັ້ນທາງເປັນຮ່ອງຮອຍ GPS ໄດ້";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "ຍ້າຍ ແລະ ຊູມແຜນທີ່ເພື່ອວາງເຄື່ອງໝາຍບວກ";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "ກັບທິດທາງເສັ້ນທາງ";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "ປ້ອນໝາຍເລກຊັ້ນທີ່ຖືກຕ້ອງ";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "ຊັ້ນ (ຊັ້ນລຸ່ມແມ່ນ 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "ນຳທາງ";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "ຈຸດທີ່ເລືອກ";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "ຈຸດເລີ່ມຕົ້ນຂອງຊ່ວງເສັ້ນທາງ";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "ຈຸດສິ້ນສຸດຂອງຊ່ວງເສັ້ນທາງ";
+
+/* Track start point label. */
+"navigate_track_start" = "ຈຸດເລີ່ມຕົ້ນເສັ້ນທາງ";
+
+/* Track finish point label. */
+"navigate_track_finish" = "ຈຸດສິ້ນສຸດເສັ້ນທາງ";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "ບໍ່ມີເສັ້ນທາງເຫຼືອໃນທິດທາງນີ້. ເລືອກຈຸດອື່ນ.";

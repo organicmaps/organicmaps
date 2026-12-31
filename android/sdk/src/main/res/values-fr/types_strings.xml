@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Téléphérique</string>
     <string name="type.aerialway.chair_lift">Télésiège</string>
     <string name="type.aerialway.drag_lift">Téléski</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Téléphérique à matériaux</string>
     <string name="type.aerialway.gondola">Télécabine</string>
     <string name="type.aerialway.mixed_lift">Téléporté mixte</string>
     <string name="type.aerialway.station">Remontées mécaniques</string>
@@ -160,6 +162,8 @@
     <string name="type.amenity.shelter">Abri</string>
     <!-- A weather shelter by the public transport stop. -->
     <string name="type.amenity.shelter.public_transport">Abri</string>
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">Abri antiaérien</string>
     <!-- Compared to wilderness_hut its smaller and simpler, without a fireplace. -->
     <string name="type.amenity.shelter.basic_hut">Cabane de Bivouac</string>
     <!-- A traditional 3-walled shelter (one side open), suitable for overnight camping. -->
@@ -434,9 +438,9 @@
     <string name="type.highway.motorway_link.tunnel">Tunnel</string>
     <string name="type.highway.path">Chemin</string>
     <!-- Hiking trail tagged as sac_scale=demanding_mountain_hiking (3 of 6) or trail_visibility=bad. -->
-    <string name="type.highway.path.difficult">Sentier difficile ou peu visibl</string>
+    <string name="type.highway.path.difficult">Sentier difficile ou peu visible</string>
     <!-- Hiking trail tagged as sac_scale=alpine_hiking (4+ of 6) or trail_visibility=horrible or more extreme. -->
-    <string name="type.highway.path.expert">Sentier très difficile ou indiscernabl</string>
+    <string name="type.highway.path.expert">Sentier très difficile ou indiscernable</string>
     <string name="type.highway.path.bicycle">Chemin</string>
     <string name="type.highway.footway.bicycle">Chemin</string>
     <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->

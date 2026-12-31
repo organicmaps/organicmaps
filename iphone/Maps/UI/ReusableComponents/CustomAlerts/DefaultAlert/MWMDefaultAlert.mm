@@ -326,17 +326,6 @@ static NSString * const kDefaultAlertNibName = @"MWMDefaultAlert";
   return alert;
 }
 
-+ (instancetype)trackWarningAlertWithCancelBlock:(MWMVoidBlock)block
-{
-  MWMDefaultAlert * alert = [self defaultAlertWithTitle:L(@"recent_track_background_dialog_title")
-                                                message:L(@"recent_track_background_dialog_message")
-                                       rightButtonTitle:L(@"off_recent_track_background_button")
-                                        leftButtonTitle:L(@"continue_button")
-                                      rightButtonAction:block
-                                                    log:@"Track warning alert"];
-  return alert;
-}
-
 + (instancetype)infoAlert:(NSString *)title text:(NSString *)text
 {
   return [self defaultAlertWithTitle:title

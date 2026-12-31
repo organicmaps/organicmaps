@@ -45,9 +45,6 @@
 "close" = "關閉";
 "download" = "下載";
 
-/* REMOVE THIS STRING AFTER REFACTORING */
-"continue_button" = "繼續";
-
 /* "Add new bookmark list" dialog title */
 "add_new_set" = "新增新的書籤列表";
 
@@ -59,6 +56,9 @@
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
 "bookmarks_and_tracks" = "書籤和軌跡";
+
+/* Add bookmark dialog - bookmark name */
+"name" = "名稱";
 
 /* Editor title above street and house number, duplicates [type.building.address] in types_strings.txt */
 "address" = "地址";
@@ -203,6 +203,12 @@
 
 /* Title for tracks category in bookmarks manager */
 "tracks_title" = "軌跡";
+
+/* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
+"areas_title" = "區域";
+
+/* Placeholder for an imported polygon area without a name. */
+"unnamed_area" = "無名稱";
 
 /* Length of track in cell that describes route */
 "length" = "長度";
@@ -547,7 +553,6 @@
 
 /* login text field */
 "email_or_username" = "電子郵件或使用者名稱";
-"level" = "樓層";
 "downloader_delete_map_dialog" = "所有對地圖的修改都將與地圖一起被刪除。";
 "downloader_update_maps" = "更新地圖";
 "downloader_search_field_hint" = "搜尋地圖";
@@ -767,6 +772,12 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "避開渡輪";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "避開難走的步道";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "避開階梯";
 "avoid_motorways" = "避開高速公路";
 "unable_to_calc_alert_title" = "無法規劃路線";
 "unable_to_calc_alert_subtitle" = "很遺憾，我們無法使用所選的繞行設定規劃路線。請更改設定，然後重試。";
@@ -866,11 +877,6 @@
 "editor_edits_sent_message" = "您的註解將發送至 OpenStreetMap";
 "text_more_button" = "…更多";
 "refresh" = "更新";
-
-/* iOS dialog for the case when recent track recording is on and the app comes back from background */
-"recent_track_background_dialog_title" = "取消記錄您最近去過的路線嗎？";
-"off_recent_track_background_button" = "禁用";
-"recent_track_background_dialog_message" = "Organic Maps 在後臺使用您的位置記錄您最近去過的路線。";
 "general_settings" = "一般設定";
 
 /* "traffic" as in road congestion */
@@ -963,9 +969,6 @@
 "elevation_profile_descent" = "下坡";
 "elevation_profile_min_elevation" = "最低高度";
 "elevation_profile_max_elevation" = "最高高度";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "開始移動以查看海拔剖面";
 "isolines_toast_zooms_1_10" = "放大地圖以查看等高線";
 "downloader_loading_ios" = "正在下載";
 
@@ -1053,6 +1056,9 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "軌跡為空 - 沒有可保存的內容";
+
+/* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
+"edit_area" = "編輯區域";
 "downloader_updating_ios" = "更新";
 
 /* Autoupdate dialog on start */
@@ -1073,6 +1079,12 @@
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "您確定要刪除該軌跡嗎？";
 
+/* Confirmation alert title when deleting an ongoing track recording. */
+"placepage_delete_track_recording_confirmation_alert_title" = "要刪除此軌跡記錄嗎？";
+
+/* Button that dismisses the deletion alert and keeps the track recording running. */
+"continue_track_recording" = "繼續記錄";
+
 /* Placeholder for track name input on track edit screen */
 "placepage_track_name_hint" = "軌跡名稱";
 
@@ -1091,7 +1103,13 @@
 /* Text for the showing track. */
 "show_track" = "顯示軌跡";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
+"hide_area" = "隱藏區域";
+
+/* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
+"show_area" = "顯示區域";
+
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "地圖";
 
 /* Message for the bug report alert. */
@@ -1228,8 +1246,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "已達到最大途經點數量";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "無法將路線儲存為軌跡";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "移動並縮放地圖以定位十字";
 
 /* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
 "reverse_route" = "反轉路線";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "請輸入有效的樓層號碼";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "樓層（一樓為0）";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "導航";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "所選位置";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "路段起點";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "路段終點";
+
+/* Track start point label. */
+"navigate_track_start" = "軌跡起點";
+
+/* Track finish point label. */
+"navigate_track_finish" = "軌跡終點";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "此方向上已無剩餘軌跡。請選擇其他點。";

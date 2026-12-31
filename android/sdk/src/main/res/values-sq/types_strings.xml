@@ -9,6 +9,8 @@
     <string name="type.aerialway.cable_car">Teleferik</string>
     <string name="type.aerialway.chair_lift">Teleferik me karrige</string>
     <string name="type.aerialway.drag_lift">Ashensor skish</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Teleferik mallrash</string>
     <string name="type.aerialway.gondola">Gondolë</string>
     <string name="type.aerialway.mixed_lift">Teleferik i përzier</string>
     <string name="type.aerialway.station">Stacion teleferiku</string>
@@ -160,6 +162,8 @@
     <string name="type.amenity.shelter">Strehë</string>
     <!-- A weather shelter by the public transport stop. -->
     <string name="type.amenity.shelter.public_transport">Strehë</string>
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">Strehimore</string>
     <!-- Compared to wilderness_hut its smaller and simpler, without a fireplace. -->
     <string name="type.amenity.shelter.basic_hut">Bivak</string>
     <!-- A traditional 3-walled shelter (one side open), suitable for overnight camping. -->

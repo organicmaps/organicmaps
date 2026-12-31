@@ -1,9 +1,9 @@
-• Údaje OSM k 28. septembru, Wikipédia k 21. septembru
-• Vylepšené alternatívne trasy a ich odhadované časy príchodu
-• Pridané nastavenie na optimalizáciu poradia medzizastávok na trase
-• Pridané tlačidlá na pridanie alebo nahradenie zastávky v naplánovanej trase
-• Vybraná alternatívna trasa sa teraz zachováva počas navigácie
-• Opravené a vylepšené zaznamenávanie trasy
-• Opravený import súborov KMB
-• Vylepšenia a opravy používateľského rozhrania
-…viac podrobností na omaps.org/news
+• Na mape alebo výškovom profile vyberte začiatok a sledujte uloženú stopu v oboch smeroch
+• Rýchlejšie vyhľadávanie, lepšie výsledky adries v USA a Kanade
+• Údaje OSM: 2. december
+• Pri chôdzi a bicyklovaní sa môžete vyhnúť schodom, na bicykli aj nespevneným cestám
+• Náročné trasy na prechádzkach: varovania a možnosť ich obísť
+• Lepšie zaznamenávanie trás a obnovenie GPS
+• Opravy pre Android Auto
+• Rýchlejšie a plynulejšie animácie máp
+Viac na omaps.org/news

@@ -1,33 +1,39 @@
-## Perencanaan rute
-• Rute alternatif yang ditingkatkan beserta perkiraan waktu kedatangan
-• Ditambahkan tombol untuk menambahkan atau mengganti titik perhentian dalam rute yang telah direncanakan
-• Ditambahkan pengaturan untuk mengoptimalkan urutan titik perhentian perantara rute
-• Rute alternatif yang dipilih kini tetap dipertahankan saat navigasi menghitung ulang rute
-• Urutan titik perhentian rute kini telah dipulihkan setelah aplikasi dimulai ulang
+## Jalur & penanda
+• BARU! Ikuti jalur yang telah disimpan. Ketuk “Navigasi” dan pilih titik awal Anda di peta atau grafik ketinggian
+• Balikkan arah di perencana dan lihat kenaikan serta penurunan ketinggian untuk bagian jalur di depan
+• Ketuk rute pendakian atau bersepeda yang ditampilkan di peta untuk mengikutinya tanpa menyimpannya terlebih dahulu
+• Panah arah hanya muncul pada jalur atau lintasan yang dipilih
+• Seret di sepanjang grafik ketinggian untuk menjaga titik yang dipilih tetap terlihat di peta, bahkan pada jalur dan rute yang panjang
+• Masalah terkait jalur yang direkam telah diperbaiki
+• Jalur yang diimpor tetap mempertahankan bagian yang dapat digunakan meskipun cap waktu tidak lengkap
+• Saat Anda menandai tempat yang dibuka dari tautan geo, penanda tersebut akan mempertahankan nama khusus dari tautan tersebut
 
-## Peta
-• Data OpenStreetMap per 28 September
-• Data Wikipedia per 21 September
-• Waduk kini terlihat saat peta diperkecil lebih jauh
-• Terowongan air tidak lagi ditampilkan di peta
-• Ikon stasiun dan pintu masuk Suzhou Metro telah diperbaiki
-• Telah diperbaiki kasus-kasus langka di mana label bergeser dari posisinya pada lapisan peta metro
+## Perencanaan rute & navigasi
+• BARU! Rute jalan kaki menandai jalur pendakian yang sulit dan jalan setapak yang sulit dilihat. Ketuk peringatan untuk melihat seberapa panjang bagian tersebut, atau aktifkan “Hindari jalur pendakian yang sulit”
+• Aktifkan “Hindari tangga” saat berjalan kaki atau bersepeda. Pengendara sepeda juga dapat menghindari jalan yang tidak beraspal
+• Grafik ketinggian tetap terlihat saat aplikasi menghitung ulang rute berjalan kaki atau bersepeda
+• Rute yang disimpan sebagai KML atau dibagikan sebagai KMZ tetap mempertahankan preferensi rute yang digunakan untuk menghitungnya
+• Memperbaiki masalah crash saat beralih ke CarPlay dengan peta yang diperbesar sepenuhnya
+• Panduan akan berakhir jika Anda menghapus jalur yang sedang Anda ikuti atau daftar penanda yang berisi jalur tersebut
+• Perhitungan rute telah diperbaiki ketika rute dimulai atau diakhiri di tengah jalan dengan batas kecepatan bersyarat
+• Menghapus permintaan yang tidak perlu untuk memperbarui garis kontur saat mengemudi
 
-## CarPlay
-• Ditambahkan petunjuk manuver pada head-up display (HUD) mobil yang didukung dan dasbor CarPlay
-• Tombol CarPlay dan fitur pencarian telah diperbaiki
+## Peta, pencarian & unduhan
+• Data OpenStreetMap per 2 Desember
+• Pencarian alamat yang ditingkatkan di AS dan Kanada. Pencarian menjadi lebih cepat di mana saja
+• Animasi peta yang lebih cepat
+• Masalah pengguliran peta di dekat kutub dan saat menggesek segera setelah gerakan mencubit telah diperbaiki
+• Saat Anda memilih sebuah jalur di wilayah yang belum Anda unduh, sebuah tombol akan memungkinkan Anda mengunduh peta tersebut
+• Jika unduhan tidak dapat dilanjutkan, aplikasi akan menjelaskan alasannya dan menawarkan untuk mengaktifkan data seluler jika diperlukan
+• Memperbaiki masalah crash yang dapat terjadi saat memperbarui atau menghapus peta
+• Jika server berhenti merespons selama pengunduhan peta, aplikasi akan segera mencoba server berikutnya
+• Nama yang telah disempurnakan untuk gondola, kursi gantung, dan lift lainnya dalam bahasa Persia, Arab, Rusia, dan Ukraina
 
-## Trek
-• Ditambahkan ikon mata untuk menyembunyikan trek tertentu
-• Memperbaiki bug dan meningkatkan perekaman trek
-• Masalah impor berkas KMB telah diperbaiki
+## Tempat & pengeditan
+• Jam buka mingguan kini dimulai dari hari ini dan menampilkan rentang waktu terpisah untuk tempat-tempat yang tutup saat makan siang
+• Peta kini menampilkan nama-nama kompleks garasi
+• Nama tempat tetap terlihat di halaman detail setelah penanda diedit
+• Kolom “Tingkat” kini menjelaskan bahwa lantai dasar adalah 0
+• Telah diperbaiki masalah crash saat menambahkan lokasi yang memerlukan pengunduhan peta dan saat membuka menu setelah menutup Lapisan
 
-## Pencarian
-• Telah diperbaiki masalah pencarian saat area peta yang terlihat melintasi meridian 180° (±180° bujur)
-• Fitur pencarian berdasarkan kategori di Spotlight telah dipulihkan
-
-## UI
-• Jam operasional kini menampilkan “Tengah hari” untuk pukul 12:00 dan “Tengah malam” untuk pukul 00:00 atau 24:00
-• Berbagai bug telah diperbaiki dan antarmuka pengguna telah ditingkatkan
-• Terjemahan bahasa Inggris, Prancis, dan Asturian telah diperbaiki
-• Ditambahkan dukungan untuk memilih suara navigasi yang terpasang dan mendengarkan contohnya
+Lihat catatan rilis terperinci di organicmaps.app/id/news
