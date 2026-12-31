@@ -1480,6 +1480,74 @@ UNIT_CLASS_TEST(CameraAnimationFixture, FlingStopsAtThePole)
   TEST_GREATER(settled.GetOrg().x - released.GetOrg().x, 2.0 * (settled.GetOrg().y - released.GetOrg().y), ());
 }
 
+UNIT_CLASS_TEST(CameraAnimationFixture, HostFlingRespectsKineticScrollPolicy)
+{
+  auto const origin = m_stream.GetCurrentScreen().GetOrg();
+  m_stream.SetKineticScrollEnabled(false);
+  auto time = AddEvent<df::FlingEvent>(1500.0, 0.0);
+  TEST_EQUAL(Process(At(time, 0.1)).GetOrg(), origin, ());
+  TEST(!m_animations.HasMapAnimation(df::MapAnimation::Type::Fling), ());
+
+  m_stream.SetKineticScrollEnabled(true);
+  for (double speed : {0.0, df::kInstantVelocityThreshold / 2.0})
+  {
+    time = AddEvent<df::FlingEvent>(speed, 0.0);
+    TEST_EQUAL(Process(time).GetOrg(), origin, ());
+    TEST(!m_animations.HasMapAnimation(df::MapAnimation::Type::Fling), ());
+  }
+
+  time = AddEvent<df::FlingEvent>(1500.0, 0.0);
+  TEST_LESS(Process(At(time, 0.1)).GetOrg().x, origin.x, ());
+  TEST(m_animations.HasMapAnimation(df::MapAnimation::Type::Fling), ());
+
+  auto const scrollTime = AddEvent<df::ScrollEvent>(50.0, 0.0);
+  auto const stopped = Process(scrollTime).GetOrg();
+  TEST(!m_animations.HasMapAnimation(df::MapAnimation::Type::Fling), ());
+  TEST_EQUAL(Process(At(scrollTime, df::kKineticDuration)).GetOrg(), stopped, ());
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, HostFlingPreservesViewportDirection)
+{
+  AddEvent<df::ResizeEvent>(1920, 720);
+  for (bool perspective : {false, true})
+  {
+    AddEvent<df::SetCenterEvent>(m2::PointD::Zero(), 17, false, false);
+    auto const mode = AddEvent<df::SetAutoPerspectiveEvent>(perspective);
+    TEST_EQUAL(Process(mode).isPerspective(), perspective, ());
+    auto const rotation = AddEvent<df::RotateEvent>(0.3, false);
+    ScreenBase const start = Process(rotation);
+    auto const anchor = start.PixelRectIn3d().Center();
+    auto const point = start.PtoG(start.P3dtoP(anchor));
+    auto const time = AddEvent<df::FlingEvent>(1500.0, 1500.0);
+
+    auto const & moving = Process(At(time, 0.1));
+    auto const offset = moving.PtoP3d(moving.GtoP(point)) - anchor;
+    TEST_GREATER(offset.x, 10.0, (perspective, offset));
+    TEST_ALMOST_EQUAL_ABS(offset.y / offset.x, 1.0, 1e-4, (perspective, offset));
+    TEST(m_animations.HasMapAnimation(df::MapAnimation::Type::Fling), ());
+    Process(At(time, df::kKineticDuration + 0.001));
+    TEST(!m_animations.IsCameraMoving(), ());
+  }
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, HostFlingWrapsXAndClampsYWithoutZooming)
+{
+  auto const & world = df::GetWorldRect();
+  ScreenBase screen = m_stream.GetCurrentScreen();
+  double const scale = screen.GetScale();
+  screen.SetOrg({world.maxX() - 50.0 * scale, world.maxY() - (screen.PixelRect().SizeY() / 2.0 + 50.0) * scale});
+  auto const start = df::AnimationClock::now();
+  // Finger down and left moves the camera north and east.
+  auto fling = df::KineticScroller::CreateFlingAnimation(screen, -1500.0, 1500.0, start);
+  TEST(fling.has_value(), ());
+  fling->Advance(At(start, df::kKineticDuration + 0.001));
+  fling->Apply(screen);
+
+  TEST_GREATER(screen.GetOrg().x, world.maxX(), ());
+  TEST_ALMOST_EQUAL_ABS(screen.ClipRect().maxY(), world.maxY(), 1e-9, ());
+  TEST_EQUAL(screen.GetScale(), scale, ());
+}
+
 UNIT_CLASS_TEST(CameraAnimationFixture, FreshSwipeImmediatelyAfterPinchCanFling)
 {
   auto const pinch = [&](df::TouchEvent::ETouchType type, float secondX)

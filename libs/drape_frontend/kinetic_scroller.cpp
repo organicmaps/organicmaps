@@ -113,10 +113,23 @@ std::optional<MapAnimation> KineticScroller::CreateKineticAnimation(ScreenBase c
 std::optional<MapAnimation> KineticScroller::CreateFlingAnimation(ScreenBase const & modelView, double velocityX,
                                                                   double velocityY, AnimationClock::time_point now)
 {
+  m2::PointD const viewportVelocity(velocityX, velocityY);
+  double const speed = viewportVelocity.Length();
+  if (speed == 0.0)
+    return {};
+
+  auto planeVelocity = viewportVelocity;
+  if (modelView.isPerspective())
+  {
+    // The host gives no touch position. Deproject a one-pixel step at the center of the rendering surface
+    // to get the local direction and scale in map-plane pixels.
+    auto const anchor = modelView.PixelRectIn3d().Center();
+    planeVelocity = (modelView.P3dtoP(anchor + viewportVelocity / speed) - modelView.P3dtoP(anchor)) * speed;
+  }
+
   // The map's center moves opposite to the finger.
-  m2::PointD const pixelVelocity(-velocityX, -velocityY);
   auto const center = modelView.GetOrg();
-  auto const direction = (modelView.PtoG(modelView.GtoP(center) + pixelVelocity) - center).Normalize();
-  return CreateAnimation(modelView, direction, pixelVelocity.Length(), now);
+  auto const direction = (modelView.PtoG(modelView.GtoP(center) - planeVelocity) - center).Normalize();
+  return CreateAnimation(modelView, direction, planeVelocity.Length(), now);
 }
 }  // namespace df

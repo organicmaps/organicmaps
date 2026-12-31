@@ -326,6 +326,7 @@ public final class Map
     Map.nativeOnScroll(distanceX, distanceY);
   }
 
+  /** Starts a fling from finger velocity in viewport pixels per second (+X right, +Y down). */
   public static void onFling(double velocityX, double velocityY)
   {
     nativeOnFling(velocityX, velocityY);

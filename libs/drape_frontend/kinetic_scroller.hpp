@@ -15,10 +15,12 @@ public:
   void Cancel();
   std::optional<MapAnimation> CreateKineticAnimation(ScreenBase const & modelView, AnimationClock::time_point now);
 
+  /// Finger velocity in viewport pixels per second (+X right, +Y down).
   static std::optional<MapAnimation> CreateFlingAnimation(ScreenBase const & modelView, double velocityX,
                                                           double velocityY, AnimationClock::time_point now);
 
 private:
+  /// @return Unit Mercator direction and unfiltered speed in map-plane pixels per second.
   std::pair<m2::PointD, double> GetDirectionAndVelocity(ScreenBase const & modelView,
                                                         AnimationClock::time_point now) const;
 
@@ -30,5 +32,4 @@ private:
   std::deque<std::pair<m2::PointD, AnimationClock::time_point>> m_points;
   bool m_isActive = false;
 };
-
 }  // namespace df
