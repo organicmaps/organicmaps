@@ -423,7 +423,7 @@ void RuleDrawer::operator()(FeatureType & f)
   // dynamic ones cover only the terrain blocks: a tile straddling the coverage border
   // shows a one-tile-wide gap. Accepted: per-feature gating against the mesh rects
   // costs more than the artifact is worth, and the coverage grows block by block.
-  if (((!m_context->IsolinesEnabled() || m_drawTerrain) && m_isIsoline(types)) ||
+  if (((!m_context->IsolinesEnabled() || m_drawTerrain) && m_isIsoline(types)) || (m_drawTerrain && m_isCliff(types)) ||
       (!m_context->Is3dBuildingsEnabled() && m_isBuildingPart(types) && !m_isBuilding(types)))
     return;
 
