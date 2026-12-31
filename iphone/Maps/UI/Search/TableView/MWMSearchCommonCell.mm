@@ -20,9 +20,9 @@
 - (void)configureWith:(SearchResult * _Nonnull)result isPartialMatching:(BOOL)isPartialMatching
 {
   [super configureWith:result isPartialMatching:isPartialMatching];
-  self.locationLabel.text = result.addressText;
+  self.locationLabel.text = result.subtitleText;
   [self.locationLabel sizeToFit];
-  self.infoLabel.text = result.infoText;
+  self.infoLabel.text = result.isBookmark ? nil : result.infoText;
   self.distanceLabel.text = result.distanceText;
   self.distanceLabel.numberOfLines = 1;
   self.distanceLabel.adjustsFontSizeToFitWidth = YES;
@@ -32,7 +32,7 @@
   self.openLabel.textColor = result.openStatusColor;
   [self.openLabel setHidden:result.openStatusText.length == 0];
   [self setStyleNameAndApply:@"Background"];
-  [self.iconImageView setStyleNameAndApply:@"BlueBackground"];
+  self.iconImageView.backgroundColor = result.bookmarkColor ?: UIColor.linkBlue;
   self.iconImageView.image = [UIImage imageNamed:result.iconImageName];
   self.separatorInset = UIEdgeInsetsMake(0, kSearchCellSeparatorInset, 0, 0);
 }

@@ -11,6 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) NSString * titleText;
 @property(nonatomic, readonly) NSString * iconImageName;
 @property(nonatomic, readonly) NSString * addressText;
+@property(nonatomic, readonly) NSString * subtitleText;
 @property(nonatomic, readonly) NSString * infoText;
 @property(nonatomic, readonly) CLLocationCoordinate2D coordinate;
 @property(nonatomic, readonly) CGPoint point;
@@ -21,6 +22,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) NSString * suggestion;
 @property(nonatomic, readonly) BOOL isPureSuggest;
 @property(nonatomic, readonly) BOOL isBookmark;
+@property(nonatomic, readonly, nullable) UIColor * bookmarkColor;
 @property(nonatomic, readonly) NSArray<NSValue *> * highlightRanges;
 @property(nonatomic, readonly) SearchItemType itemType;
 
