@@ -1,7 +1,7 @@
 #include "base/sunrise_sunset.hpp"
 
 #include "base/assert.hpp"
-#include "base/exception.hpp"
+#include "base/gmtime.hpp"
 #include "base/math.hpp"
 #include "base/timegm.hpp"
 
@@ -85,13 +85,11 @@ enum class DayEventType
 // Original article is // http://babel.hathitrust.org/cgi/pt?id=uiug.30112059294311;view=1up;seq=25
 std::pair<DayEventType, time_t> CalculateDayEventTime(time_t timeUtc, double latitude, double longitude, bool sunrise)
 {
-  tm const * const gmt = gmtime(&timeUtc);
-  if (nullptr == gmt)
-    MYTHROW(RootException, ("gmtime failed, time =", timeUtc));
+  tm const gmt = base::GmTime(timeUtc);
 
-  int year = gmt->tm_year + 1900;
-  int month = gmt->tm_mon + 1;
-  int day = gmt->tm_mday;
+  int year = gmt.tm_year + 1900;
+  int month = gmt.tm_mon + 1;
+  int day = gmt.tm_mday;
 
   // 1. first calculate the day of the year
 

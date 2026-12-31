@@ -1,7 +1,10 @@
 #include "testing/testing.hpp"
 
+#include "base/gmtime.hpp"
 #include "base/logging.hpp"
 #include "base/timer.hpp"
+
+#include <ctime>
 
 UNIT_TEST(Timer_Seconds)
 {
@@ -20,6 +23,23 @@ UNIT_TEST(Timer_Seconds)
 UNIT_TEST(Timer_CurrentStringTime)
 {
   LOG(LINFO, (base::FormatCurrentTime()));
+}
+
+UNIT_TEST(Timer_LocalTime)
+{
+  // A winter and a summer day, and now.
+  for (time_t const time : {time_t(1354482514), time_t(1500000000), std::time(nullptr)})
+  {
+    std::tm const expected = *std::localtime(&time);
+    std::tm const actual = base::LocalTime(time);
+    TEST_EQUAL(actual.tm_year, expected.tm_year, (time));
+    TEST_EQUAL(actual.tm_mon, expected.tm_mon, (time));
+    TEST_EQUAL(actual.tm_mday, expected.tm_mday, (time));
+    TEST_EQUAL(actual.tm_hour, expected.tm_hour, (time));
+    TEST_EQUAL(actual.tm_min, expected.tm_min, (time));
+    TEST_EQUAL(actual.tm_sec, expected.tm_sec, (time));
+    TEST_EQUAL(actual.tm_isdst, expected.tm_isdst, (time));
+  }
 }
 
 UNIT_TEST(Timer_TimestampConversion)

@@ -5,6 +5,7 @@
 #include "coding/internal/file_data.hpp"
 
 #include "base/file_name_utils.hpp"
+#include "base/gmtime.hpp"
 #include "base/logging.hpp"
 #include "base/scope_guard.hpp"
 
@@ -48,15 +49,14 @@ int GetCompressionLevel(CompressionLevel compression)
 
 void FillZipLocalDateTime(zip::DateTime & res)
 {
-  auto const now = std::time(nullptr);
   // Files inside .zip are using local date time format.
-  auto const * local = std::localtime(&now);
-  res.tm_sec = local->tm_sec;
-  res.tm_min = local->tm_min;
-  res.tm_hour = local->tm_hour;
-  res.tm_mday = local->tm_mday;
-  res.tm_mon = local->tm_mon;
-  res.tm_year = local->tm_year;
+  auto const local = base::LocalTime(std::time(nullptr));
+  res.tm_sec = local.tm_sec;
+  res.tm_min = local.tm_min;
+  res.tm_hour = local.tm_hour;
+  res.tm_mday = local.tm_mday;
+  res.tm_mon = local.tm_mon;
+  res.tm_year = local.tm_year;
 }
 
 bool CreateZipFromFiles(std::vector<std::string> const & files, std::vector<std::string> const & filesInArchive,
