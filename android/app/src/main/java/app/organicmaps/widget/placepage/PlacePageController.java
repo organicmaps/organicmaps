@@ -4,7 +4,6 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Intent;
-import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Outline;
 import android.os.Bundle;
@@ -447,13 +446,8 @@ public class PlacePageController
 
   private int calculatePeekHeight()
   {
-    final int bottomInsets = (mCurrentWindowInsets != null)
-                               ? mCurrentWindowInsets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
-                               : 0;
-    final boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-    final int bottomMargins = getResources().getDimensionPixelSize(R.dimen.margin_double);
     final View plusDetailsContainer = mPlacePage.findViewById(R.id.plus_details);
-    int peekHeight = mPreviewHeight + mButtonsHeight + bottomMargins;
+    int peekHeight = mPreviewHeight + mButtonsHeight;
     final View routeRef = mPlacePage.findViewById(R.id.ll__place_route_ref);
     final boolean hasRouteRefs = routeRef != null && routeRef.getVisibility() == View.VISIBLE;
     if (mMapObject != null && mMapObject.getOpeningMode() == MapObject.OPENING_MODE_PREVIEW_PLUS && !hasRouteRefs)
@@ -462,7 +456,7 @@ public class PlacePageController
     }
     final int topInset =
         (mCurrentWindowInsets != null) ? mCurrentWindowInsets.getInsets(WindowInsetsCompat.Type.systemBars()).top : 0;
-    return Math.min(peekHeight + (isLandscape ? bottomInsets : 0), mCoordinator.getHeight() - topInset);
+    return Math.min(peekHeight, mCoordinator.getHeight() - topInset);
   }
 
   @Override
