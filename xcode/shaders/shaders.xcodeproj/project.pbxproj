@@ -524,6 +524,7 @@
 				"${OMIM_ROOT}/libs/shaders/GL/area.vsh.glsl",
 				"${OMIM_ROOT}/libs/shaders/GL/area3d.vsh.glsl",
 				"${OMIM_ROOT}/libs/shaders/GL/area3d_outline.vsh.glsl",
+				"${OMIM_ROOT}/libs/shaders/GL/area_forest.fsh.glsl",
 				"${OMIM_ROOT}/libs/shaders/GL/arrow3d.fsh.glsl",
 				"${OMIM_ROOT}/libs/shaders/GL/arrow3d.vsh.glsl",
 				"${OMIM_ROOT}/libs/shaders/GL/arrow3d_outline.fsh.glsl",
