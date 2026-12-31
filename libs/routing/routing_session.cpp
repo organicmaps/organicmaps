@@ -51,7 +51,6 @@ RoutingSession::RoutingSession()
 {
   // To call |m_changeSessionStateCallback| on |m_state| initialization.
   SetState(SessionState::NoValidRoute);
-  m_speedCameraManager.SetRoute(m_route);
 }
 
 void RoutingSession::Init(PointCheckCallback const & pointCheckCallback)
@@ -129,7 +128,6 @@ void RoutingSession::RemoveRoute()
   m_route.reset();
   m_lastResult.reset();
   m_speedCameraManager.Reset();
-  m_speedCameraManager.SetRoute(m_route);
 }
 
 void RoutingSession::RebuildRouteOnTrafficUpdate()
@@ -317,7 +315,7 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
     else
     {
       SetState(SessionState::OnRoute);
-      m_speedCameraManager.OnLocationPositionChanged(info);
+      m_speedCameraManager.OnLocationPositionChanged(*m_route, info);
     }
 
     if (m_userCurrentPositionValid)
@@ -640,7 +638,6 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
   m_lastResult = result;
 
   m_speedCameraManager.Reset();
-  m_speedCameraManager.SetRoute(m_route);
 }
 
 bool RoutingSession::SwapActiveAlternative(size_t idx)
@@ -671,7 +668,6 @@ bool RoutingSession::SwapActiveAlternative(size_t idx)
   m_checkpoints.SetPointFrom(m_route->GetPoly().Front());
 
   m_speedCameraManager.Reset();
-  m_speedCameraManager.SetRoute(m_route);
   return true;
 }
 
