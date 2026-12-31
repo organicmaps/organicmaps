@@ -568,3 +568,89 @@ line|z15-[power=minor_line],
 {color: @powerline; width: 1; opacity: 0.6;}
 line|z15-[power=minor_line]::dash,
 {color: @powerline; width: 4; opacity: 0.6; dashes: 1,80;}
+
+/* OVERLANDING ROADS OVERRIDES (early visibility & high contrast) */
+
+/* Tertiary, Unclassified & Road from z10 in high-contrast amber */
+line|z10-[highway=tertiary],
+line|z10-[highway=unclassified],
+line|z10-[highway=road],
+{color: @tertiary; opacity: 1;}
+
+line|z13-[highway=tertiary],
+line|z13-[highway=unclassified],
+line|z13-[highway=road],
+{casing-color: @road_casing; casing-width: 0.6; casing-opacity: 0.7;}
+
+line|z10[highway=tertiary],
+line|z10[highway=unclassified],
+line|z10[highway=road],
+{width: 1.2;}
+line|z11[highway=tertiary],
+line|z11[highway=unclassified],
+line|z11[highway=road],
+{width: 1.5;}
+line|z12[highway=tertiary],
+line|z12[highway=unclassified],
+line|z12[highway=road],
+{width: 1.9;}
+line|z13[highway=tertiary],
+line|z13[highway=unclassified],
+line|z13[highway=road],
+{width: 2.4;}
+
+/* Residential & Service roads in dark slate grey instead of white */
+line|z11-[highway=residential],
+line|z11-[highway=living_street],
+line|z11-[highway=service],
+{color: @residential; opacity: 0.95;}
+
+line|z11[highway=service][service=driveway],
+line|z12[highway=service][service=driveway],
+line|z13[highway=service][service=driveway],
+line|z14[highway=service][service=driveway],
+{width: 0;}
+
+line|z11[highway=residential],
+line|z11[highway=service],
+{width: 0.85;}
+line|z12[highway=residential],
+line|z12[highway=service],
+{width: 1.1;}
+line|z13[highway=residential],
+line|z13[highway=service],
+{width: 1.4;}
+line|z14[highway=service],
+{width: 1.6;}
+
+/* Tracks (4x4 / dirt roads) from z11 (instead of z14) */
+line|z11-[highway=track],
+{color: @track; opacity: 0.95;}
+
+line|z11[highway=track],
+{width: 1.1; dashes: 4,2;}
+line|z12[highway=track],
+{width: 1.4; dashes: 5,2.2;}
+line|z13[highway=track],
+{width: 1.7; dashes: 6,2.5;}
+line|z14[highway=track],
+{width: 2.0; dashes: 6.5,2.5;}
+line|z15[highway=track],
+{width: 2.4; dashes: 7,2.8;}
+
+/* Paths from z12 (instead of z14) */
+line|z12-[highway=path],
+{color: @path; opacity: 0.75;}
+
+line|z12[highway=path],
+{width: 0.75; dashes: 2.5,2;}
+line|z13[highway=path],
+{width: 0.9; dashes: 3,2;}
+
+/* Fords (river crossings) from z11 */
+line|z11-[highway=ford],
+{color: @pedestrian; opacity: 1;}
+line|z11[highway=ford],
+{width: 1.2; dashes: 2.5,1.5;}
+line|z12[highway=ford],
+{width: 1.5; dashes: 3,1.5;}

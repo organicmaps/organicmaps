@@ -613,38 +613,38 @@ type aeroway-helipad
     caption primary[height=10 color=#00444444/#00A6A6A6 dy=1 optional] priority=-7500
 type aeroway-runway
   z12
-    line width=1 color=#99F2F2F2/#99454545 join=bevel cap=butt priority=70
+    line width=1 color=#996B7280/#999CA3AF join=bevel cap=butt priority=70
   z13
-    line width=1.5 color=#80F2F2F2/#80454545 join=round cap=butt priority=70
+    line width=1.5 color=#806B7280/#809CA3AF join=round cap=butt priority=70
   z14
-    line width=2.4 color=#4DF2F2F2/#4D454545 join=round cap=butt priority=70
+    line width=2.4 color=#4D6B7280/#4D9CA3AF join=round cap=butt priority=70
   z15
-    line width=2.4 color=#4DF2F2F2/#4D454545 join=round cap=butt priority=70
+    line width=2.4 color=#4D6B7280/#4D9CA3AF join=round cap=butt priority=70
   z16
-    line width=3.5 color=#33F2F2F2/#33454545 join=round cap=round priority=70
+    line width=3.5 color=#336B7280/#339CA3AF join=round cap=round priority=70
   z17
-    line width=3.5 color=#33F2F2F2/#33454545 join=round cap=round priority=70
+    line width=3.5 color=#336B7280/#339CA3AF join=round cap=round priority=70
   z18
-    line width=3.5 color=#33F2F2F2/#33454545 join=round cap=round priority=70
+    line width=3.5 color=#336B7280/#339CA3AF join=round cap=round priority=70
   z19
-    line width=3.5 color=#33F2F2F2/#33454545 join=round cap=round priority=70
+    line width=3.5 color=#336B7280/#339CA3AF join=round cap=round priority=70
   z20
-    line width=3.5 color=#33F2F2F2/#33454545 join=round cap=round priority=70
+    line width=3.5 color=#336B7280/#339CA3AF join=round cap=round priority=70
 type aeroway-taxiway
   z14
-    line width=0.6 color=#99F2F2F2/#99454545 join=round cap=butt priority=70
+    line width=0.6 color=#996B7280/#999CA3AF join=round cap=butt priority=70
   z15
-    line width=1.2 color=#80F2F2F2/#80454545 join=round cap=butt priority=70
+    line width=1.2 color=#806B7280/#809CA3AF join=round cap=butt priority=70
   z16
-    line width=1.2 color=#80F2F2F2/#80454545 join=round cap=round priority=70
+    line width=1.2 color=#806B7280/#809CA3AF join=round cap=round priority=70
   z17
-    line width=1.2 color=#80F2F2F2/#80454545 join=round cap=round priority=70
+    line width=1.2 color=#806B7280/#809CA3AF join=round cap=round priority=70
   z18
-    line width=1.2 color=#80F2F2F2/#80454545 join=round cap=round priority=70
+    line width=1.2 color=#806B7280/#809CA3AF join=round cap=round priority=70
   z19
-    line width=1.2 color=#80F2F2F2/#80454545 join=round cap=round priority=70
+    line width=1.2 color=#806B7280/#809CA3AF join=round cap=round priority=70
   z20
-    line width=1.2 color=#80F2F2F2/#80454545 join=round cap=round priority=70
+    line width=1.2 color=#806B7280/#809CA3AF join=round cap=round priority=70
 type aeroway-terminal
   z14
     symbol name=airport-s priority=3300
@@ -4961,57 +4961,57 @@ type highway-bus_stop
     caption primary[height=11 color=#00222222/#00A1A1A1 stroke=#1AFFFFFF/#1A060600 dy=1 optional] secondary[height=10 color=#00222222/#00A1A1A1 stroke=#1AFFFFFF/#1A060600 dy=1 optional] priority=-6400
 type highway-busway
   z15
-    line width=1.2 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.2 color=#006B7280/#009CA3AF join=round cap=butt priority=190
   z16
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=1.6 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
   z17
-    line width=2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=2 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
   z18
-    line width=3 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=3 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
   z19
-    line width=4 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
   z20
-    line width=4 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
 type highway-busway-bridge
   z15
-    line width=1.2 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.2 color=#006B7280/#009CA3AF join=round cap=butt priority=190
   z16
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=1.6 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
   z17
-    line width=2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=2 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
   z18
-    line width=3 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=3 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
   z19
-    line width=4 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
   z20
-    line width=4 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
 type highway-busway-tunnel
   z15
-    line width=1.2 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.2 color=#006B7280/#009CA3AF join=round cap=butt priority=190
   z16
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=1.6 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
   z17
-    line width=2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=2 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
   z18
-    line width=3 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=3 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
   z19
-    line width=4 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
   z20
-    line width=4 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4 color=#006B7280/#009CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2250
 type highway-construction
   z11
@@ -5342,8 +5342,14 @@ type highway-footway-tunnel
     line width=10 color=#4D808080/#4D505050 join=round cap=butt dash=[2,2] priority=153
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2950
 type highway-ford
+  z11
+    line width=1.2 color=#00F2F2F2/#00454545 join=bevel cap=butt dash=[2.5,1.5] priority=200
+  z12
+    line width=1.5 color=#00F2F2F2/#00454545 join=bevel cap=butt dash=[3,1.5] priority=200
+    symbol name=ford-m priority=2850
   z13
     line width=1 color=#00F2F2F2/#00454545 join=round cap=butt dash=[2,1] priority=200
+    symbol name=ford-m priority=2850
   z14
     line width=1.6 color=#00F2F2F2/#00454545 join=round cap=butt dash=[3.6,1.6] priority=200
     symbol name=ford-m priority=2850
@@ -5396,86 +5402,86 @@ type highway-ladder
     symbol name=ladder-s priority=2810
 type highway-living_street
   z12
-    line width=0.7 color=#00F2F2F2/#00454545 join=bevel cap=butt priority=230
+    line width=0.7 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=230
   z13
-    line width=1 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
   z14
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00444444/#00808080 stroke=#1AEDEBDB/#1A111100] priority=2450
   z15
-    line width=2.4 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=2.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00444444/#00808080 stroke=#1AEDEBDB/#1A111100] priority=2450
   z16
-    line width=3.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=3.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
   z17
-    line width=4.7 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=4.7 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
   z18
-    line width=6.4 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=6.4 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
   z19
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
   z20
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
 type highway-living_street-bridge
   z12
-    line width=0.7 color=#00F2F2F2/#00454545 join=bevel cap=butt priority=230
+    line width=0.7 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=230
   z13
-    line width=1 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
   z14
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00444444/#00808080 stroke=#1AEDEBDB/#1A111100] priority=2450
   z15
-    line width=2.4 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=2.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00444444/#00808080 stroke=#1AEDEBDB/#1A111100] priority=2450
   z16
-    line width=3.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=3.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
   z17
-    line width=4.7 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=4.7 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
   z18
-    line width=6.4 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=6.4 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
   z19
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
   z20
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
 type highway-living_street-tunnel
   z12
-    line width=0.7 color=#00F2F2F2/#00454545 join=bevel cap=butt priority=230
+    line width=0.7 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=230
   z13
-    line width=1 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
   z14
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00444444/#00808080 stroke=#1AEDEBDB/#1A111100] priority=2450
   z15
-    line width=2.4 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=2.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00444444/#00808080 stroke=#1AEDEBDB/#1A111100] priority=2450
   z16
     line width=5.2 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=229
-    line width=3.2 color=#00FFFFFF/#00303030 join=round cap=round priority=230
+    line width=3.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
   z17
     line width=6.7 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=229
-    line width=4.7 color=#00FFFFFF/#00303030 join=round cap=round priority=230
+    line width=4.7 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
   z18
     line width=8.4 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=229
-    line width=6.4 color=#00FFFFFF/#00303030 join=round cap=round priority=230
+    line width=6.4 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
   z19
     line width=10.2 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=229
-    line width=8.2 color=#00FFFFFF/#00303030 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
   z20
     line width=10.2 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=229
-    line width=8.2 color=#00FFFFFF/#00303030 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2450
 type highway-motorway
   z6
@@ -5835,229 +5841,229 @@ type highway-path
   z11
     line width=1 color=#66A05012/#66944A12 join=bevel cap=butt dash=[3.5,2] priority=180
   z12
-    line width=1.1 color=#4DA05012/#4D944A12 join=bevel cap=butt dash=[3.5,2] priority=180
+    line width=0.75 color=#40A05012/#40944A12 join=bevel cap=butt dash=[2.5,2] priority=180
   z13
-    line width=1.3 color=#00A05012/#00944A12 join=round cap=butt dash=[4,2.5] priority=180
+    line width=0.9 color=#40A05012/#40944A12 join=round cap=butt dash=[3,2] priority=180
     path_text primary[height=10 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z14
-    line width=1.6 color=#00A05012/#00944A12 join=round cap=butt dash=[4,2.5] priority=180
+    line width=1.6 color=#40A05012/#40944A12 join=round cap=butt dash=[4,2.5] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z15
-    line width=2 color=#00A05012/#00944A12 join=round cap=butt dash=[6,3.5] priority=180
+    line width=2 color=#40A05012/#40944A12 join=round cap=butt dash=[6,3.5] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z16
-    line width=2.6 color=#00A05012/#00944A12 join=round cap=round dash=[6,3.5] priority=180
+    line width=2.6 color=#40A05012/#40944A12 join=round cap=round dash=[6,3.5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z17
-    line width=3.3 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=180
+    line width=3.3 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z18
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=180
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z19
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=180
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z20
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=180
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
 type highway-path-bicycle
   z11
     line width=1 color=#66A05012/#66944A12 join=bevel cap=butt dash=[3.5,2] priority=180
   z12
     line width=1 color=#4D534DEB/#4D6E3D47 join=bevel cap=butt priority=170
-    line width=1.1 color=#4DA05012/#4D944A12 join=bevel cap=butt dash=[3.5,2.5] priority=180
+    line width=0.75 color=#40A05012/#40944A12 join=bevel cap=butt dash=[2.5,2] priority=180
   z13
     line width=1.1 color=#33534DEB/#336E3D47 join=round cap=butt priority=170
-    line width=1.3 color=#33A05012/#33944A12 join=round cap=butt dash=[4,3] priority=180
+    line width=0.9 color=#40A05012/#40944A12 join=round cap=butt dash=[3,2] priority=180
     path_text primary[height=10 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z14
     line width=1.3 color=#00534DEB/#006E3D47 join=round cap=butt priority=170
-    line width=1.6 color=#33A05012/#33944A12 join=round cap=butt dash=[4,3] priority=180
+    line width=1.6 color=#40A05012/#40944A12 join=round cap=butt dash=[4,3] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z15
     line width=1.5 color=#00534DEB/#006E3D47 join=round cap=butt priority=170
-    line width=2 color=#33A05012/#33944A12 join=round cap=butt dash=[6,4.5] priority=180
+    line width=2 color=#40A05012/#40944A12 join=round cap=butt dash=[6,4.5] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z16
     line width=1.7 color=#00534DEB/#006E3D47 join=round cap=round priority=170
-    line width=2.6 color=#33A05012/#33944A12 join=round cap=round dash=[6,4.5] priority=180
+    line width=2.6 color=#40A05012/#40944A12 join=round cap=round dash=[6,4.5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z17
     line width=2 color=#00534DEB/#006E3D47 join=round cap=round priority=170
-    line width=3.3 color=#33A05012/#33944A12 join=round cap=round dash=[8,6] priority=180
+    line width=3.3 color=#40A05012/#40944A12 join=round cap=round dash=[8,6] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z18
     line width=2.4 color=#00534DEB/#006E3D47 join=round cap=round priority=170
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,6] priority=180
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,6] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z19
     line width=2.4 color=#00534DEB/#006E3D47 join=round cap=round priority=170
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,6] priority=180
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,6] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z20
     line width=2.4 color=#00534DEB/#006E3D47 join=round cap=round priority=170
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,6] priority=180
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,6] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
 type highway-path-bridge
   z11
     line width=1 color=#66A05012/#66944A12 join=bevel cap=butt dash=[3.5,2] priority=155
   z12
-    line width=1.1 color=#4DA05012/#4D944A12 join=bevel cap=butt dash=[3.5,2] priority=155
+    line width=0.75 color=#40A05012/#40944A12 join=bevel cap=butt dash=[2.5,2] priority=155
   z13
-    line width=1.3 color=#00A05012/#00944A12 join=round cap=butt dash=[4,2.5] priority=155
+    line width=0.9 color=#40A05012/#40944A12 join=round cap=butt dash=[3,2] priority=155
     path_text primary[height=10 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z14
-    line width=1.6 color=#00A05012/#00944A12 join=round cap=butt dash=[4,2.5] priority=155
+    line width=1.6 color=#40A05012/#40944A12 join=round cap=butt dash=[4,2.5] priority=155
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z15
     line width=5 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=2 color=#00A05012/#00944A12 join=round cap=butt dash=[6,3.5] priority=155
+    line width=2 color=#40A05012/#40944A12 join=round cap=butt dash=[6,3.5] priority=155
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z16
     line width=6.2 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=2.6 color=#00A05012/#00944A12 join=round cap=round dash=[6,3.5] priority=155
+    line width=2.6 color=#40A05012/#40944A12 join=round cap=round dash=[6,3.5] priority=155
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z17
     line width=8.6 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=7.6 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=3.3 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=155
+    line width=3.3 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=155
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z18
     line width=10 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=9 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=155
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=155
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z19
     line width=10 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=9 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=155
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=155
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z20
     line width=10 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=9 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=155
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=155
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
 type highway-path-difficult
   z11
     line width=1 color=#4DA05012/#4D944A12 join=bevel cap=butt dash=[1,2] priority=180
   z12
-    line width=1.1 color=#33A05012/#33944A12 join=bevel cap=butt dash=[1,2] priority=180
+    line width=0.75 color=#40A05012/#40944A12 join=bevel cap=butt dash=[2.5,2] priority=180
   z13
-    line width=1.3 color=#00A05012/#00944A12 join=round cap=butt dash=[1.5,2.5] priority=180
+    line width=0.9 color=#40A05012/#40944A12 join=round cap=butt dash=[3,2] priority=180
     path_text primary[height=10 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z14
-    line width=1.6 color=#00A05012/#00944A12 join=round cap=butt dash=[1.5,2.5] priority=180
+    line width=1.6 color=#40A05012/#40944A12 join=round cap=butt dash=[1.5,2.5] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z15
-    line width=2 color=#00A05012/#00944A12 join=round cap=butt dash=[2.5,4] priority=180
+    line width=2 color=#40A05012/#40944A12 join=round cap=butt dash=[2.5,4] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z16
-    line width=2.6 color=#00A05012/#00944A12 join=round cap=round dash=[2.5,4] priority=180
+    line width=2.6 color=#40A05012/#40944A12 join=round cap=round dash=[2.5,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z17
-    line width=3.3 color=#00A05012/#00944A12 join=round cap=round dash=[3.6,5] priority=180
+    line width=3.3 color=#40A05012/#40944A12 join=round cap=round dash=[3.6,5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z18
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[3.6,5] priority=180
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[3.6,5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z19
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[3.6,5] priority=180
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[3.6,5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z20
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[3.6,5] priority=180
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[3.6,5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
 type highway-path-expert
   z11
     line width=1 color=#4D3D2617/#4D523E33 join=bevel cap=butt dash=[1,2] priority=180
   z12
-    line width=1.1 color=#333D2617/#33523E33 join=bevel cap=butt dash=[1,2] priority=180
+    line width=0.75 color=#40A05012/#40944A12 join=bevel cap=butt dash=[2.5,2] priority=180
   z13
-    line width=1.3 color=#003D2617/#00523E33 join=round cap=butt dash=[1.4,5] priority=180
+    line width=0.9 color=#40A05012/#40944A12 join=round cap=butt dash=[3,2] priority=180
     path_text primary[height=10 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z14
-    line width=1.6 color=#003D2617/#00523E33 join=round cap=butt dash=[1.4,5] priority=180
+    line width=1.6 color=#40A05012/#40944A12 join=round cap=butt dash=[1.4,5] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z15
-    line width=2 color=#003D2617/#00523E33 join=round cap=butt dash=[2.3,9] priority=180
+    line width=2 color=#40A05012/#40944A12 join=round cap=butt dash=[2.3,9] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z16
-    line width=2.6 color=#003D2617/#00523E33 join=round cap=round dash=[2.3,9] priority=180
+    line width=2.6 color=#40A05012/#40944A12 join=round cap=round dash=[2.3,9] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z17
-    line width=3.3 color=#003D2617/#00523E33 join=round cap=round dash=[3.5,11] priority=180
+    line width=3.3 color=#40A05012/#40944A12 join=round cap=round dash=[3.5,11] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z18
-    line width=4 color=#003D2617/#00523E33 join=round cap=round dash=[3.5,11] priority=180
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[3.5,11] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z19
-    line width=4 color=#003D2617/#00523E33 join=round cap=round dash=[3.5,11] priority=180
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[3.5,11] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z20
-    line width=4 color=#003D2617/#00523E33 join=round cap=round dash=[3.5,11] priority=180
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[3.5,11] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
 type highway-path-horse
   z11
     line width=1 color=#66A05012/#66944A12 join=bevel cap=butt dash=[3.5,2] priority=155
   z12
-    line width=1.1 color=#4DA05012/#4D944A12 join=bevel cap=butt dash=[3.5,2] priority=155
+    line width=0.75 color=#40A05012/#40944A12 join=bevel cap=butt dash=[2.5,2] priority=155
   z13
-    line width=1.3 color=#00A05012/#00944A12 join=round cap=butt dash=[4,2.5] priority=155
+    line width=0.9 color=#40A05012/#40944A12 join=round cap=butt dash=[3,2] priority=155
     path_text primary[height=10 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z14
-    line width=1.6 color=#00A05012/#00944A12 join=round cap=butt dash=[4,2.5] priority=155
+    line width=1.6 color=#40A05012/#40944A12 join=round cap=butt dash=[4,2.5] priority=155
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z15
-    line width=2 color=#00A05012/#00944A12 join=round cap=butt dash=[6,3.5] priority=155
+    line width=2 color=#40A05012/#40944A12 join=round cap=butt dash=[6,3.5] priority=155
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z16
-    line width=2.6 color=#00A05012/#00944A12 join=round cap=round dash=[6,3.5] priority=155
+    line width=2.6 color=#40A05012/#40944A12 join=round cap=round dash=[6,3.5] priority=155
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z17
-    line width=3.3 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=155
+    line width=3.3 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=155
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z18
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=155
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=155
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z19
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=155
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=155
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z20
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=155
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=155
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
 type highway-path-tunnel
   z11
     line width=1 color=#66A05012/#66944A12 join=bevel cap=butt dash=[3.5,2] priority=155
   z12
-    line width=1.1 color=#4DA05012/#4D944A12 join=bevel cap=butt dash=[3.5,2] priority=155
+    line width=0.75 color=#40A05012/#40944A12 join=bevel cap=butt dash=[2.5,2] priority=155
   z13
-    line width=1.3 color=#00A05012/#00944A12 join=round cap=butt dash=[4,2.5] priority=155
+    line width=0.9 color=#40A05012/#40944A12 join=round cap=butt dash=[3,2] priority=155
     path_text primary[height=10 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z14
-    line width=1.6 color=#00A05012/#00944A12 join=round cap=butt dash=[4,2.5] priority=155
+    line width=1.6 color=#40A05012/#40944A12 join=round cap=butt dash=[4,2.5] priority=155
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z15
-    line width=2 color=#00A05012/#00944A12 join=round cap=butt dash=[6,3.5] priority=155
+    line width=2 color=#40A05012/#40944A12 join=round cap=butt dash=[6,3.5] priority=155
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2820
   z16
-    line width=2.6 color=#00A05012/#00944A12 join=round cap=round dash=[6,3.5] priority=155
+    line width=2.6 color=#40A05012/#40944A12 join=round cap=round dash=[6,3.5] priority=155
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z17
-    line width=3.3 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=155
+    line width=3.3 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=155
     line width=7.6 color=#4DEDEBDB/#4D2C2C1A join=round cap=butt priority=154
     line width=8.6 color=#4D808080/#4D505050 join=round cap=butt dash=[2,2] priority=153
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z18
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=155
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=155
     line width=9 color=#4DEDEBDB/#4D2C2C1A join=round cap=butt priority=154
     line width=10 color=#4D808080/#4D505050 join=round cap=butt dash=[2,2] priority=153
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z19
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=155
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=155
     line width=9 color=#4DEDEBDB/#4D2C2C1A join=round cap=butt priority=154
     line width=10 color=#4D808080/#4D505050 join=round cap=butt dash=[2,2] priority=153
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
   z20
-    line width=4 color=#00A05012/#00944A12 join=round cap=round dash=[8,4.5] priority=155
+    line width=4 color=#40A05012/#40944A12 join=round cap=round dash=[8,4.5] priority=155
     line width=9 color=#4DEDEBDB/#4D2C2C1A join=round cap=butt priority=154
     line width=10 color=#4D808080/#4D505050 join=round cap=butt dash=[2,2] priority=153
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2820
@@ -6495,173 +6501,181 @@ type highway-primary_link-tunnel
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2970 min_distance=350
 type highway-raceway
   z14
-    line width=1 color=#4D635730/#4D5F532D join=round cap=butt priority=180
+    line width=1 color=#4D4A3525/#4DD4B483 join=round cap=butt priority=180
   z15
-    line width=1.5 color=#4D635730/#4D5F532D join=round cap=butt priority=180
+    line width=1.5 color=#4D4A3525/#4DD4B483 join=round cap=butt priority=180
   z16
-    line width=1.8 color=#4D635730/#4D5F532D join=round cap=round priority=180
+    line width=1.8 color=#4D4A3525/#4DD4B483 join=round cap=round priority=180
     path_text primary[height=9 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=3050
   z17
-    line width=3 color=#33635730/#335F532D join=round cap=round priority=180
+    line width=3 color=#334A3525/#33D4B483 join=round cap=round priority=180
     path_text primary[height=9 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=3050
   z18
-    line width=3 color=#33635730/#335F532D join=round cap=round priority=180
+    line width=3 color=#334A3525/#33D4B483 join=round cap=round priority=180
     path_text primary[height=10 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=3050
   z19
-    line width=4 color=#33635730/#335F532D join=round cap=round priority=180
+    line width=4 color=#334A3525/#33D4B483 join=round cap=round priority=180
     path_text primary[height=10 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=3050
   z20
-    line width=4 color=#33635730/#335F532D join=round cap=round priority=180
+    line width=4 color=#334A3525/#33D4B483 join=round cap=round priority=180
     path_text primary[height=10 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=3050
 type highway-residential
+  z11
+    line width=0.85 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=230
   z12
-    line width=0.7 color=#00F2F2F2/#00454545 join=bevel cap=butt priority=230
+    line width=1.1 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=230
   z13
-    line width=1 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3000
   z14
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
   z15
-    line width=2.4 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=2.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=250
   z16
-    line width=3.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=3.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=300
   z17
-    line width=4.7 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=4.7 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=300
   z18
-    line width=6.4 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=6.4 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=300
   z19
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=350
   z20
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=350
 type highway-residential-area
+  z11
+    line width=0.85 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=230
   z12
-    line width=0.7 color=#00F2F2F2/#00454545 join=bevel cap=butt priority=230
+    line width=1.1 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=230
   z13
-    line width=1 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3000
   z14
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
   z15
-    line width=2.4 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=2.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=250
   z16
-    line width=3.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=3.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=300
   z17
-    line width=4.7 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=4.7 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=300
   z18
-    line width=6.4 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=6.4 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=300
   z19
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=350
   z20
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=350
 type highway-residential-bridge
+  z11
+    line width=0.85 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=230
   z12
-    line width=0.7 color=#00F2F2F2/#00454545 join=bevel cap=butt priority=230
+    line width=1.1 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=230
   z13
-    line width=1 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3000
   z14
     line width=4 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=3.2 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
   z15
     line width=5.6 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=4.8 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=2.4 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=2.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=250
   z16
     line width=7.2 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=6.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=3.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=3.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=300
   z17
     line width=12.6 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=11 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=4.7 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=4.7 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=300
   z18
     line width=16.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=14.8 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=6.4 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=6.4 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=300
   z19
     line width=20.4 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=18.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=350
   z20
     line width=20.4 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=18.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=350
 type highway-residential-tunnel
+  z11
+    line width=0.85 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=230
   z12
-    line width=0.7 color=#00F2F2F2/#00454545 join=bevel cap=butt priority=230
+    line width=1.1 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=230
   z13
-    line width=1 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3000
   z14
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
   z15
-    line width=2.4 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=2.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=250
   z16
     line width=5.2 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=229
-    line width=3.2 color=#00FFFFFF/#00303030 join=round cap=round priority=230
+    line width=3.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=300
   z17
     line width=6.7 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=229
-    line width=4.7 color=#00FFFFFF/#00303030 join=round cap=round priority=230
+    line width=4.7 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=300
   z18
     line width=8.4 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=229
-    line width=6.4 color=#00FFFFFF/#00303030 join=round cap=round priority=230
+    line width=6.4 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=300
   z19
     line width=10.2 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=229
-    line width=8.2 color=#00FFFFFF/#00303030 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=350
   z20
     line width=10.2 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=229
-    line width=8.2 color=#00FFFFFF/#00303030 join=round cap=round priority=230
+    line width=8.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2955 min_distance=350
 type highway-rest_area
@@ -6692,92 +6706,128 @@ type highway-rest_area
     symbol name=picnic-m priority=3800
     caption primary[height=11 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6200
 type highway-road
+  z10
+    line width=1.2 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=230
+  z11
+    line width=1.5 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=230
   z12
-    line width=0.7 color=#00F2F2F2/#00454545 join=bevel cap=butt priority=230
+    line width=1.9 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=230
   z13
-    line width=1 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=230
   z14
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=2.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=1.6 color=#00E69F35/#00D99B38 join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
   z15
-    line width=2.4 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
   z16
-    line width=3.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=4.4 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=3.2 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
   z17
-    line width=4.7 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=5.9 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=4.7 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
   z18
-    line width=6.4 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=7.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=6.4 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
   z19
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=9.4 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=8.2 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
   z20
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=9.4 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=8.2 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
 type highway-road-bridge
+  z10
+    line width=1.2 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=230
+  z11
+    line width=1.5 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=230
   z12
-    line width=0.7 color=#00F2F2F2/#00454545 join=bevel cap=butt priority=230
+    line width=1.9 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=230
   z13
-    line width=1 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=230
   z14
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=2.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=1.6 color=#00E69F35/#00D99B38 join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
   z15
-    line width=2.4 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
   z16
     line width=6.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=6.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=3.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=4.4 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=3.2 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
   z17
     line width=9.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=9.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=4.7 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=5.9 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=4.7 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
   z18
     line width=13.2 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=12.8 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=6.4 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=7.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=6.4 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
   z19
     line width=16.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=16.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=9.4 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=8.2 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
   z20
     line width=16.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=16.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=9.4 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=8.2 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
 type highway-road-tunnel
+  z10
+    line width=1.2 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=230
+  z11
+    line width=1.5 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=230
   z12
-    line width=0.7 color=#00F2F2F2/#00454545 join=bevel cap=butt priority=230
+    line width=1.9 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=230
   z13
-    line width=1 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=230
   z14
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=2.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=1.6 color=#00E69F35/#00D99B38 join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
   z15
-    line width=2.4 color=#00F2F2F2/#00454545 join=round cap=butt priority=230
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=230
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3000
   z16
-    line width=3.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=4.4 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=3.2 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
   z17
-    line width=4.7 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=5.9 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=4.7 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
   z18
-    line width=6.4 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=7.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=6.4 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
   z19
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=9.4 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=8.2 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
   z20
-    line width=8.2 color=#00F2F2F2/#00454545 join=round cap=round priority=230
+    line width=9.4 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=229
+    line width=8.2 color=#00E69F35/#00D99B38 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
 type highway-secondary
   z10
@@ -7013,136 +7063,168 @@ type highway-secondary_link-tunnel
     line width=8.2 color=#00FFBF52/#004D3100 join=round cap=round priority=224
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3000
 type highway-service
+  z11
+    line width=0.85 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=190
+  z12
+    line width=1.1 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=190
   z13
-    line width=0.8 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z14
-    line width=1.2 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z15
-    line width=1.8 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.8 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z16
-    line width=2.5 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=2.5 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z17
-    line width=3.3 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=3.3 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z18
-    line width=4.2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z19
-    line width=4.2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z20
-    line width=4.2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
 type highway-service-area
+  z11
+    line width=0.85 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=190
+  z12
+    line width=1.1 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=190
   z13
-    line width=0.8 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z14
-    line width=1.2 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z15
-    line width=1.8 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.8 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z16
-    line width=2.5 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=2.5 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z17
-    line width=3.3 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=3.3 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z18
-    line width=4.2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z19
-    line width=4.2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z20
-    line width=4.2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
 type highway-service-bridge
+  z11
+    line width=0.85 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=190
+  z12
+    line width=1.1 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=190
   z13
-    line width=0.8 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z14
-    line width=1.2 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z15
-    line width=1.8 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.8 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z16
     line width=5.4 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=5 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=2.5 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=2.5 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z17
     line width=7 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=6.6 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=3.3 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=3.3 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z18
     line width=8.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=8.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=4.2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z19
     line width=8.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=8.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=4.2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z20
     line width=8.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=8.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=4.2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
 type highway-service-driveway
+  z11
+    line width=0.85 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=190
+  z12
+    line width=1.1 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=190
+  z13
+    line width=1.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
+  z14
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z16
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z17
-    line width=2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z18
-    line width=3 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=3 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z19
-    line width=4 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z20
-    line width=4 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
 type highway-service-parking_aisle
+  z11
+    line width=0.85 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=190
+  z12
+    line width=1.1 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=190
+  z13
+    line width=1.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
+  z14
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z15
-    line width=1.2 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.2 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z16
-    line width=1.6 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z17
-    line width=2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z18
-    line width=3 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=3 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z19
-    line width=4 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z20
-    line width=4 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
 type highway-service-tunnel
+  z11
+    line width=0.85 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=190
+  z12
+    line width=1.1 color=#0D6B7280/#0D9CA3AF join=bevel cap=butt priority=190
   z13
-    line width=0.8 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.4 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z14
-    line width=1.2 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.6 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z15
-    line width=1.8 color=#00F2F2F2/#00454545 join=round cap=butt priority=190
+    line width=1.8 color=#0D6B7280/#0D9CA3AF join=round cap=butt priority=190
   z16
-    line width=2.5 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=2.5 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z17
-    line width=3.3 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=3.3 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=10 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z18
-    line width=4.2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z19
-    line width=4.2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
   z20
-    line width=4.2 color=#00F2F2F2/#00454545 join=round cap=round priority=190
+    line width=4.2 color=#0D6B7280/#0D9CA3AF join=round cap=round priority=190
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2770
 type highway-services
   z14
@@ -7273,193 +7355,218 @@ type highway-steps-tunnel
     line width=12 color=#4D808080/#4D505050 join=round cap=butt dash=[2,2] priority=153
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2810
 type highway-tertiary
+  z10
+    line width=1.2 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z11
-    line width=0.8 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.5 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z12
-    line width=1.3 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.9 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3150
   z13
-    line width=1.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3150
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=120
   z14
-    line width=2.7 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.9 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.7 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3150
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=175
   z15
-    line width=3.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=5 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=3.8 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3150
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=250
   z16
-    line width=5 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=6.2 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=5 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=300
   z17
-    line width=6.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=7.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=6.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=300
   z18
-    line width=9.4 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=10.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=9.4 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=300
   z19
-    line width=11.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=350
   z20
-    line width=11.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=350
 type highway-tertiary-bridge
+  z10
+    line width=1.2 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z11
-    line width=0.8 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.5 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z12
-    line width=1.3 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.9 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3150
   z13
-    line width=1.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3150
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=120
   z14
     line width=6.2 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=5.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=2.7 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.9 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.7 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3150
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=175
   z15
     line width=8.4 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=7.6 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=3.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=5 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=3.8 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3150
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=250
   z16
     line width=10.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=10 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=5 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=6.2 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=5 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=300
   z17
     line width=16.4 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=14.8 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=6.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=7.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=6.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=300
   z18
     line width=22.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=20.8 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=9.4 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=10.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=9.4 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=300
   z19
     line width=27.2 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=25.2 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=11.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=350
   z20
     line width=27.2 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=25.2 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=11.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=350
 type highway-tertiary-tunnel
+  z10
+    line width=1.2 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z11
-    line width=0.8 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.5 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z12
-    line width=1.3 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.9 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3150
   z13
-    line width=1.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3150
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=120
   z14
-    line width=2.7 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.9 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.7 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3150
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=175
   z15
-    line width=3.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=5 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=3.8 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3150
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=250
   z16
-    line width=7 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=249
-    line width=5 color=#00FFFFFF/#00383838 join=round cap=round priority=250
+    line width=6.2 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt dash=[5,5] priority=249
+    line width=5 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=9 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=300
   z17
-    line width=8.6 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=249
-    line width=6.6 color=#00FFFFFF/#00383838 join=round cap=round priority=250
+    line width=7.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt dash=[5,5] priority=249
+    line width=6.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=300
   z18
-    line width=11.4 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=249
-    line width=9.4 color=#00FFFFFF/#00383838 join=round cap=round priority=250
+    line width=10.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt dash=[5,5] priority=249
+    line width=9.4 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=10 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=300
   z19
-    line width=13.6 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=249
-    line width=11.6 color=#00FFFFFF/#00383838 join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt dash=[5,5] priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=350
   z20
-    line width=13.6 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=249
-    line width=11.6 color=#00FFFFFF/#00383838 join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt dash=[5,5] priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3150
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=2960 min_distance=350
 type highway-tertiary_link
   z14
-    line width=1.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=222
+    line width=1.8 color=#00E69F35/#00D99B38 join=round cap=butt priority=222
   z15
-    line width=2.5 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=222
+    line width=2.5 color=#00E69F35/#00D99B38 join=round cap=butt priority=222
   z16
-    line width=3.2 color=#00F7F7F7/#004D4D4D join=round cap=round priority=222
+    line width=3.2 color=#00E69F35/#00D99B38 join=round cap=round priority=222
   z17
-    line width=4.7 color=#00F7F7F7/#004D4D4D join=round cap=round priority=222
+    line width=4.7 color=#00E69F35/#00D99B38 join=round cap=round priority=222
   z18
-    line width=6.4 color=#00F7F7F7/#004D4D4D join=round cap=round priority=222
+    line width=6.4 color=#00E69F35/#00D99B38 join=round cap=round priority=222
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2950
   z19
-    line width=8.2 color=#00F7F7F7/#004D4D4D join=round cap=round priority=222
+    line width=8.2 color=#00E69F35/#00D99B38 join=round cap=round priority=222
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2950
   z20
-    line width=8.2 color=#00F7F7F7/#004D4D4D join=round cap=round priority=222
+    line width=8.2 color=#00E69F35/#00D99B38 join=round cap=round priority=222
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2950
 type highway-tertiary_link-bridge
   z14
     line width=4.4 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=3.6 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=1.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=222
+    line width=1.8 color=#00E69F35/#00D99B38 join=round cap=butt priority=222
   z15
     line width=5.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=5 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=2.5 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=222
+    line width=2.5 color=#00E69F35/#00D99B38 join=round cap=butt priority=222
   z16
     line width=7.2 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=6.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=3.2 color=#00F7F7F7/#004D4D4D join=round cap=round priority=222
+    line width=3.2 color=#00E69F35/#00D99B38 join=round cap=round priority=222
   z17
     line width=12.6 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=11 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=4.7 color=#00F7F7F7/#004D4D4D join=round cap=round priority=222
+    line width=4.7 color=#00E69F35/#00D99B38 join=round cap=round priority=222
   z18
     line width=16.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=14.8 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=6.4 color=#00F7F7F7/#004D4D4D join=round cap=round priority=222
+    line width=6.4 color=#00E69F35/#00D99B38 join=round cap=round priority=222
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2950
   z19
     line width=20.4 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=18.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=8.2 color=#00F7F7F7/#004D4D4D join=round cap=round priority=222
+    line width=8.2 color=#00E69F35/#00D99B38 join=round cap=round priority=222
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2950
   z20
     line width=20.4 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=18.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=8.2 color=#00F7F7F7/#004D4D4D join=round cap=round priority=222
+    line width=8.2 color=#00E69F35/#00D99B38 join=round cap=round priority=222
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2950
 type highway-tertiary_link-tunnel
   z14
-    line width=1.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=222
+    line width=1.8 color=#00E69F35/#00D99B38 join=round cap=butt priority=222
   z15
-    line width=2.5 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=222
+    line width=2.5 color=#00E69F35/#00D99B38 join=round cap=butt priority=222
   z16
     line width=5.2 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=221
     line width=3.2 color=#00FFFFFF/#00383838 join=round cap=round priority=222
@@ -7480,164 +7587,164 @@ type highway-tertiary_link-tunnel
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=2950
 type highway-track
   z11
-    line width=1.1 color=#66635730/#665F532D join=bevel cap=butt dash=[6,2.5] priority=180
+    line width=1.1 color=#0D4A3525/#0DD4B483 join=bevel cap=butt dash=[4,2] priority=180
   z12
-    line width=1.3 color=#4D635730/#4D5F532D join=bevel cap=butt dash=[6,2.5] priority=180
+    line width=1.4 color=#0D4A3525/#0DD4B483 join=bevel cap=butt dash=[5,2.2] priority=180
   z13
-    line width=1.6 color=#00635730/#005F532D join=round cap=butt dash=[7,3] priority=180
+    line width=1.7 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[6,2.5] priority=180
     path_text primary[height=10 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z14
-    line width=2 color=#00635730/#005F532D join=round cap=butt dash=[7,3] priority=180
+    line width=2 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[6.5,2.5] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z15
-    line width=2.5 color=#00635730/#005F532D join=round cap=butt dash=[9,3.5] priority=180
+    line width=2.4 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[7,2.8] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z16
-    line width=3.2 color=#00635730/#005F532D join=round cap=round dash=[9,3.5] priority=180
+    line width=3.2 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[9,3.5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z17
-    line width=4 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=4 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z18
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z19
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z20
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
 type highway-track-area
   z11
-    line width=1.1 color=#66635730/#665F532D join=bevel cap=butt dash=[6,2.5] priority=180
+    line width=1.1 color=#0D4A3525/#0DD4B483 join=bevel cap=butt dash=[4,2] priority=180
   z12
-    line width=1.3 color=#4D635730/#4D5F532D join=bevel cap=butt dash=[6,2.5] priority=180
+    line width=1.4 color=#0D4A3525/#0DD4B483 join=bevel cap=butt dash=[5,2.2] priority=180
   z13
-    line width=1.6 color=#00635730/#005F532D join=round cap=butt dash=[7,3] priority=180
+    line width=1.7 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[6,2.5] priority=180
     path_text primary[height=10 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z14
-    line width=2 color=#00635730/#005F532D join=round cap=butt dash=[7,3] priority=180
+    line width=2 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[6.5,2.5] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z15
-    line width=2.5 color=#00635730/#005F532D join=round cap=butt dash=[9,3.5] priority=180
+    line width=2.4 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[7,2.8] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z16
-    line width=3.2 color=#00635730/#005F532D join=round cap=round dash=[9,3.5] priority=180
+    line width=3.2 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[9,3.5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z17
-    line width=4 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=4 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z18
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z19
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z20
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
 type highway-track-bridge
   z11
-    line width=1.1 color=#66635730/#665F532D join=bevel cap=butt dash=[6,2.5] priority=180
+    line width=1.1 color=#0D4A3525/#0DD4B483 join=bevel cap=butt dash=[4,2] priority=180
   z12
-    line width=1.3 color=#4D635730/#4D5F532D join=bevel cap=butt dash=[6,2.5] priority=180
+    line width=1.4 color=#0D4A3525/#0DD4B483 join=bevel cap=butt dash=[5,2.2] priority=180
   z13
-    line width=1.6 color=#00635730/#005F532D join=round cap=butt dash=[7,3] priority=180
+    line width=1.7 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[6,2.5] priority=180
     path_text primary[height=10 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z14
-    line width=2 color=#00635730/#005F532D join=round cap=butt dash=[7,3] priority=180
+    line width=2 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[6.5,2.5] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z15
-    line width=6 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=2.5 color=#00635730/#005F532D join=round cap=butt dash=[9,3.5] priority=180
+    line width=5.8 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
+    line width=2.4 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[7,2.8] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z16
     line width=7.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=3.2 color=#00635730/#005F532D join=round cap=round dash=[9,3.5] priority=180
+    line width=3.2 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[9,3.5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z17
     line width=10 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=9 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=4 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=4 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z18
     line width=12 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=11 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z19
     line width=12 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=11 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z20
     line width=12 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=11 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
 type highway-track-no-access
   z11
-    line width=1.1 color=#66635730/#665F532D join=bevel cap=butt dash=[6,2.5] priority=180
+    line width=1.1 color=#0D4A3525/#0DD4B483 join=bevel cap=butt dash=[4,2] priority=180
   z12
-    line width=1.3 color=#4D635730/#4D5F532D join=bevel cap=butt dash=[6,2.5] priority=180
+    line width=1.4 color=#0D4A3525/#0DD4B483 join=bevel cap=butt dash=[5,2.2] priority=180
   z13
-    line width=1.6 color=#00635730/#005F532D join=round cap=butt dash=[7,3] priority=180
+    line width=1.7 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[6,2.5] priority=180
     path_text primary[height=10 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z14
-    line width=2 color=#00635730/#005F532D join=round cap=butt dash=[7,3] priority=180
+    line width=2 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[6.5,2.5] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z15
-    line width=2.5 color=#00635730/#005F532D join=round cap=butt dash=[9,3.5] priority=180
+    line width=2.4 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[7,2.8] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z16
-    line width=3.2 color=#00635730/#005F532D join=round cap=round dash=[9,3.5] priority=180
+    line width=3.2 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[9,3.5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z17
-    line width=4 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=4 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z18
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z19
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z20
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
 type highway-track-tunnel
   z11
-    line width=1.1 color=#66635730/#665F532D join=bevel cap=butt dash=[6,2.5] priority=180
+    line width=1.1 color=#0D4A3525/#0DD4B483 join=bevel cap=butt dash=[4,2] priority=180
   z12
-    line width=1.3 color=#4D635730/#4D5F532D join=bevel cap=butt dash=[6,2.5] priority=180
+    line width=1.4 color=#0D4A3525/#0DD4B483 join=bevel cap=butt dash=[5,2.2] priority=180
   z13
-    line width=1.6 color=#00635730/#005F532D join=round cap=butt dash=[7,3] priority=180
+    line width=1.7 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[6,2.5] priority=180
     path_text primary[height=10 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z14
-    line width=2 color=#00635730/#005F532D join=round cap=butt dash=[7,3] priority=180
+    line width=2 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[6.5,2.5] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z15
-    line width=2.5 color=#00635730/#005F532D join=round cap=butt dash=[9,3.5] priority=180
+    line width=2.4 color=#0D4A3525/#0DD4B483 join=round cap=butt dash=[7,2.8] priority=180
     path_text primary[height=11 color=#00444444/#00808080 stroke=#33EDEBDB/#33111100] priority=2780
   z16
-    line width=3.2 color=#00635730/#005F532D join=round cap=round dash=[9,3.5] priority=180
+    line width=3.2 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[9,3.5] priority=180
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z17
-    line width=4 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=4 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     line width=9 color=#4DEDEBDB/#4D2C2C1A join=round cap=butt priority=154
     line width=10 color=#4D808080/#4D505050 join=round cap=butt dash=[2,2] priority=153
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z18
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     line width=11 color=#4DEDEBDB/#4D2C2C1A join=round cap=butt priority=154
     line width=12 color=#4D808080/#4D505050 join=round cap=butt dash=[2,2] priority=153
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z19
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     line width=11 color=#4DEDEBDB/#4D2C2C1A join=round cap=butt priority=154
     line width=12 color=#4D808080/#4D505050 join=round cap=butt dash=[2,2] priority=153
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
   z20
-    line width=5 color=#00635730/#005F532D join=round cap=round dash=[12,4] priority=180
+    line width=5 color=#0D4A3525/#0DD4B483 join=round cap=round dash=[12,4] priority=180
     line width=11 color=#4DEDEBDB/#4D2C2C1A join=round cap=butt priority=154
     line width=12 color=#4D808080/#4D505050 join=round cap=butt dash=[2,2] priority=153
     path_text primary[height=12 color=#00333333/#00919191 stroke=#33FFFFFF/#33060600] priority=2780
@@ -7988,139 +8095,174 @@ type highway-trunk_link-tunnel
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=6150
     shield height=11 color=#00FFFFFF/#00000000 stroke=#00000000/#00B2B2B2 text_color=#00000000/#00B2B2B2 priority=6140 min_distance=350
 type highway-unclassified
+  z10
+    line width=1.2 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z11
-    line width=0.8 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.5 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z12
-    line width=1.3 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.9 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z13
-    line width=1.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3100
   z14
-    line width=2.7 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.9 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.7 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3100
   z15
-    line width=3.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=5 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=3.8 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3100
   z16
-    line width=5 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=6.2 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=5 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z17
-    line width=6.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=7.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=6.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z18
-    line width=9.4 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=10.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=9.4 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z19
-    line width=11.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z20
-    line width=11.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
 type highway-unclassified-area
+  z10
+    line width=1.2 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z11
-    line width=0.8 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.5 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z12
-    line width=1.3 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.9 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z13
-    line width=1.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3100
   z14
-    line width=2.7 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.9 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.7 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3100
   z15
-    line width=3.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=5 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=3.8 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3100
   z16
-    line width=5 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=6.2 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=5 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z17
-    line width=6.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=7.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=6.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z18
-    line width=9.4 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=10.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=9.4 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z19
-    line width=11.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z20
-    line width=11.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
 type highway-unclassified-bridge
+  z10
+    line width=1.2 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z11
-    line width=0.8 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.5 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z12
-    line width=1.3 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.9 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z13
-    line width=1.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3100
   z14
     line width=6.2 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=5.4 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=2.7 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.9 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.7 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3100
   z15
     line width=8.4 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=7.6 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=3.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=5 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=3.8 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3100
   z16
     line width=10.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=10 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=5 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=6.2 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=5 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z17
     line width=16.4 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=14.8 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=6.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=7.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=6.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z18
     line width=22.8 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=20.8 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=9.4 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=10.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=9.4 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z19
     line width=27.2 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=25.2 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=11.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z20
     line width=27.2 color=#4D808080/#4D505050 join=round cap=butt priority=140
     line width=25.2 color=#33EDEBDB/#332C2C1A join=round cap=butt priority=150
-    line width=11.6 color=#00F7F7F7/#004D4D4D join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
 type highway-unclassified-tunnel
+  z10
+    line width=1.2 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z11
-    line width=0.8 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.5 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z12
-    line width=1.3 color=#00F7F7F7/#004D4D4D join=bevel cap=butt priority=250
+    line width=1.9 color=#00E69F35/#00D99B38 join=bevel cap=butt priority=250
   z13
-    line width=1.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.4 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00444444/#00808080 stroke=#4DEDEBDB/#4D111100] priority=3100
   z14
-    line width=2.7 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=3.9 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=2.7 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3100
   z15
-    line width=3.8 color=#00F7F7F7/#004D4D4D join=round cap=butt priority=250
+    line width=5 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt priority=249
+    line width=3.8 color=#00E69F35/#00D99B38 join=round cap=butt priority=250
     path_text primary[height=10 color=#00333333/#00919191 stroke=#1AEDEBDB/#1A111100] priority=3100
   z16
-    line width=7 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=249
-    line width=5 color=#00FFFFFF/#00383838 join=round cap=round priority=250
+    line width=6.2 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt dash=[5,5] priority=249
+    line width=5 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z17
-    line width=8.6 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=249
-    line width=6.6 color=#00FFFFFF/#00383838 join=round cap=round priority=250
+    line width=7.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt dash=[5,5] priority=249
+    line width=6.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z18
-    line width=11.4 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=249
-    line width=9.4 color=#00FFFFFF/#00383838 join=round cap=round priority=250
+    line width=10.6 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt dash=[5,5] priority=249
+    line width=9.4 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z19
-    line width=13.6 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=249
-    line width=11.6 color=#00FFFFFF/#00383838 join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt dash=[5,5] priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
   z20
-    line width=13.6 color=#4D808080/#4D000000 join=round cap=butt dash=[5,5] priority=249
-    line width=11.6 color=#00FFFFFF/#00383838 join=round cap=round priority=250
+    line width=12.8 color=#4D3B2F2F/#4D1F1F1F join=round cap=butt dash=[5,5] priority=249
+    line width=11.6 color=#00E69F35/#00D99B38 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333/#00919191 stroke=#00FFFFFF/#00060600] priority=3100
 type highway-world_level
   z4
@@ -9029,174 +9171,188 @@ type hwtag-oneway
   z20
     line width=0 color=#00000000 join=round cap=round pathsym=arrow-m step=74 offset=90 priority=330
 type isoline-step_10
+  z11
+    line width=0.65 color=#8DC27E38/#8D8C6239 join=bevel cap=butt priority=60
+  z12
+    line width=0.9 color=#66C27E38/#668C6239 join=bevel cap=butt priority=60
   z13
-    line width=0.75 color=#73C27E38/#738C6239 join=round cap=butt priority=60
+    line width=0.9 color=#66C27E38/#668C6239 join=round cap=butt priority=60
   z14
-    line width=0.9 color=#5AC27E38/#5A8C6239 join=round cap=butt priority=60
+    line width=1.25 color=#40C27E38/#408C6239 join=round cap=butt priority=60
   z15
-    line width=0.9 color=#5AC27E38/#5A8C6239 join=round cap=butt priority=60
+    line width=1.25 color=#40C27E38/#408C6239 join=round cap=butt priority=60
     path_text primary[height=8 color=#00A65E1E/#00A87644 stroke=#27FFFFFF/#27060600] priority=1000
   z16
-    line width=1.1 color=#40C27E38/#408C6239 join=round cap=round priority=60
+    line width=1.5 color=#27C27E38/#278C6239 join=round cap=round priority=60
     path_text primary[height=8 color=#00A65E1E/#00A87644 stroke=#27FFFFFF/#27060600] priority=1000
   z17
-    line width=1.1 color=#40C27E38/#408C6239 join=round cap=round priority=60
+    line width=1.5 color=#27C27E38/#278C6239 join=round cap=round priority=60
     path_text primary[height=8 color=#00A65E1E/#00A87644 stroke=#27FFFFFF/#27060600] priority=1000
   z18
-    line width=1.1 color=#40C27E38/#408C6239 join=round cap=round priority=60
+    line width=1.5 color=#27C27E38/#278C6239 join=round cap=round priority=60
     path_text primary[height=8 color=#00A65E1E/#00A87644 stroke=#27FFFFFF/#27060600] priority=1000
   z19
-    line width=1.1 color=#40C27E38/#408C6239 join=round cap=round priority=60
+    line width=1.5 color=#27C27E38/#278C6239 join=round cap=round priority=60
     path_text primary[height=8 color=#00A65E1E/#00A87644 stroke=#27FFFFFF/#27060600] priority=1000
   z20
-    line width=1.1 color=#40C27E38/#408C6239 join=round cap=round priority=60
+    line width=1.5 color=#27C27E38/#278C6239 join=round cap=round priority=60
     path_text primary[height=8 color=#00A65E1E/#00A87644 stroke=#27FFFFFF/#27060600] priority=1000
 type isoline-step_100
+  z10
+    line width=1 color=#668F4910/#66C28A51 join=bevel cap=butt priority=60
   z11
-    line width=0.8 color=#738F4910/#73C28A51 join=bevel cap=butt priority=60
+    line width=1.1 color=#4D8F4910/#4DC28A51 join=bevel cap=butt priority=60
   z12
-    line width=1.2 color=#4D8F4910/#4DC28A51 join=bevel cap=butt priority=60
+    line width=1.55 color=#338F4910/#33C28A51 join=bevel cap=butt priority=60
     path_text primary[height=9 color=#00783706/#00D99E62 stroke=#27FFFFFF/#27060600] priority=3020
   z13
-    line width=1.2 color=#4D8F4910/#4DC28A51 join=round cap=butt priority=60
+    line width=1.55 color=#338F4910/#33C28A51 join=round cap=butt priority=60
     path_text primary[height=9 color=#00783706/#00D99E62 stroke=#27FFFFFF/#27060600] priority=3020
   z14
-    line width=1.5 color=#338F4910/#33C28A51 join=round cap=butt priority=60
+    line width=2 color=#278F4910/#27C28A51 join=round cap=butt priority=60
     path_text primary[height=9 color=#00783706/#00D99E62 stroke=#27FFFFFF/#27060600] priority=3020
   z15
-    line width=1.5 color=#338F4910/#33C28A51 join=round cap=butt priority=60
+    line width=2 color=#278F4910/#27C28A51 join=round cap=butt priority=60
     path_text primary[height=9 color=#00783706/#00D99E62 stroke=#27FFFFFF/#27060600] priority=3020
   z16
-    line width=1.8 color=#278F4910/#27C28A51 join=round cap=round priority=60
+    line width=2.3 color=#1A8F4910/#1AC28A51 join=round cap=round priority=60
     path_text primary[height=9 color=#00783706/#00D99E62 stroke=#27FFFFFF/#27060600] priority=3020
   z17
-    line width=1.8 color=#278F4910/#27C28A51 join=round cap=round priority=60
+    line width=2.3 color=#1A8F4910/#1AC28A51 join=round cap=round priority=60
     path_text primary[height=9 color=#00783706/#00D99E62 stroke=#27FFFFFF/#27060600] priority=3020
   z18
-    line width=1.8 color=#278F4910/#27C28A51 join=round cap=round priority=60
+    line width=2.3 color=#1A8F4910/#1AC28A51 join=round cap=round priority=60
     path_text primary[height=9 color=#00783706/#00D99E62 stroke=#27FFFFFF/#27060600] priority=3020
   z19
-    line width=1.8 color=#278F4910/#27C28A51 join=round cap=round priority=60
+    line width=2.3 color=#1A8F4910/#1AC28A51 join=round cap=round priority=60
     path_text primary[height=9 color=#00783706/#00D99E62 stroke=#27FFFFFF/#27060600] priority=3020
   z20
-    line width=1.8 color=#278F4910/#27C28A51 join=round cap=round priority=60
+    line width=2.3 color=#1A8F4910/#1AC28A51 join=round cap=round priority=60
     path_text primary[height=9 color=#00783706/#00D99E62 stroke=#27FFFFFF/#27060600] priority=3020
 type isoline-step_1000
   z10
-    line width=1.2 color=#40632A00/#40EDB377 join=bevel cap=butt priority=60
+    line width=1.5 color=#27632A00/#27EDB377 join=bevel cap=butt priority=60
     path_text primary[height=10 color=#004F2000/#00FFC98F stroke=#27FFFFFF/#27060600] priority=3400
   z11
-    line width=1.2 color=#40632A00/#40EDB377 join=bevel cap=butt priority=60
+    line width=1.7 color=#27632A00/#27EDB377 join=bevel cap=butt priority=60
     path_text primary[height=10 color=#004F2000/#00FFC98F stroke=#27FFFFFF/#27060600] priority=3400
   z12
-    line width=1.6 color=#27632A00/#27EDB377 join=bevel cap=butt priority=60
+    line width=2.1 color=#1A632A00/#1AEDB377 join=bevel cap=butt priority=60
     path_text primary[height=10 color=#004F2000/#00FFC98F stroke=#27FFFFFF/#27060600] priority=3400
   z13
-    line width=1.6 color=#27632A00/#27EDB377 join=round cap=butt priority=60
+    line width=2.1 color=#1A632A00/#1AEDB377 join=round cap=butt priority=60
     path_text primary[height=10 color=#004F2000/#00FFC98F stroke=#27FFFFFF/#27060600] priority=3400
   z14
-    line width=2 color=#1A632A00/#1AEDB377 join=round cap=butt priority=60
+    line width=2.6 color=#0D632A00/#0DEDB377 join=round cap=butt priority=60
     path_text primary[height=10 color=#004F2000/#00FFC98F stroke=#27FFFFFF/#27060600] priority=3400
   z15
-    line width=2 color=#1A632A00/#1AEDB377 join=round cap=butt priority=60
+    line width=2.6 color=#0D632A00/#0DEDB377 join=round cap=butt priority=60
     path_text primary[height=10 color=#004F2000/#00FFC98F stroke=#27FFFFFF/#27060600] priority=3400
   z16
-    line width=2.4 color=#0D632A00/#0DEDB377 join=round cap=round priority=60
+    line width=3 color=#00632A00/#00EDB377 join=round cap=round priority=60
     path_text primary[height=10 color=#004F2000/#00FFC98F stroke=#27FFFFFF/#27060600] priority=3400
   z17
-    line width=2.4 color=#0D632A00/#0DEDB377 join=round cap=round priority=60
+    line width=3 color=#00632A00/#00EDB377 join=round cap=round priority=60
     path_text primary[height=10 color=#004F2000/#00FFC98F stroke=#27FFFFFF/#27060600] priority=3400
   z18
-    line width=2.4 color=#0D632A00/#0DEDB377 join=round cap=round priority=60
+    line width=3 color=#00632A00/#00EDB377 join=round cap=round priority=60
     path_text primary[height=10 color=#004F2000/#00FFC98F stroke=#27FFFFFF/#27060600] priority=3400
   z19
-    line width=2.4 color=#0D632A00/#0DEDB377 join=round cap=round priority=60
+    line width=3 color=#00632A00/#00EDB377 join=round cap=round priority=60
     path_text primary[height=10 color=#004F2000/#00FFC98F stroke=#27FFFFFF/#27060600] priority=3400
   z20
-    line width=2.4 color=#0D632A00/#0DEDB377 join=round cap=round priority=60
+    line width=3 color=#00632A00/#00EDB377 join=round cap=round priority=60
     path_text primary[height=10 color=#004F2000/#00FFC98F stroke=#27FFFFFF/#27060600] priority=3400
 type isoline-step_50
+  z10
+    line width=0.7 color=#8DA65E1E/#8DA87644 join=bevel cap=butt priority=60
+  z11
+    line width=0.9 color=#73A65E1E/#73A87644 join=bevel cap=butt priority=60
   z12
-    line width=1 color=#66A65E1E/#66A87644 join=bevel cap=butt priority=60
+    line width=1.3 color=#4DA65E1E/#4DA87644 join=bevel cap=butt priority=60
   z13
-    line width=1 color=#66A65E1E/#66A87644 join=round cap=butt priority=60
+    line width=1.3 color=#4DA65E1E/#4DA87644 join=round cap=butt priority=60
   z14
-    line width=1.2 color=#4DA65E1E/#4DA87644 join=round cap=butt priority=60
+    line width=1.65 color=#33A65E1E/#33A87644 join=round cap=butt priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1250
   z15
-    line width=1.2 color=#4DA65E1E/#4DA87644 join=round cap=butt priority=60
+    line width=1.65 color=#33A65E1E/#33A87644 join=round cap=butt priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1250
   z16
-    line width=1.4 color=#33A65E1E/#33A87644 join=round cap=round priority=60
+    line width=1.9 color=#27A65E1E/#27A87644 join=round cap=round priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1250
   z17
-    line width=1.4 color=#33A65E1E/#33A87644 join=round cap=round priority=60
+    line width=1.9 color=#27A65E1E/#27A87644 join=round cap=round priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1250
   z18
-    line width=1.4 color=#33A65E1E/#33A87644 join=round cap=round priority=60
+    line width=1.9 color=#27A65E1E/#27A87644 join=round cap=round priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1250
   z19
-    line width=1.4 color=#33A65E1E/#33A87644 join=round cap=round priority=60
+    line width=1.9 color=#27A65E1E/#27A87644 join=round cap=round priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1250
   z20
-    line width=1.4 color=#33A65E1E/#33A87644 join=round cap=round priority=60
+    line width=1.9 color=#27A65E1E/#27A87644 join=round cap=round priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1250
 type isoline-step_500
   z10
-    line width=1 color=#5A783706/#5AD99E62 join=bevel cap=butt priority=60
+    line width=1.25 color=#40783706/#40D99E62 join=bevel cap=butt priority=60
   z11
-    line width=1 color=#5A783706/#5AD99E62 join=bevel cap=butt priority=60
-    path_text primary[height=10 color=#00632A00/#00EDB377 stroke=#27FFFFFF/#27060600] priority=3350
-  z12
     line width=1.4 color=#33783706/#33D99E62 join=bevel cap=butt priority=60
     path_text primary[height=10 color=#00632A00/#00EDB377 stroke=#27FFFFFF/#27060600] priority=3350
+  z12
+    line width=1.8 color=#27783706/#27D99E62 join=bevel cap=butt priority=60
+    path_text primary[height=10 color=#00632A00/#00EDB377 stroke=#27FFFFFF/#27060600] priority=3350
   z13
-    line width=1.4 color=#33783706/#33D99E62 join=round cap=butt priority=60
+    line width=1.8 color=#27783706/#27D99E62 join=round cap=butt priority=60
     path_text primary[height=10 color=#00632A00/#00EDB377 stroke=#27FFFFFF/#27060600] priority=3350
   z14
-    line width=1.8 color=#27783706/#27D99E62 join=round cap=butt priority=60
+    line width=2.3 color=#1A783706/#1AD99E62 join=round cap=butt priority=60
     path_text primary[height=10 color=#00632A00/#00EDB377 stroke=#27FFFFFF/#27060600] priority=3350
   z15
-    line width=1.8 color=#27783706/#27D99E62 join=round cap=butt priority=60
+    line width=2.3 color=#1A783706/#1AD99E62 join=round cap=butt priority=60
     path_text primary[height=10 color=#00632A00/#00EDB377 stroke=#27FFFFFF/#27060600] priority=3350
   z16
-    line width=2 color=#1A783706/#1AD99E62 join=round cap=round priority=60
+    line width=2.6 color=#0D783706/#0DD99E62 join=round cap=round priority=60
     path_text primary[height=10 color=#00632A00/#00EDB377 stroke=#27FFFFFF/#27060600] priority=3350
   z17
-    line width=2 color=#1A783706/#1AD99E62 join=round cap=round priority=60
+    line width=2.6 color=#0D783706/#0DD99E62 join=round cap=round priority=60
     path_text primary[height=10 color=#00632A00/#00EDB377 stroke=#27FFFFFF/#27060600] priority=3350
   z18
-    line width=2 color=#1A783706/#1AD99E62 join=round cap=round priority=60
+    line width=2.6 color=#0D783706/#0DD99E62 join=round cap=round priority=60
     path_text primary[height=10 color=#00632A00/#00EDB377 stroke=#27FFFFFF/#27060600] priority=3350
   z19
-    line width=2 color=#1A783706/#1AD99E62 join=round cap=round priority=60
+    line width=2.6 color=#0D783706/#0DD99E62 join=round cap=round priority=60
     path_text primary[height=10 color=#00632A00/#00EDB377 stroke=#27FFFFFF/#27060600] priority=3350
   z20
-    line width=2 color=#1A783706/#1AD99E62 join=round cap=round priority=60
+    line width=2.6 color=#0D783706/#0DD99E62 join=round cap=round priority=60
     path_text primary[height=10 color=#00632A00/#00EDB377 stroke=#27FFFFFF/#27060600] priority=3350
 type isoline-zero
+  z11
+    line width=0.65 color=#8DA65E1E/#8DA87644 join=bevel cap=butt priority=60
+  z12
+    line width=0.9 color=#66A65E1E/#66A87644 join=bevel cap=butt priority=60
   z13
-    line width=0.75 color=#73A65E1E/#73A87644 join=round cap=butt priority=60
+    line width=0.9 color=#66A65E1E/#66A87644 join=round cap=butt priority=60
   z14
-    line width=0.9 color=#5AA65E1E/#5AA87644 join=round cap=butt priority=60
+    line width=1.25 color=#40A65E1E/#40A87644 join=round cap=butt priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1000
   z15
-    line width=0.9 color=#5AA65E1E/#5AA87644 join=round cap=butt priority=60
+    line width=1.25 color=#40A65E1E/#40A87644 join=round cap=butt priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1000
   z16
-    line width=1.1 color=#40A65E1E/#40A87644 join=round cap=round priority=60
+    line width=1.5 color=#27A65E1E/#27A87644 join=round cap=round priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1000
   z17
-    line width=1.1 color=#40A65E1E/#40A87644 join=round cap=round priority=60
+    line width=1.5 color=#27A65E1E/#27A87644 join=round cap=round priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1000
   z18
-    line width=1.1 color=#40A65E1E/#40A87644 join=round cap=round priority=60
+    line width=1.5 color=#27A65E1E/#27A87644 join=round cap=round priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1000
   z19
-    line width=1.1 color=#40A65E1E/#40A87644 join=round cap=round priority=60
+    line width=1.5 color=#27A65E1E/#27A87644 join=round cap=round priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1000
   z20
-    line width=1.1 color=#40A65E1E/#40A87644 join=round cap=round priority=60
+    line width=1.5 color=#27A65E1E/#27A87644 join=round cap=round priority=60
     path_text primary[height=9 color=#008F4910/#00C28A51 stroke=#27FFFFFF/#27060600] priority=1000
 type junction
   z17

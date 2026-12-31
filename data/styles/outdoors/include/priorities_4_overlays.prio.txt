@@ -592,9 +592,9 @@ area:highway-pedestrian                             # caption z15- (also has are
 highway-pedestrian                                  # pathtext z14- (also has line z13-)
 highway-pedestrian-bridge                           # pathtext z14- (also has line z13-, line::bridgeblack z14-, line::bridgewhite z13-)
 highway-pedestrian-tunnel                           # pathtext z14- (also has line z13-, line(casing) z16-)
-highway-tertiary                                    # pathtext z12- (also has shield::shield z13-, line z11-)
-highway-tertiary-bridge                             # pathtext z12- (also has shield::shield z13-, line z11-, line::bridgeblack z14-, line::bridgewhite z14-)
-highway-tertiary-tunnel                             # pathtext z12- (also has shield::shield z13-, line z11-, line(casing) z16-)
+highway-tertiary                                    # pathtext z12- (also has shield::shield z13-, line z10-, line(casing) z13-)
+highway-tertiary-bridge                             # pathtext z12- (also has shield::shield z13-, line z10-, line::bridgeblack z14-, line::bridgewhite z14-, line(casing) z13-)
+highway-tertiary-tunnel                             # pathtext z12- (also has shield::shield z13-, line z10-, line(casing) z13-)
 natural-strait                                      # caption z13- (also has line z11-)
 natural-water                                       # caption z10- (also has area z1-)
 natural-water-pond                                  # caption z10- (also has area z1-)
@@ -607,10 +607,10 @@ waterway-river                                      # pathtext z11- (also has li
 waterway-river-intermittent                         # pathtext z11- (also has line z10-)
 === 3150
 
-highway-unclassified                                # pathtext z13- (also has line z11-)
-highway-unclassified-area                           # pathtext z13- (also has line z11-)
-highway-unclassified-bridge                         # pathtext z13- (also has line z11-, line::bridgeblack z14-, line::bridgewhite z14-)
-highway-unclassified-tunnel                         # pathtext z13- (also has line z11-, line(casing) z16-)
+highway-unclassified                                # pathtext z13- (also has line z10-, line(casing) z13-)
+highway-unclassified-area                           # pathtext z13- (also has line z10-, line(casing) z13-)
+highway-unclassified-bridge                         # pathtext z13- (also has line z10-, line::bridgeblack z14-, line::bridgewhite z14-, line(casing) z13-)
+highway-unclassified-tunnel                         # pathtext z13- (also has line z10-, line(casing) z13-)
 === 3100
 
 amenity-water_point                                 # icon z12- (also has caption(optional) z14-)
@@ -630,7 +630,7 @@ man_made-water_well                                 # icon z12- (also has captio
 man_made-windmill                                   # icon z16- (also has caption(optional) z16-)
 === 3050
 
-isoline-step_100                                    # pathtext z12- (also has line z11-)
+isoline-step_100                                    # pathtext z12- (also has line z10-)
 === 3020
 
 aerialway-cable_car                                 # pathtext z15- (also has line z12-, line::dash z12-)
@@ -645,13 +645,13 @@ aerialway-platter                                   # pathtext z15- (also has li
 aerialway-rope_tow                                  # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-t-bar                                     # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-zip_line                                  # pathtext z15- (also has line z13-, line::dash z13-)
-highway-residential                                 # pathtext z13- (also has shield::shield z15-, line z12-)
-highway-residential-area                            # pathtext z13- (also has shield::shield z15-, line z12-)
-highway-residential-bridge                          # pathtext z13- (also has shield::shield z15-, line z12-, line::bridgeblack z14-, line::bridgewhite z14-)
-highway-residential-tunnel                          # pathtext z13- (also has shield::shield z15-, line z12-, line(casing) z16-)
-highway-road                                        # pathtext z14- (also has line z12-)
-highway-road-bridge                                 # pathtext z14- (also has line z12-, line::bridgeblack z16-, line::bridgewhite z16-)
-highway-road-tunnel                                 # pathtext z14- (also has line z12-)
+highway-residential                                 # pathtext z13- (also has shield::shield z15-, line z11-)
+highway-residential-area                            # pathtext z13- (also has shield::shield z15-, line z11-)
+highway-residential-bridge                          # pathtext z13- (also has shield::shield z15-, line z11-, line::bridgeblack z14-, line::bridgewhite z14-)
+highway-residential-tunnel                          # pathtext z13- (also has shield::shield z15-, line z11-, line(casing) z16-)
+highway-road                                        # pathtext z14- (also has line z10-, line(casing) z13-)
+highway-road-bridge                                 # pathtext z14- (also has line z10-, line::bridgeblack z16-, line::bridgewhite z16-, line(casing) z13-)
+highway-road-tunnel                                 # pathtext z14- (also has line z10-, line(casing) z13-)
 highway-secondary_link                              # pathtext z16- (also has line z13-)
 highway-secondary_link-bridge                       # pathtext z16- (also has line z13-, line::bridgeblack z14-, line::bridgewhite z14-)
 highway-secondary_link-tunnel                       # pathtext z16- (also has line z13-, line(casing) z16-)
@@ -672,19 +672,19 @@ highway-secondary-bridge::shield                    # shield::shield z12- (also 
 highway-secondary-tunnel::shield                    # shield::shield z12- (also has pathtext z10-, line z10-, line(casing) z16-)
 === 2965
 
-highway-tertiary::shield                            # shield::shield z13- (also has pathtext z12-, line z11-)
-highway-tertiary-bridge::shield                     # shield::shield z13- (also has pathtext z12-, line z11-, line::bridgeblack z14-, line::bridgewhite z14-)
-highway-tertiary-tunnel::shield                     # shield::shield z13- (also has pathtext z12-, line z11-, line(casing) z16-)
+highway-tertiary::shield                            # shield::shield z13- (also has pathtext z12-, line z10-, line(casing) z13-)
+highway-tertiary-bridge::shield                     # shield::shield z13- (also has pathtext z12-, line z10-, line::bridgeblack z14-, line::bridgewhite z14-, line(casing) z13-)
+highway-tertiary-tunnel::shield                     # shield::shield z13- (also has pathtext z12-, line z10-, line(casing) z13-)
 === 2960
 
 barrier-city_wall                                   # pathtext z16- (also has line z14-)
 historic-citywalls                                  # pathtext z16- (also has line z14-)
 === 2957
 
-highway-residential::shield                         # shield::shield z15- (also has pathtext z13-, line z12-)
-highway-residential-area::shield                    # shield::shield z15- (also has pathtext z13-, line z12-)
-highway-residential-bridge::shield                  # shield::shield z15- (also has pathtext z13-, line z12-, line::bridgeblack z14-, line::bridgewhite z14-)
-highway-residential-tunnel::shield                  # shield::shield z15- (also has pathtext z13-, line z12-, line(casing) z16-)
+highway-residential::shield                         # shield::shield z15- (also has pathtext z13-, line z11-)
+highway-residential-area::shield                    # shield::shield z15- (also has pathtext z13-, line z11-)
+highway-residential-bridge::shield                  # shield::shield z15- (also has pathtext z13-, line z11-, line::bridgeblack z14-, line::bridgewhite z14-)
+highway-residential-tunnel::shield                  # shield::shield z15- (also has pathtext z13-, line z11-, line(casing) z16-)
 === 2955
 
 highway-cycleway                                    # pathtext z13- (also has line z11-)
@@ -720,7 +720,7 @@ waterway-weir                                       # pathtext z15- (also has li
 natural-water-intermittent                          # caption z10- (also has area z1-)
 === 2890
 
-highway-ford                                        # icon z14- and pathtext z16- (also has line z13-)
+highway-ford                                        # icon z12- and pathtext z16- (also has line z11-)
 natural-rock                                        # icon z14- (also has caption(optional) z17-)
 === 2850
 
@@ -749,12 +749,12 @@ highway-track-no-access                             # pathtext z13- (also has li
 highway-track-tunnel                                # pathtext z13- (also has line z11-, line::tunnelBackground z17-, line::tunnelCasing z17-)
 === 2780
 
-highway-service                                     # pathtext z16- (also has line z13-)
-highway-service-area                                # pathtext z16- (also has line z13-)
-highway-service-bridge                              # pathtext z16- (also has line z13-, line::bridgeblack z16-, line::bridgewhite z16-)
-highway-service-driveway                            # pathtext z16- (also has line z16-)
-highway-service-parking_aisle                       # pathtext z16- (also has line z15-)
-highway-service-tunnel                              # pathtext z16- (also has line z13-)
+highway-service                                     # pathtext z16- (also has line z11-)
+highway-service-area                                # pathtext z16- (also has line z11-)
+highway-service-bridge                              # pathtext z16- (also has line z11-, line::bridgeblack z16-, line::bridgewhite z16-)
+highway-service-driveway                            # pathtext z16- (also has line z11-14,16-)
+highway-service-parking_aisle                       # pathtext z16- (also has line z11-)
+highway-service-tunnel                              # pathtext z16- (also has line z11-)
 piste:type-downhill                                 # pathtext z15- (also has line z12-)
 piste:type-downhill-advanced                        # pathtext z15- (also has line z12-)
 piste:type-downhill-easy                            # pathtext z15- (also has line z12-)
@@ -1116,7 +1116,7 @@ sport-soccer                                        # icon z17- (also has captio
 
 amenity-atm                                         # icon z18- (also has caption(optional) z18-)
 amenity-dojo                                        # icon z17- (also has caption(optional) z18-)
-isoline-step_50                                     # pathtext z14- (also has line z12-)
+isoline-step_50                                     # pathtext z14- (also has line z10-)
 landuse-recreation_ground                           # caption z15- (also has area z12-)
 leisure-dance                                       # icon z17- (also has caption(optional) z17-)
 leisure-recreation_ground                           # caption z17-
@@ -1139,8 +1139,8 @@ man_made-water_well-drinking_water_no               # icon z14- (also has captio
 natural-spring-drinking_water_no                    # icon z12- (also has caption(optional) z14-)
 === 1200
 
-isoline-step_10                                     # pathtext z15- (also has line z13-)
-isoline-zero                                        # pathtext z14- (also has line z13-)
+isoline-step_10                                     # pathtext z15- (also has line z11-)
+isoline-zero                                        # pathtext z14- (also has line z11-)
 power-line                                          # pathtext z15- (also has line z13-, line::dash z13-)
 === 1000
 

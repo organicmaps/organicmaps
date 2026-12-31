@@ -35,6 +35,10 @@
 @cycleway: #534DEB; /* slightly darker than in main */
 
 @construction: #ABAB9A;
+@track: #4A3525;
+@tertiary: #E69F35;
+@residential: #6B7280;
+@road_casing: #3B2F2F;
 
 /* 5.5 Transport */
 

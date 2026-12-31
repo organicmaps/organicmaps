@@ -211,57 +211,152 @@ line|z10-[isoline=step_1000],
 line|z10-[isoline=step_500],
 {color: @isoline500;}
 
-line|z11-[isoline=step_100],
+line|z10-[isoline=step_100],
 {color: @isoline100;}
 
-line|z12-[isoline=step_50],
-line|z13-[isoline=zero],
+line|z10-[isoline=step_50],
+line|z11-[isoline=zero],
 {color: @isoline50;}
 
-line|z13-[isoline=step_10],
+line|z11-[isoline=step_10],
 {color: @isoline10;}
 
-
-line|z10-11[isoline=step_1000],
-{width: 1.2; opacity: 0.75;}
-line|z10-11[isoline=step_500],
-{width: 1.0; opacity: 0.65;}
-line|z11[isoline=step_100],
-{width: 0.8; opacity: 0.55;}
-
-line|z12-13[isoline=step_1000],
-{width: 1.6; opacity: 0.85;}
-line|z12-13[isoline=step_500],
-{width: 1.4; opacity: 0.8;}
-line|z12-13[isoline=step_100],
-{width: 1.2; opacity: 0.7;}
-line|z12-13[isoline=step_50],
+/* --- z10: overview --- */
+line|z10[isoline=step_1000],
+{width: 1.5; opacity: 0.85;}
+line|z10[isoline=step_500],
+{width: 1.25; opacity: 0.75;}
+line|z10[isoline=step_100],
 {width: 1.0; opacity: 0.6;}
+line|z10[isoline=step_50],
+{width: 0.7; opacity: 0.45;}
 
-line|z13[isoline=zero],
-line|z13[isoline=step_10],
-{width: 0.75; opacity: 0.55;}
+/* --- z11: enable 10m step --- */
+line|z11[isoline=step_1000],
+{width: 1.7; opacity: 0.85;}
+line|z11[isoline=step_500],
+{width: 1.4; opacity: 0.8;}
+line|z11[isoline=step_100],
+{width: 1.1; opacity: 0.7;}
+line|z11[isoline=step_50],
+{width: 0.9; opacity: 0.55;}
+line|z11[isoline=zero],
+line|z11[isoline=step_10],
+{width: 0.65; opacity: 0.45;}
 
-line|z14-15[isoline=step_1000],
-{width: 2.0; opacity: 0.9;}
-line|z14-15[isoline=step_500],
+/* --- z12-13: dense medium zoom --- */
+line|z12-13[isoline=step_1000],
+{width: 2.1; opacity: 0.9;}
+line|z12-13[isoline=step_500],
 {width: 1.8; opacity: 0.85;}
+line|z12-13[isoline=step_100],
+{width: 1.55; opacity: 0.8;}
+line|z12-13[isoline=step_50],
+{width: 1.3; opacity: 0.7;}
+line|z12-13[isoline=zero],
+line|z12-13[isoline=step_10],
+{width: 0.9; opacity: 0.6;}
+
+/* --- z14-15: close zoom (Scale 15 on screenshot) --- */
+line|z14-15[isoline=step_1000],
+{width: 2.6; opacity: 0.95;}
+line|z14-15[isoline=step_500],
+{width: 2.3; opacity: 0.9;}
 line|z14-15[isoline=step_100],
-{width: 1.5; opacity: 0.8;}
+{width: 2.0; opacity: 0.85;}
 line|z14-15[isoline=step_50],
-{width: 1.2; opacity: 0.7;}
+{width: 1.65; opacity: 0.8;}
 line|z14-15[isoline=zero],
 line|z14-15[isoline=step_10],
-{width: 0.9; opacity: 0.65;}
+{width: 1.25; opacity: 0.75;}
 
+/* --- z16+: detailed zoom --- */
 line|z16-[isoline=step_1000],
-{width: 2.4; opacity: 0.95;}
+{width: 3.0; opacity: 1.0;}
 line|z16-[isoline=step_500],
-{width: 2.0; opacity: 0.9;}
+{width: 2.6; opacity: 0.95;}
 line|z16-[isoline=step_100],
-{width: 1.8; opacity: 0.85;}
+{width: 2.3; opacity: 0.9;}
 line|z16-[isoline=step_50],
-{width: 1.4; opacity: 0.8;}
+{width: 1.9; opacity: 0.85;}
 line|z16-[isoline=zero],
 line|z16-[isoline=step_10],
-{width: 1.1; opacity: 0.75;}
+{width: 1.5; opacity: 0.85;}
+
+/* 10. OVERLANDING ROADS OVERRIDES (z10-z15 early visibility) */
+
+/* Tertiary, Unclassified & Road from z10 */
+line|z10-[highway=tertiary],
+line|z10-[highway=unclassified],
+line|z10-[highway=road],
+{color: @tertiary; opacity: 1;}
+
+line|z10[highway=tertiary],
+line|z10[highway=unclassified],
+line|z10[highway=road],
+{width: 1.0;}
+line|z11[highway=tertiary],
+line|z11[highway=unclassified],
+line|z11[highway=road],
+{width: 1.3;}
+line|z12[highway=tertiary],
+line|z12[highway=unclassified],
+line|z12[highway=road],
+{width: 1.7;}
+line|z13[highway=tertiary],
+line|z13[highway=unclassified],
+line|z13[highway=road],
+{width: 2.2;}
+
+/* Service roads from z11 (instead of z15) */
+line|z11-[highway=service],
+{color: @residential; opacity: 0.9;}
+line|z11[highway=service][service=driveway],
+line|z12[highway=service][service=driveway],
+line|z13[highway=service][service=driveway],
+line|z14[highway=service][service=driveway],
+{width: 0;}
+
+line|z11[highway=service],
+{width: 0.75;}
+line|z12[highway=service],
+{width: 0.95;}
+line|z13[highway=service],
+{width: 1.15;}
+line|z14[highway=service],
+{width: 1.35;}
+
+/* Tracks (4x4 / dirt roads) from z11 (instead of z14) */
+line|z11-[highway=track],
+{color: @track; opacity: 0.9;}
+
+line|z11[highway=track],
+{width: 1.0; dashes: 4,2;}
+line|z12[highway=track],
+{width: 1.25; dashes: 5,2.2;}
+line|z13[highway=track],
+{width: 1.5; dashes: 6,2.5;}
+line|z14[highway=track],
+{width: 1.8; dashes: 6.5,2.5;}
+line|z15[highway=track],
+{width: 2.2; dashes: 7,2.8;}
+
+/* Paths from z12 (instead of z14) */
+line|z12-[highway=path],
+{color: @path; opacity: 0.75;}
+
+line|z12[highway=path],
+{width: 0.75; dashes: 2.5,2;}
+line|z13[highway=path],
+{width: 0.9; dashes: 3,2;}
+
+/* Fords (river crossings) from z11 */
+line|z11-[highway=ford],
+{color: @pedestrian; opacity: 1;}
+line|z11[highway=ford],
+{width: 1.2; dashes: 2.5,1.5;}
+line|z12[highway=ford],
+{width: 1.5; dashes: 3,1.5;}
+
+node|z12-[highway=ford],
+{icon-image: ford-m.svg;}

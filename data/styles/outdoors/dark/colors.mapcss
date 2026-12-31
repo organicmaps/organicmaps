@@ -27,7 +27,13 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
+/* 5.ROADS */
+
 @railway_dark: #434343;
+@track: #D4B483;
+@tertiary: #D99B38;
+@residential: #9CA3AF;
+@road_casing: #1F1F1F;
 
 /* 9. ISOLINES */
 @isoline10: #8C6239;
