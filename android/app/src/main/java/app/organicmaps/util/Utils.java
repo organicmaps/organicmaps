@@ -504,13 +504,13 @@ public class Utils
     int textSize = R.dimen.text_size_routing_number;
     long minutes = TimeUnit.SECONDS.toMinutes(seconds) % 60;
     long hours = TimeUnit.SECONDS.toHours(seconds);
-    CharSequence displayedM =
-        formatTime(context, textSize, unitsSize, String.valueOf(minutes), context.getString(R.string.minute));
+    CharSequence displayedM = formatTime(context, textSize, unitsSize, String.valueOf(minutes),
+                                         context.getString(app.organicmaps.sdk.R.string.minute));
     if (hours == 0)
       return displayedM;
-    return TextUtils.concat(
-        formatTime(context, textSize, unitsSize, String.valueOf(hours), context.getString(R.string.hour)), "\u00A0",
-        displayedM);
+    return TextUtils.concat(formatTime(context, textSize, unitsSize, String.valueOf(hours),
+                                       context.getString(app.organicmaps.sdk.R.string.hour)),
+                            "\u00A0", displayedM);
   }
 
   @NonNull

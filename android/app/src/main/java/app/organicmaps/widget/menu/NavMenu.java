@@ -222,7 +222,7 @@ public class NavMenu implements DefaultLifecycleObserver
     final long hours = TimeUnit.MINUTES.toHours(totalMinutes);
     final long minutes = totalMinutes % 60;
     mTimeMinuteValue.setText(String.valueOf(minutes));
-    String min = mActivity.getResources().getString(R.string.minute);
+    String min = mActivity.getResources().getString(app.organicmaps.sdk.R.string.minute);
     mTimeMinuteUnits.setText(min);
     UiUtils.showIf(hours == 0 || minutes > 0, mTimeMinuteUnits, mTimeMinuteValue);
     if (hours == 0)
@@ -231,7 +231,7 @@ public class NavMenu implements DefaultLifecycleObserver
       return;
     }
     UiUtils.setTextAndShow(mTimeHourValue, String.valueOf(hours));
-    String hour = mActivity.getResources().getString(R.string.hour);
+    String hour = mActivity.getResources().getString(app.organicmaps.sdk.R.string.hour);
     UiUtils.setTextAndShow(mTimeHourUnits, hour);
   }
 

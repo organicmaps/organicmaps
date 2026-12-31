@@ -65,7 +65,8 @@ public final class SearchUiHelpers
     case SearchResult.OPEN_NOW_YES:
       if (searchResult.description.minutesUntilClosed < 60) // less than 1 hour
       {
-        final String time = searchResult.description.minutesUntilClosed + " " + carContext.getString(R.string.minute);
+        final String time = searchResult.description.minutesUntilClosed + " "
+                          + carContext.getString(app.organicmaps.sdk.R.string.minute);
         text = carContext.getString(R.string.closes_in, time);
         color = Colors.OPENING_HOURS_CLOSES_SOON;
       }
@@ -78,7 +79,8 @@ public final class SearchUiHelpers
     case SearchResult.OPEN_NOW_NO:
       if (searchResult.description.minutesUntilOpen < 60) // less than 1 hour
       {
-        final String time = searchResult.description.minutesUntilOpen + " " + carContext.getString(R.string.minute);
+        final String time =
+            searchResult.description.minutesUntilOpen + " " + carContext.getString(app.organicmaps.sdk.R.string.minute);
         text = carContext.getString(R.string.opens_in, time);
       }
       else

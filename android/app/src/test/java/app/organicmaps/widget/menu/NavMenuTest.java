@@ -9,7 +9,7 @@ import android.content.res.Resources;
 import android.view.View;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
-import app.organicmaps.R;
+import app.organicmaps.sdk.R;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import org.junit.Test;
@@ -40,6 +40,7 @@ public class NavMenuTest
     update.invoke(menu, 3570);
     verify(hours).setText("1");
     verify(hours).setVisibility(View.VISIBLE);
+    verify(hourUnits).setText("h");
     verify(hourUnits).setVisibility(View.VISIBLE);
     verify(minutes).setVisibility(View.GONE);
     verify(minuteUnits).setVisibility(View.GONE);

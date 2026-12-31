@@ -153,7 +153,8 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
       {
         if (result.description.minutesUntilClosed < 60) // less than 1 hour
         {
-          final String time = result.description.minutesUntilClosed + " " + resources.getString(R.string.minute);
+          final String time =
+              result.description.minutesUntilClosed + " " + resources.getString(app.organicmaps.sdk.R.string.minute);
           final String string = resources.getString(R.string.closes_in, time);
 
           UiUtils.setTextAndShow(mOpen, string);
@@ -169,7 +170,8 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
       {
         if (result.description.minutesUntilOpen < 60) // less than 1 hour
         {
-          final String time = result.description.minutesUntilOpen + " " + resources.getString(R.string.minute);
+          final String time =
+              result.description.minutesUntilOpen + " " + resources.getString(app.organicmaps.sdk.R.string.minute);
           final String string = resources.getString(R.string.opens_in, time);
 
           UiUtils.setTextAndShow(mOpen, string);
