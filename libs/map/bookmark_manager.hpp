@@ -293,6 +293,7 @@ public:
   void ResetLastSortingType(kml::MarkGroupId groupId);
 
   void PrepareForSearch(kml::MarkGroupId groupId);
+  void RefreshSearchNames() const;
 
   bool IsVisible(kml::MarkGroupId groupId) const;
 

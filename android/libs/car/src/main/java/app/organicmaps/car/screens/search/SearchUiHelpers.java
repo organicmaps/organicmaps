@@ -12,29 +12,48 @@ import app.organicmaps.car.R;
 import app.organicmaps.car.util.Colors;
 import app.organicmaps.sdk.car.RoutingHelpers;
 import app.organicmaps.sdk.search.SearchResult;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.function.IntConsumer;
 
 public final class SearchUiHelpers
 {
   private static final String DELIMITER = " • ";
 
+  // Keep the original result indexes for taps, even when the host only has room for part of the list.
+  static void forEachVisibleResult(@NonNull SearchResult[] results, int limit, @NonNull IntConsumer show)
+  {
+    int last = Math.min(results.length, limit) - 1;
+    if (last < 0)
+      return;
+
+    for (int i = 0; i < last; ++i)
+      show.accept(i);
+
+    if (limit > 1 && limit < results.length && results[0].isBookmark)
+    {
+      // Bookmarks and suggestions can fill the host's list before the first map result.
+      for (int i = last; i < results.length; ++i)
+      {
+        if (results[i].isBookmark || results[i].type != SearchResult.TYPE_RESULT)
+          continue;
+        last = i;
+        break;
+      }
+    }
+
+    show.accept(last);
+  }
+
   @NonNull
   public static CharSequence concatenateStrings(@NonNull CharSequence... data)
   {
     final SpannableStringBuilder result = new SpannableStringBuilder();
-    final List<CharSequence> strings = new ArrayList<>();
     for (final CharSequence str : data)
     {
-      if (!TextUtils.isEmpty(str))
-        strings.add(str);
-    }
-    final int size = strings.size();
-    for (int i = 0; i < size; i++)
-    {
-      result.append(strings.get(i));
-      if (i + 1 != size)
+      if (TextUtils.isEmpty(str))
+        continue;
+      if (result.length() != 0)
         result.append(DELIMITER);
+      result.append(str);
     }
 
     return result;

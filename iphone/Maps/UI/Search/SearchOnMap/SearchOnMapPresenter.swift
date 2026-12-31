@@ -13,6 +13,7 @@ final class SearchOnMapPresenter {
 
   private var viewModel: ViewModel = .initial
   var isSearchScreenHidden: Bool { viewModel.presentationStep == .hidden }
+  var isWaitingForResults: Bool { viewModel.contentState == .searching }
   let shouldHideForRouting: Bool
   private var didChangeState: ((SearchOnMapState) -> Void)?
 
@@ -84,6 +85,10 @@ final class SearchOnMapPresenter {
       viewModel.presentationStep = shouldHideForRouting ? .hidden : .compact
       if case .results(var results) = viewModel.contentState, !results.isEmpty {
         results.skipSuggestions()
+        // Hidden lists have no pin to tap, even during navigation.
+        if !results.isEmpty, results.results.allSatisfy(\.isBookmark) {
+          viewModel.presentationStep = .halfScreen
+        }
         viewModel.contentState = .results(results)
       }
     case .setIsTyping(let isSearching):
@@ -110,7 +115,8 @@ final class SearchOnMapPresenter {
         viewModel.isTyping = true
       case .category, .history, .deeplink:
         viewModel.isTyping = false
-        viewModel.presentationStep = shouldHideForRouting ? .hidden : .halfScreen
+        let routingStep: SearchOnMapModalPresentationStep = query.source == .history ? .compact : .hidden
+        viewModel.presentationStep = shouldHideForRouting ? routingStep : .halfScreen
       @unknown default:
         fatalError("Unknown search text source")
       }

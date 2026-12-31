@@ -39,6 +39,7 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
 
   @Nullable
   private ItemList mResults = null;
+  private long mSearchTimestamp;
 
   private SearchOnMapScreen(@NonNull Builder builder)
   {
@@ -75,16 +76,19 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
   }
 
   @Override
-  public void onResultsUpdate(@NonNull SearchResult[] results, long timestamp)
+  public void onResultsEnd(long timestamp)
   {
-    if (mResults != null)
+    // A change to the row count or titles can cost another car template step.
+    if (timestamp != mSearchTimestamp)
+      return;
+    final SearchResult[] results = SearchEngine.INSTANCE.getCachedResults();
+    if (results == null)
       return;
 
     final ItemList.Builder builder = new ItemList.Builder();
     builder.setNoItemsMessage(getCarContext().getString(R.string.search_not_found));
-    final int resultsSize = Math.min(results.length, MAX_RESULTS_SIZE);
-    for (int i = 0; i < resultsSize; i++)
-      builder.addItem(createResultItem(results[i], i));
+    SearchUiHelpers.forEachVisibleResult(results, MAX_RESULTS_SIZE,
+                                         i -> builder.addItem(createResultItem(results[i], i)));
     mResults = builder.build();
 
     invalidate();
@@ -98,7 +102,9 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     {
       final String title = result.getTitle(getCarContext());
       builder.setTitle(title);
-      builder.addText(result.description.description);
+      final String description = result.description.description;
+      builder.addText(result.isBookmark ? SearchUiHelpers.concatenateStrings(description, result.description.region)
+                                        : description);
 
       final CharSequence openingHours = SearchUiHelpers.getOpeningHoursText(getCarContext(), result);
       final CharSequence distance = SearchUiHelpers.getDistanceText(result);
@@ -144,13 +150,16 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
   {
     super.onResume(owner);
     SearchEngine.INSTANCE.cancel();
+    // Let the new search replace the rows and their indexes together.
+    mResults = null;
 
     final MapObject location = getLocationHelper().getMyPosition();
     final boolean hasLocation = location != null;
     final double lat = hasLocation ? location.getLat() : 0;
     final double lon = hasLocation ? location.getLon() : 0;
 
-    SearchEngine.INSTANCE.searchInteractive(mQuery, mIsCategory, mLocale, System.nanoTime(), true /* isMapAndTable */,
+    mSearchTimestamp = System.nanoTime();
+    SearchEngine.INSTANCE.searchInteractive(mQuery, mIsCategory, mLocale, mSearchTimestamp, true /* isMapAndTable */,
                                             hasLocation, lat, lon);
   }
 

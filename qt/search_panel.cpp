@@ -160,6 +160,7 @@ void SearchPanel::OnEverywhereSearchResults(uint64_t timestamp, search::Results 
     {
     case search::Result::Type::SuggestFromFeature:
     case search::Result::Type::PureSuggest: showDistance = false; break;
+    case search::Result::Type::Bookmark:
     case search::Result::Type::Feature:
     case search::Result::Type::Postcode:
       m_pTable->setItem(rowCount, 0, CreateItem(res.GetLocalizedFeatureType()));

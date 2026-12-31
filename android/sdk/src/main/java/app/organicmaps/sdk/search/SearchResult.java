@@ -66,6 +66,8 @@ public class SearchResult
   public final double lon;
 
   public final int type;
+  /** True when selecting this row opens the saved bookmark. */
+  public final boolean isBookmark;
   public final Description description;
 
   // Consecutive pairs of indexes (each pair contains : start index, length), specifying highlighted matches of original
@@ -84,6 +86,7 @@ public class SearchResult
     this.lat = lat;
     this.lon = lon;
     this.description = null;
+    this.isBookmark = false;
     // Looks like a hack, but it's fine. Otherwise, should make one more ctor and JNI code bloat.
     if (lat == 0 && lon == 0)
       this.type = TYPE_PURE_SUGGEST;
@@ -95,9 +98,10 @@ public class SearchResult
   }
 
   public SearchResult(String name, Description description, double lat, double lon, int[] highlightRanges,
-                      int[] descHighlightRanges, @NonNull Popularity popularity)
+                      int[] descHighlightRanges, @NonNull Popularity popularity, boolean isBookmark)
   {
     this.type = TYPE_RESULT;
+    this.isBookmark = isBookmark;
     this.name = name;
     mPopularity = popularity;
     this.suggestion = null;

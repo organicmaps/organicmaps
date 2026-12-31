@@ -124,9 +124,8 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
   {
     final ItemList.Builder builder = new ItemList.Builder();
     builder.setNoItemsMessage(getCarContext().getString(R.string.search_not_found));
-    final int resultsSize = Math.min(results.length, MAX_RESULTS_SIZE);
-    for (int i = 0; i < resultsSize; i++)
-      builder.addItem(createResultItem(results[i], i));
+    SearchUiHelpers.forEachVisibleResult(results, MAX_RESULTS_SIZE,
+                                         i -> builder.addItem(createResultItem(results[i], i)));
     mResults = builder.build();
     invalidate();
   }

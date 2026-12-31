@@ -694,12 +694,6 @@ std::string GetPreferredBookmarkStr(kml::LocalizableString const & name)
   return kml::GetPreferredBookmarkStr(name, mapLanguageNorm);
 }
 
-std::string GetPreferredBookmarkStr(kml::LocalizableString const & name, feature::RegionData const & regionData)
-{
-  auto const mapLanguageNorm = languages::Normalize(languages::GetCurrentMapLanguage());
-  return kml::GetPreferredBookmarkStr(name, regionData, mapLanguageNorm);
-}
-
 std::string GetLocalizedBookmarkBaseType(BookmarkBaseType type)
 {
   switch (type)

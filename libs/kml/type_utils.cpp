@@ -11,6 +11,9 @@
 
 #include "geometry/mercator.hpp"
 
+#include "base/string_utils.hpp"
+
+#include <algorithm>
 #include <limits>
 
 namespace kml
@@ -30,48 +33,35 @@ bool IsSameTrackPoint(m2::PointD const & lhs, m2::PointD const & rhs)
   return IsEqual(lhs, m2::PointD{mercator::NearestWrapX(rhs.x, lhs.x), rhs.y});
 }
 
-std::string GetPreferredBookmarkStr(LocalizableString const & name, std::string const & languageNorm)
+std::string GetPreferredBookmarkStr(LocalizableString const & name, std::string const & languageNorm,
+                                    feature::RegionData const * region)
 {
+  if (name.empty())
+    return {};
   if (name.size() == 1)
     return name.begin()->second;
 
-  // "default" requests a device-independent value for serialization and other stable output.
-  // Resolve it directly to preserve an int_name verbatim; feature-name rendering deliberately
-  // shortens comma-separated int_name values and therefore has different semantics.
-  if (languageNorm == StringUtf8Multilang::GetLangByCode(kDefaultLangCode))
+  // Export preserves the full int_name, which feature-name rendering can shorten at a comma.
+  if (!region && languageNorm == StringUtf8Multilang::GetLangByCode(kDefaultLangCode))
     return std::string{GetStringForExport(name)};
 
-  /// @todo Complicated logic here when transforming LocalizableString -> StringUtf8Multilang to call GetPreferredName.
   StringUtf8Multilang nameMultilang;
   for (auto const & pair : name)
     nameMultilang.AddString(pair.first, pair.second);
 
-  auto const deviceLang = StringUtf8Multilang::GetLangIndex(languageNorm);
-
-  std::string_view preferredName;
-  if (feature::GetPreferredName(nameMultilang, deviceLang, preferredName))
-    return std::string(preferredName);
-
-  // A category or track has no feature type to fall back to, so keep every non-empty localized
-  // string visible even when none of the preferred languages is present.
-  return std::string{GetStringForExport(name)};
-}
-
-std::string GetPreferredBookmarkStr(LocalizableString const & name, feature::RegionData const & regionData,
-                                    std::string const & languageNorm)
-{
-  if (name.size() == 1)
-    return name.begin()->second;
-
-  /// @todo Complicated logic here when transforming LocalizableString -> StringUtf8Multilang to call GetPreferredName.
-  StringUtf8Multilang nameMultilang;
-  for (auto const & pair : name)
-    nameMultilang.AddString(pair.first, pair.second);
-
-  feature::NameParamsOut out;
-  feature::GetReadableName({nameMultilang, regionData, languageNorm, false /* allowTranslit */}, out);
-  if (!out.primary.empty())
-    return std::string(out.primary);
+  if (region)
+  {
+    feature::NameParamsOut out;
+    feature::GetReadableName({nameMultilang, *region, languageNorm, false /* allowTranslit */}, out);
+    if (!out.primary.empty())
+      return std::string(out.primary);
+  }
+  else
+  {
+    std::string_view preferredName;
+    if (feature::GetPreferredName(nameMultilang, StringUtf8Multilang::GetLangIndex(languageNorm), preferredName))
+      return std::string(preferredName);
+  }
 
   // Keep the value visible when neither the device nor region languages are present.
   return std::string{GetStringForExport(name)};
@@ -85,15 +75,17 @@ std::string GetLocalizedFeatureType(std::vector<uint32_t> const & types)
   return platform::GetLocalizedTypeName(classif().GetReadableObjectName(types.front()));
 }
 
-std::string GetPreferredBookmarkName(BookmarkData const & bmData, std::string_view languageOrig)
+std::string GetPreferredBookmarkName(BookmarkData const & bmData, std::string_view languageOrig,
+                                     feature::RegionData const * region)
 {
   auto const languageNorm = languages::Normalize(languageOrig);
-  std::string name = GetPreferredBookmarkStr(bmData.m_customName, languageNorm);
-  if (name.empty())
-    name = GetPreferredBookmarkStr(bmData.m_name, languageNorm);
-  if (name.empty())
-    name = GetLocalizedFeatureType(bmData.m_featureTypes);
-  return name;
+  for (auto const * names : {&bmData.m_customName, &bmData.m_name})
+  {
+    auto name = GetPreferredBookmarkStr(*names, languageNorm, region);
+    if (!std::ranges::all_of(name, strings::IsASCIISpace<char>))
+      return name;
+  }
+  return GetLocalizedFeatureType(bmData.m_featureTypes);
 }
 
 std::string_view GetStringForExport(LocalizableString const & lstr)

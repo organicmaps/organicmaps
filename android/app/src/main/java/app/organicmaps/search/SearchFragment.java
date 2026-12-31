@@ -200,6 +200,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   // observer instance, so a fresh lambda would stack up another observer on each foreground.
   private final Observer<Integer> mMyPositionModeObserver = mode -> updatePickerRowsIfPicking();
   private boolean mSearchRunning;
+  @Nullable
+  private String mPendingSubmit;
 
   private static boolean doShowDownloadSuggest()
   {
@@ -618,7 +620,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   @Override
   public void onDestroyView()
   {
-    mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+    cancelPendingSearch();
     SearchEngine.INSTANCE.removeListener(this);
     if (mPickerActionsAnimator != null)
       mPickerActionsAnimator.cancel();
@@ -709,16 +711,22 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     updateResultsPlaceholder();
   }
 
+  private void cancelPendingSearch()
+  {
+    mPendingSubmit = null;
+    mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+  }
+
   private void stopSearch()
   {
-    mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+    cancelPendingSearch();
     SearchEngine.INSTANCE.cancel();
     updateSearchView();
   }
 
   private void runSearchDebounced()
   {
-    mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+    cancelPendingSearch();
     mSearchDebounceHandler.postDelayed(mDebouncedRunSearch, SEARCH_DEBOUNCE_MS);
   }
 
@@ -780,6 +788,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       return;
 
     refreshSearchResults(results);
+    if (mPendingSubmit != null && mPendingSubmit.equals(SearchEngine.INSTANCE.getCachedSearchBarQuery()))
+    {
+      mPendingSubmit = null;
+      if (!mSearchViewModel.isHiddenByPlacePage())
+        showSubmittedResults(results, true /* alreadyCollapsed */);
+    }
   }
 
   @Override
@@ -953,6 +967,29 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mToolbarController.activate();
   }
 
+  private void showSubmittedResults(@Nullable SearchResult[] results, boolean alreadyCollapsed)
+  {
+    // Hidden bookmarks have no pin to tap. Keep their rows available, including during route picking.
+    if (hasOnlyBookmarkResults(results))
+      mSearchFragmentListener.onSearchClicked();
+    else if (!alreadyCollapsed)
+      mSearchFragmentListener.onQuerySubmitted();
+
+    if (results != null && !RoutingController.get().isNavigating())
+      SearchEngine.INSTANCE.updateViewportWithLastResults();
+  }
+
+  static boolean hasOnlyBookmarkResults(@Nullable SearchResult[] results)
+  {
+    if (results == null || results.length == 0 || !results[0].isBookmark)
+      return false;
+
+    for (SearchResult result : results)
+      if (result.type == SearchResult.TYPE_RESULT && !result.isBookmark)
+        return false;
+    return true;
+  }
+
   interface SearchFragmentListener
   {
     void onSearchClicked();
@@ -1094,11 +1131,13 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
         mSearchViewModel.notifyHistoryChanged();
       }
       deactivate();
-      mSearchFragmentListener.onQuerySubmitted();
-      // During navigation the map follows the current position, so the viewport is not overridden;
-      // the results are still drawn as marks on the map.
-      if (!RoutingController.get().isNavigating())
-        SearchEngine.INSTANCE.updateViewportWithLastResults();
+      final String query = getQuery();
+      // Enter can precede the debounced search. Collapse now, but never fit the previous query.
+      final SearchResult[] results = query.equals(SearchEngine.INSTANCE.getCachedSearchBarQuery())
+                                       ? SearchEngine.INSTANCE.getCachedResults()
+                                       : null;
+      mPendingSubmit = results == null ? query : null;
+      showSubmittedResults(results, false /* alreadyCollapsed */);
       return true;
     }
 

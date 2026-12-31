@@ -83,6 +83,27 @@ UNIT_TEST(AdjustViewportToSearchResults_NoResults)
   TestUnchanged(suggests, viewport);
 }
 
+UNIT_TEST(AdjustViewportToSearchResults_Bookmarks)
+{
+  auto const original = MakeViewport(kBuenosAires, 2000, 1000);
+  Results saved;
+  saved.AddResultNoChecks(Result(1, kMinsk, "Work", "Places"));
+  saved.AddResultNoChecks(Result("work", "work "));
+  auto viewport = original;
+  TEST(AdjustViewportToSearchResults(saved, viewport), ());
+  TEST(viewport.IsPointInside(kMinsk), ());
+
+  Result pin(kBuenosAires, "7 11");
+  pin.SetType(Result::Type::LatLon);
+  Results coordinates;
+  coordinates.AddResultNoChecks(std::move(pin));
+  coordinates.AddResultNoChecks(Result(1, kMinsk, "7 11", "Places"));
+  TestUnchanged(coordinates, original);
+  viewport = MakeViewport(kMinsk, 2000, 1000);
+  TEST(AdjustViewportToSearchResults(coordinates, viewport), ());
+  TEST(viewport.IsPointInside(kBuenosAires), ());
+}
+
 UNIT_TEST(AdjustViewportToSearchResults_NearestInside)
 {
   auto const viewport = MakeViewport(kBuenosAires, 2000, 1000);

@@ -20,6 +20,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) BOOL isPopularHidden;
 @property(nonatomic, readonly) NSString * suggestion;
 @property(nonatomic, readonly) BOOL isPureSuggest;
+@property(nonatomic, readonly) BOOL isBookmark;
 @property(nonatomic, readonly) NSArray<NSValue *> * highlightRanges;
 @property(nonatomic, readonly) SearchItemType itemType;
 

@@ -22,6 +22,7 @@
 #include <string>
 #include <vector>
 
+class BookmarkManager;
 class DataSource;
 
 namespace search
@@ -100,22 +101,16 @@ public:
   void SaveSearchQuery(search::QuerySaver::SearchRequest const & query) { m_searchQuerySaver.Add(query); }
   void ClearSearchHistory() { m_searchQuerySaver.Clear(); }
 
+  // Called after the bookmark manager is constructed, before loading bookmarks.
+  void SetBookmarkManager(BookmarkManager const & manager);
+
   void EnableIndexingOfBookmarksDescriptions(bool enable);
 
   void SetLocale(std::string const & locale);
 
-  // By default all created bookmarks are saved in BookmarksProcessor
-  // but we do not index them in an attempt to save time and memory.
-  // This method must be used to enable or disable indexing all current and future
-  // bookmarks belonging to |groupId|.
+  // Enable fuzzy list search for this group's current and future bookmarks.
+  // Everywhere searches saved titles independently of list indexing.
   void EnableIndexingOfBookmarkGroup(kml::MarkGroupId const & groupId, bool enable);
-
-  // Returns the bookmarks search to its default, pre-launch state.
-  // This includes dropping all bookmark data for created bookmarks (efficiently
-  // calling OnBookmarksDeleted with all known bookmarks as an argument),
-  // clearing the bookmark search index, and resetting all parameters to
-  // their default values.
-  void ResetBookmarksEngine();
 
   void OnBookmarksCreated(std::vector<BookmarkInfo> const & marks);
   void OnBookmarksUpdated(std::vector<BookmarkInfo> const & marks);
@@ -143,6 +138,9 @@ private:
   storage::CountryInfoGetter const & m_infoGetter;
   Delegate & m_delegate;
 
+  struct BookmarkNames;
+  std::shared_ptr<BookmarkNames> m_bookmarkNames;
+
   search::Engine m_engine;
 
   search::QuerySaver m_searchQuerySaver;
@@ -160,8 +158,8 @@ private:
 
 namespace search
 {
-// Adjusts |viewport| to show the search results, keeping its rotation. Only the best matching results
-// (with the minimum number of misprints) are taken into account:
+// Adjusts |viewport| to show the search results, keeping its rotation. Bookmarks participate only
+// when there are no ordinary map results. Among the matches with the fewest misprints:
 // - one of them is already visible: nothing changes;
 // - the nearest one is not far away: zooms out around the center (keeping the extents) to include it;
 // - all of them are localized: shows all of them;

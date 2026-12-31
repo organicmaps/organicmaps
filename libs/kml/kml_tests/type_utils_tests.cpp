@@ -65,13 +65,17 @@ UNIT_TEST(GetPreferredBookmarkName_DefaultLanguagePreservesInternationalName)
   TEST_EQUAL(GetPreferredBookmarkName(bookmark, "default"), "Arabian Island, Arabia", ());
 }
 
-UNIT_TEST(GetPreferredBookmarkStr_NoMatchingRegionLanguage)
+UNIT_TEST(GetPreferredBookmarkName_BlankCustomName)
 {
   feature::RegionData regionData;
   regionData.SetLanguages({"uk"});
-  kml::LocalizableString const name{{kRu, "Эрмитаж"}, {kDe, "Eremitage"}};
+  kml::BookmarkData bookmark;
+  bookmark.m_customName = {{kml::kDefaultLangCode, "  "}};
+  bookmark.m_name = {{kRu, "Эрмитаж"}, {kDe, "Eremitage"}};
 
-  TEST_EQUAL(GetPreferredBookmarkStr(name, regionData, "fr"), "Eremitage", ());
+  TEST_EQUAL(GetPreferredBookmarkName(bookmark, "fr", &regionData), "Eremitage", ());
+  bookmark.m_name[StringUtf8Multilang::GetLangIndex("uk")] = "Ермітаж";
+  TEST_EQUAL(GetPreferredBookmarkName(bookmark, "fr", &regionData), "Ермітаж", ());
 }
 
 UNIT_TEST(GetPreferredBookmarkName_NoMatchingLanguage)

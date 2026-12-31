@@ -25,7 +25,7 @@ final class SearchOnMapTests: XCTestCase {
     view = nil
     searchManager.results = .empty
     searchManager.setSearchMode(.everywhere)
-    searchManager.updateViewportCallsCount = 0
+    searchManager.fittedRowCounts = []
     searchManager.showResultCallCount = 0
     searchManager.clearCallCount = 0
     routePointSelector = nil
@@ -122,10 +122,94 @@ final class SearchOnMapTests: XCTestCase {
     interactor.handle(.searchButtonDidTap(query))
 
     XCTAssertEqual(currentState, .searching)
+    XCTAssertEqual(searchManager.fittedRowCounts, [3])
     XCTAssertEqual(view.viewModel.presentationStep, .compact)
     XCTAssertEqual(view.viewModel.contentState, .results(results))
     XCTAssertEqual(view.viewModel.searchingText, nil)
     XCTAssertEqual(view.viewModel.isTyping, false)
+  }
+
+  private final class SavedResult: SearchResult {
+    override var isBookmark: Bool { true }
+  }
+
+  func testSearchKeepsBookmarkOnlyMatchesVisible() {
+    interactor.handle(.openSearch)
+    let query = SearchQuery("Home", source: .typedText)
+    interactor.handle(.didType(query))
+    searchManager.results = SearchOnMap.SearchResults([SavedResult()])
+    interactor.handle(.searchButtonDidTap(query))
+    XCTAssertEqual(view.viewModel.presentationStep, .halfScreen)
+    XCTAssertEqual(searchManager.fittedRowCounts, [1])
+    XCTAssertEqual(searchManager.showResultCallCount, 0)
+
+    let next = SearchQuery("Cabin", source: .typedText)
+    interactor.handle(.didType(next))
+    interactor.handle(.searchButtonDidTap(next))
+    XCTAssertEqual(searchManager.fittedRowCounts, [1])
+    searchManager.results = SearchOnMap.SearchResults([SavedResult()])
+    XCTAssertEqual(view.viewModel.presentationStep, .halfScreen)
+    XCTAssertEqual(searchManager.fittedRowCounts, [1, 1])
+  }
+
+  func testEditingCancelsPendingViewportFit() {
+    interactor.handle(.openSearch)
+    let query = SearchQuery("Cab", source: .typedText)
+    interactor.handle(.didType(query))
+    interactor.handle(.searchButtonDidTap(query))
+    interactor.handle(.didStartTyping)
+    interactor.handle(.didType(SearchQuery("Cabin", source: .typedText)))
+    searchManager.results = SearchOnMap.SearchResults([SavedResult()])
+    XCTAssertEqual(view.viewModel.presentationStep, .expanded)
+    XCTAssertTrue(searchManager.fittedRowCounts.isEmpty)
+  }
+
+  func testNavigationKeepsSubmittedBookmarkSelectableWithoutMovingMap() {
+    presenter = SearchOnMapPresenter(shouldHideForRouting: true, didChangeState: nil)
+    presenter.view = view
+    interactor = SearchOnMapInteractor(presenter: presenter, searchManager: searchManager)
+    interactor.handle(.openSearch)
+    let query = SearchQuery("Cabin", source: .typedText)
+    interactor.handle(.didType(query))
+    interactor.handle(.searchButtonDidTap(query))
+    assertBookmarkSelectableDuringNavigation(query)
+  }
+
+  func testNavigationRepeatsRecentBookmarkPrefixWithoutMovingMap() throws {
+    final class Selection: NSObject, SearchTabViewControllerDelegate {
+      var query: SearchQuery?
+
+      func searchTabController(_: SearchTabViewController, didSearch query: SearchQuery) {
+        self.query = query
+      }
+    }
+
+    let tabs = SearchTabViewController()
+    let selection = Selection()
+    tabs.delegate = selection
+    let history = SearchHistoryViewController(frameworkHelper: MWMSearchFrameworkHelper.self, delegate: tabs)
+    tabs.searchHistoryViewController(history, didSelect: "Cab")
+    let query = try XCTUnwrap(selection.query)
+    XCTAssertEqual(query.text, "Cab")
+    XCTAssertEqual(query.source, .history)
+
+    presenter = SearchOnMapPresenter(shouldHideForRouting: true, didChangeState: nil)
+    presenter.view = view
+    interactor = SearchOnMapInteractor(presenter: presenter, searchManager: searchManager)
+    interactor.handle(.openSearch)
+    interactor.handle(.didSelect(query))
+    assertBookmarkSelectableDuringNavigation(query)
+  }
+
+  private func assertBookmarkSelectableDuringNavigation(_ query: SearchQuery) {
+    interactor.handle(.didUpdatePresentationStep(view.viewModel.presentationStep, usesSidePanel: false))
+    let result = SavedResult()
+    searchManager.results = SearchOnMap.SearchResults([result])
+    XCTAssertEqual(view.viewModel.presentationStep, .halfScreen)
+    XCTAssertEqual(view.viewModel.contentState, .results(searchManager.results))
+    XCTAssertTrue(searchManager.fittedRowCounts.isEmpty)
+    interactor.handle(.didSelectResult(result, withQuery: query))
+    XCTAssertEqual(searchManager.showResultCallCount, 1)
   }
 
   func test_GivenHalfScreenSearch_WhenTapSearch_ThenShowMapInCompact() {
@@ -142,16 +226,6 @@ final class SearchOnMapTests: XCTestCase {
     XCTAssertEqual(searchManager.searchMode(), .everywhereAndViewport)
   }
 
-  func test_GivenResults_WhenTapSearch_ThenUpdateViewport() {
-    interactor.handle(.openSearch)
-    let query = SearchQuery("text", source: .typedText)
-    interactor.handle(.didType(query))
-    searchManager.results = SearchResult.stubResults()
-
-    interactor.handle(.searchButtonDidTap(query))
-    XCTAssertEqual(searchManager.updateViewportCallsCount, 1)
-  }
-
   func test_GivenRouting_WhenTapSearch_ThenHideSearchAndKeepViewport() {
     presenter = SearchOnMapPresenter(shouldHideForRouting: true,
                                      didChangeState: { [weak self] in self?.currentState = $0 })
@@ -162,9 +236,10 @@ final class SearchOnMapTests: XCTestCase {
     let query = SearchQuery("text", source: .typedText)
     interactor.handle(.didType(query))
     interactor.handle(.searchButtonDidTap(query))
+    searchManager.results = SearchResult.stubResults()
 
     XCTAssertEqual(view.viewModel.presentationStep, .hidden)
-    XCTAssertEqual(searchManager.updateViewportCallsCount, 0)
+    XCTAssertTrue(searchManager.fittedRowCounts.isEmpty)
   }
 
   func test_GivenSearchHiddenForRouting_WhenPlaceIsSelectedAndWindowWidens_ThenKeepsSearchHidden() {
@@ -174,6 +249,7 @@ final class SearchOnMapTests: XCTestCase {
     interactor.handle(.openSearch)
     let query = SearchQuery("cafe", source: .typedText)
     interactor.handle(.didType(query))
+    searchManager.results = SearchResult.stubResults()
     interactor.handle(.searchButtonDidTap(query))
     XCTAssertEqual(view.viewModel.presentationStep, .hidden)
 
@@ -581,7 +657,7 @@ final class SearchOnMapTests: XCTestCase {
     interactor.handle(.searchButtonDidTap(query))
 
     XCTAssertEqual(view.viewModel.presentationStep, .compact)
-    XCTAssertEqual(searchManager.updateViewportCallsCount, 1)
+    XCTAssertEqual(searchManager.fittedRowCounts, [3])
     XCTAssertTrue(routePointSelector.isActive)
     XCTAssertEqual(view.closeCallCount, 0)
   }
@@ -729,14 +805,18 @@ private class SearchOnMapViewMock: SearchOnMapView {
 
 private class SearchManagerMock: SearchManager {
   static var observers = ListenerContainer<MWMSearchObserver>()
-  static var results = SearchOnMap.SearchResults.empty {
-    didSet {
+  private static var snapshot = SearchOnMap.SearchResults.empty
+  static var results: SearchOnMap.SearchResults {
+    get { snapshot }
+    set {
+      snapshot = newValue
+      observers.forEach { $0.onSearchResultsUpdated?() }
       observers.forEach { $0.onSearchCompleted?() }
     }
   }
 
   private static var _searchMode: SearchMode = .everywhere
-  static var updateViewportCallsCount = 0
+  static var fittedRowCounts: [Int] = []
   static var showResultCallCount = 0
   static var clearCallCount = 0
 
@@ -749,13 +829,17 @@ private class SearchManagerMock: SearchManager {
   }
 
   static func save(_: SearchQuery) {}
-  // Debug commands start no search.
-  static func searchQuery(_ query: SearchQuery) -> Bool { !query.text.hasPrefix("?") }
+
+  static func searchQuery(_ query: SearchQuery) -> Bool {
+    snapshot = .empty
+    return !query.text.hasPrefix("?")
+  }
+
   static func showResult(at _: UInt) {
     showResultCallCount += 1
   }
 
-  static func updateViewportWithResults() { updateViewportCallsCount += 1 }
+  static func updateViewportWithResults() { fittedRowCounts.append(results.count) }
   static func clear() { clearCallCount += 1 }
   static func getResults() -> [SearchResult] { results.results }
   static func searchMode() -> SearchMode { _searchMode }
