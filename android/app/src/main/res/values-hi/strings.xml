@@ -468,18 +468,6 @@
     <string name="downloader_no_downloaded_maps_title">आपने कोई भी नक्शा डाउनलोड नहीं किया है</string>
     <string name="downloader_no_downloaded_maps_message">ऑफ़लाइन खोज और नेविगेशन के लिए मानचित्र डाउनलोड करें।</string>
     <string name="current_location_unknown_error_title">वर्तमान स्थान अज्ञात है।</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">किमी/घंटा</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">घंटे</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">मिनट</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">दिन</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">सेकंड</string>
     <string name="placepage_more_button">और</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">बुकमार्क संपादित करें</string>

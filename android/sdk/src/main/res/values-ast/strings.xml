@@ -23,6 +23,20 @@
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Árees</string>
 
+    <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">h</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">min</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">d</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">s</string>
+
     <!-- SECTION: Bookmark types used for sorting -->
     <string name="food_places">Comida</string>
     <string name="museums">Museos</string>

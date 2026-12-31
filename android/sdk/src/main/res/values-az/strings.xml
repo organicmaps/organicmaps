@@ -26,6 +26,18 @@
     <string name="areas_title">Sahələr</string>
 
     <!-- SECTION: Strings for downloading map from search -->
+    <!-- abbreviation for kilometers per hour -->
+    <string name="kilometers_per_hour">km/saat</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
+    <string name="miles_per_hour">mil/saat</string>
+    <!-- Short label for hours (time unit), placed after a number -->
+    <string name="hour">s</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
+    <string name="minute">dəq</string>
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">gün</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
+    <string name="second">san</string>
     <string name="road_warning_toll">Ödənişli yol</string>
     <string name="road_warning_unpaved">Örtüksüz yol</string>
     <string name="road_warning_ferry">Bərə keçidi</string>

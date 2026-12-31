@@ -16,6 +16,8 @@
     <string name="tracks_title">Trilhas</string>
 
     <!-- SECTION: Strings for downloading map from search -->
+    <!-- Short label for days (time unit), placed after a number -->
+    <string name="day">d</string>
     <string name="road_warning_toll">Pedágio</string>
     <string name="road_warning_unpaved">Pista não pavimentada</string>
     <string name="road_warning_ferry">Balsa</string>
