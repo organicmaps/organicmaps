@@ -34,8 +34,7 @@ public:
   double GetIntegratedWeight() const;
   bool operator<(RouteWeight const & rhs) const;
 
-  /// @note Used in SegmentEdge -> in tests only!
-  /// Thats why we compare by all members (not by GetIntegratedWeight).
+  /// Compares all members, not GetIntegratedWeight(): the search checks with it that a label has not changed.
   bool operator==(RouteWeight const & rhs) const
   {
     return (m_weight == rhs.m_weight && m_numAccessChanges == rhs.m_numAccessChanges &&

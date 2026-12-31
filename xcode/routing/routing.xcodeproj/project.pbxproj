@@ -103,6 +103,10 @@
 		44B284C823F5A21300A3FBB7 /* opening_hours_serdes.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 44B284C623F5A21300A3FBB7 /* opening_hours_serdes.hpp */; };
 		44C56C0A22296498006C2A1D /* routing_options.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 44C56C0822296498006C2A1D /* routing_options.hpp */; };
 		44C56C0B22296498006C2A1D /* routing_options.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 44C56C0922296498006C2A1D /* routing_options.cpp */; };
+		44D1A7E32EFC1A0000A1B2C3 /* astar_spill_file.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 44D1A7E02EFC1A0000A1B2C3 /* astar_spill_file.cpp */; };
+		44D1A7E42EFC1A0000A1B2C3 /* astar_spill_file.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 44D1A7E12EFC1A0000A1B2C3 /* astar_spill_file.hpp */; };
+		44D1A7E72EFC1A0000A1B2C3 /* astar_search_tree.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 44D1A7E62EFC1A0000A1B2C3 /* astar_search_tree.hpp */; };
+		44D1A7E52EFC1A0000A1B2C3 /* astar_spill_log.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 44D1A7E22EFC1A0000A1B2C3 /* astar_spill_log.hpp */; };
 		44E5574A2136EEC900B01439 /* speed_camera_ser_des.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 44E557492136EEC800B01439 /* speed_camera_ser_des.hpp */; };
 		44E5574C2136EED000B01439 /* speed_camera_ser_des.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 44E5574B2136EED000B01439 /* speed_camera_ser_des.cpp */; };
 		44F4EDC723A78C2E005254C4 /* latlon_with_altitude.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 44F4EDC523A78C2D005254C4 /* latlon_with_altitude.cpp */; };
@@ -363,6 +367,10 @@
 		44642D2B29CDA44600F8813A /* ruler_router.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ruler_router.hpp; sourceTree = "<group>"; };
 		44642D2C29CDA44700F8813A /* ruler_router.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ruler_router.cpp; sourceTree = "<group>"; };
 		3A7192309D2A4278B30A9B09 /* track_matcher.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = track_matcher.hpp; sourceTree = "<group>"; };
+		44D1A7E02EFC1A0000A1B2C3 /* astar_spill_file.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = astar_spill_file.cpp; sourceTree = "<group>"; };
+		44D1A7E12EFC1A0000A1B2C3 /* astar_spill_file.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = astar_spill_file.hpp; sourceTree = "<group>"; };
+		44D1A7E62EFC1A0000A1B2C3 /* astar_search_tree.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = astar_search_tree.hpp; sourceTree = "<group>"; };
+		44D1A7E22EFC1A0000A1B2C3 /* astar_spill_log.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = astar_spill_log.hpp; sourceTree = "<group>"; };
 		55ACB3E2B7934AB28687347C /* track_matcher.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = track_matcher.cpp; sourceTree = "<group>"; };
 		44642D312E20A10000F8813A /* track_router.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = track_router.hpp; sourceTree = "<group>"; };
 		44642D322E20A10000F8813A /* track_router.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = track_router.cpp; sourceTree = "<group>"; };
@@ -596,6 +604,10 @@
 				A120B3521B4A7C1C002F3808 /* astar_algorithm.hpp */,
 				44A95C70225F6A4F00C22F4F /* astar_progress.cpp */,
 				A1616E2D1B6B60B3003F078E /* astar_progress.hpp */,
+				44D1A7E62EFC1A0000A1B2C3 /* astar_search_tree.hpp */,
+				44D1A7E02EFC1A0000A1B2C3 /* astar_spill_file.cpp */,
+				44D1A7E12EFC1A0000A1B2C3 /* astar_spill_file.hpp */,
+				44D1A7E22EFC1A0000A1B2C3 /* astar_spill_log.hpp */,
 				40A111CF1F2F9704005E6AD5 /* astar_weight.hpp */,
 				671F58BB1B874EC80032311E /* followed_polyline.cpp */,
 				671F58BC1B874EC80032311E /* followed_polyline.hpp */,
@@ -947,6 +959,9 @@
 				0C08AA371DF8324D004195DD /* vehicle_mask.hpp in Headers */,
 				6753441D1A3F644F00A0A8C3 /* router.hpp in Headers */,
 				A1616E2E1B6B60B3003F078E /* astar_progress.hpp in Headers */,
+				44D1A7E72EFC1A0000A1B2C3 /* astar_search_tree.hpp in Headers */,
+				44D1A7E42EFC1A0000A1B2C3 /* astar_spill_file.hpp in Headers */,
+				44D1A7E52EFC1A0000A1B2C3 /* astar_spill_log.hpp in Headers */,
 				0C090C821E4E274000D52AFD /* index_graph_loader.hpp in Headers */,
 				670EE5721B664796001E8064 /* directions_engine.hpp in Headers */,
 				56C439291E93BF8C00998E29 /* cross_mwm_graph.hpp in Headers */,
@@ -1217,6 +1232,7 @@
 				56FEAA6F219E8A610073DF5F /* maxspeeds_serialization.cpp in Sources */,
 				5694CECC1EBA25F7004576D3 /* road_access.cpp in Sources */,
 				44A95C72225F6A4F00C22F4F /* astar_progress.cpp in Sources */,
+				44D1A7E32EFC1A0000A1B2C3 /* astar_spill_file.cpp in Sources */,
 				F6C3A1B621AC298F0060EEC8 /* speed_camera_manager.cpp in Sources */,
 				A1616E2B1B6B60AB003F078E /* router_delegate.cpp in Sources */,
 				6741AA9C1BF35331002C974C /* turns_notification_manager.cpp in Sources */,

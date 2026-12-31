@@ -111,7 +111,7 @@ void IndexGraph::GetLastPointsForJoint(SegmentListT const & children, bool isOut
     bool forward = child.IsForward() == isOutgoing;
     if (IsRoad(child.GetFeatureId()))
     {
-      endPointId = GetRoad(child.GetFeatureId()).FindNeighbor(startPointId, forward, pointsNumber).second;
+      endPointId = GetRoad(child.GetFeatureId()).FindNeighbor(startPointId, forward, pointsNumber);
     }
     else
     {
@@ -180,8 +180,8 @@ std::optional<JointEdge> IndexGraph::GetJointEdgeByLastPoint(Segment const & par
 
 void IndexGraph::Build(uint32_t numJoints, RoadIndex::Entries && entries)
 {
-  auto const order = m_roadIndex.Build(std::move(entries));
-  m_jointIndex.Build(m_roadIndex, order, numJoints);
+  m_roadIndex.Build(std::move(entries));
+  m_jointIndex.Build(m_roadIndex, numJoints);
 }
 
 void IndexGraph::Import(std::vector<Joint> const & joints)

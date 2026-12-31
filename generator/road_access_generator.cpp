@@ -500,7 +500,7 @@ void ReadRoadAccess(string const & roadAccessPath, routing::OsmWay2FeaturePoint 
 
   for (uint8_t vehicleType = 0; vehicleType < vehiclesCount; ++vehicleType)
   {
-    RoadAccess::WayToAccess wayAccess;
+    ska::flat_hash_map<uint32_t, RoadAccess::Type> wayAccess;
     RoadAccess::WayToAccessConditional wayAccessConditional;
 
     generator::WaysMapper<RoadAccess::Type>::Deserialize(src, [&](uint64_t id, RoadAccess::Type ra)
@@ -544,10 +544,13 @@ void ReadRoadAccess(string const & roadAccessPath, routing::OsmWay2FeaturePoint 
       });
     });
 
-    roadAccessByVehicleType[vehicleType].SetWayAccess(std::move(wayAccess), std::move(wayAccessConditional));
+    /// @todo We don't have point conditional access now.
+    auto & roadAccess = roadAccessByVehicleType[vehicleType];
+    roadAccess.SetWays(wayAccess);
+    roadAccess.SetAccessConditional(std::move(wayAccessConditional), {});
   }
 
-  RoadAccess::PointToAccess pointAccess[vehiclesCount];
+  ska::flat_hash_map<routing::RoadPoint, RoadAccess::Type, routing::RoadPoint::Hash> pointAccess[vehiclesCount];
 
   uint64_t count = ReadPrimitiveFromSource<uint64_t>(src);
   while (count-- > 0)
@@ -570,9 +573,11 @@ void ReadRoadAccess(string const & roadAccessPath, routing::OsmWay2FeaturePoint 
     });
   }
 
-  /// @todo We don't have point conditional access now.
   for (uint8_t vehicleType = 0; vehicleType < vehiclesCount; ++vehicleType)
-    roadAccessByVehicleType[vehicleType].SetPointAccess(std::move(pointAccess[vehicleType]), {});
+  {
+    auto const & points = pointAccess[vehicleType];
+    roadAccessByVehicleType[vehicleType].SetPoints({points.begin(), points.end()});
+  }
 }
 
 // AccessConditionalTagParser ----------------------------------------------------------------------

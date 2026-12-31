@@ -525,7 +525,7 @@ UNIT_CLASS_TEST(TestAccessFixture, CycleBarrier)
   AddNode(MakeOsmElement(11, {{"barrier", "cycle_barrier"}, {"bicycle", "dismount"}}, OsmElement::EntityType::Node));
   AddNode(MakeOsmElement(12, {{"barrier", "cycle_barrier"}, {"bicycle", "no"}}, OsmElement::EntityType::Node));
   Finish();
-  auto const bicycle = Get(VehicleType::Bicycle);
+  auto const & bicycle = Get(VehicleType::Bicycle);
   TEST_EQUAL(bicycle.GetAccessWithoutConditional({1, 0}),
              make_pair(RoadAccess::Type::Yes, RoadAccess::Confidence::Sure), ());
   TEST_EQUAL(bicycle.GetAccessWithoutConditional({1, 1}),

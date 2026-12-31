@@ -27,8 +27,6 @@ namespace routing
 class RoadAccessSerializer final
 {
 public:
-  using WayToAccess = RoadAccess::WayToAccess;
-  using PointToAccess = RoadAccess::PointToAccess;
   using WayToAccessConditional = RoadAccess::WayToAccessConditional;
   using PointToAccessConditional = RoadAccess::PointToAccessConditional;
   using RoadAccessByVehicleType = std::array<RoadAccess, static_cast<size_t>(VehicleType::Count)>;
@@ -117,7 +115,7 @@ private:
     for (size_t i = 0; i < static_cast<size_t>(VehicleType::Count); ++i)
     {
       auto const pos = sink.Pos();
-      SerializeOneVehicleType(sink, roadAccessByType[i].GetWayToAccess(), roadAccessByType[i].GetPointToAccess());
+      SerializeOneVehicleType(sink, roadAccessByType[i]);
       sectionSizes[i] = base::checked_cast<uint32_t>(sink.Pos() - pos);
     }
 
@@ -150,11 +148,7 @@ private:
         continue;
       }
 
-      WayToAccess wayToAccess;
-      PointToAccess pointToAccess;
-      DeserializeOneVehicleType(src, wayToAccess, pointToAccess);
-
-      roadAccess.SetAccess(std::move(wayToAccess), std::move(pointToAccess));
+      DeserializeOneVehicleType(src, roadAccess);
     }
   }
 
@@ -215,16 +209,16 @@ private:
   }
 
   template <typename Sink>
-  static void SerializeOneVehicleType(Sink & sink, WayToAccess const & wayToAccess, PointToAccess const & pointToAccess)
+  static void SerializeOneVehicleType(Sink & sink, RoadAccess const & roadAccess)
   {
     std::array<std::vector<Segment>, static_cast<size_t>(RoadAccess::Type::Count)> segmentsByRoadAccessType;
-    for (auto const & kv : wayToAccess)
+    for (auto const & kv : roadAccess.GetWayToAccess())
     {
       segmentsByRoadAccessType[static_cast<size_t>(kv.second)].push_back(
           Segment(kFakeNumMwmId, kv.first, 0 /* wildcard segmentIdx */, true /* widcard forward */));
     }
     // For nodes we store |pointId + 1| because 0 is reserved for wildcard segmentIdx.
-    for (auto const & kv : pointToAccess)
+    for (auto const & kv : roadAccess.GetPointToAccess())
     {
       segmentsByRoadAccessType[static_cast<size_t>(kv.second)].push_back(
           Segment(kFakeNumMwmId, kv.first.GetFeatureId(), kv.first.GetPointId() + 1, true));
@@ -240,17 +234,15 @@ private:
   }
 
   template <typename Source>
-  static void DeserializeOneVehicleType(Source & src, WayToAccess & wayToAccess, PointToAccess & pointToAccess)
+  static void DeserializeOneVehicleType(Source & src, RoadAccess & roadAccess)
   {
-    wayToAccess.clear();
-    pointToAccess.clear();
+    RoadAccess::Ways ways;
+    RoadAccess::Points points;
     for (size_t i = 0; i < static_cast<size_t>(RoadAccess::Type::Count); ++i)
     {
-      // An earlier version allowed blocking any segment of a feature (or the entire feature
-      // by providing a wildcard segment index).
-      // At present, we either block the feature entirely or block any of its road points. The
-      // the serialization code remains the same, although its semantics changes as we now
-      // work with point indices instead of segment indices.
+      auto const type = static_cast<RoadAccess::Type>(i);
+      // An access position is stored as a segment: with the index 0 for a whole feature, with |pointId + 1|
+      // for a point of a feature.
       std::vector<Segment> segs;
       DeserializeSegments(src, segs);
       for (auto const & seg : segs)
@@ -258,15 +250,16 @@ private:
         if (seg.GetSegmentIdx() == 0)
         {
           // Wildcard segmentIdx.
-          wayToAccess[seg.GetFeatureId()] = static_cast<RoadAccess::Type>(i);
+          ways.emplace_back(seg.GetFeatureId(), type);
         }
         else
         {
           // For nodes we store |pointId + 1| because 0 is reserved for wildcard segmentIdx.
-          pointToAccess[RoadPoint(seg.GetFeatureId(), seg.GetSegmentIdx() - 1)] = static_cast<RoadAccess::Type>(i);
+          points.emplace_back(RoadPoint(seg.GetFeatureId(), seg.GetSegmentIdx() - 1), type);
         }
       }
     }
+    roadAccess.SetAccess(ways, std::move(points));
   }
 
   using PositionToAccessConditional = std::pair<AccessPosition, RoadAccess::Conditional::Access>;
