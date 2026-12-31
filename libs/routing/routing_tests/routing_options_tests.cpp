@@ -263,4 +263,52 @@ UNIT_TEST(RouteOptimizationSettingDefaultsOffAndPersists)
     TEST_EQUAL(RoutingOptions::LoadRouteOptimizationFromSettings(), enabled, ());
   }
 }
+
+UNIT_TEST(MaxSpeedConstraintSetting_DefaultsOffAndPersists)
+{
+  MaxSpeedConstraintSetter guard(0.0);
+
+  TEST(!RoutingOptions::LoadMaxSpeedFromSettings().has_value(), ());
+
+  RoutingOptions::SaveMaxSpeedToSettings(80.0);
+  auto speed = RoutingOptions::LoadMaxSpeedFromSettings();
+  TEST(speed.has_value(), ());
+  TEST_ALMOST_EQUAL_ABS(*speed, 80.0, 1e-6, ());
+
+  RoutingOptions::SaveMaxSpeedToSettings(std::nullopt);
+  TEST(!RoutingOptions::LoadMaxSpeedFromSettings().has_value(), ());
+
+  // Out-of-range, zero, negative, or non-finite speeds are not considered active constraints.
+  RoutingOptions::SaveMaxSpeedToSettings(0.0);
+  TEST(!RoutingOptions::LoadMaxSpeedFromSettings().has_value(), ());
+  RoutingOptions::SaveMaxSpeedToSettings(-10.0);
+  TEST(!RoutingOptions::LoadMaxSpeedFromSettings().has_value(), ());
+  RoutingOptions::SaveMaxSpeedToSettings(RoutingOptions::kMinMaxSpeedKMpH - 0.1);
+  TEST(!RoutingOptions::LoadMaxSpeedFromSettings().has_value(), ());
+  RoutingOptions::SaveMaxSpeedToSettings(RoutingOptions::kMaxMaxSpeedKMpH + 0.1);
+  TEST(!RoutingOptions::LoadMaxSpeedFromSettings().has_value(), ());
+
+  // Boundary values are accepted.
+  RoutingOptions::SaveMaxSpeedToSettings(RoutingOptions::kMinMaxSpeedKMpH);
+  TEST_ALMOST_EQUAL_ABS(*RoutingOptions::LoadMaxSpeedFromSettings(), RoutingOptions::kMinMaxSpeedKMpH, 1e-6, ());
+  RoutingOptions::SaveMaxSpeedToSettings(RoutingOptions::kMaxMaxSpeedKMpH);
+  TEST_ALMOST_EQUAL_ABS(*RoutingOptions::LoadMaxSpeedFromSettings(), RoutingOptions::kMaxMaxSpeedKMpH, 1e-6, ());
+}
+
+UNIT_TEST(MaxSpeedConstraintSetter_RAIIRestoresPreviousValue)
+{
+  MaxSpeedConstraintSetter outerGuard(0.0);
+  TEST(!RoutingOptions::LoadMaxSpeedFromSettings().has_value(), ());
+
+  RoutingOptions::SaveMaxSpeedToSettings(90.0);
+  {
+    MaxSpeedConstraintSetter innerGuard(60.0);
+    auto const current = RoutingOptions::LoadMaxSpeedFromSettings();
+    TEST(current.has_value(), ());
+    TEST_ALMOST_EQUAL_ABS(*current, 60.0, 1e-6, ());
+  }
+  auto const restored = RoutingOptions::LoadMaxSpeedFromSettings();
+  TEST(restored.has_value(), ());
+  TEST_ALMOST_EQUAL_ABS(*restored, 90.0, 1e-6, ());
+}
 }  // namespace

@@ -5,6 +5,7 @@
 #include "routing/routing_options.hpp"
 
 #include <bit>
+#include <optional>
 
 static_assert(MWMRoutingAvoidanceToll == static_cast<NSUInteger>(routing::RoutingOptions::Toll));
 static_assert(MWMRoutingAvoidanceMotorway == static_cast<NSUInteger>(routing::RoutingOptions::Motorway));
@@ -16,11 +17,22 @@ static_assert(MWMRoutingAvoidanceDifficultTrail == static_cast<NSUInteger>(routi
 @interface MWMRoutingOptions ()
 {
   routing::RoutingOptions _options;
+  std::optional<double> _maxSpeedKMpH;
 }
 
 @end
 
 @implementation MWMRoutingOptions
+
++ (double)minMaxSpeedKMpH
+{
+  return routing::RoutingOptions::kMinMaxSpeedKMpH;
+}
+
++ (double)maxMaxSpeedKMpH
+{
+  return routing::RoutingOptions::kMaxMaxSpeedKMpH;
+}
 
 - (instancetype)initWithRouterType:(MWMRouterType)routerType
 {
@@ -34,6 +46,8 @@ static_assert(MWMRoutingAvoidanceDifficultTrail == static_cast<NSUInteger>(routi
       _options = routing::RoutingOptions::LoadFromSettings(*vehicle);
       _supportedOptions = static_cast<MWMRoutingAvoidance>(routing::RoutingOptions::GetSupportedOptions(*vehicle));
     }
+    if (routerType == MWMRouterTypeVehicle)
+      _maxSpeedKMpH = routing::RoutingOptions::LoadMaxSpeedFromSettings();
   }
 
   return self;
@@ -79,14 +93,35 @@ static_assert(MWMRoutingAvoidanceDifficultTrail == static_cast<NSUInteger>(routi
   [self setOption:(routing::RoutingOptions::Road::Motorway) enabled:avoid];
 }
 
+- (double)maxSpeedKMpH
+{
+  return self.routerType == MWMRouterTypeVehicle ? _maxSpeedKMpH.value_or(0.0) : 0.0;
+}
+
+- (void)setMaxSpeedKMpH:(double)maxSpeedKMpH
+{
+  if (self.routerType != MWMRouterTypeVehicle)
+    return;
+  if (routing::RoutingOptions::IsValidMaxSpeedKMpH(maxSpeedKMpH))
+  {
+    _maxSpeedKMpH = maxSpeedKMpH;
+    routing::RoutingOptions::SaveMaxSpeedToSettings(_maxSpeedKMpH);
+  }
+  else
+  {
+    _maxSpeedKMpH.reset();
+    routing::RoutingOptions::SaveMaxSpeedToSettings(std::nullopt);
+  }
+}
+
 - (BOOL)hasOptions
 {
-  return _options.GetOptions() != 0;
+  return _options.GetOptions() != 0 || self.maxSpeedKMpH > 0.0;
 }
 
 - (NSInteger)enabledOptionsCount
 {
-  return std::popcount(_options.GetOptions());
+  return std::popcount(_options.GetOptions()) + (self.maxSpeedKMpH > 0.0 ? 1 : 0);
 }
 
 - (BOOL)avoidSteps
@@ -139,12 +174,15 @@ static_assert(MWMRoutingAvoidanceDifficultTrail == static_cast<NSUInteger>(routi
   if (![object isMemberOfClass:self.class])
     return NO;
   MWMRoutingOptions * another = (MWMRoutingOptions *)object;
-  return another.routerType == self.routerType && another->_options.GetOptions() == _options.GetOptions();
+  // Only avoidance options and max speed: +[MWMRouter updateRoute] must not rebuild when route optimization changes.
+  return another.routerType == self.routerType && another->_options.GetOptions() == _options.GetOptions() &&
+         another->_maxSpeedKMpH == _maxSpeedKMpH;
 }
 
 - (NSUInteger)hash
 {
-  return (static_cast<NSUInteger>(self.routerType) << 8) | _options.GetOptions();
+  return (static_cast<NSUInteger>(self.routerType) << 8) | _options.GetOptions() |
+         (static_cast<NSUInteger>(_maxSpeedKMpH.value_or(0.0)) << 16);
 }
 
 @end

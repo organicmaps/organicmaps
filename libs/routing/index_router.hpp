@@ -365,5 +365,6 @@ private:
   CountryParentNameGetterFn m_countryParentNameGetterFn;
 
   TimeGetterT m_currentTimeGetter;
+  std::optional<double> m_previousMaxSpeed;
 };
 }  // namespace routing

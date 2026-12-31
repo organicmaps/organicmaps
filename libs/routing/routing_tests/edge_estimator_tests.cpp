@@ -166,4 +166,140 @@ UNIT_TEST(DistanceBiasedStrategy_CapsFastRoadsKeepsSlowRoads)
                           (c.m_type));
   }
 }
+
+UNIT_TEST(MaxSpeedConstraint_PenaltyApplied)
+{
+  auto const makeRoad = [](uint16_t speedKmPH)
+  {
+    return RoadGeometry(true /* oneWay */, Maxspeed(measurement_utils::Units::Metric, speedKmPH, kInvalidSpeed),
+                        RoadGeometry::Points({{0.0, 0.0}, {0.0, 0.01}}));
+  };
+
+  auto const estimator =
+      EdgeEstimator::Create(VehicleType::Car, 200.0, {0.01 /* weight */, kNotUsed /* eta */},
+                            nullptr /* trafficStash */, nullptr /* dataSourcePtr */, nullptr /* numMwmIds */);
+
+  Segment const segment(0 /* mwmId */, 0 /* featureId */, 0 /* segmentIdx */, true /* forward */);
+
+  auto const road30 = makeRoad(30);
+  auto const road50 = makeRoad(50);
+  auto const road70 = makeRoad(70);
+  auto const road100 = makeRoad(100);
+
+  auto const calc = [&](RoadGeometry const & road, EdgeEstimator::Purpose purpose)
+  { return estimator->CalcSegmentWeight(segment, road, purpose, 0 /* arrivalTime */); };
+
+  double const normalWeight30 = calc(road30, EdgeEstimator::Purpose::Weight);
+  double const normalWeight50 = calc(road50, EdgeEstimator::Purpose::Weight);
+  double const normalWeight70 = calc(road70, EdgeEstimator::Purpose::Weight);
+  double const normalWeight100 = calc(road100, EdgeEstimator::Purpose::Weight);
+
+  double const eta30 = calc(road30, EdgeEstimator::Purpose::ETA);
+  double const eta50 = calc(road50, EdgeEstimator::Purpose::ETA);
+  double const eta70 = calc(road70, EdgeEstimator::Purpose::ETA);
+  double const eta100 = calc(road100, EdgeEstimator::Purpose::ETA);
+
+  // Without max speed constraint, faster roads have lower weight (weight = distance / speed).
+  TEST_GREATER(normalWeight30, normalWeight50, ());
+  TEST_GREATER(normalWeight50, normalWeight70, ());
+  TEST_GREATER(normalWeight70, normalWeight100, ());
+
+  // Set max speed constraint to 50 km/h.
+  estimator->SetMaxSpeedKMpH(50.0);
+  TEST(estimator->GetMaxSpeedKMpH().has_value(), ());
+  TEST_ALMOST_EQUAL_ABS(*estimator->GetMaxSpeedKMpH(), 50.0, kAccuracyEps, ());
+
+  // Roads <= 50 km/h should NOT be penalized.
+  TEST_ALMOST_EQUAL_ABS(calc(road30, EdgeEstimator::Purpose::Weight), normalWeight30, kAccuracyEps, ());
+  TEST_ALMOST_EQUAL_ABS(calc(road50, EdgeEstimator::Purpose::Weight), normalWeight50, kAccuracyEps, ());
+
+  // Roads > 50 km/h should be heavily penalized in Purpose::Weight.
+  double const penalizedWeight70 = calc(road70, EdgeEstimator::Purpose::Weight);
+  double const penalizedWeight100 = calc(road100, EdgeEstimator::Purpose::Weight);
+
+  TEST_GREATER(penalizedWeight70, normalWeight70, ());
+  TEST_GREATER(penalizedWeight100, normalWeight100, ());
+  // Under the penalty, 70 km/h and 100 km/h roads become much more expensive than a 50 km/h road.
+  TEST_GREATER(penalizedWeight70, normalWeight50, ());
+  TEST_GREATER(penalizedWeight100, penalizedWeight70, ());
+
+  // ETA should remain unaffected by the max speed constraint.
+  TEST_ALMOST_EQUAL_ABS(calc(road30, EdgeEstimator::Purpose::ETA), eta30, kAccuracyEps, ());
+  TEST_ALMOST_EQUAL_ABS(calc(road50, EdgeEstimator::Purpose::ETA), eta50, kAccuracyEps, ());
+  TEST_ALMOST_EQUAL_ABS(calc(road70, EdgeEstimator::Purpose::ETA), eta70, kAccuracyEps, ());
+  TEST_ALMOST_EQUAL_ABS(calc(road100, EdgeEstimator::Purpose::ETA), eta100, kAccuracyEps, ());
+
+  // Resetting max speed removes the penalties.
+  estimator->SetMaxSpeedKMpH(std::nullopt);
+  TEST(!estimator->GetMaxSpeedKMpH().has_value(), ());
+  TEST_ALMOST_EQUAL_ABS(calc(road70, EdgeEstimator::Purpose::Weight), normalWeight70, kAccuracyEps, ());
+  TEST_ALMOST_EQUAL_ABS(calc(road100, EdgeEstimator::Purpose::Weight), normalWeight100, kAccuracyEps, ());
+}
+
+// Verifies imperial mph speeds are converted cleanly and compared against the posted limit.
+UNIT_TEST(MaxSpeedConstraint_ImperialUnits)
+{
+  auto const makeRoad = [](uint16_t speedMph)
+  {
+    return RoadGeometry(true /* oneWay */, Maxspeed(measurement_utils::Units::Imperial, speedMph, kInvalidSpeed),
+                        RoadGeometry::Points({{0.0, 0.0}, {0.0, 0.01}}));
+  };
+
+  auto const estimator =
+      EdgeEstimator::Create(VehicleType::Car, 200.0, {0.01 /* weight */, kNotUsed /* eta */},
+                            nullptr /* trafficStash */, nullptr /* dataSourcePtr */, nullptr /* numMwmIds */);
+
+  Segment const segment(0, 0, 0, true);
+  auto const calc = [&](RoadGeometry const & road, EdgeEstimator::Purpose purpose)
+  { return estimator->CalcSegmentWeight(segment, road, purpose, 0 /* arrivalTime */); };
+
+  auto const interstate70 = makeRoad(70);
+  auto const highway55 = makeRoad(55);
+  auto const arterial45 = makeRoad(45);
+
+  double const normal45 = calc(arterial45, EdgeEstimator::Purpose::Weight);
+  double const normal55 = calc(highway55, EdgeEstimator::Purpose::Weight);
+  double const normalEta70 = calc(interstate70, EdgeEstimator::Purpose::ETA);
+
+  // Cap at 55 mph: 45 and 55 mph roads are unpenalized; 70 mph Interstate is penalized above 45 mph.
+  estimator->SetMaxSpeedKMpH(measurement_utils::MiphToKmph(55.0));
+  TEST_ALMOST_EQUAL_ABS(calc(arterial45, EdgeEstimator::Purpose::Weight), normal45, kAccuracyEps, ());
+  TEST_ALMOST_EQUAL_ABS(calc(highway55, EdgeEstimator::Purpose::Weight), normal55, kAccuracyEps, ());
+  TEST_GREATER(calc(interstate70, EdgeEstimator::Purpose::Weight), normal45, ());
+  TEST_ALMOST_EQUAL_ABS(calc(interstate70, EdgeEstimator::Purpose::ETA), normalEta70, kAccuracyEps, ());
+}
+
+// Verifies ferry / shuttle-train segments are never penalized and sole high-speed connectors stay finite.
+UNIT_TEST(MaxSpeedConstraint_SoftPenaltyAndTransitImmunity)
+{
+  auto const makeRoad = [](uint16_t speedKmPH)
+  {
+    return RoadGeometry(true /* oneWay */, Maxspeed(measurement_utils::Units::Metric, speedKmPH, kInvalidSpeed),
+                        RoadGeometry::Points({{0.0, 0.0}, {0.0, 0.01}}));
+  };
+
+  auto const estimator =
+      EdgeEstimator::Create(VehicleType::Car, 200.0, {0.01, kNotUsed}, nullptr, nullptr, nullptr);
+
+  Segment const segment(0, 0, 0, true);
+  auto const calc = [&](RoadGeometry const & road, EdgeEstimator::Purpose purpose)
+  { return estimator->CalcSegmentWeight(segment, road, purpose, 0); };
+
+  auto const bridge110 = makeRoad(110);
+  auto ferry = makeRoad(40);
+  ferry.SetHighwayTypeForTests(HighwayType::RouteFerry);
+  double const normalFerryWeight = calc(ferry, EdgeEstimator::Purpose::Weight);
+
+  estimator->SetMaxSpeedKMpH(20.0);
+
+  // High-speed bridge gets a finite penalty (never infinity) and keeps accurate physical ETA.
+  double const penalizedWeight = calc(bridge110, EdgeEstimator::Purpose::Weight);
+  TEST(std::isfinite(penalizedWeight), ());
+  TEST_GREATER(penalizedWeight, 0.0, ());
+  TEST_ALMOST_EQUAL_ABS(calc(bridge110, EdgeEstimator::Purpose::ETA),
+                        bridge110.GetDistance(0) / measurement_utils::KmphToMps(110), 1e-4, ());
+
+  // Ferry segments are unaffected by the car max speed constraint.
+  TEST_ALMOST_EQUAL_ABS(calc(ferry, EdgeEstimator::Purpose::Weight), normalFerryWeight, kAccuracyEps, ());
+}
 }  // namespace

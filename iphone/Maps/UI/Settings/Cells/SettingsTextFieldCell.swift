@@ -22,6 +22,8 @@ final class SettingsTextFieldCell: MWMTableViewCell {
     delegate = nil
     textField.text = nil
     textField.placeholder = nil
+    textField.keyboardType = .default
+    textField.inputAccessoryView = nil
     setValid(true)
   }
 
@@ -30,6 +32,7 @@ final class SettingsTextFieldCell: MWMTableViewCell {
                  placeholder: String?,
                  isEnabled: Bool,
                  isValid: Bool,
+                 keyboardType: UIKeyboardType = .default,
                  autocapitalizationType: UITextAutocapitalizationType = .none,
                  autocorrectionType: UITextAutocorrectionType = .no) {
     let wasFirstResponder = textField.isFirstResponder
@@ -40,6 +43,10 @@ final class SettingsTextFieldCell: MWMTableViewCell {
     textField.placeholder = placeholder
     textField.isEnabled = isEnabled
     textField.textColor = isEnabled ? .label : .tertiaryLabel
+    if textField.keyboardType != keyboardType {
+      textField.keyboardType = keyboardType
+    }
+    textField.inputAccessoryView = keyboardType == .numberPad ? makeDoneToolbar() : nil
     textField.autocapitalizationType = autocapitalizationType
     textField.autocorrectionType = autocorrectionType
     setValid(isValid)
@@ -73,6 +80,19 @@ final class SettingsTextFieldCell: MWMTableViewCell {
 
   func setValid(_ isValid: Bool) {
     contentView.setStyleAndApply(isValid ? .background : .errorBackground)
+  }
+
+  private func makeDoneToolbar() -> UIToolbar {
+    let toolbar = UIToolbar()
+    toolbar.sizeToFit()
+    let spacer = UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil)
+    let done = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(doneTapped))
+    toolbar.items = [spacer, done]
+    return toolbar
+  }
+
+  @objc private func doneTapped() {
+    textField.resignFirstResponder()
   }
 }
 

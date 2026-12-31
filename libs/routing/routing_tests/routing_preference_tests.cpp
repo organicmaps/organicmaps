@@ -376,6 +376,24 @@ UNIT_CLASS_TEST(RoutingPreferenceFixture, ChangedAvoidanceInvalidatesCachedSuffi
     TEST(!UsesRoadType(route, RoutingOptions::Ferry), ());
 }
 
+UNIT_CLASS_TEST(RoutingPreferenceFixture, ChangedMaxSpeedConstraintInvalidatesCachedSuffix)
+{
+  MaxSpeedConstraintSetter guard(0.0);
+  auto router = Router(VehicleType::Car);
+
+  RoutesResult before;
+  TEST_EQUAL(Calculate(*router, before, {}, false, true, true), RouterResultCode::NoError, ());
+  TEST(UsesRoadType(before.GetActive(), RoutingOptions::Ferry), ());
+
+  RoutesResult unchanged;
+  TEST_EQUAL(Calculate(*router, unchanged, {}, true, false, true), RouterResultCode::NoError, ());
+  TEST(UsesRoadType(unchanged.GetActive(), RoutingOptions::Ferry), ());
+
+  RoutingOptions::SaveMaxSpeedToSettings(50.0);
+  RoutesResult after;
+  TEST_EQUAL(Calculate(*router, after, {}, true, true, true), RouterResultCode::NoError, ());
+}
+
 UNIT_CLASS_TEST(RoutingPreferenceFixture, RecreatedGraphsUseTheRequestSnapshot)
 {
   auto router = Router(VehicleType::Car);
@@ -627,5 +645,73 @@ UNIT_CLASS_TEST(TrailDifficultyFixture, RequiredExpertTrailFailsWithAvoidanceOn)
   // A required expert trail currently produces a generic endpoint error.
   TEST_EQUAL(calculate(after), RouterResultCode::StartPointNotFound, ());
   TEST(after.m_routes.empty(), ());
+}
+
+class MaxSpeedRoutingFixture : public RoutingPreferenceFixture
+{
+public:
+  MaxSpeedRoutingFixture() : RoutingPreferenceFixture("routing_maxspeed.osm")
+  {
+    ForEachFeature("Germany", [this](auto const & feature)
+    { m_features.emplace(feature->GetDefaultName(), feature->GetID().m_index); });
+  }
+
+  bool UsesFeature(RouteBase const & route, std::string const & name) const
+  {
+    uint32_t const fid = m_features.at(name);
+    for (auto const & segment : route.GetRouteSegments())
+      if (segment.GetSegment().GetFeatureId() == fid)
+        return true;
+    return false;
+  }
+
+private:
+  std::map<std::string, uint32_t> m_features;
+};
+
+UNIT_CLASS_TEST(MaxSpeedRoutingFixture, MaxSpeedSteersOntoPostedSpeedLimitDetours)
+{
+  MaxSpeedConstraintSetter guard(0.0);
+  auto router = Router(VehicleType::Car);
+  Checkpoints const checkpoints(mercator::FromLatLon(1, 1.01), mercator::FromLatLon(1, 1.49));
+
+  // Unconstrained: takes the direct 100 km/h primary road.
+  RoutesResult normal;
+  TEST_EQUAL(router->CalculateRoute(checkpoints, {}, false, false, {}, normal), RouterResultCode::NoError, ());
+  TEST(UsesFeature(normal.GetActive(), "FastPrimary100"), ());
+
+  // Capped at 70 km/h: avoids 100 km/h primary and takes 60 km/h secondary.
+  RoutingOptions::SaveMaxSpeedToSettings(70.0);
+  RoutesResult cap70;
+  TEST_EQUAL(router->CalculateRoute(checkpoints, {}, false, false, {}, cap70), RouterResultCode::NoError, ());
+  TEST(!UsesFeature(cap70.GetActive(), "FastPrimary100"), ());
+  TEST(UsesFeature(cap70.GetActive(), "MediumSecondary60"), ());
+
+  // Capped at 55 km/h: posted maxspeed=60 on secondary (even though post-factor weight speed is
+  // 60 * 0.85 = 51 km/h) must still be penalized, steering onto the 40 km/h tertiary detour.
+  RoutingOptions::SaveMaxSpeedToSettings(55.0);
+  RoutesResult cap55;
+  TEST_EQUAL(router->CalculateRoute(checkpoints, {}, false, false, {}, cap55), RouterResultCode::NoError, ());
+  TEST(!UsesFeature(cap55.GetActive(), "FastPrimary100"), ());
+  TEST(!UsesFeature(cap55.GetActive(), "MediumSecondary60"), ());
+  TEST(UsesFeature(cap55.GetActive(), "SlowTertiary40"), ());
+}
+
+UNIT_CLASS_TEST(MaxSpeedRoutingFixture, MaxSpeedSoleConnectorRemainsRoutableWithAccurateETA)
+{
+  MaxSpeedConstraintSetter guard(0.0);
+  auto router = Router(VehicleType::Car);
+  Checkpoints const checkpoints(mercator::FromLatLon(2, 1.01), mercator::FromLatLon(2, 1.09));
+
+  RoutesResult normal;
+  TEST_EQUAL(router->CalculateRoute(checkpoints, {}, false, false, {}, normal), RouterResultCode::NoError, ());
+  TEST(UsesFeature(normal.GetActive(), "SoleMotorway110"), ());
+
+  // Even when capped at 50 km/h, the unavoidable 110 km/h sole connector still routes and keeps ETA accurate.
+  RoutingOptions::SaveMaxSpeedToSettings(50.0);
+  RoutesResult capped;
+  TEST_EQUAL(router->CalculateRoute(checkpoints, {}, false, false, {}, capped), RouterResultCode::NoError, ());
+  TEST(UsesFeature(capped.GetActive(), "SoleMotorway110"), ());
+  TEST_ALMOST_EQUAL_ABS(capped.GetActive().GetTotalTimeSec(), normal.GetActive().GetTotalTimeSec(), 1.0, ());
 }
 }  // namespace routing_preference_tests

@@ -48418,3 +48418,23 @@ uk = У цьому напрямку треку більше немає. Вибе
 vi = Không còn hành trình theo hướng này. Hãy chọn điểm khác.
 zh-Hans = 此方向上已没有剩余轨迹。请选择其他点。
 zh-Hant = 此方向上已無剩餘軌跡。請選擇其他點。
+
+[maximum_speed_limit]
+comment = Car routing options: header for the maximum speed limit text field (the unit, e.g. km/h or mph, is appended in parentheses).
+tags = apple-maps
+en = Maximum Speed
+
+[speed_limit_description]
+comment = Car routing options: footer explaining the best-effort maximum speed limit setting.
+tags = apple-maps
+en = Prefer roads at or below this speed limit (best effort).
+
+[speed_limit_invalid_range]
+comment = Car routing options: error message shown below the maximum speed limit field when the typed value is out of range; %1$@ is the minimum speed, %2$@ is the maximum speed, %3$@ is the unit (km/h or mph).
+tags = apple-maps
+en = Enter a speed between %1$@ and %2$@ %3$@.
+
+[speed_limit_none]
+comment = Car routing options: placeholder in the maximum speed limit field when no limit is set.
+tags = apple-maps
+en = No Limit

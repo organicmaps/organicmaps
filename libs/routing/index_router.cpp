@@ -430,6 +430,7 @@ void IndexRouter::ClearState()
   ClearRouteCalculationState();
   ClearCachedRoutes();
   m_activeStrategy = RoadRoutingStrategy::Normal;
+  m_previousMaxSpeed.reset();
 }
 
 void IndexRouter::SwapAltRouteToActive()
@@ -507,6 +508,16 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       ClearCachedRoutes();
       m_routingOptions = options;
     }
+
+    std::optional<double> const currentMaxSpeed =
+        m_vehicleType == VehicleType::Car ? RoutingOptions::LoadMaxSpeedFromSettings() : std::nullopt;
+    if (m_previousMaxSpeed != currentMaxSpeed)
+    {
+      ClearCachedRoutes();
+      m_previousMaxSpeed = currentMaxSpeed;
+    }
+    m_estimator->SetMaxSpeedKMpH(currentMaxSpeed);
+
     SCOPE_GUARD(clearCalculationState, [this] { ClearRouteCalculationState(); });
     m_dataSource.SetCancellable(delegate.GetCancellable());
 

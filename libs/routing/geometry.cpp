@@ -152,14 +152,17 @@ RoadGeometry::RoadGeometry(bool oneWay, Maxspeed const & maxspeed, Points const 
   {
     ASSERT(maxspeed.IsValid(), ());
 
-    m_forwardS = maxspeed.GetForwardKmPH();
+    m_forwardMaxSpeedKmPH = maxspeed.GetForwardKmPH();
+    m_forwardS = m_forwardMaxSpeedKmPH;
     ASSERT(m_forwardS.IsValid(), ());
 
-    m_backwardS = maxspeed.GetBackwardKmPH();
-    if (m_backwardS == kInvalidSpeed)
-      m_backwardS = m_forwardS;
+    m_backwardMaxSpeedKmPH = maxspeed.GetBackwardKmPH();
+    if (m_backwardMaxSpeedKmPH == kInvalidSpeed)
+      m_backwardMaxSpeedKmPH = m_forwardMaxSpeedKmPH;
+    m_backwardS = m_backwardMaxSpeedKmPH;
 
-    m_condS = maxspeed.GetConditionalKmPH();
+    m_condMaxSpeedKmPH = maxspeed.GetConditionalKmPH();
+    m_condS = m_condMaxSpeedKmPH;
     m_condition = maxspeed.GetConditionalTime();
   }
 
@@ -192,24 +195,36 @@ void RoadGeometry::Load(VehicleModelInterface const & vehicleModel, FeatureType 
 
   {
     Maxspeed maxspeed = attrs.m_maxSpeeds.GetMaxspeed(fID);
-    SpeedParams params(kInvalidSpeed,
-                       m_highwayType ? attrs.m_maxSpeeds.GetDefaultSpeed(m_inCity, *m_highwayType) : kInvalidSpeed,
-                       m_inCity);
+    MaxspeedType const defSpeed =
+        m_highwayType ? attrs.m_maxSpeeds.GetDefaultSpeed(m_inCity, *m_highwayType) : kInvalidSpeed;
+    SpeedParams params(kInvalidSpeed, defSpeed, m_inCity);
 
     params.m_maxSpeedKmPH = maxspeed.GetForwardKmPH();
     m_forwardS = vehicleModel.GetSpeed(types, params);
+    m_forwardMaxSpeedKmPH = params.m_maxSpeedKmPH != kInvalidSpeed ? params.m_maxSpeedKmPH : defSpeed;
 
     params.m_maxSpeedKmPH = maxspeed.GetBackwardKmPH();
     if (params.m_maxSpeedKmPH != kInvalidSpeed)
+    {
       m_backwardS = vehicleModel.GetSpeed(types, params);
+      m_backwardMaxSpeedKmPH = params.m_maxSpeedKmPH;
+    }
     else
+    {
       m_backwardS = m_forwardS;
+      m_backwardMaxSpeedKmPH = m_forwardMaxSpeedKmPH;
+    }
 
     params.m_maxSpeedKmPH = maxspeed.GetConditionalKmPH();
     if (params.m_maxSpeedKmPH != kInvalidSpeed)
     {
       m_condS = vehicleModel.GetSpeed(types, params);
+      m_condMaxSpeedKmPH = params.m_maxSpeedKmPH;
       m_condition = maxspeed.GetConditionalTime();
+    }
+    else
+    {
+      m_condMaxSpeedKmPH = kInvalidSpeed;
     }
   }
 
@@ -289,6 +304,18 @@ SpeedKMpH RoadGeometry::GetSpeed(bool forward, time_t time) const
     return m_condS;
 
   return forward ? m_forwardS : m_backwardS;
+}
+
+double RoadGeometry::GetMaxSpeedKmPH(bool forward, time_t time) const
+{
+  MaxspeedType limit = forward ? m_forwardMaxSpeedKmPH : m_backwardMaxSpeedKmPH;
+  if (time != 0 && m_condMaxSpeedKmPH != kInvalidSpeed && m_condition.IsOpen(time))
+    limit = m_condMaxSpeedKmPH;
+
+  if (limit != kInvalidSpeed)
+    return static_cast<double>(limit);
+
+  return GetSpeed(forward, time).m_weight;
 }
 
 double RoadGeometry::GetRoadLengthM() const

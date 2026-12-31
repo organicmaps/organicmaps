@@ -3,7 +3,11 @@ enum SettingsItemKind: Equatable {
   case selectable(isSelected: Bool)
   case switcher(isOn: Bool, isEnabled: Bool)
   case iCloudSwitcher(isOn: Bool, isAvailable: Bool, errorDescription: String?)
-  case textField(text: String, placeholder: String?, isEnabled: Bool, isValid: Bool)
+  case textField(text: String,
+                 placeholder: String?,
+                 isEnabled: Bool,
+                 isValid: Bool,
+                 keyboardType: UIKeyboardType = .default)
   case message(text: String)
   case slider(value: Float, minimumValue: Float, maximumValue: Float, valueTitle: String, isEnabled: Bool)
   case preview(isSelected: Bool, isPlaying: Bool, showsDisclosure: Bool)
