@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">Voltar</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">Cancelar</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Eliminar</string>
+    <string name="download_maps">Descarregar mapas</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">A descarregar…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Pesquisar</string>
     <!-- Location services are disabled by user alert - message -->
@@ -49,18 +56,23 @@
     <string name="pref_tts_unavailable">Não disponível</string>
     <!-- Text in menu -->
     <string name="help">Ajuda</string>
+    <string name="downloader_near_me_subtitle">Perto de mim</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">Mapas</string>
     <!-- Context menu item for downloader. -->
     <string name="downloader_download_map">Descarregar mapa</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">Repetir</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Eliminar mapa</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">Categorias</string>
     <string name="search_not_found">Lamento, mas não foram encontrados resultados.</string>
     <string name="search_history_text">Ver as pesquisas recentes.</string>
     <string name="p2p_start">Iniciar</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Próxima</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Todo o dia (24 horas)</string>
     <string name="editor_time_open">Aberto</string>
@@ -71,6 +83,11 @@
     <string name="opens_in">Abre em %s</string>
     <string name="closes_in">Fecha em %s</string>
     <string name="closed">Fechado</string>
+    <string name="downloader_delete_map_dialog">Todas as alterações ao mapa serão eliminadas juntamente com o mapa.</string>
+    <string name="downloader_search_field_hint">Encontrar o mapa</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d de %2$d</string>
+    <string name="downloader_no_downloaded_maps_title">Não descarregou quaisquer mapas</string>
     <string name="big_font">Aumentar tamanho da fonte no mapa</string>
     <string name="transliteration_title">Transliteração para o alfabeto latino</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +124,8 @@
     <string name="aa_request_permission_activity_text">Os Organic Maps no Android Auto precisam de uma permissão de localização para funcionarem eficazmente</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Conceder permissão</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Mapa</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +136,14 @@
     <string name="navigate_track_start">Início do trajeto</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Fim do trajeto</string>
+    <!-- Android Auto maps downloader tab with all maps. Must be short -->
+    <string name="all_maps">Todos os mapas</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">Os meus mapas</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">Atualizações</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">Todos os mapas estão atualizados</string>
+    <!-- Android Auto maps downloader list section with the back and page buttons -->
+    <string name="controls">Controlos</string>
 </resources>

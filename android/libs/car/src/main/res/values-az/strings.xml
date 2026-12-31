@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">Geri</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">Ləğv et</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Sil</string>
+    <string name="download_maps">Xəritələri yüklə</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">Yüklənir…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Axtar</string>
     <!-- Location services are disabled by user alert - message -->
@@ -49,18 +56,23 @@
     <string name="pref_tts_unavailable">Əlçatan deyil</string>
     <!-- Text in menu -->
     <string name="help">Kömək</string>
+    <string name="downloader_near_me_subtitle">Yaxınlığımda</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">Xəritələr</string>
     <!-- Context menu item for downloader. -->
     <string name="downloader_download_map">Xəritəni yüklə</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">Yenidən cəhd et</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Xəritəni sil</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">Kateqoriyalar</string>
     <string name="search_not_found">Axtarış nəticəsi tapılmadı.</string>
     <string name="search_history_text">Son axtarışlarınıza baxın.</string>
     <string name="p2p_start">Başla</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Növbəti</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Bütün gün (24 saat)</string>
     <string name="editor_time_open">Açıqdır</string>
@@ -71,6 +83,11 @@
     <string name="opens_in">%s sonra açılır</string>
     <string name="closes_in">%s sonra bağlanır</string>
     <string name="closed">Bağlıdır</string>
+    <string name="downloader_delete_map_dialog">Xəritə ilə birlikdə ona etdiyiniz bütün düzəlişlər də silinəcək.</string>
+    <string name="downloader_search_field_hint">Xəritə tap</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d / %2$d</string>
+    <string name="downloader_no_downloaded_maps_title">Heç bir xəritə yükləməmisiniz</string>
     <string name="big_font">Xəritədəki yazıları böyüt</string>
     <string name="transliteration_title">Latın əlifbasına transliterasiya et</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +124,8 @@
     <string name="aa_request_permission_activity_text">Android Auto-da Organic Maps-in düzgün işləməsi üçün məkan məlumatlarına giriş icazəsi lazımdır</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">İcazə ver</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Xəritə</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +136,14 @@
     <string name="navigate_track_start">Trekin başlanğıcı</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Trekin sonu</string>
+    <!-- Android Auto maps downloader tab with all maps. Must be short -->
+    <string name="all_maps">Bütün xəritələr</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">Xəritələrim</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">Yeniləmələr</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">Bütün xəritələr aktualdır</string>
+    <!-- Android Auto maps downloader list section with the back and page buttons -->
+    <string name="controls">İdarəetmə</string>
 </resources>

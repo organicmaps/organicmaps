@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">ກັບຄືນ</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">ຍົກເລີກ</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">ລຶບ</string>
+    <string name="download_maps">ດາວໂຫລດແຜນທີ່</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">ກຳລັງດາວໂຫລດ…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">ຄົ້ນຫາ</string>
     <!-- Location services are disabled by user alert - message -->
@@ -33,18 +40,23 @@
     <string name="pref_tts_unavailable">ບໍ່ສາມາດໃຊ້ງານໄດ້</string>
     <!-- Text in menu -->
     <string name="help">ຊ່ວຍເຫຼືອ</string>
+    <string name="downloader_near_me_subtitle">ໃກ້ຂ້ອຍ</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">ແຜນທີ່</string>
     <!-- Context menu item for downloader. -->
     <string name="downloader_download_map">ດາວໂຫລດແຜນທີ່</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">ລອງໃໝ່</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">ລຶບແຜນທີ່</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">ໝວດໝູ່</string>
     <string name="search_not_found">ຂໍອະໄພ, ບໍ່ພົບຜົນການຄົ້ນຫາ.</string>
     <string name="search_history_text">ເບິ່ງການຄົ້ນຫາຫຼ້າສຸດຂອງທ່ານ.</string>
     <string name="p2p_start">ເລີ່ມ</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">ຕໍ່ໄປ</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">ທັງໝົດມື້ (24 ຊົ່ວໂມງ)</string>
     <string name="editor_time_open">ເປີດ</string>
@@ -55,6 +67,11 @@
     <string name="opens_in">ຈະເປີດໃນອີກ %s</string>
     <string name="closes_in">ຈະປິດໃນອີກ %s</string>
     <string name="closed">ປິດ</string>
+    <string name="downloader_delete_map_dialog">ການແກ້ໄຂແຜນທີ່ທັງໝົດຂອງທ່ານຈະຖືກລຶບໄປພ້ອມກັບແຜນທີ່.</string>
+    <string name="downloader_search_field_hint">ຊອກຫາແຜນທີ່</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d ຈາກ %2$d</string>
+    <string name="downloader_no_downloaded_maps_title">ທ່ານຍັງບໍ່ໄດ້ດາວໂຫລດແຜນທີ່ໃດໆ</string>
     <string name="big_font">ເພີ່ມຂະໜາດສຳລັບປ້າຍຊື່ໃນແຜນທີ່</string>
     <string name="transliteration_title">ຖອດອັກສອນເປັນພາສາລາແຕັງ</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -91,6 +108,8 @@
     <string name="aa_request_permission_activity_text">Organic Maps ໃນ Android Auto ຕ້ອງການການອະນຸຍາດຕຳແໜ່ງທີ່ຕັ້ງເພື່ອໃຫ້ເຮັດວຽກໄດ້ຢ່າງມີປະສິດທິພາບ</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">ໃຫ້ການອະນຸຍາດ</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">ແຜນທີ່</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -101,4 +120,14 @@
     <string name="navigate_track_start">ຈຸດເລີ່ມຕົ້ນເສັ້ນທາງ</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">ຈຸດສິ້ນສຸດເສັ້ນທາງ</string>
+    <!-- Android Auto maps downloader tab with all maps. Must be short -->
+    <string name="all_maps">ແຜນທີ່ທັງໝົດ</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">ແຜນທີ່ຂອງຂ້ອຍ</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">ອັບເດດ</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">ແຜນທີ່ທັງໝົດເປັນປັດຈຸບັນແລ້ວ</string>
+    <!-- Android Auto maps downloader list section with the back and page buttons -->
+    <string name="controls">ການຄວບຄຸມ</string>
 </resources>

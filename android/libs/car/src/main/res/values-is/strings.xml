@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">Til baka</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">Hætta við</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Eyða</string>
+    <string name="download_maps">Sækja landakort</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">Sæki…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Leita</string>
     <!-- Location services are disabled by user alert - message -->
@@ -49,18 +56,23 @@
     <string name="pref_tts_unavailable">Ekki tiltækt</string>
     <!-- Text in menu -->
     <string name="help">Hjálp</string>
+    <string name="downloader_near_me_subtitle">Nálægt mér</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">Landakort</string>
     <!-- Context menu item for downloader. -->
     <string name="downloader_download_map">Sækja kort</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">Reyna aftur</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Eyða landakorti</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">Flokkar</string>
     <string name="search_not_found">Úbbs, engar niðurstöður fundust.</string>
     <string name="search_history_text">Skoðaðu nýlegar leitir þínar.</string>
     <string name="p2p_start">Upphaf</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Næsta</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Allan sólarhringinn (24 klst)</string>
     <string name="editor_time_open">Opið</string>
@@ -71,6 +83,11 @@
     <string name="opens_in">Opnar eftir %s</string>
     <string name="closes_in">Lokar eftir %s</string>
     <string name="closed">Lokað</string>
+    <string name="downloader_delete_map_dialog">Öllum breytingunum þínum verður eytt með kortinu.</string>
+    <string name="downloader_search_field_hint">Finna kort</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d af %2$d</string>
+    <string name="downloader_no_downloaded_maps_title">Þú hefur ekki sótt nein kort</string>
     <string name="big_font">Auka stærð á skýringum</string>
     <string name="transliteration_title">Umrita yfir í latneskt stafróf</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +124,8 @@
     <string name="aa_request_permission_activity_text">Organic Maps í Android Auto þarf heimildir fyrir staðsetningar til að virka eðlilega</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Veita heimildir</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Landakort</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +136,14 @@
     <string name="navigate_track_start">Upphaf ferils</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Endir ferils</string>
+    <!-- Android Auto maps downloader tab with all maps. Must be short -->
+    <string name="all_maps">Öll landakort</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">Mín landakort</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">Uppfærslur</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">Öll landakort eru uppfærð</string>
+    <!-- Android Auto maps downloader list section with the back and page buttons -->
+    <string name="controls">Stjórntæki</string>
 </resources>

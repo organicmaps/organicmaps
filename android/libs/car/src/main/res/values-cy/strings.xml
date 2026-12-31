@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">Yn ôl</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">Diddymu</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Dileu</string>
+    <string name="download_maps">Lawrlwytho mapiau</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">Yn lawrlwytho…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Chwilio</string>
     <!-- Location services are disabled by user alert - message -->
@@ -49,18 +56,23 @@
     <string name="pref_tts_unavailable">Ddim ar gael</string>
     <!-- Text in menu -->
     <string name="help">Cymorth</string>
+    <string name="downloader_near_me_subtitle">Gerllaw</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">Mapiau</string>
     <!-- Context menu item for downloader. -->
     <string name="downloader_download_map">Lawrlwytho map</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">Ceisio eto</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Dileu map</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">Categorïau</string>
     <string name="search_not_found">Wps, ni chanfuwyd unrhyw ganlyniadau.</string>
     <string name="search_history_text">Gwelwch eich chwiliadau diweddar.</string>
     <string name="p2p_start">Dechrau</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Nesaf</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Drwy\'r dydd (24 awr)</string>
     <string name="editor_time_open">Ar agor</string>
@@ -71,6 +83,11 @@
     <string name="opens_in">Yn agor mewn %s</string>
     <string name="closes_in">Yn cau mewn %s</string>
     <string name="closed">Ar gau</string>
+    <string name="downloader_delete_map_dialog">Bydd eich holl olygiadau map yn cael eu dileu gyda\'r map.</string>
+    <string name="downloader_search_field_hint">Chwilio am fap</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d o %2$d</string>
+    <string name="downloader_no_downloaded_maps_title">Nid ydych wedi lawrlwytho unrhyw fapiau</string>
     <string name="big_font">Cynyddu maint labeli\'r map</string>
     <string name="transliteration_title">Trosi i\'r wyddor Ladin</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +124,8 @@
     <string name="aa_request_permission_activity_text">Mae angen caniatâd lleoliad ar Organic Maps yn Android Auto i weithio\'n effeithiol</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Rhoi caniatadau</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Map</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +136,14 @@
     <string name="navigate_track_start">Dechrau’r trac</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Diwedd y trac</string>
+    <!-- Android Auto maps downloader tab with all maps. Must be short -->
+    <string name="all_maps">Pob map</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">Fy mapiau</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">Diweddariadau</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">Mae pob map yn gyfredol</string>
+    <!-- Android Auto maps downloader list section with the back and page buttons -->
+    <string name="controls">Rheolyddion</string>
 </resources>

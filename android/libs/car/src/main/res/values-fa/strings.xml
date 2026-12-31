@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">بازگشت</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">لغو</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">حذف</string>
+    <string name="download_maps">دانلود نقشه‌ها</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">در حال دانلود…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">جست‌وجو</string>
     <!-- Location services are disabled by user alert - message -->
@@ -49,18 +56,23 @@
     <string name="pref_tts_unavailable">موجود نیست</string>
     <!-- Text in menu -->
     <string name="help">کمک</string>
+    <string name="downloader_near_me_subtitle">نزدیک من</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">نقشه‌ها</string>
     <!-- Context menu item for downloader. -->
     <string name="downloader_download_map">دانلود نقشه</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">تلاش مجدد</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">حذف نقشه</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">دسته‌بندی‌ها</string>
     <string name="search_not_found">اوه، نتیجه‌ای یافت نشد.</string>
     <string name="search_history_text">جستجوهای اخیر خود را مشاهده کنید.</string>
     <string name="p2p_start">شروع</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">بعدی</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">شبانه روزی (24 ساعته)</string>
     <string name="editor_time_open">باز</string>
@@ -71,6 +83,11 @@
     <string name="opens_in">در %s باز می‌شود</string>
     <string name="closes_in">در %s بسته می‌شود</string>
     <string name="closed">تعطیل</string>
+    <string name="downloader_delete_map_dialog">تمام ویرایش‌های که بر روی نقشه انجام داده اید به همراه نقشه حذف شد.</string>
+    <string name="downloader_search_field_hint">یافتن نقشه</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d از %2$d</string>
+    <string name="downloader_no_downloaded_maps_title">شما هیچ نقشه دانلود شده ای ندارید</string>
     <string name="big_font">افزایش اندازه متن بر روی نقشه</string>
     <string name="transliteration_title">ترجمه به الفبای لاتین</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +124,8 @@
     <string name="aa_request_permission_activity_text">Organic Maps در Android Auto برای عملکرد بهتر به مجوزهای مکان نیاز دارد</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">اعطای مجوزها</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">نقشه</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +136,14 @@
     <string name="navigate_track_start">آغاز مسیر</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">پایان مسیر</string>
+    <!-- Android Auto maps downloader tab with all maps. Must be short -->
+    <string name="all_maps">همه نقشه‌ها</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">نقشه‌های من</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">به‌روزرسانی‌ها</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">همه نقشه‌ها به‌روز هستند</string>
+    <!-- Android Auto maps downloader list section with the back and page buttons -->
+    <string name="controls">کنترل‌ها</string>
 </resources>

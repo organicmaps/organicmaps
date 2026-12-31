@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">पीछे</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">निरस्त करना</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">हटाना</string>
+    <string name="download_maps">मानचित्र डाउनलोड करें</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">डाउनलोड हो रहा है…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">खोज</string>
     <!-- Location services are disabled by user alert - message -->
@@ -49,18 +56,23 @@
     <string name="pref_tts_unavailable">उपलब्ध नहीं है</string>
     <!-- Text in menu -->
     <string name="help">सहायता</string>
+    <string name="downloader_near_me_subtitle">मेरे पास</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">नक्शे</string>
     <!-- Context menu item for downloader. -->
     <string name="downloader_download_map">नक्शा डाउनलोड करें</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">दोबारा प्रयास करें</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">नक्शा हटाएँ</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">श्रेणियाँ</string>
     <string name="search_not_found">उफ़, कोई परिणाम नहीं मिला.</string>
     <string name="search_history_text">अपनी हालिया खोजें देखें।</string>
     <string name="p2p_start">जाएँ</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">अगला</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">पूरा दिन (24 घंटे)</string>
     <string name="editor_time_open">खुला</string>
@@ -71,6 +83,11 @@
     <string name="opens_in">%s में खुल जाएगा</string>
     <string name="closes_in">%s में बंद हो जाता है</string>
     <string name="closed">बंद</string>
+    <string name="downloader_delete_map_dialog">आपके सभी नक्शा संपादन नक्शे के साथ हटा दिए जाएंगे।</string>
+    <string name="downloader_search_field_hint">मानचित्र ढूंढें</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%2$d में से %1$d</string>
+    <string name="downloader_no_downloaded_maps_title">आपने कोई भी नक्शा डाउनलोड नहीं किया है</string>
     <string name="big_font">मानचित्र लेबल के लिए आकार बढ़ाएँ</string>
     <string name="transliteration_title">लैटिन में लिप्यंतरण</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +124,8 @@
     <string name="aa_request_permission_activity_text">Organic Maps Android Auto में प्रभावी ढंग से काम करने के लिए इसे स्थान अनुमतियों की आवश्यकता होती है</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">अनुमतियाँ प्रदान करें</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">नक्शा</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +136,14 @@
     <string name="navigate_track_start">ट्रैक की शुरुआत</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">ट्रैक का अंत</string>
+    <!-- Android Auto maps downloader tab with all maps. Must be short -->
+    <string name="all_maps">सभी नक्शे</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">मेरे नक्शे</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">अपडेट</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">सभी नक्शे अद्यतित हैं</string>
+    <!-- Android Auto maps downloader list section with the back and page buttons -->
+    <string name="controls">नियंत्रण</string>
 </resources>

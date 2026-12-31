@@ -2,6 +2,10 @@
 <resources>
 
     <!-- SECTION: Strings -->
+    <!-- Button text (should be short) -->
+    <string name="back">Volver</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Borrar</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Buscar en</string>
     <!-- Location services are disabled by user alert - message -->
@@ -25,12 +29,16 @@
     <string name="pref_map_3d_buildings_title">Edificios 3D</string>
     <!-- Context menu item for downloader. -->
     <string name="downloader_download_map">Descargar el mapa</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Borrar mapa</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="search_not_found">Lo siento, no se han encontrado resultados.</string>
     <string name="search_history_text">Ver tus búsquedas recientes.</string>
     <string name="p2p_start">Inicio</string>
     <string name="editor_time_open">Abrir</string>
+    <string name="downloader_delete_map_dialog">Todas las ediciones del mapa se eliminarán con él.</string>
+    <string name="downloader_no_downloaded_maps_title">No has descargado ningún mapa</string>
     <string name="big_font">Aumentar el tamaño de las etiquetas de los mapas</string>
     <string name="transliteration_title">Transliterar al alfabeto latino</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

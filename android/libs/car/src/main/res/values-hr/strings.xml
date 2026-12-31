@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">Nazad</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">Otkaži</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Izbriši</string>
+    <string name="download_maps">Preuzmi karte</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">Preuzimanje…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Pretraživaj</string>
     <!-- Location services are disabled by user alert - message -->
@@ -49,18 +56,23 @@
     <string name="pref_tts_unavailable">Nedostupno</string>
     <!-- Text in menu -->
     <string name="help">Pomoć</string>
+    <string name="downloader_near_me_subtitle">U mojoj blizini</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">Karte</string>
     <!-- Context menu item for downloader. -->
     <string name="downloader_download_map">Preuzmi kartu</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">Pokušaj ponovo</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Izbriši kartu</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">Kategorije</string>
     <string name="search_not_found">Ups, nema rezultata.</string>
     <string name="search_history_text">Pogledaj svoje nedavne pretrage.</string>
     <string name="p2p_start">Početak</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Dalje</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Cijeli dan (24 sata)</string>
     <string name="editor_time_open">Otvoreno</string>
@@ -71,6 +83,9 @@
     <string name="opens_in">Otvara za %s</string>
     <string name="closes_in">Zatvara za %s</string>
     <string name="closed">Zatvoreno</string>
+    <string name="downloader_delete_map_dialog">Sve vaše izmjene karte bit će izbrisane zajedno s kartom.</string>
+    <string name="downloader_search_field_hint">Pronađi kartu</string>
+    <string name="downloader_no_downloaded_maps_title">Niste preuzeli nijednu kartu</string>
     <string name="big_font">Povećajte veličinu oznaka na karti</string>
     <string name="transliteration_title">Transliterirati u latinično pismo</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +122,8 @@
     <string name="aa_request_permission_activity_text">Za učinkovit rad Organic Maps treba dozvole za lokacije u aplikaciji Android Auto</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Odobri dozvole</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Karta</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +134,14 @@
     <string name="navigate_track_start">Početak staze</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Kraj staze</string>
+    <!-- Android Auto maps downloader tab with all maps. Must be short -->
+    <string name="all_maps">Sve karte</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">Moje karte</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">Ažuriranja</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">Sve karte su ažurne</string>
+    <!-- Android Auto maps downloader list section with the back and page buttons -->
+    <string name="controls">Kontrole</string>
 </resources>

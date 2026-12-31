@@ -4,6 +4,11 @@
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
     <string name="cancel">Cancelar</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Desaniciar</string>
+    <string name="download_maps">Baxar mapes</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">Baxando…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Guetar</string>
     <string name="close">Zarrar</string>
@@ -28,15 +33,21 @@
     <string name="downloader_status_maps">Mapes</string>
     <!-- Context menu item for downloader. -->
     <string name="downloader_download_map">Baxar mapa</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Desaniciar mapa</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">Categoríes</string>
     <string name="p2p_start">Entamar</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Siguiente</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Tol día (24 hores)</string>
     <string name="twentyfour_seven">24/7</string>
     <string name="midnight">Medianueche</string>
     <string name="noon">Mediudía</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d de %2$d</string>
     <string name="driving_options_title">Opciones d’encaminamientu</string>
     <string name="trip_finished">Aportesti.</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
@@ -44,6 +55,8 @@
 
     <!-- SECTION: Bookmark types used for sorting -->
     <string name="downloader_loading_ios">Baxando</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Mapa</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -54,4 +67,14 @@
     <string name="navigate_track_start">Entamu del trayeutu</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Final del trayeutu</string>
+    <!-- Android Auto maps downloader tab with all maps. Must be short -->
+    <string name="all_maps">Tolos mapes</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">Los mios mapes</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">Anovamientos</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">Tolos mapes tán anovaos</string>
+    <!-- Android Auto maps downloader list section with the back and page buttons -->
+    <string name="controls">Controles</string>
 </resources>
