@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import android.content.Context;
 import android.location.Location;
 import androidx.annotation.NonNull;
 import androidx.car.app.AppManager;
@@ -22,6 +23,7 @@ import androidx.car.app.model.Item;
 import androidx.car.app.model.ListTemplate;
 import androidx.car.app.model.MessageTemplate;
 import androidx.car.app.model.Row;
+import androidx.car.app.model.SearchTemplate;
 import androidx.car.app.model.SectionedItemList;
 import androidx.car.app.model.TabTemplate;
 import androidx.car.app.model.Template;
@@ -35,6 +37,8 @@ import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.routing.RoutingController;
+import app.organicmaps.sdk.search.MapSearchListener;
+import app.organicmaps.sdk.search.SearchEngine;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +54,7 @@ import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(shadows = {MapsViewerScreenTest.Sdk.class, FakeStorage.class})
+@Config(shadows = {MapsViewerScreenTest.Sdk.class, MapsViewerScreenTest.MapSearch.class, FakeStorage.class})
 public class MapsViewerScreenTest
 {
   private final RoutingController mRouting = mock(RoutingController.class);
@@ -66,6 +70,7 @@ public class MapsViewerScreenTest
   public void setUp()
   {
     FakeStorage.reset();
+    MapSearch.queries.clear();
     final MockedStatic<RoutingController> controller = mockStatic(RoutingController.class);
     controller.when(RoutingController::get).thenReturn(mRouting);
     mStatics.add(controller);
@@ -101,7 +106,7 @@ public class MapsViewerScreenTest
     final MapsViewerScreen viewer = openViewer();
     ListTemplate list = content(viewer);
     assertEquals(List.of("France", "Germany", "Italy", "World"), titles(maps(list)));
-    assertTrue("Bulk actions are not offered for the whole world", list.getActions().isEmpty());
+    assertEquals("Only the search, bulk actions are not offered for the whole world", 1, list.getActions().size());
     assertTrue(row(list, "France").isBrowsable());
 
     click(row(list, "France"));
@@ -135,6 +140,7 @@ public class MapsViewerScreenTest
     selectTab(viewer, MapsViewer.Type.Mine);
     final ListTemplate list = content(viewer);
     assertEquals(List.of("France", "Germany", "World"), titles(maps(list)));
+    assertTrue("Nothing to search", list.getActions().isEmpty());
 
     click(row(list, "France"));
     assertEquals(List.of("France_Paris"), titles(maps(content(viewer))));
@@ -331,6 +337,67 @@ public class MapsViewerScreenTest
   }
 
   @Test
+  public void searchFindsMaps()
+  {
+    final MapsViewerScreen viewer = openViewer();
+    final MapsSearchScreen search = openSearch(viewer);
+    SearchTemplate template = search(search);
+    assertTrue(template.isShowKeyboardByDefault());
+    assertNull(template.getItemList());
+    assertEquals(mContext.getString(R.string.downloader_search_field_hint), template.getSearchHint());
+    assertSame("A double tap must not open a second search", search, openSearch(viewer));
+
+    search.onSearchTextChanged("Lyo");
+    final long stale = MapSearch.timestamp;
+    search.onSearchTextChanged("Lyon");
+    assertEquals(List.of("Lyo", "Lyon"), MapSearch.queries);
+    assertTrue(search(search).isLoading());
+    results(stale, new MapSearchListener.Result("Italy", "Italy"));
+    assertTrue("Stale results are ignored", search(search).isLoading());
+
+    results(MapSearch.timestamp, new MapSearchListener.Result("France_Lyon", "Lyon"),
+            new MapSearchListener.Result("France_Paris", "Paris"),
+            new MapSearchListener.Result("France_Lyon", "Sainte-Foy-lès-Lyon"),
+            new MapSearchListener.Result("France", "France"));
+    template = search(search);
+    assertFalse(template.isShowKeyboardByDefault());
+    final List<Row> rows = rows(template);
+    assertEquals("Each map is shown once", List.of("France_Lyon", "France_Paris", "France"), titles(rows));
+    assertEquals("The best found place", "Lyon", text(rows.get(0).getTexts().get(0)));
+    assertEquals("Search rows have no actions", List.of(), rows.get(1).getActions());
+    assertNull("Downloaded maps are deleted from their folders", rows.get(1).getOnClickDelegate());
+
+    click(rows.get(0));
+    assertEquals(DownloadMapsScreen.MARKER, mScreens.getTop().getMarker());
+    mScreens.pop();
+
+    click(rows(search(search)).get(2));
+    assertSame(viewer, mScreens.getTop());
+    assertEquals(List.of("France_Lyon", "France_Paris"), titles(maps(content(viewer))));
+    back();
+    assertEquals(List.of("France", "Germany", "Italy", "World"), titles(maps(content(viewer))));
+  }
+
+  @Test
+  public void searchUpdatesTheStatusesOfFoundMaps()
+  {
+    final MapsSearchScreen search = openSearch(openViewer());
+    search.onSearchSubmitted("Italy");
+    results(MapSearch.timestamp, new MapSearchListener.Result("Italy", "Italy"));
+    FakeStorage.setStatus("Italy", CountryItem.STATUS_PROGRESS, false);
+    final Row italy = rows(search(search)).get(0);
+    assertTrue(text(italy.getTexts().get(0)).startsWith("Downloading…"));
+    assertNull(italy.getOnClickDelegate());
+
+    search.onSearchTextChanged("Nowhere");
+    results(MapSearch.timestamp);
+    assertEquals(mContext.getString(R.string.search_not_found), text(search(search).getItemList().getNoItemsMessage()));
+
+    search.onSearchTextChanged("");
+    assertNull(search(search).getItemList());
+  }
+
+  @Test
   public void backTabNavigatesBack()
   {
     final MapsViewerScreen viewer = openViewer();
@@ -367,6 +434,42 @@ public class MapsViewerScreenTest
     final MapsViewerScreen viewer = new MapsViewerScreen(mContext, mOrganicMaps);
     mScreens.push(viewer);
     return viewer;
+  }
+
+  @NonNull
+  private MapsSearchScreen openSearch(@NonNull MapsViewerScreen viewer)
+  {
+    click(content(viewer).getActions().get(0));
+    return (MapsSearchScreen) mScreens.getTop();
+  }
+
+  private static void results(long timestamp, @NonNull MapSearchListener.Result... results)
+  {
+    SearchEngine.INSTANCE.onMapSearchResults(results, timestamp, true);
+  }
+
+  @NonNull
+  private static SearchTemplate search(@NonNull MapsSearchScreen search)
+  {
+    return (SearchTemplate) search.onGetTemplate();
+  }
+
+  @NonNull
+  private static List<Row> rows(@NonNull SearchTemplate template)
+  {
+    final List<Row> rows = new ArrayList<>();
+    for (final Item item : template.getItemList().getItems())
+      rows.add((Row) item);
+    return rows;
+  }
+
+  @NonNull
+  private static List<String> titles(@NonNull List<Row> rows)
+  {
+    final List<String> titles = new ArrayList<>();
+    for (final Row row : rows)
+      titles.add(text(row.getTitle()));
+    return titles;
   }
 
   private void back()
@@ -474,5 +577,19 @@ public class MapsViewerScreenTest
     @Implementation
     protected static void __staticInitializer__()
     {}
+  }
+
+  @Implements(SearchEngine.class)
+  public static class MapSearch
+  {
+    static final List<String> queries = new ArrayList<>();
+    static long timestamp;
+
+    @Implementation
+    protected static void searchMaps(Context context, String query, long timestamp)
+    {
+      queries.add(query);
+      MapSearch.timestamp = timestamp;
+    }
   }
 }

@@ -4,6 +4,7 @@ import android.location.Location;
 import android.text.TextUtils;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
@@ -249,30 +250,54 @@ final class MapsViewer
   @NonNull
   private Row createRow(@NonNull CountryItem item, boolean isNavigating)
   {
+    final Row.Builder builder =
+        createRowBuilder(item, item.isExpandable() ? null : item.description, isNavigating, () -> openFolder(item));
+    if (!isNavigating && !item.isExpandable() && mType != Type.Updatable && isDeletable(item))
+      builder.addAction(createDeleteAction(() -> delete(collectLeaves(item.id, true, MapsViewer::isDeletable))));
+    return builder.build();
+  }
+
+  /**
+   * Search rows can't have actions, the downloaded maps are deleted from their folders.
+   * @param onOpenFolder called after a found folder is opened in the viewer.
+   */
+  @NonNull
+  Row createSearchRow(@NonNull CountryItem item, @Nullable String details, boolean isNavigating,
+                      @NonNull Runnable onOpenFolder)
+  {
+    return createRowBuilder(item, details, isNavigating, () -> {
+             openFolder(item);
+             onOpenFolder.run();
+           }).build();
+  }
+
+  @NonNull
+  private Row.Builder createRowBuilder(@NonNull CountryItem item, @Nullable String details, boolean isNavigating,
+                                       @NonNull Runnable openFolder)
+  {
     final Row.Builder builder = new Row.Builder().setTitle(item.name).setImage(getIcon(selectIcon(item)));
+    if (!TextUtils.isEmpty(details))
+      builder.addText(details);
     if (item.isExpandable())
     {
       builder.addText(mCarContext.getString(R.string.downloader_status_maps) + ": "
                       + mCarContext.getString(R.string.downloader_of, item.childCount, item.totalChildCount));
       builder.setBrowsable(true);
-      builder.setOnClickListener(() -> {
-        mFolders.push(new Folder(item.id, item.name));
-        mInvalidate.run();
-      });
-      return builder.build();
+      builder.setOnClickListener(openFolder::run);
+      return builder;
     }
 
-    if (!TextUtils.isEmpty(item.description))
-      builder.addText(item.description);
     final String size = StringUtils.getFileSizeString(mCarContext, item.getDisplaySize(mType != Type.All));
     builder.addText(isInProgress(item.status) ? mCarContext.getString(R.string.downloading) + " " + size : size);
-    if (isNavigating)
-      return builder.build();
-    if (isDownloadable(item.status))
+    if (!isNavigating && isDownloadable(item.status))
       builder.setOnClickListener(() -> download(collectLeaves(item.id, false, it -> isDownloadable(it.status))));
-    if (mType != Type.Updatable && isDeletable(item))
-      builder.addAction(createDeleteAction(() -> delete(collectLeaves(item.id, true, MapsViewer::isDeletable))));
-    return builder.build();
+    return builder;
+  }
+
+  private void openFolder(@NonNull CountryItem item)
+  {
+    mFolders.push(new Folder(item.id, item.name));
+    mInvalidate.run();
   }
 
   private void addFabs(@NonNull ListTemplate.Builder builder)
@@ -288,7 +313,11 @@ final class MapsViewer
 
     // Bulk actions on the whole world are too destructive or too large.
     if (mFolders.size() == 1)
+    {
+      if (mType == Type.All)
+        builder.addAction(createFab(R.drawable.ic_search, CarColor.BLUE, this::openSearch));
       return;
+    }
     if (mType == Type.All)
     {
       final String[] downloadable = collectLeaves(folderId, false, item -> isDownloadable(item.status));
@@ -413,6 +442,14 @@ final class MapsViewer
                            .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.Viewer)
                            .setMissingMaps(mapIds)
                            .build());
+  }
+
+  private void openSearch()
+  {
+    final ScreenManager screenManager = mCarContext.getCarService(ScreenManager.class);
+    if (MapsSearchScreen.MARKER.equals(screenManager.getTop().getMarker()))
+      return;
+    screenManager.push(new MapsSearchScreen(mCarContext, mOrganicMapsContext, this, mMaxRows));
   }
 
   private void delete(@NonNull String[] mapIds)

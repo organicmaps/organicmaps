@@ -18502,7 +18502,7 @@ zh-Hans = 为了规划路线，您需要更新全部地图并重新规划路线�
 zh-Hant = 為了規劃路線，您需要更新全部地圖並重新規劃路線。
 
 [downloader_search_field_hint]
-tags = android-app,apple-maps
+tags = android-app,android-libs-car,apple-maps
 en = Find map
 af = Vind kaart
 ar = ابحث عن خريطة
