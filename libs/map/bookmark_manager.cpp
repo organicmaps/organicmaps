@@ -35,6 +35,8 @@
 #include <chrono>
 #include <limits>
 #include <unordered_set>
+#include <utility>
+#include <vector>
 
 namespace
 {
@@ -82,6 +84,128 @@ public:
   double & m_minD;
   m2::AnyRectD const & m_rect;
   m2::PointD m_globalCenter;
+};
+
+// Bounding rect with the smallest wrapped longitude span. Covered longitude intervals
+// (bookmark points, track segments, polygon edges) are collected on the 360-degree
+// circle and the rect is the complement of the largest uncovered gap, so a footprint
+// split at the antimeridian (179..180 and -180..-179) fits in 2 degrees instead of 360.
+// Covered intervals preserve the footprint: a polygon edge from -170 to 170 covers
+// 340 degrees and stays that wide.
+class WrappedBounds
+{
+public:
+  void AddPoint(m2::PointD const & point) { AddInterval(point.x, point.x, point.y, point.y); }
+
+  void AddArea(kml::AreaData const & area)
+  {
+    for (auto const & polygon : area.m_polygons)
+    {
+      AddRing(polygon.m_outer);
+      // Holes may lie outside their shell.
+      for (auto const & hole : polygon.m_holes)
+        AddRing(hole);
+    }
+  }
+
+  void AddTrack(Track const & track)
+  {
+    for (auto const & line : track.GetData().m_geometry.m_lines)
+    {
+      if (line.size() == 1)
+        AddPoint(line.front().GetPoint());
+      for (size_t i = 1; i < line.size(); ++i)
+      {
+        auto const from = line[i - 1].GetPoint();
+        auto const to = line[i].GetPoint();
+        // Track segments cross the antimeridian the short way, as drawn.
+        double const toX = mercator::NearestWrapX(to.x, from.x);
+        AddInterval(std::min(from.x, toX), std::max(from.x, toX), std::min(from.y, to.y), std::max(from.y, to.y));
+      }
+    }
+  }
+
+  double SizeY() const { return m_intervals.empty() ? 0.0 : m_maxY - m_minY; }
+
+  void ExpandTop(double dy) { m_maxY += dy; }
+
+  m2::RectD GetRect() const
+  {
+    if (m_intervals.empty())
+      return {};
+
+    auto intervals = m_intervals;
+    std::sort(intervals.begin(), intervals.end());
+    std::vector<std::pair<double, double>> merged;
+    for (auto const & interval : intervals)
+      if (!merged.empty() && interval.first <= merged.back().second)
+        merged.back().second = std::max(merged.back().second, interval.second);
+      else
+        merged.push_back(interval);
+
+    size_t largestGapIndex = 0;
+    double largestGap = -1.0;
+    double largestGapEnd = 0.0;
+    for (size_t i = 0; i < merged.size(); ++i)
+    {
+      double const nextStart =
+          i + 1 < merged.size() ? merged[i + 1].first : merged.front().first + mercator::Bounds::kRangeX;
+      double const gap = nextStart - merged[i].second;
+      if (gap > largestGap)
+      {
+        largestGap = gap;
+        largestGapIndex = i;
+        largestGapEnd = nextStart;
+      }
+    }
+    if (largestGap <= 0.0)
+      return {mercator::Bounds::kMinX, m_minY, mercator::Bounds::kMaxX, m_maxY};
+
+    m2::RectD const rect(largestGapEnd, m_minY, merged[largestGapIndex].second + mercator::Bounds::kRangeX, m_maxY);
+    // The rect may cross the antimeridian; keep its center within [-180, 180).
+    return mercator::WrapRectX(rect);
+  }
+
+private:
+  void AddRing(kml::AreaRing const & ring)
+  {
+    if (ring.size() == 1)
+      AddPoint(mercator::FromLatLon(ring.front().m_latLon));
+    for (size_t i = 0; ring.size() > 1 && i < ring.size(); ++i)
+    {
+      auto const from = mercator::FromLatLon(ring[i].m_latLon);
+      auto const to = mercator::FromLatLon(ring[(i + 1) % ring.size()].m_latLon);
+      // Polygon edges do not cross the antimeridian: 170 -> -170 spans 340 degrees.
+      AddInterval(std::min(from.x, to.x), std::max(from.x, to.x), std::min(from.y, to.y), std::max(from.y, to.y));
+    }
+  }
+
+  void AddInterval(double minX, double maxX, double minY, double maxY)
+  {
+    m_minY = std::min(m_minY, minY);
+    m_maxY = std::max(m_maxY, maxY);
+    double const width = maxX - minX;
+    if (width >= mercator::Bounds::kRangeX)
+    {
+      m_intervals.emplace_back(mercator::Bounds::kMinX, mercator::Bounds::kMaxX);
+      return;
+    }
+    double const start = mercator::WrapX(minX);
+    double const end = start + width;
+    if (end <= mercator::Bounds::kMaxX)
+    {
+      m_intervals.emplace_back(start, end);
+    }
+    else
+    {
+      m_intervals.emplace_back(start, mercator::Bounds::kMaxX);
+      m_intervals.emplace_back(mercator::Bounds::kMinX, end - mercator::Bounds::kRangeX);
+    }
+  }
+
+  std::vector<std::pair<double, double>> m_intervals;
+  double m_minY = std::numeric_limits<double>::max();
+  double m_maxY = std::numeric_limits<double>::lowest();
 };
 
 std::string GetFileNameForExport(BookmarkManager::KMLDataCollectionPtr::element_type::value_type const & kmlToShare)
@@ -565,18 +689,11 @@ m2::RectD BookmarkManager::GetAreaRect(kml::AreaId areaId) const
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   auto const * area = GetArea(areaId);
   CHECK(area, (areaId));
-  m2::RectD rect;
   for (auto const & polygon : area->m_polygons)
-  {
     ASSERT_GREATER_OR_EQUAL(polygon.m_outer.size(), 3, (areaId));
-    for (auto const & point : polygon.m_outer)
-      rect.Add(mercator::FromLatLon(point.m_latLon));
-    // Holes may lie outside their shell.
-    for (auto const & hole : polygon.m_holes)
-      for (auto const & point : hole)
-        rect.Add(mercator::FromLatLon(point.m_latLon));
-  }
-  return rect;
+  WrappedBounds bounds;
+  bounds.AddArea(*area);
+  return bounds.GetRect();
 }
 
 kml::AreaData * BookmarkManager::GetAreaForEdit(kml::AreaId areaId)
@@ -1849,22 +1966,26 @@ m2::RectD BookmarkManager::GetCategoryRect(kml::MarkGroupId categoryId, bool add
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   auto const * category = GetBmCategory(categoryId);
 
-  m2::RectD categoryRect;
   if (category->IsEmpty())
-    return categoryRect;
+    return {};
 
+  WrappedBounds bounds;
   for (auto markId : category->GetUserMarks())
-    categoryRect.Add(GetBookmark(markId)->GetPivot());
+    bounds.AddPoint(GetBookmark(markId)->GetPivot());
   if (addIconsSize && !category->GetUserMarks().empty())
   {
     double const coeff = m_maxBookmarkSymbolSize.y / (m_viewport.PixelRect().SizeY() - m_maxBookmarkSymbolSize.y);
-    categoryRect.Add(categoryRect.LeftTop() + m2::PointD(0.0, categoryRect.SizeY() * coeff));
+    bounds.ExpandTop(bounds.SizeY() * coeff);
   }
   for (auto trackId : category->GetUserLines())
-    categoryRect.Add(GetTrack(trackId)->GetLimitRect());
+    bounds.AddTrack(*GetTrack(trackId));
   for (auto areaId : category->GetUserAreas())
-    categoryRect.Add(GetAreaRect(areaId));
-  return categoryRect;
+  {
+    auto const * area = GetArea(areaId);
+    CHECK(area, (areaId));
+    bounds.AddArea(*area);
+  }
+  return bounds.GetRect();
 }
 
 kml::CategoryData const & BookmarkManager::GetCategoryData(kml::MarkGroupId categoryId) const

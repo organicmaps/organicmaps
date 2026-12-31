@@ -830,17 +830,21 @@ UNIT_CLASS_TEST(Runner, Bookmarks_AreaCategoryBoundsPreservePolygonFootprints)
     return "<Placemark><Polygon><outerBoundaryIs><LinearRing><coordinates>" + west + ",0 " + east + ",0 " + east +
            ",1 " + west + ",1 " + west + ",0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>";
   };
-  std::vector<std::pair<std::string, double>> const cases = {{narrow, 360},
-                                                             {narrow + mixed, 360},
+  std::string const trackCrossing = R"(
+    <Placemark><LineString><coordinates>179,0 -179,1</coordinates></LineString></Placemark>
+    <Placemark><Point><coordinates>-178,0</coordinates></Point></Placemark>)";
+  std::vector<std::pair<std::string, double>> const cases = {{narrow, 2},
+                                                             {narrow + mixed, 2},
                                                              {wide, 340},
                                                              {wideWithMidpoints, 340},
-                                                             {wide + mixed, 359.25},
+                                                             {wide + mixed, 350.5},
                                                              {wholeWorld, 360},
-                                                             {independent, 360},
+                                                             {independent, 5},
                                                              {areaFree, 20},
                                                              {outsideHole, 12},
-                                                             {seamBookmarks, 359},
-                                                             {seamBookmarks + rectangle(170), 359},
+                                                             {seamBookmarks, 1},
+                                                             {seamBookmarks + rectangle(170), 10.5},
+                                                             {trackCrossing, 3},
                                                              {rectangle(-101) + rectangle(100) + rectangle(0), 202},
                                                              {rectangle(-101) + rectangle(0) + rectangle(100), 202}};
   for (auto const & [geometry, width] : cases)
@@ -859,6 +863,21 @@ UNIT_CLASS_TEST(Runner, Bookmarks_AreaCategoryBoundsPreservePolygonFootprints)
     TEST_GREATER_OR_EQUAL(rect.Center().x, -180, ());
     TEST_LESS(rect.Center().x, 180, ());
   }
+
+  // Showing one split area fits the same wrapped span as showing its list.
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const input = "<kml><Document><name>Bounds</name>" + narrow + "</Document></kml>";
+  auto data = LoadKmlData(MemReader(input.data(), input.size()), FileType::Kml);
+  TEST(data != nullptr, ());
+  BookmarkManager::KMLDataCollection collection;
+  collection.emplace_back("", std::move(data));
+  manager.CreateCategories(std::move(collection));
+  auto const group = manager.GetCategoryId("Bounds");
+  TEST_EQUAL(manager.GetAreaIds(group).size(), 1, ());
+  auto const areaRect = manager.GetAreaRect(*manager.GetAreaIds(group).begin());
+  TEST_ALMOST_EQUAL_ABS(areaRect.SizeX(), 2, 1e-8, ());
+  TEST_ALMOST_EQUAL_ABS(areaRect.Center().x, -180, 1e-8, ());
 }
 
 UNIT_CLASS_TEST(Runner, Bookmarks_ImportKML)
