@@ -23,6 +23,8 @@
     <string name="navigation_start_error">ਨੈਵੀਗੇਸ਼ਨ ਸ਼ੁਰੂ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
 
     <!-- SECTION: gps strings -->
+    <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
+    <string name="routing_max_stops_reached">ਸਟਾਪਾਂ ਦੀ ਵੱਧ ਤੋਂ ਵੱਧ ਗਿਣਤੀ ਪੂਰੀ ਹੋ ਗਈ</string>
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
     <string name="navigate_track_section_start">ਹਿੱਸੇ ਦੀ ਸ਼ੁਰੂਆਤ</string>
     <!-- Destination when following a track forwards to the end of a section before a gap. -->

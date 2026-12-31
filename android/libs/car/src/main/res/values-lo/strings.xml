@@ -97,6 +97,8 @@
     <string name="aa_grant_permissions">ໃຫ້ການອະນຸຍາດ</string>
 
     <!-- SECTION: gps strings -->
+    <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
+    <string name="routing_max_stops_reached">ຮອດຈຳນວນຈຸດຈອດສູງສຸດແລ້ວ</string>
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
     <string name="navigate_track_section_start">ຈຸດເລີ່ມຕົ້ນຂອງຊ່ວງເສັ້ນທາງ</string>
     <!-- Destination when following a track forwards to the end of a section before a gap. -->
