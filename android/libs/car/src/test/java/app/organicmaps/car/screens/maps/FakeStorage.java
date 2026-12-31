@@ -4,11 +4,14 @@ import androidx.annotation.NonNull;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 
@@ -17,6 +20,12 @@ import org.robolectric.annotation.Implements;
 public final class FakeStorage
 {
   public static final String ROOT = "Countries";
+  /** Bytes of a map file. */
+  public static final long MAP_SIZE = 10;
+  /** Bytes of a terrain block, neighbouring maps share them. */
+  public static final long TERRAIN_SIZE = 5;
+  /** Bytes of a downloaded map with its terrain. */
+  public static final long LOCAL_SIZE = 100;
 
   private static final class Node
   {
@@ -33,26 +42,40 @@ public final class FakeStorage
   }
 
   private static final Map<String, Node> sNodes = new LinkedHashMap<>();
+  /** Terrain blocks of the maps. */
+  public static final Map<String, Set<String>> terrain = new HashMap<>();
   /** Maps with the latest version, while their status may still be outdated because of terrain. */
   public static final Set<String> latest = new HashSet<>();
   /** Maps around any location. */
   public static final List<String> nearMe = new ArrayList<>();
   public static final List<String> downloaded = new ArrayList<>();
   public static final List<String> updated = new ArrayList<>();
+  public static final List<String> retried = new ArrayList<>();
   public static final List<String> cancelled = new ArrayList<>();
   public static final List<String> deleted = new ArrayList<>();
   public static final List<MapManager.StorageCallback> callbacks = new ArrayList<>();
+  /** The maps of the last overall progress request. */
+  public static final List<String> progressMaps = new ArrayList<>();
+  /** Downloaded and total bytes of all maps. */
+  public static long[] progress = {0, 0};
+  /** Called for every queued map, the native storage may report its status synchronously. */
+  public static Consumer<String> onQueue = id -> {};
 
   public static void reset()
   {
+    progress = new long[] {0, 0};
+    onQueue = id -> {};
     sNodes.clear();
+    terrain.clear();
     latest.clear();
     nearMe.clear();
     downloaded.clear();
     updated.clear();
+    retried.clear();
     cancelled.clear();
     deleted.clear();
     callbacks.clear();
+    progressMaps.clear();
   }
 
   public static void add(@NonNull String id, @NonNull String parent, int status, boolean present)
@@ -67,6 +90,23 @@ public final class FakeStorage
     node.present = present;
   }
 
+  /** Sends a status change of a map to the subscribers. */
+  public static void notify(@NonNull String id, int status)
+  {
+    notify(id, status, 0);
+  }
+
+  public static void notify(@NonNull String id, int status, int errorCode)
+  {
+    final List<MapManager.StorageCallbackData> data =
+        List.of(new MapManager.StorageCallbackData(id, status, errorCode, true));
+    for (final MapManager.StorageCallback callback : new ArrayList<>(callbacks))
+    {
+      if (callback != null)
+        callback.onStatusChanged(data);
+    }
+  }
+
   @Implementation
   protected static String nativeGetRoot()
   {
@@ -79,23 +119,23 @@ public final class FakeStorage
     return getChildren(id).isEmpty();
   }
 
+  /** Like the native storage, a group has the most important status of its maps. */
   @Implementation
   protected static int nativeGetStatus(String id)
   {
     final List<String> leaves = new ArrayList<>();
     collectLeaves(id, leaves);
-    if (leaves.size() == 1)
-      return sNodes.get(leaves.get(0)).status;
-    // A group has the status of its most important leaf.
-    int status = CountryItem.STATUS_DONE;
+    int status = CountryItem.STATUS_DOWNLOADABLE;
+    boolean allDone = true;
     for (final String leaf : leaves)
     {
       final int leafStatus = sNodes.get(leaf).status;
-      if (leafStatus == CountryItem.STATUS_UPDATABLE || leafStatus == CountryItem.STATUS_FAILED
-          || (leafStatus == CountryItem.STATUS_DOWNLOADABLE && status == CountryItem.STATUS_DONE))
-        status = leafStatus;
+      allDone &= leafStatus == CountryItem.STATUS_DONE;
+      status = Math.min(status, leafStatus);
     }
-    return status;
+    if (allDone)
+      return CountryItem.STATUS_DONE;
+    return status == CountryItem.STATUS_DONE ? CountryItem.STATUS_PARTLY : status;
   }
 
   @Implementation
@@ -109,18 +149,18 @@ public final class FakeStorage
     item.size = 0;
     item.downloadSize = 0;
     item.status = nativeGetStatus(item.id);
-    item.present = false;
+    // Only the maps are present, not their groups.
+    item.present = sNodes.containsKey(item.id) && getChildren(item.id).isEmpty() && sNodes.get(item.id).present;
     for (final String leaf : leaves)
     {
       final Node node = sNodes.get(leaf);
       if (node.present)
       {
-        item.present = true;
         ++item.childCount;
-        item.size += 100;
+        item.size += LOCAL_SIZE;
       }
       if (node.status != CountryItem.STATUS_DONE)
-        item.downloadSize += 10;
+        item.downloadSize += MAP_SIZE + TERRAIN_SIZE * getTerrain(leaf).size();
     }
   }
 
@@ -144,7 +184,8 @@ public final class FakeStorage
       final CountryItem item = new CountryItem(child);
       nativeGetAttributes(item);
       item.category = myMapsMode ? CountryItem.CATEGORY_DOWNLOADED : CountryItem.CATEGORY_AVAILABLE;
-      if (!myMapsMode || item.present)
+      // Like the native storage, the downloading maps are listed among the downloaded ones.
+      if (!myMapsMode || item.status != CountryItem.STATUS_DOWNLOADABLE)
         result.add(item);
     }
   }
@@ -158,7 +199,32 @@ public final class FakeStorage
   @Implementation
   protected static long[] nativeGetOverallProgressBytes(String[] countries)
   {
-    return new long[] {0, 0};
+    progressMaps.clear();
+    progressMaps.addAll(List.of(countries));
+    return progress.clone();
+  }
+
+  /** Counts the shared terrain blocks once. */
+  @Implementation
+  protected static long nativeGetDownloadSize(String[] countries, boolean withTerrain)
+  {
+    final Set<String> leaves = new LinkedHashSet<>();
+    for (final String id : countries)
+    {
+      final List<String> subtree = new ArrayList<>();
+      collectLeaves(id, subtree);
+      leaves.addAll(subtree);
+    }
+    long size = 0;
+    final Set<String> blocks = new HashSet<>();
+    for (final String leaf : leaves)
+    {
+      if (sNodes.get(leaf).status == CountryItem.STATUS_DONE)
+        continue;
+      size += MAP_SIZE;
+      blocks.addAll(getTerrain(leaf));
+    }
+    return withTerrain ? size + TERRAIN_SIZE * blocks.size() : size;
   }
 
   @Implementation
@@ -188,12 +254,21 @@ public final class FakeStorage
   protected static void nativeDownload(String id, boolean withTerrain)
   {
     downloaded.add(id);
+    onQueue.accept(id);
+  }
+
+  @Implementation
+  protected static void nativeRetry(String id)
+  {
+    retried.add(id);
+    onQueue.accept(id);
   }
 
   @Implementation
   protected static void nativeUpdate(String id)
   {
     updated.add(id);
+    onQueue.accept(id);
   }
 
   @Implementation
@@ -206,6 +281,13 @@ public final class FakeStorage
   protected static void nativeDelete(String id)
   {
     deleted.add(id);
+  }
+
+  @NonNull
+  private static Set<String> getTerrain(@NonNull String id)
+  {
+    final Set<String> blocks = terrain.get(id);
+    return blocks == null ? Set.of() : blocks;
   }
 
   @NonNull

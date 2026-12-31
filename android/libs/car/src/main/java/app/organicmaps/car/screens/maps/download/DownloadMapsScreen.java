@@ -101,14 +101,37 @@ public abstract class DownloadMapsScreen extends BaseScreen
         .build();
   }
 
+  /** Whether the maps can be downloaded now. Checked on confirmation and while the downloader is shown. */
+  protected boolean canDownload()
+  {
+    return true;
+  }
+
+  /** The maps to download on confirmation, their statuses may have changed since this screen was opened. */
+  @NonNull
+  protected List<CountryItem> getMapsToDownload()
+  {
+    return mMissingMaps;
+  }
+
   private void onDownload()
   {
-    getScreenManager().pushForResult(new DownloaderScreen(getCarContext(), getOrganicMapsContext(), mMissingMaps,
-                                                          mIsCancelActionDisabled, shouldDownloadTerrain()),
-                                     result -> {
-                                       setResult(result);
-                                       finish();
-                                     });
+    // A repeated tap reaches this screen while the downloader is already shown.
+    if (getScreenManager().getTop() != this)
+      return;
+    final List<CountryItem> maps = canDownload() ? getMapsToDownload() : List.of();
+    if (maps.isEmpty())
+    {
+      finish();
+      return;
+    }
+    getScreenManager().pushForResult(
+        new DownloaderScreen(getCarContext(), getOrganicMapsContext(), maps, mIsCancelActionDisabled,
+                             shouldDownloadTerrain(), this::canDownload),
+        result -> {
+          setResult(result);
+          finish();
+        });
   }
 
   protected long getDownloadSize(@NonNull final List<CountryItem> countries)

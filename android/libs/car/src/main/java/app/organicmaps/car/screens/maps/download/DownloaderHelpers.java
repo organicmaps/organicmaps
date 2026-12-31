@@ -22,6 +22,19 @@ public final class DownloaderHelpers
     return false;
   }
 
+  /** Maps that are not downloading and not up to date yet, the failed ones are retried. */
+  public static boolean isDownloadable(int status)
+  {
+    return status == CountryItem.STATUS_DOWNLOADABLE || status == CountryItem.STATUS_UPDATABLE
+ || status == CountryItem.STATUS_FAILED;
+  }
+
+  public static boolean isInProgress(int status)
+  {
+    return status == CountryItem.STATUS_PROGRESS || status == CountryItem.STATUS_ENQUEUED
+ || status == CountryItem.STATUS_APPLYING;
+  }
+
   @NonNull
   static List<CountryItem> getCountryItemsFromIds(@Nullable final String[] countryIds)
   {

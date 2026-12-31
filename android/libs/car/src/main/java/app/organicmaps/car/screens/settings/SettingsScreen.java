@@ -1,7 +1,6 @@
 package app.organicmaps.car.screens.settings;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.StringRes;
 import androidx.car.app.CarContext;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.Header;
@@ -10,34 +9,34 @@ import androidx.car.app.model.ItemList;
 import androidx.car.app.model.ListTemplate;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
-import androidx.car.app.model.Toggle;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.screens.maps.view.MapsViewerScreen;
 import app.organicmaps.car.util.ThemeUtils;
 import app.organicmaps.car.util.UiHelpers;
-import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
-import app.organicmaps.sdk.util.Config;
 
 public class SettingsScreen extends BaseMapScreen
 {
-  private interface PrefsGetter
-  {
-    boolean get();
-  }
-
-  private interface PrefsSetter
-  {
-    void set(boolean newValue);
-  }
+  @NonNull
+  private final Runnable mOpenMapsViewer = this::openMapsViewer;
 
   public SettingsScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                         @NonNull Renderer surfaceRenderer)
   {
     super(carContext, organicMapsContext, surfaceRenderer);
+  }
+
+  @Override
+  public void onStop(@NonNull LifecycleOwner owner)
+  {
+    // The viewer is opened only while Settings stays shown.
+    getOrganicMapsContext().getMapsReadiness().cancel(mOpenMapsViewer);
+    super.onStop(owner);
   }
 
   @NonNull
@@ -63,13 +62,11 @@ public class SettingsScreen extends BaseMapScreen
   private ListTemplate createSettingsListTemplate()
   {
     final ItemList.Builder builder = new ItemList.Builder();
+    // Hosts show only 6 rows by default.
     builder.addItem(createThemeItem());
+    builder.addItem(createMapItem());
     builder.addItem(createDownloadMapsItem());
     builder.addItem(createRoutingOptionsItem());
-    builder.addItem(create3dBuildingsItem());
-    builder.addItem(createSharedPrefsToggle(R.string.big_font, Config::isLargeFontsSize, Config::setLargeFontsSize));
-    builder.addItem(
-        createSharedPrefsToggle(R.string.transliteration_title, Config::isTransliteration, Config::setTransliteration));
     builder.addItem(createHelpItem());
     return new ListTemplate.Builder().setHeader(createHeader()).setSingleList(builder.build()).build();
   }
@@ -87,14 +84,35 @@ public class SettingsScreen extends BaseMapScreen
   }
 
   @NonNull
+  private Item createMapItem()
+  {
+    final Row.Builder builder = new Row.Builder();
+    builder.setTitle(getCarContext().getString(R.string.map));
+    builder.setOnClickListener(()
+                                   -> getScreenManager().push(new MapSettingsScreen(
+                                       getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())));
+    builder.setBrowsable(true);
+    return builder.build();
+  }
+
+  @NonNull
   private Item createDownloadMapsItem()
   {
     final Row.Builder builder = new Row.Builder();
     builder.setTitle(getCarContext().getString(R.string.download_maps));
-    builder.setOnClickListener(
-        () -> getScreenManager().push(new MapsViewerScreen(getCarContext(), getOrganicMapsContext())));
+    builder.setOnClickListener(() -> {
+      if (getScreenManager().getTop() == this)
+        getOrganicMapsContext().getMapsReadiness().runWhenReady(mOpenMapsViewer);
+    });
     builder.setBrowsable(true);
     return builder.build();
+  }
+
+  /** The viewer reads the storage, which is filled while the maps are registered. */
+  private void openMapsViewer()
+  {
+    if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED) && getScreenManager().getTop() == this)
+      getScreenManager().push(new MapsViewerScreen(getCarContext(), getOrganicMapsContext()));
   }
 
   @NonNull
@@ -112,23 +130,6 @@ public class SettingsScreen extends BaseMapScreen
   }
 
   @NonNull
-  private Item create3dBuildingsItem()
-  {
-    final Framework.Params3dMode _3d = new Framework.Params3dMode();
-    Framework.nativeGet3dMode(_3d);
-
-    final Toggle.OnCheckedChangeListener listener = (unused) ->
-    {
-      Framework.nativeSet3dMode(_3d.enabled, !_3d.buildings);
-      invalidate();
-    };
-    final Row.Builder toggle = new Row.Builder();
-    toggle.setTitle(getCarContext().getString(R.string.pref_map_3d_buildings_title));
-    toggle.setToggle(new Toggle.Builder(listener).setChecked(_3d.buildings).build());
-    return toggle.build();
-  }
-
-  @NonNull
   private Item createHelpItem()
   {
     final Row.Builder builder = new Row.Builder();
@@ -137,20 +138,5 @@ public class SettingsScreen extends BaseMapScreen
         () -> getScreenManager().push(new HelpScreen(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())));
     builder.setBrowsable(true);
     return builder.build();
-  }
-
-  @NonNull
-  private Row createSharedPrefsToggle(@StringRes int titleRes, @NonNull PrefsGetter getter, @NonNull PrefsSetter setter)
-  {
-    final boolean enabled = getter.get();
-    final Toggle.OnCheckedChangeListener listener = (unused) ->
-    {
-      setter.set(!enabled);
-      invalidate();
-    };
-    final Row.Builder toggle = new Row.Builder();
-    toggle.setTitle(getCarContext().getString(titleRes));
-    toggle.setToggle(new Toggle.Builder(listener).setChecked(enabled).build());
-    return toggle.build();
   }
 }

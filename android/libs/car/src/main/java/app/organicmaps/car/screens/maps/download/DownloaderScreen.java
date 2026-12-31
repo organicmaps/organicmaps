@@ -1,12 +1,16 @@
 package app.organicmaps.car.screens.maps.download;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.car.app.CarContext;
-import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
+import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.Header;
-import androidx.car.app.model.MessageTemplate;
+import androidx.car.app.model.Pane;
+import androidx.car.app.model.PaneTemplate;
+import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
+import androidx.core.graphics.drawable.IconCompat;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.screens.ErrorScreen;
@@ -18,28 +22,47 @@ import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.util.StringUtils;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 class DownloaderScreen extends BaseScreen
 {
+  private static final long PROGRESS_UPDATE_DELAY_MS = 500;
+
+  /** The maps that are not ready yet. */
   @NonNull
-  private final Set<String> mMissingMaps;
+  private final Set<String> mMissingMaps = new LinkedHashSet<>();
   @NonNull
-  private final String[] mMaps;
+  private final String mTitle;
   private final boolean mIsCancelActionDisabled;
-  private final boolean mIsAppRefreshEnabled;
   private final boolean mWithTerrain;
+  @NonNull
+  private final BooleanSupplier mCanDownload;
+  /** The maps queued by this screen, {@code null} until queued. The ready maps would inflate the progress. */
+  @Nullable
+  private String[] mTransfers;
 
   private int mSubscriptionSlot = 0;
   private boolean mIsDownloadFailed = false;
+  private int mErrorCode = 0;
+  private boolean mIsErrorPending = false;
+  private boolean mIsProgressUpdatePending = false;
+  private int mShownPercent = -1;
+
+  @NonNull
+  private final Runnable mShowError = this::showError;
+  @NonNull
+  private final Runnable mUpdateProgress = this::updateProgress;
 
   @NonNull
   private final MapManager.StorageCallback mStorageCallback = new MapManager.StorageCallback() {
     @Override
     public void onStatusChanged(@NonNull final List<MapManager.StorageCallbackData> data)
     {
+      int errorCode = 0;
+      boolean isFailed = false;
       for (final MapManager.StorageCallbackData item : data)
       {
         if (!mMissingMaps.contains(item.countryId))
@@ -48,39 +71,32 @@ class DownloaderScreen extends BaseScreen
         // Terrain may continue or fail in the background once the map is usable.
         if (MapManager.nativeHasLatestVersion(item.countryId))
           mMissingMaps.remove(item.countryId);
-        else if (item.newStatus == CountryItem.STATUS_FAILED)
+        else if (item.newStatus == CountryItem.STATUS_FAILED && !isFailed)
         {
-          onError(item);
-          return;
+          isFailed = true;
+          errorCode = item.errorCode;
         }
       }
 
       if (mMissingMaps.isEmpty())
-      {
-        setResult(true);
-        UiThread.runLater(DownloaderScreen.this::finish);
-      }
+        complete();
+      else if (isFailed)
+        onError(errorCode);
       else
-        invalidate();
+        scheduleProgressUpdate();
     }
 
     @Override
     public void onProgress(String countryId, MapManager.Progress progress)
     {
-      if (progress.mwmTotal == 0)
-        return;
-
-      if (!mIsAppRefreshEnabled)
-        return;
-
-      if (mMissingMaps.contains(countryId))
-        invalidate();
+      if (progress.mwmTotal > 0 && mMissingMaps.contains(countryId))
+        scheduleProgressUpdate();
     }
   };
 
   DownloaderScreen(@NonNull final CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                    @NonNull final List<CountryItem> missingMaps, final boolean isCancelActionDisabled,
-                   final boolean withTerrain)
+                   final boolean withTerrain, @NonNull BooleanSupplier canDownload)
   {
     super(carContext, organicMapsContext);
     setMarker(DownloadMapsScreen.MARKER);
@@ -88,13 +104,15 @@ class DownloaderScreen extends BaseScreen
 
     MapManager.nativeEnableDownloadOn3g();
 
-    mMissingMaps = new HashSet<>();
     for (final CountryItem item : missingMaps)
       mMissingMaps.add(item.id);
-    mMaps = mMissingMaps.toArray(new String[0]);
+    // The pane is refreshed only while its row title stays the same.
+    mTitle = missingMaps.size() == 1
+               ? DownloaderHelpers.getCountryName(missingMaps.get(0))
+               : carContext.getString(R.string.downloader_status_maps) + " (" + missingMaps.size() + ")";
     mIsCancelActionDisabled = isCancelActionDisabled;
     mWithTerrain = withTerrain;
-    mIsAppRefreshEnabled = carContext.getCarService(ConstraintManager.class).isAppDrivenRefreshEnabled();
+    mCanDownload = canDownload;
   }
 
   @Override
@@ -102,29 +120,24 @@ class DownloaderScreen extends BaseScreen
   {
     super.onResume(owner);
     mIsDownloadFailed = false;
-    // A full download of an outdated map would ignore the diffs, and a map with outdated terrain is already latest.
-    final List<String> updatableMaps = new ArrayList<>();
-    for (final String map : mMissingMaps)
+    if (!mCanDownload.getAsBoolean())
     {
-      if (MapManager.nativeGetStatus(map) == CountryItem.STATUS_UPDATABLE)
-      {
-        updatableMaps.add(map);
-        MapManager.startUpdate(map);
-      }
-    }
-    mMissingMaps.removeIf(MapManager::nativeHasLatestVersion);
-    if (mMissingMaps.isEmpty())
-    {
-      setResult(true);
       UiThread.runLater(this::finish);
       return;
     }
+    // The downloads may report their statuses synchronously.
     if (mSubscriptionSlot == 0)
       mSubscriptionSlot = MapManager.nativeSubscribe(mStorageCallback);
-    final List<String> missingMaps = new ArrayList<>(mMissingMaps);
-    missingMaps.removeAll(updatableMaps);
-    if (!missingMaps.isEmpty())
-      MapManager.startDownload(missingMaps.toArray(new String[0]), mWithTerrain);
+    for (final String map : new ArrayList<>(mMissingMaps))
+    {
+      if (mMissingMaps.contains(map))
+        queue(map);
+    }
+    mMissingMaps.removeIf(MapManager::nativeHasLatestVersion);
+    if (mTransfers == null)
+      mTransfers = mMissingMaps.toArray(new String[0]);
+    if (mMissingMaps.isEmpty())
+      complete();
   }
 
   @Override
@@ -133,6 +146,10 @@ class DownloaderScreen extends BaseScreen
     super.onPause(owner);
     if (!mIsDownloadFailed)
       cancelMapsDownloading();
+    UiThread.cancelDelayedTasks(mShowError);
+    UiThread.cancelDelayedTasks(mUpdateProgress);
+    mIsErrorPending = false;
+    mIsProgressUpdatePending = false;
     if (mSubscriptionSlot != 0)
     {
       MapManager.nativeUnsubscribe(mSubscriptionSlot);
@@ -144,48 +161,111 @@ class DownloaderScreen extends BaseScreen
   @Override
   protected Template onGetTemplateImpl()
   {
-    final MessageTemplate.Builder builder = new MessageTemplate.Builder(getText());
-    builder.setLoading(true);
+    final long[] progress = getProgressBytes();
+    mShownPercent = getPercent(progress);
 
-    final Header.Builder headerBuilder = new Header.Builder();
-    if (mIsCancelActionDisabled)
-      headerBuilder.setStartHeaderAction(Action.APP_ICON);
+    final Row.Builder row = new Row.Builder().setTitle(mTitle).setImage(
+        new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_download)).build());
+    if (progress[1] == 0)
+      row.addText(getCarContext().getString(R.string.downloading));
     else
     {
-      headerBuilder.setStartHeaderAction(Action.BACK);
-      builder.addAction(getCancelAction());
+      row.addText(getCarContext().getString(R.string.downloader_loading_ios) + " "
+                  + StringUtils.formatPercent(mShownPercent / 100.0, false));
+      row.addText(StringUtils.getFileSizeString(getCarContext(), progress[0]) + " / "
+                  + StringUtils.getFileSizeString(getCarContext(), progress[1]));
     }
-    headerBuilder.setTitle(getCarContext().getString(R.string.notification_channel_downloader));
-    builder.setHeader(headerBuilder.build());
 
-    return builder.build();
+    final Pane.Builder pane = new Pane.Builder().addRow(row.build());
+    final Header.Builder header =
+        new Header.Builder().setTitle(getCarContext().getString(R.string.notification_channel_downloader));
+    if (mIsCancelActionDisabled)
+      header.setStartHeaderAction(Action.APP_ICON);
+    else
+    {
+      header.setStartHeaderAction(Action.BACK);
+      pane.addAction(getCancelAction());
+    }
+    // Unlike the message of a MessageTemplate, the pane row texts can change in a refresh.
+    return new PaneTemplate.Builder(pane.build()).setHeader(header.build()).build();
+  }
+
+  private void queue(@NonNull String map)
+  {
+    final int status = MapManager.nativeGetStatus(map);
+    // A full download of an outdated map would ignore the diffs. The update also covers the outdated terrain.
+    if (status == CountryItem.STATUS_UPDATABLE && mWithTerrain)
+      MapManager.startUpdate(map);
+    else if (MapManager.nativeHasLatestVersion(map) || DownloaderHelpers.isInProgress(status))
+      return;
+    else if (status == CountryItem.STATUS_FAILED)
+      // Unlike a new download, the retry keeps the diff and the downloaded files.
+      MapManager.retryDownload(map);
+    else
+      MapManager.startDownload(new String[] {map}, mWithTerrain);
+  }
+
+  private void complete()
+  {
+    setResult(true);
+    UiThread.runLater(this::finish);
+  }
+
+  /** Progress arrives for every downloaded chunk, the template needs much less frequent updates. */
+  private void scheduleProgressUpdate()
+  {
+    if (mIsProgressUpdatePending)
+      return;
+    mIsProgressUpdatePending = true;
+    UiThread.runLater(mUpdateProgress, PROGRESS_UPDATE_DELAY_MS);
+  }
+
+  private void updateProgress()
+  {
+    mIsProgressUpdatePending = false;
+    // Hosts without app-driven refresh apply every refresh at once, so refresh only on a visible change.
+    if (getPercent(getProgressBytes()) != mShownPercent)
+      invalidate();
   }
 
   @NonNull
-  private String getText()
+  private long[] getProgressBytes()
   {
-    if (!mIsAppRefreshEnabled)
-      return getCarContext().getString(R.string.downloader_loading_ios);
-
     // The screen finishes with the maps, so terrain bytes would keep it short of 100%.
-    final long[] progress = MapManager.getOverallProgressBytes(mMaps);
-    final double fraction = progress[1] == 0 ? 0 : (double) progress[0] / progress[1];
-    final String progressPercent = StringUtils.formatPercent(fraction, true);
-    final String totalSizeStr = StringUtils.getFileSizeString(getCarContext(), progress[1]);
-    final String downloadedSizeStr = StringUtils.getFileSizeString(getCarContext(), progress[0]);
-
-    return progressPercent + "\n" + downloadedSizeStr + " / " + totalSizeStr;
+    return mTransfers == null ? new long[] {0, 0} : MapManager.getOverallProgressBytes(mTransfers);
   }
 
-  private void onError(@NonNull final MapManager.StorageCallbackData data)
+  private static int getPercent(@NonNull long[] progress)
   {
+    return progress[1] == 0 ? 0 : (int) (100 * progress[0] / progress[1]);
+  }
+
+  /** The screen can't be changed from the storage callback, it may be called during the screen updates. */
+  private void onError(int errorCode)
+  {
+    if (mIsErrorPending || mIsDownloadFailed)
+      return;
+    mIsErrorPending = true;
+    mErrorCode = errorCode;
+    UiThread.runLater(mShowError);
+  }
+
+  private void showError()
+  {
+    mIsErrorPending = false;
+    if (getScreenManager().getTop() != this)
+      return;
     mIsDownloadFailed = true;
     final ErrorScreen.Builder builder = new ErrorScreen.Builder(getCarContext(), getOrganicMapsContext())
                                             .setTitle(R.string.country_status_download_failed)
-                                            .setErrorMessage(ErrorCodeHelper.getErrorCodeStrRes(data.errorCode))
+                                            .setErrorMessage(ErrorCodeHelper.getErrorCodeStrRes(mErrorCode))
                                             .setPositiveButton(R.string.downloader_retry, null);
     if (!mIsCancelActionDisabled)
-      builder.setNegativeButton(R.string.cancel, this::finish);
+      builder.setNegativeButton(R.string.cancel, () -> {
+        // The other maps keep downloading while the error is shown.
+        cancelMapsDownloading();
+        finish();
+      });
     getScreenManager().push(builder.build());
   }
 

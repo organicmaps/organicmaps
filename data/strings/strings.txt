@@ -110,7 +110,7 @@ sl = Prekliči
 sq = Anulo
 sr = Одустани
 sv = Avbryt
-sw = Futa
+sw = Ghairi
 th = ยกเลิก
 tr = İptal
 uk = Скасувати
@@ -41902,7 +41902,7 @@ zh-Hant = 顯示區域
 
 [map]
 comment = Title "Map" of the main screen in the navigation back button's menu and of the map section in settings.
-tags = android-app,apple-maps
+tags = android-app,android-libs-car,apple-maps
 en = Map
 af = Kaart
 ar = الخريطة

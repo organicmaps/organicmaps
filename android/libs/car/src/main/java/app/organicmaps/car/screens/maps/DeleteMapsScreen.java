@@ -24,14 +24,20 @@ public class DeleteMapsScreen extends BaseScreen
   public static final String MARKER = "DeleteMapsScreen";
 
   @NonNull
+  private final CountryItem mRoot;
+  @NonNull
   private final List<CountryItem> mMaps;
 
-  /** @param mapIds leaf ids of the downloaded maps. */
-  public DeleteMapsScreen(@NonNull CarContext context, @NonNull OrganicMaps organicMapsContext,
+  /**
+   * @param rootId the map or the folder to delete.
+   * @param mapIds leaf ids of its downloaded maps.
+   */
+  public DeleteMapsScreen(@NonNull CarContext context, @NonNull OrganicMaps organicMapsContext, @NonNull String rootId,
                           @NonNull String[] mapIds)
   {
     super(context, organicMapsContext);
     setMarker(MARKER);
+    mRoot = CountryItem.fill(rootId);
     mMaps = new ArrayList<>(mapIds.length);
     for (final String id : mapIds)
       mMaps.add(CountryItem.fill(id));
@@ -63,19 +69,18 @@ public class DeleteMapsScreen extends BaseScreen
   @NonNull
   private String getText()
   {
-    long size = 0;
     boolean hasEditorChanges = false;
     for (final CountryItem map : mMaps)
-    {
-      size += map.size;
       hasEditorChanges |= MapManager.nativeHasUnsavedEditorChanges(map.id);
-    }
-    final String sizeStr = StringUtils.getFileSizeString(getCarContext(), size);
+    // Unlike the sum of the maps sizes, the folder size counts the shared terrain once.
+    final String sizeStr = StringUtils.getFileSizeString(getCarContext(), mRoot.size);
     final StringBuilder text = new StringBuilder();
     if (mMaps.size() == 1)
       text.append(mMaps.get(0).name).append("\n").append(sizeStr);
     else
-      text.append(getCarContext().getString(R.string.downloader_status_maps))
+      text.append(mRoot.name)
+          .append("\n")
+          .append(getCarContext().getString(R.string.downloader_status_maps))
           .append(" (")
           .append(mMaps.size())
           .append("): ")

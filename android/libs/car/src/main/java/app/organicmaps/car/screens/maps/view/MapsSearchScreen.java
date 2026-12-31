@@ -13,7 +13,6 @@ import app.organicmaps.car.R;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.screens.BaseScreen;
 import app.organicmaps.sdk.downloader.CountryItem;
-import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.search.MapSearchListener;
 import app.organicmaps.sdk.search.SearchEngine;
@@ -25,8 +24,6 @@ import java.util.Set;
 /** Finds maps by the names of places in them, like the search of the phone downloader. */
 final class MapsSearchScreen extends BaseScreen implements SearchTemplate.SearchCallback, MapSearchListener
 {
-  static final String MARKER = MapsSearchScreen.class.getSimpleName();
-
   @NonNull
   private final MapsViewer mViewer;
   private final int mMaxResults;
@@ -36,28 +33,15 @@ final class MapsSearchScreen extends BaseScreen implements SearchTemplate.Search
   /** {@code null} until the first results of the query arrive. */
   @Nullable
   private List<Result> mResults;
-  private int mSubscriptionSlot = 0;
 
-  @NonNull
-  private final MapManager.StorageCallback mStorageCallback = new MapManager.StorageCallback() {
-    @Override
-    public void onStatusChanged(@NonNull List<MapManager.StorageCallbackData> data)
-    {
-      invalidate();
-    }
-
-    @Override
-    public void onProgress(String countryId, MapManager.Progress progress)
-    {}
-  };
-
+  /** @param viewer opens the found folders. */
   MapsSearchScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext, @NonNull MapsViewer viewer,
                    int maxResults)
   {
     super(carContext, organicMapsContext);
-    setMarker(MARKER);
     mViewer = viewer;
     mMaxResults = maxResults;
+    MapsStatusObserver.observe(this);
   }
 
   @Override
@@ -65,25 +49,6 @@ final class MapsSearchScreen extends BaseScreen implements SearchTemplate.Search
   {
     super.onCreate(owner);
     SearchEngine.INSTANCE.addMapListener(this);
-  }
-
-  @Override
-  public void onResume(@NonNull LifecycleOwner owner)
-  {
-    super.onResume(owner);
-    if (mSubscriptionSlot == 0)
-      mSubscriptionSlot = MapManager.nativeSubscribe(mStorageCallback);
-  }
-
-  @Override
-  public void onPause(@NonNull LifecycleOwner owner)
-  {
-    super.onPause(owner);
-    if (mSubscriptionSlot != 0)
-    {
-      MapManager.nativeUnsubscribe(mSubscriptionSlot);
-      mSubscriptionSlot = 0;
-    }
   }
 
   @Override
@@ -114,7 +79,7 @@ final class MapsSearchScreen extends BaseScreen implements SearchTemplate.Search
     for (final Result result : mResults.subList(0, Math.min(mResults.size(), mMaxResults)))
     {
       final CountryItem item = CountryItem.fill(result.countryId());
-      list.addItem(mViewer.createSearchRow(item, getDetails(item, result.matchedString()), isNavigating, this::finish));
+      list.addItem(mViewer.createSearchRow(this, item, getDetails(item, result.matchedString()), isNavigating));
     }
     return builder.setItemList(list.build()).build();
   }
@@ -126,9 +91,10 @@ final class MapsSearchScreen extends BaseScreen implements SearchTemplate.Search
       return;
     mQuery = searchText;
     mTimestamp = System.nanoTime();
+    // The results of the previous query must not be shown for the new one.
+    mResults = null;
     if (mQuery.isEmpty())
     {
-      mResults = null;
       invalidate();
       return;
     }

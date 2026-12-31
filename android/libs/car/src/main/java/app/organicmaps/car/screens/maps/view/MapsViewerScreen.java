@@ -3,7 +3,6 @@ package app.organicmaps.car.screens.maps.view;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
-import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.Tab;
@@ -11,16 +10,14 @@ import androidx.car.app.model.TabContents;
 import androidx.car.app.model.TabTemplate;
 import androidx.car.app.model.Template;
 import androidx.core.graphics.drawable.IconCompat;
-import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.screens.BaseScreen;
-import app.organicmaps.sdk.downloader.MapManager;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+/** The maps tabs, each keeps its folder and page. Back returns to the previous page or folder of the tab. */
 public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallback
 {
   // TabTemplate allows only the app icon in the header, so the back navigation is a tab.
@@ -30,28 +27,14 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
   private final Map<MapsViewer.Type, MapsViewer> mViewers = new EnumMap<>(MapsViewer.Type.class);
   @NonNull
   private MapsViewer.Type mActiveType = MapsViewer.Type.All;
-  private int mSubscriptionSlot = 0;
-
-  @NonNull
-  private final MapManager.StorageCallback mStorageCallback = new MapManager.StorageCallback() {
-    @Override
-    public void onStatusChanged(@NonNull List<MapManager.StorageCallbackData> data)
-    {
-      invalidate();
-    }
-
-    @Override
-    public void onProgress(String countryId, MapManager.Progress progress)
-    {}
-  };
 
   public MapsViewerScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext)
   {
     super(carContext, organicMapsContext);
-    final int maxRows =
-        carContext.getCarService(ConstraintManager.class).getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST);
+    final int maxRows = MapsViewer.getMaxRows(carContext);
     for (final MapsViewer.Type type : MapsViewer.Type.values())
-      mViewers.put(type, new MapsViewer(carContext, organicMapsContext, type, maxRows, this::invalidate));
+      mViewers.put(type, new MapsViewer(this, organicMapsContext, type, maxRows));
+    MapsStatusObserver.observe(this);
 
     carContext.getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
       @Override
@@ -60,25 +43,6 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
         navigateBack();
       }
     });
-  }
-
-  @Override
-  public void onResume(@NonNull LifecycleOwner owner)
-  {
-    super.onResume(owner);
-    if (mSubscriptionSlot == 0)
-      mSubscriptionSlot = MapManager.nativeSubscribe(mStorageCallback);
-  }
-
-  @Override
-  public void onPause(@NonNull LifecycleOwner owner)
-  {
-    super.onPause(owner);
-    if (mSubscriptionSlot != 0)
-    {
-      MapManager.nativeUnsubscribe(mSubscriptionSlot);
-      mSubscriptionSlot = 0;
-    }
   }
 
   @NonNull
@@ -113,7 +77,9 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
     {
       // Keep the current tab selected in the host.
       invalidate();
-      navigateBack();
+      // A repeated tap must not close the screen below.
+      if (getScreenManager().getTop() == this)
+        navigateBack();
       return;
     }
     for (final MapsViewer.Type type : MapsViewer.Type.values())
