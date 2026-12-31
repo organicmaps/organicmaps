@@ -29,8 +29,6 @@ bool OsmFeatureHasTags(pugi::xml_node const & osmFt)
   return osmFt.child("tag");
 }
 
-std::string_view constexpr kVowels = "aeiouy";
-
 std::string_view constexpr kMainTags[] = {"amenity",   "shop",    "tourism", "historic", "craft",
                                           "emergency", "barrier", "highway", "office",   "leisure",
                                           "waterway",  "natural", "place",   "entrance", "building", "man_made"};
@@ -49,11 +47,6 @@ std::string GetTypeForFeature(editor::XMLFeature const & node)
         return "apartment building";  // "apartments" is already plural; avoids "apartments building(s)"
       else if (key == "shop" || key == "office" || key == "building" || key == "entrance")
         return value.append(" ").append(key);  // "convenience shop"
-      else if (value == "cross" || value == "wayside_cross")
-        return value;
-      else if (!value.empty() && value.back() == 's')
-        // Remove 's' from the tail: "toilets" -> "toilet".
-        return value.erase(value.size() - 1);
       return value;
     }
   }
@@ -250,72 +243,42 @@ void ChangesetWrapper::Delete(editor::XMLFeature node)
   m_deleted_types[GetTypeForFeature(node)]++;
 }
 
+
 std::string ChangesetWrapper::TypeCountToString(TypeCount const & typeCount)
 {
   if (typeCount.empty())
     return {};
 
-  // Convert map to vector and sort pairs by count, descending.
+  // Convert map to vector and sort pairs by count, descending
   std::vector<std::pair<std::string, size_t>> items{typeCount.begin(), typeCount.end()};
 
   sort(items.begin(), items.end(), [](auto const & a, auto const & b) { return a.second > b.second; });
 
   std::ostringstream ss;
   size_t const limit = std::min(size_t(3), items.size());
+
   for (size_t i = 0; i < limit; ++i)
   {
     if (i > 0)
-    {
-      // Separator: "A and B" for two, "A, B, and C" for three or more.
-      if (limit > 2)
-        ss << ", ";
-      else
-        ss << " ";
-      if (i == limit - 1)
-        ss << "and ";
-    }
+      ss << (i == limit - 1 ? (limit > 2 ? ", and " : " and ") : ", ");
 
-    auto & currentPair = items[i];
-    // If we have more objects left, make the last one a list of these.
     if (i == limit - 1 && limit < items.size())
     {
       size_t count = 0;
-      for (auto j = i; j < items.size(); ++j)
+      for (size_t j = i; j < items.size(); ++j)
         count += items[j].second;
-      currentPair = {"other object", count};
+
+      ss << count << (count == 1 ? " other object" : " other objects");
+      continue;
     }
 
-    // Format a count: "a shop" for single shop, "4 shops" for multiple.
-    if (currentPair.second == 1)
-      if (kVowels.find(currentPair.first.front()) != std::string::npos)
-        ss << "an";
-      else
-        ss << "a";
-    else
-      ss << currentPair.second;
-    ss << ' ' << currentPair.first;
-    if (currentPair.second > 1)
-    {
-      if (currentPair.first.size() >= 2)
-      {
-        std::string const lastTwo = currentPair.first.substr(currentPair.first.size() - 2);
-        // "bench" -> "benches", "marsh" -> "marshes", etc.
-        if (lastTwo.back() == 'x' || lastTwo == "sh" || lastTwo == "ch" || lastTwo == "ss")
-        {
-          ss << 'e';
-        }
-        // "library" -> "libraries"
-        else if (lastTwo.back() == 'y' && kVowels.find(lastTwo.front()) == std::string::npos)
-        {
-          ss.seekp(ss.tellp() - std::ostringstream::pos_type{1});
-          ss << "ie";
-        }
-      }
-      ss << 's';
-    }
+    size_t const count = items[i].second;
+    ss << count << (count == 1 ? " object of type " : " objects of type ") << items[i].first;
   }
+
   return ss.str();
 }
+
 
 std::string ChangesetWrapper::GetDescription() const
 {
