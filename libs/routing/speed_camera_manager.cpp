@@ -35,16 +35,14 @@ SpeedCameraManager::Interval SpeedCameraManager::GetIntervalByDistToCam(double d
   return Interval::VoiceNotificationZone;
 }
 
-void SpeedCameraManager::OnLocationPositionChanged(location::GpsInfo const & info)
+void SpeedCameraManager::OnLocationPositionChanged(Route const & route, location::GpsInfo const & info)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
-  auto route = m_route.lock();
-  CHECK(route, ());
 
-  auto const passedDistanceMeters = route->GetCurrentDistanceFromBeginMeters();
+  auto const passedDistanceMeters = route.GetCurrentDistanceFromBeginMeters();
 
   // Step 1. Find new cameras and cache them.
-  FindCamerasOnRouteAndCache(passedDistanceMeters);
+  FindCamerasOnRouteAndCache(route, passedDistanceMeters);
 
   double distFromCurrentPosAndClosestCam = -1.0;
   if (m_closestCamera.IsValid())
@@ -163,12 +161,9 @@ std::string SpeedCameraManagerModeForStat(SpeedCameraManagerMode mode)
   UNREACHABLE();
 }
 
-void SpeedCameraManager::FindCamerasOnRouteAndCache(double passedDistanceMeters)
+void SpeedCameraManager::FindCamerasOnRouteAndCache(Route const & route, double passedDistanceMeters)
 {
-  auto route = m_route.lock();
-  CHECK(route, ());
-
-  auto const & segments = route->GetRouteSegments();
+  auto const & segments = route.GetRouteSegments();
   size_t firstNotChecked = m_firstNotCheckedSpeedCameraIndex;
   if (firstNotChecked == segments.size())
     return;
@@ -188,7 +183,7 @@ void SpeedCameraManager::FindCamerasOnRouteAndCache(double passedDistanceMeters)
     auto const & endPoint = lastSegment.GetJunction().GetPoint();
     auto const & startPoint = prevSegment.GetJunction().GetPoint();
     auto const direction = endPoint - startPoint;
-    double const segmentLength = route->GetSegLenMeters(firstNotChecked);
+    double const segmentLength = route.GetSegLenMeters(firstNotChecked);
 
     for (auto const & speedCam : lastSegment.GetSpeedCams())
       m_cachedSpeedCameras.emplace(distToPrevSegment + segmentLength * speedCam.m_coef, speedCam.m_maxSpeedKmPH,
