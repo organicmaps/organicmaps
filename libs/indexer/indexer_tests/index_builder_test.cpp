@@ -53,7 +53,7 @@ UNIT_CLASS_TEST(TestWithClassificator, BuildIndexTest)
     FeaturesVectorTest features(originalContainer);
 
     MemWriter<vector<char>> serialWriter(serialIndex);
-    indexer::BuildIndex(features.GetHeader(), features.GetVector(), serialWriter, "build_index_test");
+    indexer::BuildIndex(features.GetHeader(), features.GetVector(), serialWriter);
   }
 
   // Create a new mwm file.
