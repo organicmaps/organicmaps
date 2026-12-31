@@ -228,10 +228,9 @@ UNIT_TEST(SpeedCamera_DeliversUnconsumedSignals)
       SpeedCameraManager manager(notifications);
       manager.SetMode(mode);
       auto route = MakeCameraSignalRoute(voice);
-      manager.SetRoute(route);
       location::GpsInfo gps;
       gps.m_speed = measurement_utils::KmphToMps(180);
-      manager.OnLocationPositionChanged(gps);
+      manager.OnLocationPositionChanged(*route, gps);
       auto const & camera = manager.GetClosestCamForTests();
       TEST(camera.IsValid(), (mode, voice));
       TEST_EQUAL(
@@ -245,7 +244,7 @@ UNIT_TEST(SpeedCamera_DeliversUnconsumedSignals)
       bool const beep = manager.ShouldPlayBeepSignal();
       TEST_EQUAL(beep, !voice, (mode, voice));
       texts.clear();
-      manager.OnLocationPositionChanged(gps);
+      manager.OnLocationPositionChanged(*route, gps);
       manager.GenerateNotifications(texts);
       TEST(texts.empty(), (mode, voice));
       TEST(!manager.ShouldPlayBeepSignal(), (mode, voice));
@@ -265,17 +264,16 @@ UNIT_TEST(SpeedCamera_ExpiresUnconsumedSignals)
       SpeedCameraManager manager(notifications);
       manager.SetMode(mode);
       auto route = MakeCameraSignalRoute(voice);
-      manager.SetRoute(route);
       location::GpsInfo gps;
       gps.m_speed = measurement_utils::KmphToMps(180);
-      manager.OnLocationPositionChanged(gps);
+      manager.OnLocationPositionChanged(*route, gps);
       TEST(manager.GetClosestCamForTests().IsValid(), (mode, voice));
       TEST(manager.IsSpeedLimitExceeded(), (mode, voice));
 
       // Defer consumption until about 2000 m along the route, beyond both cameras' rear influence zones (450 m).
       gps.m_longitude = 0.018;
       TEST(route->MoveIterator(gps), ());
-      manager.OnLocationPositionChanged(gps);
+      manager.OnLocationPositionChanged(*route, gps);
       TEST(!manager.GetClosestCamForTests().IsValid(), (mode, voice));
       TEST(!manager.IsSpeedLimitExceeded(), (mode, voice));
 
@@ -283,7 +281,7 @@ UNIT_TEST(SpeedCamera_ExpiresUnconsumedSignals)
       manager.GenerateNotifications(texts);
       TEST(texts.empty(), (mode, voice));
       TEST(!manager.ShouldPlayBeepSignal(), (mode, voice));
-      manager.OnLocationPositionChanged(gps);
+      manager.OnLocationPositionChanged(*route, gps);
       manager.GenerateNotifications(texts);
       TEST(texts.empty(), (mode, voice));
       TEST(!manager.ShouldPlayBeepSignal(), (mode, voice));
@@ -305,14 +303,13 @@ UNIT_TEST(SpeedCamera_UpdatesSpeedLimitOnSelection)
         TEST(!manager.IsSpeedLimitExceeded(), (mode, limit, speedKmH));
         manager.SetMode(mode);
         auto route = MakeCameraStateRoute({{0.1, limit}});
-        manager.SetRoute(route);
         location::GpsInfo gps;
         gps.m_speed = measurement_utils::KmphToMps(speedKmH);
-        manager.OnLocationPositionChanged(gps);
+        manager.OnLocationPositionChanged(*route, gps);
         TEST(manager.GetClosestCamForTests().IsValid(), ());
         bool const expected = limit == 50 && speedKmH > 50;
         TEST_EQUAL(manager.IsSpeedLimitExceeded(), expected, (mode, limit, speedKmH));
-        manager.OnLocationPositionChanged(gps);
+        manager.OnLocationPositionChanged(*route, gps);
         TEST_EQUAL(manager.IsSpeedLimitExceeded(), expected, (mode, limit, speedKmH));
         manager.Reset();
         TEST(!manager.IsSpeedLimitExceeded(), (mode, limit, speedKmH));
@@ -330,26 +327,25 @@ UNIT_TEST(SpeedCamera_UpdatesSpeedLimitAndRearmsBeepOnPromotion)
     SpeedCameraManager manager(notifications);
     manager.SetMode(mode);
     auto route = MakeCameraStateRoute({{0.1, 50}, {0.3, 30}});
-    manager.SetRoute(route);
     location::GpsInfo gps;
     gps.m_speed = measurement_utils::KmphToMps(90);
-    manager.OnLocationPositionChanged(gps);
+    manager.OnLocationPositionChanged(*route, gps);
     TEST_EQUAL(manager.GetClosestCamForTests().m_maxSpeedKmH, 50, ());
     TEST(manager.ShouldPlayBeepSignal(), (mode));
 
     // Slow below the first camera's limit, but remain above the next camera's limit.
     gps.m_speed = measurement_utils::KmphToMps(40);
-    manager.OnLocationPositionChanged(gps);
+    manager.OnLocationPositionChanged(*route, gps);
     TEST(!manager.IsSpeedLimitExceeded(), (mode));
     TEST(!manager.ShouldPlayBeepSignal(), (mode));
 
     gps.m_longitude = 0.004;
     TEST(route->MoveIterator(gps), ());
-    manager.OnLocationPositionChanged(gps);
+    manager.OnLocationPositionChanged(*route, gps);
     TEST_EQUAL(manager.GetClosestCamForTests().m_maxSpeedKmH, 30, ());
     TEST(manager.IsSpeedLimitExceeded(), (mode));
     TEST(manager.ShouldPlayBeepSignal(), (mode));
-    manager.OnLocationPositionChanged(gps);
+    manager.OnLocationPositionChanged(*route, gps);
     TEST(manager.IsSpeedLimitExceeded(), (mode));
     TEST(!manager.ShouldPlayBeepSignal(), (mode));
   }
