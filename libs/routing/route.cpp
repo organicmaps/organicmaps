@@ -11,6 +11,8 @@
 #include "geometry/point2d.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <set>
 #include <tuple>
 #include <utility>
@@ -172,25 +174,61 @@ std::optional<m2::PointD> RouteBase::FindMaxDiffMidpointImpl(DiffFnT const & isD
   return GetMidpoint(bestRunStart, bestRunEnd);
 }
 
-std::optional<m2::PointD> RouteBase::FindMaxDiffMidpoint(std::vector<RouteSegment> const & origin) const
+std::optional<m2::PointD> RouteBase::FindMaxDiffMidpoint(RouteBase const & origin) const
 {
-  // (mwmId, featureId, segmentIdx) tuples of the origin route, direction-normalized so the same
-  // edge traversed forward vs reverse is treated as identical. Fake start/end segments are skipped
-  // on both sides — they're not real road features and would otherwise produce spurious "diff" hits.
+  // A segment is shared with |origin| when either identity matches:
+  // - (mwmId, featureId, segmentIdx) tuples, direction-normalized so the same edge traversed
+  //   forward vs reverse is treated as identical; or
+  // - the unordered pair of segment endpoints. A road lying on the border of two adjacent maps
+  //   is stored in both .mwm files under different mwm/feature ids, so the two copies of the
+  //   same stretch only agree on geometry. Matching the exact endpoint pair (no proximity
+  //   tolerance) keeps distinct nearby roads, parallel carriageways and grade-separated roads
+  //   distinguishable.
+  // Fake start/end segments are skipped on both sides — they're not real road features and
+  // would otherwise produce spurious "diff" hits.
   std::set<std::tuple<NumMwmId, uint32_t, uint32_t>> originFeatures;
-  auto const key = [](RouteSegment const & s)
+  auto const featureKey = [](RouteSegment const & s)
   {
     auto const & seg = s.GetSegment();
     return std::make_tuple(seg.GetMwmId(), seg.GetFeatureId(), seg.GetSegmentIdx());
   };
-  for (auto const & s : origin)
-    if (s.GetSegment().IsRealSegment())
-      originFeatures.insert(key(s));
 
+  using QuantizedPoint = std::pair<int64_t, int64_t>;
+  auto const quantize = [](m2::PointD const & p) -> QuantizedPoint
+  {
+    // Mercator units are degrees, so this grid is ~1 cm: identical copies of a segment quantize
+    // identically, while a parallel carriageway metres away does not.
+    double constexpr kGridPerUnit = 1e7;
+    return {std::llround(p.x * kGridPerUnit), std::llround(p.y * kGridPerUnit)};
+  };
+  // Segment i runs from the previous junction (the route start for i == 0) to its own junction.
+  auto const geometryKey = [&quantize](std::vector<RouteSegment> const & segments, m2::PointD const & start, size_t i)
+  {
+    auto a = quantize(i == 0 ? start : segments[i - 1].GetJunction().GetPoint());
+    auto b = quantize(segments[i].GetJunction().GetPoint());
+    if (b < a)
+      std::swap(a, b);
+    return std::make_pair(a, b);
+  };
+  auto const routeStart = [](RouteBase const & route)
+  { return route.IsValid() ? route.GetFirstNonEmptySubroute().GetStart().GetPoint() : m2::PointD::Zero(); };
+
+  auto const & originSegments = origin.m_routeSegments;
+  m2::PointD const originStart = routeStart(origin);
+  std::set<std::pair<QuantizedPoint, QuantizedPoint>> originGeometry;
+  for (size_t i = 0; i < originSegments.size(); ++i)
+    if (originSegments[i].GetSegment().IsRealSegment())
+    {
+      originFeatures.insert(featureKey(originSegments[i]));
+      originGeometry.insert(geometryKey(originSegments, originStart, i));
+    }
+
+  m2::PointD const start = routeStart(*this);
   return FindMaxDiffMidpointImpl([&](size_t i)
   {
     auto const & s = m_routeSegments[i];
-    return s.GetSegment().IsRealSegment() && !originFeatures.contains(key(s));
+    return s.GetSegment().IsRealSegment() && !originFeatures.contains(featureKey(s)) &&
+           !originGeometry.contains(geometryKey(m_routeSegments, start, i));
   });
 }
 

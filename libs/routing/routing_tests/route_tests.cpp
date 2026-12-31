@@ -532,39 +532,44 @@ UNIT_TEST(RouteBase_FindMaxDiffMidpoint_NoDiff)
     segs.emplace_back(0, 0, i, true);
 
   auto const route = MakeRoute(path, segs);
-  TEST(!route.FindMaxDiffMidpoint(route.GetRouteSegments()).has_value(), ());
+  TEST(!route.FindMaxDiffMidpoint(route).has_value(), ());
 }
 
-// 30-segment route; only segment 15 diverges → ~1/29 ≈ 3.4% of total length, below the 5% gate
-// that FindMaxDiffMidpoint applies. The single diverging segment is real (not fake), so the
-// rejection is purely on the threshold.
+// 60-segment route; only segments [30, 31] genuinely diverge (a detour via (30, 0.5) on another
+// feature) → ~2.2/59 ≈ 3.8% of total length, below the 5% gate that FindMaxDiffMidpoint
+// applies. The diverging segments are real (not fake), so the rejection is purely on the
+// threshold.
 UNIT_TEST(RouteBase_FindMaxDiffMidpoint_BelowThreshold)
 {
-  size_t constexpr kN = 30;
-  vector<m2::PointD> path;
-  path.reserve(kN + 1);
-  path.push_back({0, 0});
+  size_t constexpr kN = 60;
+  vector<m2::PointD> originPath;
+  originPath.reserve(kN + 1);
+  originPath.push_back({0, 0});
   for (size_t i = 0; i < kN; ++i)
-    path.push_back({static_cast<double>(i), 0});
+    originPath.push_back({static_cast<double>(i), 0});
+  vector<m2::PointD> altPath = originPath;
+  altPath[kN / 2 + 1] = {static_cast<double>(kN / 2), 0.5};
   vector<Segment> originSegs;
   vector<Segment> altSegs;
   for (uint32_t i = 0; i < kN; ++i)
   {
     originSegs.emplace_back(0, 0, i, true);
-    altSegs.emplace_back(0, i == kN / 2 ? 1 : 0, i, true);
+    altSegs.emplace_back(0, (i == kN / 2 || i == kN / 2 + 1) ? 1 : 0, i, true);
   }
-  auto const altRoute = MakeRoute(path, altSegs);
-  auto const originRoute = MakeRoute(path, originSegs);
+  auto const altRoute = MakeRoute(altPath, altSegs);
+  auto const originRoute = MakeRoute(originPath, originSegs);
 
-  TEST(!altRoute.FindMaxDiffMidpoint(originRoute.GetRouteSegments()).has_value(), ());
+  TEST(!altRoute.FindMaxDiffMidpoint(originRoute).has_value(), ());
 }
 
-// 10 segments; segments [3..6] (4 of them) carry featureId 1 instead of 0. Diff fraction = 4/9 ≈
-// 44%, well above the 5% gate. The single diff run is [3, 6], whose midpoint by distance lands at
-// x = 4 (start dist = seg[2].dist = 2, end dist = seg[6].dist = 6, mid = 4).
+// 10 segments; segments [3..6] form a genuine detour via y = 1 on featureId 1 instead of
+// following the origin along y = 0. Diff fraction ≈ 4.8/9.8 ≈ 49%, well above the 5% gate. The
+// single diff run is [3, 6], whose midpoint by distance lands at (4, 1).
 UNIT_TEST(RouteBase_FindMaxDiffMidpoint_AboveThreshold)
 {
-  vector<m2::PointD> path = {{0, 0}, {0, 0}, {1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0}, {6, 0}, {7, 0}, {8, 0}, {9, 0}};
+  vector<m2::PointD> originPath = {{0, 0}, {0, 0}, {1, 0}, {2, 0}, {3, 0}, {4, 0},
+                                   {5, 0}, {6, 0}, {7, 0}, {8, 0}, {9, 0}};
+  vector<m2::PointD> altPath = {{0, 0}, {0, 0}, {1, 0}, {2, 0}, {3, 1}, {4, 1}, {5, 1}, {6, 0}, {7, 0}, {8, 0}, {9, 0}};
   vector<Segment> originSegs;
   vector<Segment> altSegs;
   for (uint32_t i = 0; i < 10; ++i)
@@ -572,12 +577,94 @@ UNIT_TEST(RouteBase_FindMaxDiffMidpoint_AboveThreshold)
     originSegs.emplace_back(0, 0, i, true);
     altSegs.emplace_back(0, (i >= 3 && i <= 6) ? 1 : 0, i, true);
   }
+  auto const altRoute = MakeRoute(altPath, altSegs);
+  auto const originRoute = MakeRoute(originPath, originSegs);
+
+  auto const mid = altRoute.FindMaxDiffMidpoint(originRoute);
+  TEST(mid.has_value(), ());
+  TEST_ALMOST_EQUAL_ABS(mid->x, 4.0, 1e-2, (*mid));
+  TEST_ALMOST_EQUAL_ABS(mid->y, 1.0, 1e-2, (*mid));
+}
+
+// A road on the border of two adjacent maps is stored in both .mwm files: segments [0..3] of the
+// alternative are the same geometry as the origin's, but under another mwmId/featureId (with its
+// own segment indices). They must count as shared — in both comparison directions — even though
+// they cover ~3/9 of the route, well above the 5% gate. Segment 0 is included so the route
+// start point takes part in the geometry match.
+UNIT_TEST(RouteBase_FindMaxDiffMidpoint_CrossMwmTwins)
+{
+  vector<m2::PointD> path = {{10, 5}, {10, 5}, {11, 5}, {12, 5}, {13, 5}, {14, 5},
+                             {15, 5}, {16, 5}, {17, 5}, {18, 5}, {19, 5}};
+  vector<Segment> originSegs;
+  vector<Segment> altSegs;
+  for (uint32_t i = 0; i < 10; ++i)
+  {
+    originSegs.emplace_back(0, 0, i, true);
+    if (i <= 3)
+      altSegs.emplace_back(1, 7, i, true);
+    else
+      altSegs.emplace_back(0, 0, i, true);
+  }
   auto const altRoute = MakeRoute(path, altSegs);
   auto const originRoute = MakeRoute(path, originSegs);
 
-  auto const mid = altRoute.FindMaxDiffMidpoint(originRoute.GetRouteSegments());
+  TEST(!altRoute.FindMaxDiffMidpoint(originRoute).has_value(), ());
+  TEST(!originRoute.FindMaxDiffMidpoint(altRoute).has_value(), ());
+}
+
+// Cross-map twins [2..4] plus a genuine detour [6..8]: the 5% gate applies to the detour alone
+// and the midpoint lands on the detour, not on the shared border stretch.
+UNIT_TEST(RouteBase_FindMaxDiffMidpoint_CrossMwmTwinsPlusDetour)
+{
+  vector<m2::PointD> originPath = {{0, 0}, {0, 0}, {1, 0}, {2, 0}, {3, 0}, {4, 0},
+                                   {5, 0}, {6, 0}, {7, 0}, {8, 0}, {9, 0}};
+  vector<m2::PointD> altPath = {{0, 0}, {0, 0}, {1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0}, {6, 1}, {7, 1}, {8, 0}, {9, 0}};
+  vector<Segment> originSegs;
+  vector<Segment> altSegs;
+  for (uint32_t i = 0; i < 10; ++i)
+  {
+    originSegs.emplace_back(0, 0, i, true);
+    if (i >= 2 && i <= 4)
+      altSegs.emplace_back(1, 7, i - 2, true);
+    else if (i >= 6 && i <= 8)
+      altSegs.emplace_back(0, 1, i, true);
+    else
+      altSegs.emplace_back(0, 0, i, true);
+  }
+  auto const altRoute = MakeRoute(altPath, altSegs);
+  auto const originRoute = MakeRoute(originPath, originSegs);
+
+  auto const mid = altRoute.FindMaxDiffMidpoint(originRoute);
   TEST(mid.has_value(), ());
-  TEST_ALMOST_EQUAL_ABS(mid->x, 4.0, 1e-6, (*mid));
-  TEST_ALMOST_EQUAL_ABS(mid->y, 0.0, 1e-6, (*mid));
+  TEST_ALMOST_EQUAL_ABS(mid->x, 6.5, 1e-2, (*mid));
+  TEST_ALMOST_EQUAL_ABS(mid->y, 1.0, 1e-2, (*mid));
+
+  auto const originMid = originRoute.FindMaxDiffMidpoint(altRoute);
+  TEST(originMid.has_value(), ());
+  TEST_ALMOST_EQUAL_ABS(originMid->x, 6.5, 1e-2, (*originMid));
+  TEST_ALMOST_EQUAL_ABS(originMid->y, 0.0, 1e-2, (*originMid));
+}
+
+// A distinct parallel road ~100 m away (0.001 mercator units) must stay distinguishable: exact
+// endpoint matching is not a proximity tolerance.
+UNIT_TEST(RouteBase_FindMaxDiffMidpoint_ParallelRoad)
+{
+  vector<m2::PointD> originPath = {{0, 0}, {0, 0}, {1, 0}, {2, 0}, {3, 0}, {4, 0},
+                                   {5, 0}, {6, 0}, {7, 0}, {8, 0}, {9, 0}};
+  vector<m2::PointD> altPath = {{0, 0},     {0, 0},     {1, 0}, {2, 0}, {3, 0.001}, {4, 0.001},
+                                {5, 0.001}, {6, 0.001}, {7, 0}, {8, 0}, {9, 0}};
+  vector<Segment> originSegs;
+  vector<Segment> altSegs;
+  for (uint32_t i = 0; i < 10; ++i)
+  {
+    originSegs.emplace_back(0, 0, i, true);
+    altSegs.emplace_back(0, (i >= 3 && i <= 6) ? 1 : 0, i, true);
+  }
+  auto const altRoute = MakeRoute(altPath, altSegs);
+  auto const originRoute = MakeRoute(originPath, originSegs);
+
+  auto const mid = altRoute.FindMaxDiffMidpoint(originRoute);
+  TEST(mid.has_value(), ());
+  TEST_ALMOST_EQUAL_ABS(mid->y, 0.001, 1e-4, (*mid));
 }
 }  // namespace route_tests
