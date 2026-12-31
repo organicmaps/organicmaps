@@ -1,4 +1,4 @@
-package app.organicmaps.car.screens.download;
+package app.organicmaps.car.screens.maps.download;
 
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
@@ -17,6 +17,7 @@ import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.util.StringUtils;
 import app.organicmaps.sdk.util.concurrency.UiThread;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -100,6 +101,17 @@ class DownloaderScreen extends BaseScreen
   public void onResume(@NonNull LifecycleOwner owner)
   {
     super.onResume(owner);
+    mIsDownloadFailed = false;
+    // A full download of an outdated map would ignore the diffs, and a map with outdated terrain is already latest.
+    final List<String> updatableMaps = new ArrayList<>();
+    for (final String map : mMissingMaps)
+    {
+      if (MapManager.nativeGetStatus(map) == CountryItem.STATUS_UPDATABLE)
+      {
+        updatableMaps.add(map);
+        MapManager.startUpdate(map);
+      }
+    }
     mMissingMaps.removeIf(MapManager::nativeHasLatestVersion);
     if (mMissingMaps.isEmpty())
     {
@@ -109,7 +121,10 @@ class DownloaderScreen extends BaseScreen
     }
     if (mSubscriptionSlot == 0)
       mSubscriptionSlot = MapManager.nativeSubscribe(mStorageCallback);
-    MapManager.startDownload(mMissingMaps.toArray(new String[0]), mWithTerrain);
+    final List<String> missingMaps = new ArrayList<>(mMissingMaps);
+    missingMaps.removeAll(updatableMaps);
+    if (!missingMaps.isEmpty())
+      MapManager.startDownload(missingMaps.toArray(new String[0]), mWithTerrain);
   }
 
   @Override
@@ -136,7 +151,10 @@ class DownloaderScreen extends BaseScreen
     if (mIsCancelActionDisabled)
       headerBuilder.setStartHeaderAction(Action.APP_ICON);
     else
+    {
       headerBuilder.setStartHeaderAction(Action.BACK);
+      builder.addAction(getCancelAction());
+    }
     headerBuilder.setTitle(getCarContext().getString(R.string.notification_channel_downloader));
     builder.setHeader(headerBuilder.build());
 
@@ -175,5 +193,14 @@ class DownloaderScreen extends BaseScreen
   {
     for (final String map : mMissingMaps)
       MapManager.cancel(map, mWithTerrain);
+  }
+
+  @NonNull
+  private Action getCancelAction()
+  {
+    return new Action.Builder()
+        .setTitle(getCarContext().getString(R.string.cancel))
+        .setOnClickListener(this::finish)
+        .build();
   }
 }

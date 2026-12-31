@@ -31,7 +31,7 @@ import app.organicmaps.car.screens.MapPlaceholderScreen;
 import app.organicmaps.car.screens.MapScreen;
 import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.PlaceScreen;
-import app.organicmaps.car.screens.download.DownloadMapsScreen;
+import app.organicmaps.car.screens.maps.download.DownloadMapsScreen;
 import app.organicmaps.car.screens.permissions.RequestPermissionsScreenWithApi;
 import app.organicmaps.car.screens.settings.SettingsScreen;
 import app.organicmaps.car.util.IntentUtils;

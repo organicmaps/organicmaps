@@ -1,4 +1,4 @@
-package app.organicmaps.car.screens.download;
+package app.organicmaps.car.screens.maps.download;
 
 import androidx.annotation.NonNull;
 import androidx.car.app.model.Action;
@@ -111,10 +111,14 @@ public abstract class DownloadMapsScreen extends BaseScreen
                                      });
   }
 
+  protected long getDownloadSize(@NonNull final List<CountryItem> countries)
+  {
+    return DownloaderHelpers.getMapsSize(countries, shouldDownloadTerrain());
+  }
+
   @NonNull
   private String getMapsSize(@NonNull final List<CountryItem> countries)
   {
-    return StringUtils.getFileSizeString(getCarContext(),
-                                         DownloaderHelpers.getMapsSize(countries, shouldDownloadTerrain()));
+    return StringUtils.getFileSizeString(getCarContext(), getDownloadSize(countries));
   }
 }
