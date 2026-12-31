@@ -271,6 +271,14 @@ omim_add_test_subdirectory(generator_tests)
 omim_add_test_subdirectory(generator_integration_tests)
 
 omim_add_tool_subdirectory(generator_tool)
+# maps_generator requires mwm_diff_tool next to generator_tool in the build
+# directory, so building generator_tool must build mwm_diff_tool too. Both
+# targets are skipped together by omim_add_tool_subdirectory() (SKIP_TOOLS /
+# mobile), and libs (which defines mwm_diff_tool) is added before generator
+# in the root CMakeLists.txt, hence the TARGET guards.
+if (TARGET generator_tool AND TARGET mwm_diff_tool)
+  add_dependencies(generator_tool mwm_diff_tool)
+endif()
 #omim_add_tool_subdirectory(complex_generator)
 omim_add_tool_subdirectory(feature_segments_checker)
 omim_add_tool_subdirectory(srtm_coverage_checker)
