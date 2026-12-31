@@ -10,6 +10,7 @@
     super.init(frame: frame)
     setStyleAndApply(.trackRecordingWidgetButton)
     setImage(UIImage(resource: .icMenuTrackRecording), for: .normal)
+    accessibilityLabel = L("track_recording_title")
     addTarget(self, action: #selector(didTap), for: .touchUpInside)
     isHidden = true
   }

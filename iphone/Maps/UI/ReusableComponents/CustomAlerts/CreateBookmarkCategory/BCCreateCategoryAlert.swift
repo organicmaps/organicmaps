@@ -30,6 +30,8 @@ final class BCCreateCategoryAlert: MWMAlert {
     }
 
     alert.titleLabel.text = L("bookmarks_create_new_group")
+    alert.titleLabel.accessibilityTraits.insert(.header)
+    alert.textField.accessibilityLabel = L("bookmark_set_name")
     let text = L("create").capitalized
     for s in [.normal, .highlighted, .disabled] as [UIControl.State] {
       alert.rightButton.setTitle(text, for: s)
@@ -105,6 +107,7 @@ final class BCCreateCategoryAlert: MWMAlert {
     }
 
     charactersCountLabel.setFontStyleAndApply(style)
+    textField.accessibilityHint = errorLabel.isHidden ? nil : errorLabel.text
     textFieldContainer.layer.borderColor = charactersCountLabel.textColor.cgColor
   }
 

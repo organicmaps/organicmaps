@@ -144,6 +144,11 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
 #pragma mark - PlacePage
 
+- (void)bookmarksReturnToMapDidFinish
+{
+  [self.placePageVC postInitialAccessibilityFocusIfReady];
+}
+
 - (void)showOrUpdatePlacePage:(PlacePageData *)data
 {
   // Map API requests deselect and select in one call: remove the closing page before showing the new one.
@@ -302,6 +307,19 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   GetFramework().DeactivateMapSelection();
 }
 
+- (BOOL)canFocusInitialMapTabBar
+{
+  if (![self isMapFullyVisible] || self.presentedViewController || self.controlsView.hidden ||
+      [MWMRouter isRoutingActive] || [MWMRouter hasSavedRoute])
+    return NO;
+
+  for (UIViewController * child in self.childViewControllers)
+    if ([child isKindOfClass:[MapPointPickerViewController class]])
+      return NO;
+
+  return YES;
+}
+
 - (BOOL)isMapFullyVisible
 {
   BOOL const isMapVisible = self.isMapVisible && self.navigationController.visibleViewController == self;
@@ -373,6 +391,8 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   [self.navigationDashboardManager onSelectPlacePage:YES];
   PlacePageData * data = [[PlacePageData alloc] initWithLocalizationProvider:[[OpeinigHoursLocalization alloc] init]];
   [self stopObservingTrackRecordingUpdates];
+  if (self.navigationController.topViewController != self)
+    [self.placePageVC prepareAccessibilityFocusForNewSelection];
   [self showOrUpdatePlacePage:data];
 }
 
@@ -609,6 +629,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   // Otherwise PP container view is nil, or there is no animation/selection of the point.
   if (DeepLinkHandler.shared.hasPendingColdLaunchDeepLink)
     (void)[DeepLinkHandler.shared handlePendingDeepLink];
+  [self.controlsManager.tabBarController mapDidFinishAppearance];
 }
 
 - (void)viewWillLayoutSubviews
@@ -859,6 +880,13 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
 #pragma mark - MWMFrameworkDrapeObserver
 
+- (void)processViewportChangedEvent
+{
+  for (UIViewController * child in self.childViewControllers)
+    if ([child isKindOfClass:[MapPointPickerViewController class]])
+      [(MapPointPickerViewController *)child mapViewportDidChange];
+}
+
 - (void)processViewportCountryEvent:(CountryId const &)countryId
 {
   [self.downloadDialog processViewportCountryEvent:countryId];
@@ -1086,6 +1114,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 
 - (void)disableCarPlayRepresentation
 {
+  self.carplayPlaceholderView.accessibilityElementsHidden = YES;
   self.carplayPlaceholderView.hidden = YES;
   self.mapView.frame = self.view.bounds;
   [self.view insertSubview:self.mapView atIndex:0];
@@ -1108,6 +1137,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   if (!self.controlsView.isHidden)
     self.controlsView.hidden = YES;
   self.carplayPlaceholderView.hidden = NO;
+  self.carplayPlaceholderView.accessibilityElementsHidden = NO;
 }
 
 #pragma mark - MWMBookmarksObserver

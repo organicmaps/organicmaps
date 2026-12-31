@@ -163,13 +163,15 @@ final class EditTrackOrAreaViewController: MWMTableViewController {
                        isEnabled: true,
                        isValid: item.isTitleValid(itemTitle),
                        autocapitalizationType: .sentences,
-                       autocorrectionType: .default)
+                       autocorrectionType: .default,
+                       accessibilityLabel: labels.name)
         return cell
       case .color:
         let cell = tableView.dequeueDefaultCell(for: indexPath)
         cell.accessoryType = .disclosureIndicator
         cell.textLabel?.text = L("change_color")
         cell.imageView?.image = circleImageForColor(color, frameSize: 28, diameter: 22)
+        cell.accessibilityTraits.insert(.button)
         return cell
       case .visibility:
         let cell = tableView.dequeueReusableCell(cell: SettingsTableViewSwitchCell.self, indexPath: indexPath)
@@ -181,6 +183,7 @@ final class EditTrackOrAreaViewController: MWMTableViewController {
         cell.imageView?.image = UIImage(named: "ic_folder")
         cell.imageView?.setStyle(.black)
         cell.accessoryType = .disclosureIndicator
+        cell.accessibilityTraits.insert(.button)
         return cell
       default:
         fatalError()

@@ -26,6 +26,8 @@ final class EstimatesView: UIView {
   private func layout() {
     estimatesLabel.adjustsFontForContentSizeCategory = true
     estimatesLabel.configureSingleLineAutoScaling()
+    estimatesLabel.isAccessibilityElement = false
+    accessibilityTraits = .staticText
 
     addSubview(estimatesLabel)
 
@@ -38,8 +40,25 @@ final class EstimatesView: UIView {
     ])
   }
 
-  func setState(_ state: State) {
-    guard self.state != state else { return }
+  @discardableResult
+  func setState(_ state: State) -> String? {
+    guard self.state != state else { return nil }
+    let wasLoading = self.state == .loading
+    self.state = state
+    switch state {
+    case .none:
+      isAccessibilityElement = false
+      accessibilityLabel = nil
+    case .loading:
+      isAccessibilityElement = true
+      accessibilityLabel = L("routing_accessibility_calculating")
+    case .error(let message):
+      isAccessibilityElement = true
+      accessibilityLabel = message
+    case .estimates(let estimates):
+      isAccessibilityElement = true
+      accessibilityLabel = estimates.string
+    }
     UIView.transition(with: self,
                       duration: Constants.animationDuration,
                       options: .transitionCrossDissolve,
@@ -62,9 +81,19 @@ final class EstimatesView: UIView {
                           self.estimatesLabel.attributedText = estimates
                         case .loading:
                           self.estimatesLabel.alpha = 0.0
-                          self.estimatesLabel.text = nil
+                          // Give the accessible summary a nonzero frame while the label is invisible.
                           self.estimatesLabel.attributedText = nil
+                          self.estimatesLabel.text = self.accessibilityLabel
                         }
                       })
+    guard wasLoading else { return nil }
+    switch state {
+    case .estimates(let estimates) where estimates.length > 0:
+      return accessibilityLabel
+    case .error:
+      return accessibilityLabel
+    default:
+      return nil
+    }
   }
 }

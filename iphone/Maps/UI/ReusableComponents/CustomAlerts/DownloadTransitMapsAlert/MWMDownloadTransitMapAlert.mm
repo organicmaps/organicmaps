@@ -90,6 +90,7 @@ CGFloat const kAnimationDuration = .05;
   NSAssert(!countries.empty(), @"countries can not be empty.");
   MWMDownloadTransitMapAlert * alert =
       [NSBundle.mainBundle loadNibNamed:kDownloadTransitMapAlertNibName owner:nil options:nil].firstObject;
+  alert.titleLabel.accessibilityTraits |= UIAccessibilityTraitHeader;
 
   alert->m_countries = storage::CountriesVec(countries.begin(), countries.end());
   [alert configure];
@@ -170,6 +171,9 @@ CGFloat const kAnimationDuration = .05;
   CGFloat const progressValue = static_cast<CGFloat>(overallProgress.m_bytesDownloaded) / overallProgress.m_bytesTotal;
   self.progress.progress = progressValue;
   self.titleLabel.text = [NSString stringWithFormat:@"%@%@%%", L(@"downloading"), @(floor(progressValue * 100))];
+  self.titleLabel.accessibilityLabel = L(@"downloading");
+  self.titleLabel.accessibilityValue = [NSNumberFormatter localizedStringFromNumber:@(progressValue)
+                                                                        numberStyle:NSNumberFormatterPercentStyle];
 }
 
 #pragma mark - Actions
@@ -189,6 +193,8 @@ CGFloat const kAnimationDuration = .05;
   }
   self.downloadBlock(m_countries, ^{
     self.titleLabel.text = L(@"downloading");
+    self.titleLabel.accessibilityLabel = self.titleLabel.text;
+    self.titleLabel.accessibilityValue = nil;
     self.messageLabel.hidden = YES;
     self.progressWrapper.hidden = NO;
     self.progress.state = MWMCircularProgressStateSpinner;
@@ -213,7 +219,10 @@ CGFloat const kAnimationDuration = .05;
   [self layoutIfNeeded];
   auto const updateCells = ^(BOOL show) {
     for (MWMDownloaderDialogCell * cell in self.dialogsTableView.visibleCells)
+    {
       cell.titleLabel.alpha = show ? 1. : 0.;
+      cell.accessibilityElementsHidden = !show;
+    }
     [self.dialogsTableView refresh];
   };
   if (listExpanded)
@@ -308,6 +317,10 @@ CGFloat const kAnimationDuration = .05;
   auto cell = static_cast<MWMDownloaderDialogCell *>([tableView dequeueReusableCellWithCellClass:cls
                                                                                        indexPath:indexPath]);
   cell.titleLabel.text = self.countriesNames[indexPath.row];
+  cell.isAccessibilityElement = YES;
+  cell.accessibilityLabel = cell.titleLabel.text;
+  cell.accessibilityTraits = UIAccessibilityTraitStaticText;
+  cell.accessibilityElementsHidden = !self.listExpanded;
   return cell;
 }
 
