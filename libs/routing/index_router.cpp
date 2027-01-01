@@ -2179,16 +2179,18 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
 
         if (m_trafficStash)
           routeSegment.SetTraffic(m_trafficStash->GetSpeedGroup(segment));
-
-        routeSegment.SetSpeedLimit(worldGraph.GetSpeedLimit(segment));
       }
     }
 
     /// @todo By VNG: I suspect that we should convert the |segment| to a real one first, and fetch
-    /// MaxSpeed, SpeedCamera, SpeedGroup, RoadTypes then, but current speed camera tests fail:
+    /// SpeedCamera, SpeedGroup, RoadTypes then, but current speed camera tests fail:
     /// speed_camera_notifications_tests.cpp
     if (!segment.IsRealSegment())
       starter.ConvertToReal(segment);
+
+    // After the conversion, because a route starts and finishes on parts of real segments.
+    if (m_vehicleType == VehicleType::Car && segment.IsRealSegment())
+      routeSegment.SetSpeedLimit(worldGraph.GetSpeedLimit(segment));
   }
 
   std::vector<platform::CountryFile> speedCamProhibited;
