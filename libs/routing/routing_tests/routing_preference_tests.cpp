@@ -18,9 +18,13 @@
 
 #include "geometry/mercator.hpp"
 
+#include "coding/files_container.hpp"
+
 #include "base/file_name_utils.hpp"
 
 #include "traffic/traffic_cache.hpp"
+
+#include "defines.hpp"
 
 #include <algorithm>
 #include <functional>
@@ -43,7 +47,7 @@ public:
   std::function<void()> m_onFirstCountryLookup;
 
   explicit RoutingPreferenceFixture(std::string const & fixture = "routing_options.osm",
-                                    AltitudeGetter * altitudes = nullptr)
+                                    AltitudeGetter * altitudes = nullptr, transit::GraphData * transitData = nullptr)
   {
     BuildFB(GetPlatform().ReadPathForFile("test_data/osm/" + fixture), "Germany");
     BuildFeatures("Germany");
@@ -51,6 +55,13 @@ public:
     BuildCrossMwm("Germany", "Germany");
     if (altitudes)
       BuildRoadAltitudes(GetMwmPath("Germany"), *altitudes);
+    if (transitData)
+    {
+      storage::CountryInfoGetterForTesting countries({{"Germany", mercator::Bounds::FullRect()}});
+      transit::CalculateBestPedestrianSegments(GetMwmPath("Germany"), countries, *transitData);
+      FilesContainerW container(GetMwmPath("Germany"), FileWriter::OP_WRITE_EXISTING);
+      transitData->Serialize(*container.GetWriter(TRANSIT_FILE_TAG));
+    }
     auto const file = platform::LocalCountryFile::MakeTemporary(GetMwmPath("Germany"));
     auto const [id, status] = m_data.RegisterMap(file);
     CHECK_EQUAL(status, MwmSet::RegResult::Success, ());
@@ -426,6 +437,74 @@ UNIT_CLASS_TEST(RoutingPreferenceFixture, TransitGateAccessIsIndependentOfWalkin
     TEST_EQUAL(ways.at(segment.GetFeatureId()).GetSerialId(), 16, (i));
   }
   TEST(!gates[2].GetBestPedestrianSegment().IsValid(), ());
+}
+
+transit::GraphData MakeBusLine()
+{
+  // The middle stop projects onto way 16, a long footway with no junction near the stop.
+  transit::GraphData data;
+  data.DeserializeFromJson(R"({
+    "stops": [
+      {"id":1,"osm_id":"1","line_ids":[1],"point":{"x":1.09,"y":1.0001}},
+      {"id":2,"osm_id":"2","line_ids":[1],"point":{"x":1.09805,"y":1.008}},
+      {"id":3,"osm_id":"3","line_ids":[1],"point":{"x":1.11,"y":1.0201}}
+    ],
+    "edges": [
+      {"stop1_id":1,"stop2_id":2,"weight":120,"line_id":1,"transfer":false},
+      {"stop1_id":2,"stop2_id":3,"weight":150,"line_id":1,"transfer":false}
+    ],
+    "gates": [
+      {"osm_id":"10","entrance":true,"exit":true,"weight":10,"stop_ids":[1],"point":{"x":1.09,"y":1.0001}},
+      {"osm_id":"20","entrance":true,"exit":true,"weight":10,"stop_ids":[2],"point":{"x":1.09805,"y":1.008}},
+      {"osm_id":"30","entrance":true,"exit":true,"weight":10,"stop_ids":[3],"point":{"x":1.11,"y":1.0201}}
+    ],
+    "lines":[{"id":1,"interval":60,"network_id":1,"number":"1","stop_ids":[1,2,3],"type":"bus","color":"red"}],
+    "networks":[{"id":1,"title":"Test"}]
+  })",
+                           {});
+  return data;
+}
+
+struct TransitFixture
+{
+  transit::GraphData m_data = MakeBusLine();
+  RoutingPreferenceFixture m_map{"routing_options.osm", nullptr, &m_data};
+  std::unique_ptr<IndexRouter> m_router = m_map.Router(VehicleType::Transit);
+
+  double Distance(Checkpoints const & checkpoints)
+  {
+    RoutesResult result;
+    TEST_EQUAL(m_router->CalculateRoute(checkpoints, {}, false, false, {}, result), RouterResultCode::NoError,
+               (checkpoints));
+    return result.GetActive().GetRouteSegments().back().GetDistFromBeginningMeters();
+  }
+};
+
+UNIT_CLASS_TEST(TransitFixture, WalkPastStopOnSameSegment)
+{
+  Checkpoints const walk({1.098, 1.0075}, {1.098, 1.0085});
+  TEST_ALMOST_EQUAL_ABS(Distance(walk), walk.GetSummaryLengthBetweenPointsMeters(), 1.0, ());
+}
+
+UNIT_CLASS_TEST(TransitFixture, ReboardAtIntermediateStop)
+{
+  // Both rides are straight. Crossing to the footway and back adds about 41 m in total.
+  auto const & stops = m_data.GetStops();
+  Checkpoints const trip({stops[0].GetPoint(), stops[1].GetPoint(), stops[2].GetPoint()});
+  TEST_LESS(Distance(trip), trip.GetSummaryLengthBetweenPointsMeters() + 50.0, ());
+}
+
+UNIT_CLASS_TEST(TransitFixture, WalkAlongFootwayToAndFromStop)
+{
+  auto const & stops = m_data.GetStops();
+  auto const & first = stops[0].GetPoint();
+  auto const & middle = stops[1].GetPoint();
+  auto const & last = stops[2].GetPoint();
+  // Walk 167 m along the same footway. Allow 20 m for the short links between stops and roads.
+  m2::PointD const footway(1.098, 1.0065);
+  double const walk = mercator::DistanceOnEarth(footway, middle);
+  TEST_LESS(Distance({footway, last}), walk + mercator::DistanceOnEarth(middle, last) + 20.0, ());
+  TEST_LESS(Distance({first, footway}), mercator::DistanceOnEarth(first, middle) + walk + 20.0, ());
 }
 
 UNIT_CLASS_TEST(RoutingPreferenceFixture, MapUpdateBeforeAlternativeCancelsCalculation)

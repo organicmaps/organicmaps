@@ -182,17 +182,6 @@ geometry::PointWithAltitude WithProjectionAltitude(LatLonWithAltitude const & ch
   return {mercator::FromLatLon(checkpoint.GetLatLon()), projection.GetRouteAltitude()};
 }
 
-bool GetLastRealOrPart(IndexGraphStarter const & starter, std::vector<Segment> const & route, Segment & real)
-{
-  for (auto rit = route.rbegin(); rit != route.rend(); ++rit)
-  {
-    real = *rit;
-    if (starter.ConvertToReal(real))
-      return true;
-  }
-  return false;
-}
-
 // Returns true if seg1 and seg2 have the same geometry.
 bool IsTheSameSegments(m2::PointD const & seg1From, m2::PointD const & seg1To, m2::PointD const & seg2From,
                        m2::PointD const & seg2To)
@@ -823,14 +812,13 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
     // The next subroutes start from the last segment of the previous one, so only the first start may be moved.
     bool const isFirstSubroute = (i == checkpoints.GetPassedIdx());
+    bool const isLastSubroute = (i == subroutesCount - 1);
     bool const canMoveStart = isFirstSubroute && startFakeEnding.m_projections.empty();
     bool const canMoveFinish = finishFakeEnding.m_projections.empty();
 
     bool isStartSegmentStrictForward = (m_vehicleType == VehicleType::Car);
     if (startFakeEnding.m_projections.empty() || finishFakeEnding.m_projections.empty())
     {
-      bool const isLastSubroute = (i == subroutesCount - 1);
-
       bool startIsCodirectional = false;
       int const snapResult = snapping.Snap(startCheckpoint, finishCheckpoint, startDirection, startFakeEnding,
                                            finishFakeEnding, startIsCodirectional);
@@ -849,32 +837,6 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
         isStartSegmentStrictForward = startIsCodirectional;
     }
 
-    GateAccessesT startGateAccesses;
-    GateAccessesT finishGateAccesses;
-    if (m_vehicleType == VehicleType::Transit)
-    {
-      if (auto * transitGraph = dynamic_cast<TransitWorldGraph *>(graph.get()))
-      {
-        double constexpr kGateConnectRadiusM = 150.0;
-        auto const collect =
-            [&](FakeEnding & ending, m2::PointD const & checkpoint, bool isStart, GateAccessesT & gates)
-        {
-          if (ending.m_projections.empty())
-            return;
-          auto const mwmId = ending.m_projections.front().m_segment.GetMwmId();
-          transitGraph->GetGatesNear(mwmId, checkpoint, kGateConnectRadiusM, isStart /* isEnter */, gates);
-          for (auto const & gate : gates)
-          {
-            auto const & projection = gate.m_projection;
-            if (!base::IsExist(ending.m_projections, projection))
-              ending.m_projections.push_back(projection);
-          }
-        };
-        collect(startFakeEnding, startCheckpoint, true /* isStart / entrance gates */, startGateAccesses);
-        collect(finishFakeEnding, finishCheckpoint, false /* finish / exit gates */, finishGateAccesses);
-      }
-    }
-
     SetServiceEndings(startFakeEnding, &finishFakeEnding, *graph);
 
     uint32_t const fakeNumerationStart = starter ? starter->GetNumFakeSegments() + startIdx : startIdx;
@@ -886,11 +848,6 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
       subrouteStarter.SetGuides(m_guides.GetGuidesGraph());
       AddGuidesOsmConnectionsToGraphStarter(i, i + 1, subrouteStarter);
     }
-
-    // Nearby gates are normal start/finish snapping candidates now; connect those candidate
-    // projections to their transit board/alight segments.
-    subrouteStarter.ConnectGateAccessesToTransit(startGateAccesses, true /* isStart */);
-    subrouteStarter.ConnectGateAccessesToTransit(finishGateAccesses, false /* isStart */);
 
     std::vector<Segment> subroute;
     double contributionCoef = kAlmostZeroContribution;
@@ -944,11 +901,14 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
     subroutes.emplace_back(routeStart, routeFinish, subrouteSegmentsBegin, subrouteSegmentsEnd);
     subrouteSegmentsBegin = subrouteSegmentsEnd;
 
-    // For every subroute except for the first one the last real segment is used as a next start segment.
-    // It's implemented this way to prevent jumping from one road to another one using a via point.
-    Segment nextSegment;
-    CHECK(GetLastRealOrPart(subrouteStarter, subroute, nextSegment), ("No real or part of real segments in route."));
-    snapping.SetNextStartSegment(nextSegment);
+    if (!isLastSubroute)
+    {
+      // The last road part precedes the finish projection and terminal vertex, even after alighting.
+      // Continue on that road so the via point cannot bridge disconnected roads.
+      auto road = subroute[subroute.size() - 3];
+      CHECK(subrouteStarter.ConvertToReal(road) && !TransitGraph::IsTransitSegment(road), (road));
+      snapping.SetNextStartSegment(road);
+    }
 
     if (!starter)
       starter = std::make_unique<IndexGraphStarter>(std::move(subrouteStarter));

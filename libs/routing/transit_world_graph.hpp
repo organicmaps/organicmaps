@@ -66,9 +66,7 @@ public:
 
   IndexGraph & GetIndexGraph(NumMwmId numMwmId) override { return m_indexLoader->GetIndexGraph(numMwmId); }
 
-  // Gate pedestrian-access points within |radiusM| of |point| in |mwmId|, for connecting a route
-  // checkpoint straight to transit boarding. |isEnter| picks entrance (start) vs exit (finish).
-  void GetGatesNear(NumMwmId mwmId, m2::PointD const & point, double radiusM, bool isEnter, GateAccessesT & out);
+  TransitGraph const & GetTransitGraph(NumMwmId mwmId);
 
 private:
   // WorldGraph overrides:
@@ -84,7 +82,6 @@ private:
   RoadGeometry const & GetRealRoadGeometry(NumMwmId mwmId, uint32_t featureId);
   void AddRealEdges(astar::VertexData<Segment, RouteWeight> const & vertexData, bool isOutgoing, bool useRoutingOptions,
                     SegmentEdgeListT & edges);
-  TransitGraph & GetTransitGraph(NumMwmId mwmId);
 
   std::unique_ptr<CrossMwmGraph> m_crossMwmGraph;
   std::unique_ptr<IndexGraphLoader> m_indexLoader;

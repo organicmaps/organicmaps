@@ -36,7 +36,6 @@ public:
   std::set<Segment> const & GetFake(Segment const & real) const;
 
   bool FindReal(Segment const & fake, Segment & real) const;
-  bool FindSegment(FakeVertex const & vertex, Segment & segment) const;
 
   // Connects loop to the PartOfReal segments on the Guides track.
   void ConnectLoopToGuideSegments(FakeVertex const & loop, Segment const & guidesSegment,
@@ -55,7 +54,7 @@ private:
   std::map<Segment, std::set<Segment>> m_ingoing;
   // Key is fake segment, value is fake vertex which corresponds fake segment.
   std::map<Segment, FakeVertex> m_segmentToVertex;
-  // Key is fake vertex, value is fake segment which corresponds fake vertex.
+  // Starter vertices for connecting guide tracks.
   std::map<FakeVertex, Segment> m_vertexToSegment;
   // Key is fake segment of type PartOfReal, value is corresponding real segment.
   std::map<Segment, Segment> m_fakeToReal;

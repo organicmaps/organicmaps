@@ -63,19 +63,9 @@ struct Fixture
       "networks": [{"id": 1, "title": "Transit test"}]
     })",
                                {});
-    routing::LatLonWithAltitude const roadPoint(mercator::ToLatLon({-0.00001, 0}));
-    routing::FakeEnding ending;
-    ending.m_originJunction = routing::LatLonWithAltitude(mercator::ToLatLon({0, 0}));
-    ending.m_projections.emplace_back(routing::Segment(0, 0, 0, true), true, roadPoint, roadPoint, roadPoint);
-    m_endings.emplace(m_data.GetGates().front().GetOsmId(), ending);
   }
 
-  std::unique_ptr<routing::TransitGraph> MakeGraph(routing::NumMwmId mwmId = 0)
-  {
-    auto graph = std::make_unique<routing::TransitGraph>(mwmId, m_estimator);
-    graph->Fill(m_data, m_endings);
-    return graph;
-  }
+  static routing::Segment Road(routing::NumMwmId mwmId = 0) { return {mwmId, 0, 0, true}; }
 
   std::unique_ptr<routing::TransitWorldGraph> MakeWorldGraph()
   {
@@ -83,8 +73,16 @@ struct Fixture
     auto transitLoader = std::make_unique<routing_test::TestTransitGraphLoader>();
     for (routing::NumMwmId mwmId : {0, 1})
     {
-      indexLoader->AddGraph(mwmId, std::make_unique<routing::IndexGraph>());
-      transitLoader->AddGraph(mwmId, MakeGraph(mwmId));
+      auto roads = std::make_unique<routing::TestGeometryLoader>();
+      roads->AddRoad(0, false, 5, {{-0.00001, 0.001}, {-0.00001, 0}, {-0.001, 0}});
+      roads->AddRoad(1, false, 5, {{0.0001, -0.001}, {0.0001, 0.001}});
+      auto index = routing::BuildIndexGraph(std::move(roads), m_estimator, {});
+      auto graph = std::make_unique<routing::TransitGraph>(mwmId, m_estimator);
+      auto const & gate = m_data.GetGates().front();
+      auto const ending = routing::MakeFakeEnding(Road(mwmId), gate.GetPoint(), *index);
+      graph->Fill(m_data, {{gate.GetOsmId(), ending}});
+      indexLoader->AddGraph(mwmId, std::move(index));
+      transitLoader->AddGraph(mwmId, std::move(graph));
     }
     return std::make_unique<routing::TransitWorldGraph>(nullptr, std::move(indexLoader), std::move(transitLoader),
                                                         m_estimator);
@@ -102,33 +100,87 @@ struct Fixture
 
   std::shared_ptr<routing::EdgeEstimator> m_estimator;
   routing::transit::GraphData m_data;
-  routing::TransitGraph::Endings m_endings;
 };
 
 routing::Segment Gate(routing::TransitGraph const & graph, bool isEntrance)
 {
-  routing::GateAccessesT accesses;
-  graph.GetGatesNear({0, 0}, 100, isEntrance, accesses);
+  auto const accesses = graph.GetGateProjections(Fixture::Road(), isEntrance);
   TEST_EQUAL(accesses.size(), 1, ());
-  for (auto const & segment : graph.GetFakeEdges(accesses.front().m_entrySegment, isEntrance))
-    if (graph.FindGate(segment))
-      return segment;
-  TEST(false, ("Missing gate segment"));
-  return {};
+  auto const & gates = graph.GetFakeEdges(accesses.front(), isEntrance);
+  TEST_EQUAL(gates.size(), 1, ());
+  TEST(graph.FindGate(*gates.begin()), ());
+  return *gates.begin();
 }
+
 }  // namespace
+
+UNIT_TEST(TransitGraph_DirectGateAccessRequiresSnappedSegment)
+{
+  Fixture fixture;
+  auto world = fixture.MakeWorldGraph();
+  auto const & graph = world->GetTransitGraph(0);
+  auto const road = Fixture::Road();
+  TEST_EQUAL(graph.GetGateProjections(road, true).size(), 1, ());
+  TEST_EQUAL(graph.GetGateProjections(road.GetReversed(), false).size(), 1, ());
+  for (auto const & other : {routing::Segment(0, 0, 1, true), routing::Segment(0, 1, 0, true)})
+    TEST(graph.GetGateProjections(other, true).empty(), (other));
+}
+
+UNIT_TEST(TransitStarter_WalkPastGateAtBend)
+{
+  using namespace routing;
+  Fixture fixture;
+  auto world = fixture.MakeWorldGraph();
+  // Both directions snap to the bend at the gate. Walking west needs the forward road continuation.
+  auto const road = Fixture::Road();
+  auto const start = MakeFakeEnding({road, road.GetReversed()}, {0, 0}, *world);
+  auto const finish = MakeFakeEnding({Segment(0, 0, 1, true)}, {-0.0005, 0}, *world);
+  IndexGraphStarter starter(start, finish, 0, false, *world);
+  routing_test::TestRouteGeometry(starter, routing_test::AlgorithmForWorldGraph::Result::OK,
+                                  {{0, 0}, {-0.00001, 0}, {-0.0005, 0}});
+}
+
+UNIT_TEST(TransitStarter_GateOnSecondMapIsReachableInBothDirections)
+{
+  using namespace routing;
+  Fixture fixture;
+  auto world = fixture.MakeWorldGraph();
+  // The second candidate has a stop south of the checkpoint.
+  auto const road = Fixture::Road(1).GetReversed();
+  auto const ending = MakeFakeEnding({Segment(0, 1, 0, true), road}, {0.00006, 0.0003}, *world);
+  for (bool const isStart : {true, false})
+  {
+    auto const gates = world->GetTransitGraph(1).GetGateProjections(road, isStart);
+    TEST_EQUAL(gates.size(), 1, ());
+    auto const gate = gates.front();
+    FakeEnding const other;
+    IndexGraphStarter starter(isStart ? ending : other, isStart ? other : ending, 0, false, *world);
+    IndexGraphStarter::EdgeListT edges;
+    starter.GetEdgesList(gate, !isStart, edges);
+    auto const link = std::ranges::find_if(edges, [](auto const & edge) { return edge.GetTarget().IsFakeCreated(); });
+    TEST(link != edges.end(), (isStart));
+    auto part = link->GetTarget();
+    auto const weight = link->GetWeight();
+    starter.GetEdgesList(part, isStart, edges);
+    auto const reverse = std::ranges::find(edges, gate, &SegmentEdge::GetTarget);
+    TEST(reverse != edges.end(), (isStart));
+    TEST_EQUAL(reverse->GetWeight(), weight, (isStart));
+    TEST(starter.ConvertToReal(part), (part));
+    TEST_EQUAL(part, isStart ? road.GetReversed() : road, (isStart));
+  }
+}
 
 UNIT_TEST(TransitGraph_GateMetadataPreservesTraversal)
 {
   Fixture fixture;
-  auto const graph = fixture.MakeGraph();
   auto world = fixture.MakeWorldGraph();
+  auto const & graph = world->GetTransitGraph(0);
   for (bool const isEntrance : {true, false})
   {
-    auto const segment = Gate(*graph, isEntrance);
+    auto const segment = Gate(graph, isEntrance);
     // A gate at its stop has identical endpoints in both directions.
-    TEST_EQUAL(graph->GetJunction(segment, false), graph->GetJunction(segment, true), ());
-    TEST_EQUAL(graph->FindGate(segment)->m_isEntrance, isEntrance, ());
+    TEST_EQUAL(graph.GetJunction(segment, false), graph.GetJunction(segment, true), ());
+    TEST_EQUAL(graph.FindGate(segment)->m_isEntrance, isEntrance, ());
     auto const info = world->GetTransitInfo(segment);
     TEST(info, ());
     TEST_EQUAL(info->GetGateSubway().m_isEntrance, isEntrance, ());
@@ -138,9 +190,9 @@ UNIT_TEST(TransitGraph_GateMetadataPreservesTraversal)
 UNIT_TEST(TransitWorldGraph_ETAIncludesBoardingWaits)
 {
   Fixture fixture;
-  auto const graph = fixture.MakeGraph();
   auto world = fixture.MakeWorldGraph();
-  auto const gate = Gate(*graph, true);
+  auto const & graph = world->GetTransitGraph(0);
+  auto const gate = Gate(graph, true);
   auto const ride1 = fixture.Edge(1, 2);
   auto const ride2 = fixture.Edge(2, 3);
   auto const transfer = fixture.Edge(3, 4);
@@ -160,7 +212,7 @@ UNIT_TEST(TransitWorldGraph_ETAIncludesBoardingWaits)
   TEST_EQUAL(world->CalculateETA(gate, ride1, 0), 150.0, ());
   TEST_EQUAL(world->CalculateETA(transfer, ride3, 0), 145.5, ());
   TEST_EQUAL(world->CalculateETA(ride3, zeroWait, 0), 90.0, ());
-  auto const penalty = graph->GetTransferPenalty(graph->GetRideLineId(ride3), zeroWait);
+  auto const penalty = graph.GetTransferPenalty(graph.GetRideLineId(ride3), zeroWait);
   TEST_EQUAL(penalty.GetWeight(), 200.0, ());
   TEST_EQUAL(penalty.GetTransitTime(), 0.0, ());
 }
@@ -273,34 +325,22 @@ UNIT_TEST(TransitStarter_PartialFerryKeepsBoardingPenalty)
   }
 }
 
-UNIT_TEST(TransitStarter_ETAIncludesWaitAfterFakeConnection)
-{
-  Fixture fixture;
-  auto world = fixture.MakeWorldGraph();
-  routing::FakeEnding ending;
-  auto const ride = fixture.Edge(1, 2);
-  ending.m_originJunction = world->GetJunction(ride, false);
-  routing::IndexGraphStarter starter(ending, ending, 0, false, *world);
-  TEST_EQUAL(starter.CalculateETA(starter.GetStartSegment(), ride, 0), 150.0, ());
-}
-
 UNIT_TEST(TransitWorldGraph_StationWalkingUsesAlternativeFactors)
 {
   using Purpose = routing::EdgeEstimator::Purpose;
   Fixture fixture;
-  auto const graph = fixture.MakeGraph();
   auto world = fixture.MakeWorldGraph();
-  std::vector<routing::Segment> walking = {Gate(*graph, true), Gate(*graph, false), fixture.Edge(3, 4)};
+  auto const & graph = world->GetTransitGraph(0);
+  std::vector<routing::Segment> walking = {Gate(graph, true), Gate(graph, false), fixture.Edge(3, 4)};
   for (bool const isEntrance : {true, false})
   {
-    routing::GateAccessesT accesses;
-    graph->GetGatesNear({0, 0}, 100, isEntrance, accesses);
+    auto const accesses = graph.GetGateProjections(Fixture::Road(), isEntrance);
     TEST_EQUAL(accesses.size(), 1, ());
-    auto const projection = accesses.front().m_entrySegment;
+    auto const projection = accesses.front();
     walking.push_back(projection);
     double const physicalTime =
-        fixture.m_estimator->CalcOffroad(graph->GetJunction(projection, false).GetLatLon(),
-                                         graph->GetJunction(projection, true).GetLatLon(), Purpose::ETA);
+        fixture.m_estimator->CalcOffroad(graph.GetJunction(projection, false).GetLatLon(),
+                                         graph.GetJunction(projection, true).GetLatLon(), Purpose::ETA);
     TEST_EQUAL(world->CalcSegmentWeight(projection, Purpose::ETA).GetWeight(), physicalTime, ());
   }
 
@@ -329,13 +369,13 @@ UNIT_TEST(TransitWorldGraph_StationWalkingCountsTowardBudget)
   double constexpr kWalkingBudgetSec = 50 * 60;
   double constexpr kBoundarySlackSec = 1;
   Fixture fixture;
-  auto const graph = fixture.MakeGraph();
   auto world = fixture.MakeWorldGraph();
+  auto const & graph = world->GetTransitGraph(0);
   TEST(world->CheckLength(routing::RouteWeight(kWalkingBudgetSec), 0), ());
   for (double const factor : {1.0, 3.0})
   {
     fixture.m_estimator->SetTransitAltFactors(factor, 200.0);
-    for (auto const & segment : {Gate(*graph, true), Gate(*graph, false), fixture.Edge(3, 4)})
+    for (auto const & segment : {Gate(graph, true), Gate(graph, false), fixture.Edge(3, 4)})
     {
       auto const walking = world->CalcSegmentWeight(segment, Purpose::Weight);
       auto const belowBudget = ((kWalkingBudgetSec - kBoundarySlackSec) / walking.GetWeight()) * walking;
@@ -353,8 +393,8 @@ UNIT_TEST(TransitWorldGraph_StationConnectionsHaveSymmetricSearchWeights)
 {
   Fixture fixture;
   fixture.m_estimator->SetTransitAltFactors(3.0, 200.0);
-  auto const graph = fixture.MakeGraph();
   auto world = fixture.MakeWorldGraph();
+  auto const & graph = world->GetTransitGraph(0);
   auto const checkConnection = [&](routing::Segment const & from, routing::Segment const & to, double expected)
   {
     for (bool const isOutgoing : {true, false})
@@ -371,7 +411,7 @@ UNIT_TEST(TransitWorldGraph_StationConnectionsHaveSymmetricSearchWeights)
   };
   checkConnection(fixture.Edge(2, 3), fixture.Edge(3, 4), 120.0);
   checkConnection(fixture.Edge(3, 4), fixture.Edge(4, 5), 345.5);
-  checkConnection(Gate(*graph, true), fixture.Edge(1, 2), 350.0);
+  checkConnection(Gate(graph, true), fixture.Edge(1, 2), 350.0);
 }
 
 UNIT_TEST(TransitRoute_BoardingWaitPrecedesRideProgress)
