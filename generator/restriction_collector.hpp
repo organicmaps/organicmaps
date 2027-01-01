@@ -81,6 +81,11 @@ private:
   /// \returns true if restriction is add and false otherwise.
   bool AddRestriction(m2::PointD const & coords, Restriction::Type type, std::vector<base::GeoObjectId> const & osmIds);
 
+  /// \brief Roads with two common ends, like a street and its crescent, meet at two junctions. An |Only|
+  /// restriction stores the roads but not the junction, so converts it to the |No| ones at |coords|.
+  /// \returns false if the junction is unambiguous and the |Only| restriction should be added as is.
+  bool AddOnlyForTwoCommonEnds(m2::PointD const & coords, uint32_t from, uint32_t to);
+
   std::vector<Restriction> m_restrictions;
   routing::OsmIdToFeatureIds m_osmIdToFeatureIds;
 

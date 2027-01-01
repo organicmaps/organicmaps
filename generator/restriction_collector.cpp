@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <fstream>
 #include <sstream>
+#include <utility>
 
 namespace routing_builder
 {
@@ -265,6 +266,41 @@ bool RestrictionCollector::IsRestrictionValid(Restriction::Type & restrictionTyp
   return CheckAndProcessUTurn(restrictionType, coords, featureIds);
 }
 
+bool RestrictionCollector::AddOnlyForTwoCommonEnds(m2::PointD const & coords, uint32_t from, uint32_t to)
+{
+  auto const getEnds = [this](uint32_t featureId)
+  {
+    auto const & joints = m_indexGraph.GetRoad(featureId);
+    uint32_t const lastPointId = m_indexGraph.GetRoadGeometry(featureId).GetPointsCount() - 1;
+    return std::pair(joints.GetJointId(0), joints.GetJointId(lastPointId));
+  };
+
+  auto const [first, last] = getEnds(from);
+  if (first == Joint::kInvalidId || last == Joint::kInvalidId || first == last)
+    return false;
+
+  auto const toEnds = getEnds(to);
+  if (toEnds != std::pair(first, last) && toEnds != std::pair(last, first))
+    return false;
+
+  static double constexpr kEps = 1e-5;
+  auto const & road = m_indexGraph.GetRoadGeometry(from);
+  bool const viaIsFirstPoint = AlmostEqualAbs(coords, mercator::FromLatLon(road.GetPoint(0)), kEps);
+  if (!viaIsFirstPoint && !AlmostEqualAbs(coords, mercator::FromLatLon(road.GetPoint(road.GetPointsCount() - 1)), kEps))
+    return false;
+
+  m_indexGraph.ForEachPoint(viaIsFirstPoint ? first : last, [&](RoadPoint const & rp)
+  {
+    uint32_t const featureId = rp.GetFeatureId();
+    if (featureId != from && featureId != to)
+      m_restrictions.emplace_back(Restriction::Type::No, std::vector<uint32_t>{from, featureId});
+  });
+
+  uint32_t const uTurnId = viaIsFirstPoint ? from | RestrictionSerializer::kUTurnAtTheBeginMask : from;
+  m_restrictions.emplace_back(Restriction::Type::NoUTurn, std::vector<uint32_t>{uTurnId});
+  return true;
+}
+
 bool RestrictionCollector::AddRestriction(m2::PointD const & coords, Restriction::Type restrictionType,
                                           std::vector<base::GeoObjectId> const & osmIds)
 {
@@ -287,6 +323,12 @@ bool RestrictionCollector::AddRestriction(m2::PointD const & coords, Restriction
 
   if (!IsRestrictionValid(restrictionType, coords, featureIds))
     return false;
+
+  if (restrictionType == Restriction::Type::Only && coords != kNoCoords &&
+      AddOnlyForTwoCommonEnds(coords, featureIds[0], featureIds[1]))
+  {
+    return true;
+  }
 
   m_restrictions.emplace_back(restrictionType, featureIds);
   return true;
