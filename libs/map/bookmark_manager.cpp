@@ -853,58 +853,62 @@ void BookmarkManager::ResetLastSortingType(kml::MarkGroupId groupId)
 }
 
 std::vector<BookmarkManager::SortingType> BookmarkManager::GetAvailableSortingTypes(kml::MarkGroupId groupId,
-                                                                                    bool hasMyPosition) const
+                                                                                    bool hasMyPosition,
+                                                                                    bool bookmarksOnly) const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   ASSERT(IsBookmarkCategory(groupId), ());
 
   auto const * group = GetGroup(groupId);
+  if (bookmarksOnly ? group->GetUserMarks().empty() : group->IsEmpty())
+    return {};
 
-  bool byTypeChecked = false;
-  bool byTimeChecked = false;
+  auto const hasTimestamp = [](kml::Timestamp const & timestamp) { return !kml::IsEqual(timestamp, kml::Timestamp{}); };
+  bool canSortByType = false;
+  bool canSortByTime = false;
 
   std::map<BookmarkBaseType, size_t> typesCount;
   for (auto markId : group->GetUserMarks())
   {
     auto const & bookmarkData = GetBookmark(markId)->GetData();
 
-    if (!byTypeChecked && !bookmarkData.m_featureTypes.empty())
+    if (!canSortByType && !bookmarkData.m_featureTypes.empty())
     {
       auto const type = GetBookmarkMatchInfo(bookmarkData.m_featureTypes).m_type;
       if (type == BookmarkBaseType::Hotel)
       {
-        byTypeChecked = true;
+        canSortByType = true;
       }
       else if (type != BookmarkBaseType::None)
       {
         auto const count = ++typesCount[type];
-        byTypeChecked = (count == kMinCommonTypesCount);
+        canSortByType = (count == kMinCommonTypesCount);
       }
     }
 
-    if (!byTimeChecked)
-      byTimeChecked = !kml::IsEqual(bookmarkData.m_timestamp, kml::Timestamp{});
+    canSortByTime = canSortByTime || hasTimestamp(bookmarkData.m_timestamp);
 
-    if (byTypeChecked && byTimeChecked)
+    if (canSortByType && canSortByTime)
       break;
   }
 
-  auto const hasTimestamp = [](kml::Timestamp const & timestamp) { return !kml::IsEqual(timestamp, kml::Timestamp{}); };
-  byTimeChecked = byTimeChecked || std::ranges::any_of(group->GetUserLines(), [&](kml::TrackId trackId) {
-    return hasTimestamp(GetTrack(trackId)->GetData().m_timestamp);
-  }) || std::ranges::any_of(group->GetUserAreas(), [&](kml::AreaId areaId) {
-    return hasTimestamp(GetArea(areaId)->m_timestamp);
-  });
+  if (!bookmarksOnly && !canSortByTime)
+  {
+    canSortByTime = std::ranges::any_of(group->GetUserLines(), [&](kml::TrackId id) {
+      return hasTimestamp(GetTrack(id)->GetData().m_timestamp);
+    }) || std::ranges::any_of(group->GetUserAreas(), [&](kml::AreaId id) {
+      return hasTimestamp(GetArea(id)->m_timestamp);
+    });
+  }
 
   std::vector<SortingType> sortingTypes;
-  if (byTypeChecked)
+  if (canSortByType)
     sortingTypes.push_back(SortingType::ByType);
   if (hasMyPosition && !group->GetUserMarks().empty())
     sortingTypes.push_back(SortingType::ByDistance);
-  if (byTimeChecked)
+  if (canSortByTime)
     sortingTypes.push_back(SortingType::ByTime);
-  if (!group->IsEmpty())
-    sortingTypes.push_back(SortingType::ByName);
+  sortingTypes.push_back(SortingType::ByName);
   return sortingTypes;
 }
 
@@ -1691,17 +1695,20 @@ void BookmarkManager::GetSortedCategory(SortParams const & params)
   }
 
   std::vector<SortTrackData> tracksForSort;
-  tracksForSort.reserve(group->GetUserLines().size());
-  for (auto trackId : group->GetUserLines())
-  {
-    auto const * track = GetTrack(trackId);
-    tracksForSort.emplace_back(track->GetData(), nameLanguage);
-  }
-
   std::vector<SortAreaData> areasForSort;
-  areasForSort.reserve(group->GetUserAreas().size());
-  for (auto areaId : group->GetUserAreas())
-    areasForSort.emplace_back(*GetArea(areaId), nameLanguage);
+  if (!params.m_bookmarksOnly)
+  {
+    tracksForSort.reserve(group->GetUserLines().size());
+    for (auto trackId : group->GetUserLines())
+    {
+      auto const * track = GetTrack(trackId);
+      tracksForSort.emplace_back(track->GetData(), nameLanguage);
+    }
+
+    areasForSort.reserve(group->GetUserAreas().size());
+    for (auto areaId : group->GetUserAreas())
+      areasForSort.emplace_back(*GetArea(areaId), nameLanguage);
+  }
 
   if (m_testModeEnabled)
   {

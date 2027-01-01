@@ -211,11 +211,11 @@ JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkCategory_nativeRe
 }
 
 JNIEXPORT jintArray Java_app_organicmaps_sdk_bookmarks_data_BookmarkCategory_nativeGetAvailableSortingTypes(
-    JNIEnv * env, jclass, jlong catId, jboolean hasMyPosition)
+    JNIEnv * env, jclass, jlong catId, jboolean hasMyPosition, jboolean bookmarksOnly)
 {
   auto const & bm = frm()->GetBookmarkManager();
-  auto const types =
-      bm.GetAvailableSortingTypes(static_cast<kml::MarkGroupId>(catId), static_cast<bool>(hasMyPosition));
+  auto const types = bm.GetAvailableSortingTypes(static_cast<kml::MarkGroupId>(catId), static_cast<bool>(hasMyPosition),
+                                                 static_cast<bool>(bookmarksOnly));
   int const size = static_cast<int>(types.size());
   jintArray jTypes = env->NewIntArray(size);
   jint * arr = env->GetIntArrayElements(jTypes, 0);

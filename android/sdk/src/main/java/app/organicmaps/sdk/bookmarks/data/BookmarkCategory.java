@@ -211,7 +211,14 @@ public final class BookmarkCategory implements Parcelable
   @SortingType
   public int[] getAvailableSortingTypes(boolean hasMyPosition)
   {
-    return nativeGetAvailableSortingTypes(mId, hasMyPosition);
+    return nativeGetAvailableSortingTypes(mId, hasMyPosition, false);
+  }
+
+  @NonNull
+  @SortingType
+  public int[] getAvailableBookmarkSortingTypes(boolean hasMyPosition)
+  {
+    return nativeGetAvailableSortingTypes(mId, hasMyPosition, true);
   }
 
   @Override
@@ -307,5 +314,5 @@ public final class BookmarkCategory implements Parcelable
   private static native void nativeResetLastSortingType(long catId);
   @NonNull
   @SortingType
-  private static native int[] nativeGetAvailableSortingTypes(long catId, boolean hasMyPosition);
+  private static native int[] nativeGetAvailableSortingTypes(long catId, boolean hasMyPosition, boolean bookmarksOnly);
 }
