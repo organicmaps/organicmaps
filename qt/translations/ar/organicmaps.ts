@@ -539,15 +539,15 @@
 <source>Walking</source>
 <translation>المشي</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
 <translation>طريق برسوم مرور</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
 <translation>طريق غير معبد</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>استخدام عبّارة</translation>
 </message>

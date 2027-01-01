@@ -539,15 +539,15 @@
 <source>Walking</source>
 <translation>ຍ່າງ</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
 <translation>ທາງເສຍຄ່າທຳນຽມ</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
 <translation>ທາງບໍ່ປູຢາງ</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>ຈຸດຂ້າມເຮືອຟາກ</translation>
 </message>

@@ -539,15 +539,15 @@
 <source>Walking</source>
 <translation>A pé</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
 <translation>Estrada com portagem</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
 <translation>Estrada não pavimentada</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>Ferry</translation>
 </message>

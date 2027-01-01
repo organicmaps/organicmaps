@@ -539,15 +539,15 @@
 <source>Walking</source>
 <translation>Пешке</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
 <translation>Путеви са путаринама</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
 <translation>Неасфалтирани путеви</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>Линије трајекта</translation>
 </message>

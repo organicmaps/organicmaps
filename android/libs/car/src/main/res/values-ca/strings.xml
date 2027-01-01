@@ -13,8 +13,6 @@
     <string name="close">Tanca</string>
     <string name="download">Baixa</string>
     <string name="download_resources">Abans d’usar l’aplicació, cal que baixeu el mapa del món general al vostre aparell. \nUsarà %s d’emmagatzematge.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Marcadors</string>
     <!-- Settings button in system menu -->
     <string name="settings">Paràmetres</string>
 

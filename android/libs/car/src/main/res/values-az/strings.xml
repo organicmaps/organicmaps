@@ -13,8 +13,6 @@
     <string name="close">Bağla</string>
     <string name="download">Yüklə</string>
     <string name="download_resources">Tətbiqdən istifadə etməzdən əvvəl dünyanın ümumi xəritəsini cihazınıza yükləyin.\nYaddaşda %s yer tələb olunur.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Əlfəcinlər</string>
     <!-- Settings button in system menu -->
     <string name="settings">Tənzimləmələr</string>
 

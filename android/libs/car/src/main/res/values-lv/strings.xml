@@ -13,8 +13,6 @@
     <string name="close">Aizvērt</string>
     <string name="download">Lejupielādēt</string>
     <string name="download_resources">Pirms sākt izmantot lietotni lejupielādējiet pasaules pārskata karti.\nTā ierīces krātuvē aizņems %s vietas.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Grāmatzīmes</string>
     <!-- Settings button in system menu -->
     <string name="settings">Iestatījumi</string>
 

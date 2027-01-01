@@ -13,8 +13,6 @@
     <string name="close">닫기</string>
     <string name="download">다운로드</string>
     <string name="download_resources">앱을 사용하기 전에 기기에 세계 개요 지도를 다운로드해 주세요.\n저장 공간 %s가 필요합니다.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">북마크</string>
     <!-- Settings button in system menu -->
     <string name="settings">설정</string>
 

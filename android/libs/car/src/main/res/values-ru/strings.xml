@@ -13,8 +13,6 @@
     <string name="close">Закрыть</string>
     <string name="download">Загрузить</string>
     <string name="download_resources">Для начала работы скачайте, пожалуйста, обзорную карту мира на ваше устройство.\nПотребуется %s данных.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Метки</string>
     <!-- Settings button in system menu -->
     <string name="settings">Настройки</string>
 

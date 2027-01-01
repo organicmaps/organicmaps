@@ -13,8 +13,6 @@
     <string name="close">Փակել</string>
     <string name="download">Ներբեռնել</string>
     <string name="download_resources">Նախքան հավելվածից օգտվելը, խնդրում ենք ներբեռնել աշխարհի ընդհանուր քարտեզը.\nԱյն կզբաղեցնի %s հիշողություն:</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Էջանիշներ</string>
     <!-- Settings button in system menu -->
     <string name="settings">Կարգավորումներ</string>
 

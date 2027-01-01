@@ -13,8 +13,6 @@
     <string name="close">Mbyll</string>
     <string name="download">Shkarko</string>
     <string name="download_resources">Para se të filloni të përdorni aplikacionin, ju lutemi shkarkoni hartën e përgjithshme të botës në pajisjen tuaj.\nAjo do të përdorë %s të hapësirës.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Faqeshënuesit</string>
     <!-- Settings button in system menu -->
     <string name="settings">Cilësimet</string>
 

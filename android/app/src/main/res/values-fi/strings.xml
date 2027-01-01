@@ -70,8 +70,6 @@
     <string name="add_new_set">Lisää uusi valikoima</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Kirjanmerkkivalikoiman nimi</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Kirjanmerkit</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Kirjanmerkit ja reitit</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Hotelli</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Nähtävyydet</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Viihde</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Pankkiautomaatti</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Poliisi</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Jätteiden kierrätys</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Vesi</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Karavaanaritilat</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMap-tiedot: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Haluatko varmasti kirjautua ulos OpenStreetMap-tililtäsi?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Reitit</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Alueet</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Ei nimeä</string>
     <!-- Length of track in cell that describes route -->
@@ -668,15 +658,6 @@
     <string name="avoid_motorways">Vältä moottoritietä</string>
     <string name="unable_to_calc_alert_title">Reittiä ei voi luoda</string>
     <string name="unable_to_calc_alert_subtitle">Valitettavasti emme voineet luoda reittiä valituilla vaihtoehdoilla. Vaihda asetuksia ja yritä uudelleen</string>
-    <string name="toll_road">Maksullinen tie</string>
-    <string name="unpaved_road">Päällystämätön tie</string>
-    <string name="ferry_crossing">Lauttaliikenne</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Portaat</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Portti</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Nostopuomi</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Kyllä</string>
     <!-- A generic "No" button in dialogs -->
@@ -705,12 +686,6 @@
     <string name="by_date">Päivämäärä</string>
     <!-- Android -->
     <string name="by_name">Nimen mukaan</string>
-    <string name="week_ago_sorttype">Viikko sitten</string>
-    <string name="month_ago_sorttype">Kuukausi sitten</string>
-    <string name="moremonth_ago_sorttype">Yli kuukausi sitten</string>
-    <string name="moreyear_ago_sorttype">Yli vuosi sitten</string>
-    <string name="near_me_sorttype">Lähelläni</string>
-    <string name="others_sorttype">Muut</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Navigointia ei voitu käynnistää. Yritä uudelleen.</string>
     <!-- Failed planning route message in navigation view -->
@@ -725,22 +700,7 @@
     <string name="placepage_replace_stop">Vaihda Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Ruoka</string>
-    <string name="tourist_places">Nähtävyydet</string>
-    <string name="museums">Museot</string>
-    <string name="parks">Puistot</string>
-    <string name="swim_places">Uimapaikat</string>
-    <string name="mountains">Vuoret</string>
-    <string name="animals">Eläimet</string>
-    <string name="hotels">Hotellit</string>
-    <string name="buildings">Rakennukset</string>
-    <string name="money">Raha</string>
-    <string name="shops">Kaupat</string>
-    <string name="parkings">Pysäköinti</string>
-    <string name="fuel_places">Huoltoasemat</string>
-    <string name="medicine">Apteekki</string>
     <string name="search_in_the_list">Etsi luettelosta</string>
-    <string name="religious_places">Uskonnolliset paikat</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Valitse</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
