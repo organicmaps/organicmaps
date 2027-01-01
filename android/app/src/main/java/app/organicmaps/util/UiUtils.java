@@ -3,7 +3,6 @@ package app.organicmaps.util;
 import android.animation.Animator;
 import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 import android.content.res.TypedArray;
 import android.graphics.Rect;
 import android.os.Build;
@@ -16,7 +15,6 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.TextView;
-import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.AnyRes;
 import androidx.annotation.AttrRes;
 import androidx.annotation.IdRes;
@@ -306,11 +304,6 @@ public final class UiUtils
       rect.bottom += bottom;
       parent.setTouchDelegate(new TouchDelegate(rect, view));
     });
-  }
-
-  public static void startActivityForResult(ActivityResultLauncher<Intent> startForResult, @NonNull Intent intent)
-  {
-    startForResult.launch(intent);
   }
 
   // utility class

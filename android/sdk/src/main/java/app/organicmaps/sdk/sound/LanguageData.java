@@ -3,79 +3,56 @@ package app.organicmaps.sdk.sound;
 import android.speech.tts.TextToSpeech;
 import java.util.Locale;
 
-/**
- * {@code LanguageData} describes single voice language managed by {@link TtsPlayer}.
- * Supported languages are listed in {@code libs/platform/languages.hpp}, for details see comments there.
- */
+/** A voice language from {@code libs/platform/languages.hpp} and its availability in the current engine. */
 public class LanguageData
 {
-  static class NotAvailableException extends Exception
-  {
-    NotAvailableException(Locale locale)
-    {
-      super("Locale \"" + locale + "\" is not supported by current TTS engine");
-    }
-  }
-
   public final Locale locale;
   public final String name;
   public final String internalCode;
-  public final boolean downloaded;
+  private final int mAvailability;
 
-  LanguageData(String line, String name, TextToSpeech tts) throws NotAvailableException, IllegalArgumentException
+  LanguageData(String line, String name, TextToSpeech tts)
   {
     this.name = name;
-
-    String[] parts = line.split(":");
-    String code = (parts.length > 1 ? parts[1] : null);
-
-    parts = parts[0].split("-");
-    String language = parts[0];
-    internalCode = (code == null ? language : code);
-
-    String country = (parts.length > 1 ? parts[1] : "");
-    locale = new Locale(language, country);
-
-    // tts.isLanguageAvailable() may throw IllegalArgumentException if the TTS is corrupted internally.
-    int status = tts.isLanguageAvailable(locale);
-    if (status < TextToSpeech.LANG_MISSING_DATA)
-      throw new NotAvailableException(locale);
-
-    downloaded = (status >= TextToSpeech.LANG_AVAILABLE);
+    // Keep the core code independent of Android's legacy language aliases (e.g. he/iw).
+    final String[] parts = line.split(":");
+    internalCode = parts.length > 1 ? parts[1] : parts[0].split("-")[0];
+    locale = Locale.forLanguageTag(parts[0]);
+    mAvailability = tts.isLanguageAvailable(locale);
   }
 
-  boolean matchesLocale(Locale locale)
+  boolean isSupported()
   {
-    String lang = locale.getLanguage();
-    if (!lang.equals(this.locale.getLanguage()))
+    return mAvailability >= TextToSpeech.LANG_MISSING_DATA;
+  }
+
+  public boolean isDownloaded()
+  {
+    return mAvailability >= TextToSpeech.LANG_AVAILABLE;
+  }
+
+  boolean matchesLocale(Locale device)
+  {
+    final String language = device.getLanguage();
+    if (!language.equals(locale.getLanguage()))
       return false;
+    if (!"zh".equals(language))
+      return true;
 
-    if ("zh".equals(lang))
+    // For Chinese, switching regions can change the spoken language or script.
+    final String code = switch (device.getCountry())
     {
-      // Auto-pick one Chinese variant per region: Cantonese for HK/MO,
-      // Traditional script for TW, Simplified script everywhere else.
-      // Generic "yue" is intentionally never auto-selected (user picks it manually).
-      String expectedCode = switch (locale.getCountry())
-      {
-        case "HK" -> "yue-HK";
-        case "MO" -> "yue-MO";
-        case "TW" -> "zh-Hant";
-        default -> "zh-Hans";
-      };
-      return expectedCode.equals(internalCode);
-    }
-
-    return true;
-  }
-
-  boolean matchesInternalCode(String internalCode)
-  {
-    return this.internalCode.equals(internalCode);
+      case "HK" -> "yue-HK";
+      case "MO" -> "yue-MO";
+      case "TW" -> "zh-Hant";
+      default -> "zh-Hans";
+    };
+    return code.equals(internalCode);
   }
 
   @Override
   public String toString()
   {
-    return name + ": " + locale + ", internal: " + internalCode + (downloaded ? " - " : " - NOT ") + "downloaded";
+    return name + ": " + locale + ", internal: " + internalCode + ", availability: " + mAvailability;
   }
 }
