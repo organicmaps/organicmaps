@@ -182,10 +182,12 @@ see `Container.onNavigationStartPending()`. Deleting the source track ends its r
 
 ## Release consumers
 
-The SDK ships R8 rules for JNI and keeps resources looked up by name in
-[`sdk_keep.xml`](src/main/res/raw/sdk_keep.xml). Check any other dynamic
-lookups in a minified build. Android merges resources by name and locale,
-so prefix host strings to avoid overriding SDK labels.
+The SDK ships R8 rules for JNI. [`sdk_keep.xml`](src/main/res/raw/sdk_keep.xml)
+keeps bookmark sort labels during resource shrinking. In minified hosts,
+keep `@string/type.*` and `@drawable/ic_bookmark_*` for place type names and
+bookmark icons resolved by name.
+Android merges resources by name and locale, so prefix host strings to avoid
+overriding SDK labels.
 
 Keep the map attribution visible and
 include the project's existing [code](../../LICENSE) and
