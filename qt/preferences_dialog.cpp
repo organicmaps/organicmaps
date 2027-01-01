@@ -124,6 +124,8 @@ PreferencesDialog::PreferencesDialog(QWidget * parent, Framework & framework)
       mapLanguageComboBox->addItem(QString::fromUtf8(lang.m_name.data(), lang.m_name.size()),
                                    QString::fromUtf8(lang.m_code.data(), lang.m_code.size()));
 
+    // The local-name fallback has no selectable row.
+    mapLanguageComboBox->setPlaceholderText(Tr("editor_default_language_hint"));
     auto const current =
         StringUtf8Multilang::GetLangByCode(StringUtf8Multilang::GetLangIndex(framework.GetMapLanguageCode()));
     mapLanguageComboBox->setCurrentIndex(

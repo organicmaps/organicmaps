@@ -36,7 +36,6 @@ import app.organicmaps.sdk.util.log.LogsManager;
 import app.organicmaps.util.ThemeSwitcher;
 import app.organicmaps.util.Utils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import java.util.Locale;
 
 public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements LanguagesFragment.Listener
 {
@@ -85,9 +84,9 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
   {
     final Preference pref = getPreference(getString(R.string.pref_map_locale));
     final String code = MapLanguageCode.getMapLanguageCode();
-    // Romanizations such as zh_pinyin are map codes without a Java locale.
-    pref.setSummary(code.contains("_") ? Editor.nativeMakeLocalizedName(code, "").langName
-                                       : Locale.forLanguageTag(code).getDisplayLanguage());
+    // The local-name fallback has no native language name in the picker.
+    pref.setSummary(Language.DEFAULT_LANG_CODE.equals(code) ? getString(R.string.editor_default_language_hint)
+                                                            : Editor.nativeMakeLocalizedName(code, "").langName);
   }
 
   private void updateRoutingSettingsPrefsSummary()
