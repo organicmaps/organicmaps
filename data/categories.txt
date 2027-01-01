@@ -5541,10 +5541,47 @@ zh-Hant:1花園|旅遊景點
 
 leisure-firepit
 en:5Firepit
+ar:موقد نار|مكان لإشعال النار
+be:Вогнішча
+bg:Огнище|място за огън
+cs:Ohniště
 cy:5Pwll tân
+da:Bålplads
+de:Feuerstelle|Lagerfeuerplatz
+el:Εστία φωτιάς|Χώρος για φωτιά
+es:Brasero|Lugar para hacer fuego
+et:Lõkkekoht
+eu:Su-tokia
+fa:آتشدان|محل آتش
+fi:Nuotiopaikka
+fr:Foyer extérieur|Aire de feu
+hi:अग्निकुंड
+hu:Tűzrakóhely
+id:Tempat api unggun
+it:Focolare|Area per falò
+ja:焚き火場|ファイヤーピット
+ko:모닥불 장소|화덕
 lt:5Laužavietė|5Laužas
+lv:Ugunskura vieta
+mr:शेकोटीची जागा
+nb:Bålplass
+nl:Vuurplaats|kampvuurplaats
+pl:Palenisko|miejsce na ognisko
+pt:Fogueira|local para fogueira
+pt-BR:Fogueira|local para fogueira
+ro:Vatră de foc|Loc pentru foc
+ru:Кострище|место для костра
+sk:Ohnisko
 sl:5Kurišče|Ognjena jama
+sr:Огњиште|Ognjište
 sv:5Eldplats|grillplats
+sw:Sehemu ya kuwashia moto
+th:จุดก่อไฟ
+tr:Ateş çukuru|ateş yakma alanı
+uk:Вогнище|місце для багаття
+vi:Hố lửa|nơi đốt lửa
+zh-Hans:火坑|篝火场
+zh-Hant:火坑|營火場
 
 amenity-bench
 en:Bench
