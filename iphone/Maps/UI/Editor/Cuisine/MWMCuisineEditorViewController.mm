@@ -12,12 +12,10 @@
 {
   osm::AllCuisines m_allCuisines;
   std::vector<std::string> m_selectedCuisines;
-  osm::AllCuisines m_filteredCuisines;
-  osm::AllCuisines m_untranslatedCuisines;
+  std::vector<osm::AllCuisines::value_type const *> m_displayedCuisines;
 }
 
 @property(nonatomic) UISearchController * searchViewController;
-@property(nonatomic) BOOL isSearch;
 
 @end
 
@@ -50,15 +48,7 @@
 
 - (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)searchText
 {
-  self.isSearch = searchText.length != 0;
-  m_filteredCuisines.clear();
-  if (self.isSearch)
-  {
-    std::string const query = searchText.UTF8String;
-    for (auto const & cuisine : m_allCuisines)
-      if (search::ContainsNormalized(cuisine.second, query))
-        m_filteredCuisines.push_back(cuisine);
-  }
+  [self filterCuisines:searchText.UTF8String];
   [self.tableView reloadData];
 }
 
@@ -115,9 +105,15 @@
 {
   m_allCuisines = osm::GetCuisines();
   m_selectedCuisines = [self.delegate selectedCuisines];
-  for (auto const & key : m_selectedCuisines)
-    if (std::ranges::find(m_allCuisines, key, &osm::AllCuisines::value_type::first) == m_allCuisines.end())
-      m_untranslatedCuisines.emplace_back(key, key);
+  [self filterCuisines:""];
+}
+
+- (void)filterCuisines:(std::string const &)query
+{
+  m_displayedCuisines.clear();
+  for (auto const & cuisine : m_allCuisines)
+    if (query.empty() || search::ContainsNormalized(cuisine.second, query))
+      m_displayedCuisines.push_back(&cuisine);
 }
 
 #pragma mark - Actions
@@ -133,46 +129,23 @@
   [self onCancel];
 }
 
-#pragma mark - MWMCuisineEditorTableViewCellProtocol
-
-- (void)change:(std::string const &)key selected:(BOOL)selected
-{
-  if (selected)
-    m_selectedCuisines.push_back(key);
-  else
-    m_selectedCuisines.erase(std::find(m_selectedCuisines.begin(), m_selectedCuisines.end(), key));
-}
-
 #pragma mark - UITableViewDataSource
 
 - (UITableViewCell * _Nonnull)tableView:(UITableView * _Nonnull)tableView
                   cellForRowAtIndexPath:(NSIndexPath * _Nonnull)indexPath
 {
   UITableViewCell * cell = [tableView dequeueDefaultCellForIndexPath:indexPath];
-  auto const & [key, label] = [self dataSourceForSection:indexPath.section][indexPath.row];
+  auto const & [key, label] = *m_displayedCuisines[indexPath.row];
   cell.textLabel.text = @(label.c_str());
-  BOOL const selected =
-      std::find(m_selectedCuisines.begin(), m_selectedCuisines.end(), key) != m_selectedCuisines.end();
+  BOOL const selected = std::ranges::find(m_selectedCuisines, key) != m_selectedCuisines.end();
   cell.accessoryType = selected ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
   cell.textLabel.numberOfLines = 0;
   return cell;
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView
-{
-  return self.isSearch || m_untranslatedCuisines.empty() ? 1 : 2;
-}
-
 - (NSInteger)tableView:(UITableView * _Nonnull)tableView numberOfRowsInSection:(NSInteger)section
 {
-  return [self dataSourceForSection:section].size();
-}
-
-- (osm::AllCuisines const &)dataSourceForSection:(NSInteger)section
-{
-  if (self.isSearch)
-    return m_filteredCuisines;
-  return section == 0 && !m_untranslatedCuisines.empty() ? m_untranslatedCuisines : m_allCuisines;
+  return m_displayedCuisines.size();
 }
 
 #pragma mark - UITableViewDelegate
@@ -181,9 +154,18 @@
 {
   UITableViewCell * cell = [tableView cellForRowAtIndexPath:indexPath];
   [cell setSelected:NO animated:YES];
-  BOOL const isAlreadySelected = cell.accessoryType == UITableViewCellAccessoryCheckmark;
-  cell.accessoryType = isAlreadySelected ? UITableViewCellAccessoryNone : UITableViewCellAccessoryCheckmark;
-  [self change:[self dataSourceForSection:indexPath.section][indexPath.row].first selected:!isAlreadySelected];
+  auto const & key = m_displayedCuisines[indexPath.row]->first;
+  auto const it = std::ranges::find(m_selectedCuisines, key);
+  if (it == m_selectedCuisines.end())
+  {
+    m_selectedCuisines.push_back(key);
+    cell.accessoryType = UITableViewCellAccessoryCheckmark;
+  }
+  else
+  {
+    m_selectedCuisines.erase(it);
+    cell.accessoryType = UITableViewCellAccessoryNone;
+  }
 }
 
 @end
