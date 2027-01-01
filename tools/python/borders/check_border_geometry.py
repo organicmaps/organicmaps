@@ -89,7 +89,9 @@ def check(source, packed_path, baseline_source, baseline_packed_path, minimum_ar
     LOG.info("Reading baseline packed geometry: %s", baseline_packed_path)
     old, old_clips = packed_datasets(baseline_packed_path, baseline_bounds_format)
     if set(current.names) != set(current_source.names):
-        raise ValueError("Packed names must match the current .poly filenames")
+        missing_files = ", ".join(set(current.names) - set(current_source.names))
+        extra_files = ", ".join(set(current_source.names) - set(current.names))
+        raise ValueError(f"Packed names must match the current .poly filenames. Missing files: {missing_files}. Extra files: {extra_files}")
     if set(old.names) != set(old_source.names):
         raise ValueError("Baseline packed names must match the baseline .poly filenames")
     LOG.info("Comparing source geometry against baseline")
