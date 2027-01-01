@@ -167,10 +167,10 @@ public class BookmarkListAdapter extends RecyclerView.Adapter<Holders.BaseBookma
       if (sectionIndex == mDescriptionSectionIndex)
         return rs.getString(R.string.description);
       if (sectionIndex == mTracksSectionIndex)
-        return rs.getString(R.string.tracks_title);
+        return rs.getString(app.organicmaps.sdk.R.string.tracks_title);
       if (sectionIndex == mAreasSectionIndex)
-        return rs.getString(R.string.areas_title);
-      return rs.getString(R.string.bookmarks);
+        return rs.getString(app.organicmaps.sdk.R.string.areas_title);
+      return rs.getString(app.organicmaps.sdk.R.string.bookmarks);
     }
 
     @Override
