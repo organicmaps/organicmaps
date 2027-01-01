@@ -5,6 +5,7 @@
 - [Desktop](#desktop-app)
 - [Android](#android-app)
 - [iOS](#ios-app)
+- [Troubleshooting](#troubleshooting)
 - [Map data and styles](#map-data-and-styles)
 
 ## System requirements
@@ -715,6 +716,58 @@ Select "OMaps" product scheme.
 - Choose either "iPhone _" or "iPad _" to run in the Simulator.
 
 Compile and run the project ("Product" → "Run").
+
+## Troubleshooting
+
+### General
+
+- If the build fails with missing files from submodules (for example `3party/...` or `data/...`),
+  make sure all submodules are initialized and updated:
+  ```bash
+  git submodule update --init --recursive
+  ```
+  For a shallow checkout use `git submodule update --init --recursive --depth=1`.
+
+- If CMake complains about an unsupported or too old version, install CMake **3.22.1** or newer
+  (see the per-platform instructions above; on Ubuntu use the Kitware PPA or snap).
+
+- If Qt 6 is not found, install the Qt 6 development packages for your platform or point CMake at
+  your Qt installation with `-DQT_PATH=/path/to/qt` (or set the `QT_PATH` variable).
+
+### Desktop
+
+- "not enough memory" during build: disable or reduce CMake Unity Builds:
+  `-DCMAKE_UNITY_BUILD=OFF` or `-DCMAKE_UNITY_BUILD_BATCH_SIZE=8`.
+
+- On Linux with an NVIDIA proprietary driver, do not use Linuxbrew's Qt 6 (it forces Mesa's
+  `libGL.so.1` and falls back to software rendering). Use the distribution's Qt 6 packages, or
+  preload the system libGL: `LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libGL.so.1 ./OrganicMaps`.
+
+- Make sure the Qt GLib event dispatcher is enabled on Linux (do not set `QT_NO_GLIB=1`).
+
+- Rendering tests need offscreen GL; run them with `QT_QPA_PLATFORM=offscreen` or via the
+  `drape-debug` preset.
+
+### Android
+
+- "SDK location not found": set `ANDROID_HOME` or create `android/local.properties` with
+  `sdk.dir=...` using `tools/android/set_up_android.py`.
+
+- Command-line builds require Java 21+ (or the JRE bundled with Android Studio); set `JAVA_HOME`
+  accordingly.
+
+- Build only the architectures you need (e.g. `-Parm64`) to reduce memory and disk usage.
+
+- Remove stale Vulkan validation layers:
+  `find android/app/src/main/jniLibs -name libVkLayer_khronos_validation.so -delete`.
+
+### iOS
+
+- Signing errors: configure your developer account and team in Xcode ("Signing & Capabilities"),
+  and use a unique bundle identifier.
+
+- To run on a real device, remove the CarPlay entitlement from
+  `iphone/Maps/OMaps-Debug.entitlements`.
 
 ## Map data and styles
 See readme for the [map generator](https://github.com/organicmaps/organicmaps/blob/master/docs/MAPS.md) and [styles](https://github.com/organicmaps/organicmaps/blob/master/docs/STYLES.md) if you need to customize the map files and styles.
