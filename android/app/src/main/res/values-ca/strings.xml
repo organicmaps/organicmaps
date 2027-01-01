@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">S’han compartit amb vós marcadors de l’Organic Maps</string>
     <string name="share_bookmarks_email_body">Hola!\n\nAdjunto els meus marcadors de l’Organic Maps. Obriu-los si teniu l’Organic Maps instal·lat. O, si no teniu l’aplicació, baixeu-la per al vostre aparell iOS o Android seguint aquest enllaç: https://omaps.app/get?kmz\n\nGaudiu viatjant amb l’Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">S’estan carregant els marcadors</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Els marcadors s’han carregat correctament. Els trobareu al mapa i a la pantalla de gestió de marcadors.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">No s\'ha pogut carregar els marcadors. El fitxer pot ser malmès o defectuós.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Importació de fitxers</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Fitxer importat. Pots trobar els nous elements a les teves llistes.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">No s\'ha pogut importar el fitxer. Pot ser que estigui buit o malmès.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">L\'aplicació no reconeix el tipus de fitxer:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">Dades de l\'OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Esteu segur que voleu tancar la sessió del vostre compte d\'OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Recorreguts</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Àrees</string>
@@ -567,8 +567,8 @@
         <item quantity="other">%d marcadors</item>
     </plurals>
     <string name="bookmarks_create_new_group">Crea una llista</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Importa marcadors i recorreguts</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Importa</string>
     <string name="bookmarks_error_message_share_general">No s\'ha pogut compartir a causa d\'un error de l\'aplicació</string>
     <string name="bookmarks_error_title_share_empty">Error al compartir</string>
     <string name="bookmarks_error_message_share_empty">No es pot compartir una llista buida</string>
@@ -594,6 +594,7 @@
         <item quantity="many">%d d’àrees</item>
         <item quantity="other">%d àrees</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="zero">%d recorreguts</item>
         <item quantity="one">%d recorregut</item>
@@ -838,8 +839,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">El navegador web no està disponible</string>
     <string name="volume">Volum</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Exporta tots els marcadors i recorreguts</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Exporta totes les llistes</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Paràmetres de la síntesi de veu del sistema</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

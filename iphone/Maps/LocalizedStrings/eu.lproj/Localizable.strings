@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Kaixo!\nNire markagailuak Organic Maps aplikazioan erantsi ditut. Mesedez, ireki itzazu Organic Maps instalatuta baduzu. Edo, ez baduzu, deskargatu aplikazioa zure iOS edo Android gailurako esteka hau jarraituz: https://omaps.app/get?kmz\n\nGozatu bidaiatzen Organic Maps-ekin!";
 
-/* message title of loading file */
-"load_kmz_title" = "Markagailuak kargatzen";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Fitxategien inportazioa";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Markagailuak behar bezala kargatu dira! Mapan edo markagailuak kudeatzeko pantailan aurki ditzakezu.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Fitxategia inportatu da. Elementu berriak zure zerrendetan aurkituko dituzu.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Ezin izan dira markagailuak kargatu. Fitxategia akastuna izan daiteke.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Fitxategia ezin izan da inportatu. Hutsik edo hondatuta egon daiteke.";
 
 /* resource for context menu */
 "edit" = "Editatu";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Eginda";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Arrastoak";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Erakutsi guztiak";
 "bookmarks_create_new_group" = "Sortu zerrenda berria";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Inportatu markagailuak eta arrastoak";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Inportatu";
 "bookmarks_error_message_share_general" = "Ezin izan da partekatu aplikazioaren errore baten ondorioz";
 "bookmarks_error_title_share_empty" = "Partekatzeak huts egin du";
 "bookmarks_error_message_share_empty" = "Ezin da partekatu zerrenda hutsik";
 "bookmarks_error_message_empty_list_name" = "Idatzi zerrendaren izena";
 "bookmarks_error_title_list_name_already_taken" = "Izen hau dagoeneko hartua da";
+"please_wait" = "Itxaron mesedez…";
 "profile" = "OpenStreetMap profila";
 "restore" = "Berreskuratu";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Landa-eremua";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Esportatu markagailu eta arrasto guztiak";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Esportatu zerrenda guztiak";
 "drive_through" = "Autoz hartzeko";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

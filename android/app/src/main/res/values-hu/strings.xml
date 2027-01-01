@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Egy Organic Maps könyvjelzőt osztottak meg Önnel</string>
     <string name="share_bookmarks_email_body">Üdvözlöm!\n\nMellékeltem a könyvjelzőimet; nyissa meg őket az Organic Maps alkalmazásban. Ha még nem telepítette, akkor innen tudja letölteni: https://omaps.app/get?kmz\n\nJó utat kívánok az Organic Maps alkalmazással!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Könyvjelzők betöltése</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">A könyvjelzők sikeresen betöltődtek! Megtalálhatja őket a térképen vagy a Könyvjelzők kezelése képernyőn.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Nem sikerült betölteni a könyvjelzőket. A fájl sérült vagy hibás lehet.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Fájl importálása</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">A fájl importálása sikerült. Az új elemeket a listáiban találja.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Nem sikerült importálni a fájlt. Lehet, hogy üres vagy sérült.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Az alkalmazás nem ismeri fel a következő fájltípust:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">OpenStreetMap adatok: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Biztosan ki akar jelentkezni az OpenStreetMap fiókjából?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Nyomvonalak</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Területek</string>
@@ -566,8 +566,8 @@
         <item quantity="other">%d könyvjelző</item>
     </plurals>
     <string name="bookmarks_create_new_group">Új lista létrehozása</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Könyvjelzők és nyomvonalak importálása</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Importálás</string>
     <string name="bookmarks_error_message_share_general">Nem lehet megosztani egy alkalmazáshiba miatt</string>
     <string name="bookmarks_error_title_share_empty">Megosztási hiba</string>
     <string name="bookmarks_error_message_share_empty">Üres lista nem osztható meg</string>
@@ -591,6 +591,7 @@
         <item quantity="one">%d terület</item>
         <item quantity="other">%d terület</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="zero">%d nyomvonal</item>
         <item quantity="one">%d nyomvonal</item>
@@ -834,8 +835,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">A webböngésző nem érhető el</string>
     <string name="volume">Hangerő</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Összes könyvjelző és nyomvonal exportálása</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Összes lista exportálása</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Beszédszintézis-beállítások</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

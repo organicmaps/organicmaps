@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Seninle paylaşılan Organic Maps yer imleri</string>
     <string name="share_bookmarks_email_body">Merhaba! \n \nEktekiler yer imlerim, lütfen bunları Organic Maps\'te açın. Eğer uygulama kurulmamışsa, şu bağlantıyla iOS ve Android aygıtınıza kurabilirsiniz: https://omaps.app/get?kmz\n \nOrganic Maps ile gezintinin tadını çıkarın!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Yer İmleri Yükleniyor</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Yer İmleri başarılıyla yüklendi! Bunları haritada ya da Yer İmleri Yöneticisi ekranında bulabilirsiniz.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Yer İmlerini yükleme işlemi başarısız oldu. Dosya bozuk ya da hatalı olabilir.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Dosya İçe Aktarma</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Dosya içe aktarıldı. Yeni öğeleri listelerinizde bulabilirsiniz.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Dosya içe aktarılamadı. Dosya boş veya bozuk olabilir.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Dosya türü uygulamaca tanınmıyor:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">OpenStreetMap verileri: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">OpenStreetMap hesabınızdan çıkış yapmak istediğinizden emin misiniz?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">İzler</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Alanlar</string>
@@ -566,8 +566,8 @@
         <item quantity="other">%d yer imi</item>
     </plurals>
     <string name="bookmarks_create_new_group">Yeni liste oluştur</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Yer İmlerini ve İzleri İçe Aktar</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">İçe Aktar</string>
     <string name="bookmarks_error_message_share_general">Uygulama hatası nedeniyle paylaşılamıyor</string>
     <string name="bookmarks_error_title_share_empty">Paylaşım hatası</string>
     <string name="bookmarks_error_message_share_empty">Boş liste paylaşılamaz</string>
@@ -590,6 +590,7 @@
     <plurals name="areas">
         <item quantity="other">%d alan</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d iz</item>
         <item quantity="other">%d iz</item>
@@ -832,8 +833,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Web tarayıcısı yok</string>
     <string name="volume">Ses</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Tüm Yer İmlerini ve İzleri Dışa Aktar</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Tüm Listeleri Dışa Aktar</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Konuşma sentezleme ile ilgili sistem ayarları</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

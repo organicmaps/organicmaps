@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "안녕하세요!\n\n제 북마크를 첨부했습니다. Organic Maps에서 열어주세요. 설치되어 있지 않다면 여기에서 다운로드할 수 있습니다: https://omaps.app/get?kmz\n\nOrganic Maps와 함께 즐거운 여행 되세요!";
 
-/* message title of loading file */
-"load_kmz_title" = "즐겨찾기 로드";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "파일 가져오기";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "즐겨찾기가 성공적으로 로드되었습니다! 지도 또는 즐겨찾기 관리자 화면에서 찾으실 수 있습니다.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "파일을 가져왔습니다. 목록에서 새 항목을 확인할 수 있습니다.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "즐겨찾기 업로드가 실패했습니다. 파일이 훼손되었거나 결함이 있을지도 모릅니다.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "파일을 가져올 수 없습니다. 파일이 비어 있거나 손상되었을 수 있습니다.";
 
 /* resource for context menu */
 "edit" = "편집";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "완료";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "트랙";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "모두 표시";
 "bookmarks_create_new_group" = "새 목록 만들기";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "북마크 및 트랙 가져오기";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "가져오기";
 "bookmarks_error_message_share_general" = "애플리케이션 오류로 인해 공유할 수 없습니다";
 "bookmarks_error_title_share_empty" = "공유 오류";
 "bookmarks_error_message_share_empty" = "빈 목록을 공유 할 수 없습니다";
 "bookmarks_error_message_empty_list_name" = "목록 이름을 입력하십시오.";
 "bookmarks_error_title_list_name_already_taken" = "이 이름은 이미 사용 중입니다.";
+"please_wait" = "잠시만 기다려주십시오…";
 "profile" = "OpenStreetMap 프로필";
 "restore" = "복원";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "아웃도어";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "모든 북마크 및 트랙 내보내기";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "모든 목록 내보내기";
 "drive_through" = "드라이브 스루";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

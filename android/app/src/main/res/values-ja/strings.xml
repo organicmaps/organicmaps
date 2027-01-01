@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Organic Mapsのお気に入りリストが共有されました</string>
     <string name="share_bookmarks_email_body">こんにちは！\n\n添付ファイルOrganic Mapsのお気に入りリストです。もしインストールされていない場合はここからダウンロードができます： https://omaps.app/get?kmz\n\n旅行を楽しむときはOrganic Mapsを使用してください!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">お気に入りをロード中</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">お気に入りをロードできました。 お気に入りはマップ上、またはお気に入り管理画面に表示されます。</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">お気に入りのロードに失敗しました。ファイルが破損していた、または問題があった可能性があります。</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">ファイルのインポート</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">ファイルをインポートしました。新しい項目はリストで確認できます。</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">ファイルをインポートできませんでした。ファイルが空か、破損している可能性があります。</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">ファイルタイプがアプリに認識されない：\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">OpenStreetMapデータ：%s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">本当にOpenStreetMapアカウントからログアウトしますか？</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">トラック</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">エリア</string>
@@ -564,8 +564,8 @@
         <item quantity="other">%d個のブックマーク</item>
     </plurals>
     <string name="bookmarks_create_new_group">新しいリストを作成する</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">ブックマークとトラックをインポートする</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">インポート</string>
     <string name="bookmarks_error_message_share_general">エラーのため共有できません</string>
     <string name="bookmarks_error_title_share_empty">共有エラー</string>
     <string name="bookmarks_error_message_share_empty">空のリストは共有できません</string>
@@ -587,6 +587,7 @@
     <plurals name="areas">
         <item quantity="other">%d エリア</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d の追跡</item>
         <item quantity="other">%d件の経路</item>
@@ -827,8 +828,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">ウェブブラウザが利用できない</string>
     <string name="volume">音量</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">すべてのブックマークとトラックをエクスポートする</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">すべてのリストをエクスポート</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">音声合成システムの設定</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

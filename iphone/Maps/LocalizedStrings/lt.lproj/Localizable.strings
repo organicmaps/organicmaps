@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Labas! \n \nČia prisegtas mano žymių sąrašas iš „Organic Maps“ programėlės. Jei jos neturi, gali ją parsisiųsti iš https://omaps.app/get?kmz \n \nSmagių kelionių su „Organic Maps“!";
 
-/* message title of loading file */
-"load_kmz_title" = "Žymių sąrašas įkeliamas";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Failo importavimas";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Žymių sąrašas įkeltas! Galite rasti jį žemėlapyje arba žymių tvarkytuvės ekrane.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Failas importuotas. Naujus elementus galite rasti savo sąrašuose.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Žymių sąrašo nepavyko įkelti. Gali būti, kad failas sugadintas.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Nepavyko importuoti failo. Jis gali būti tuščias arba sugadintas.";
 
 /* resource for context menu */
 "edit" = "Taisyti";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Baigta";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Trasos";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Rodyti visus";
 "bookmarks_create_new_group" = "Kurti naują sąrašą";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Importuoti žymes ir trasas";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Importuoti";
 "bookmarks_error_message_share_general" = "Nepavyko bendrinti dėl programinės klaidos";
 "bookmarks_error_title_share_empty" = "Klaida bendrinant";
 "bookmarks_error_message_share_empty" = "Negalima bendrinti tuščio sąrašo";
 "bookmarks_error_message_empty_list_name" = "Įveskite sąrašo pavadinimą";
 "bookmarks_error_title_list_name_already_taken" = "Toks pavadinimas jau naudojamas";
+"please_wait" = "Luktelėkite…";
 "profile" = "„OpenStreetMap“ profilis";
 "restore" = "Atkurti";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Laukas";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Eksportuoti visas žymes ir trasas";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Eksportuoti visus sąrašus";
 "drive_through" = "Pravažiavimas";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

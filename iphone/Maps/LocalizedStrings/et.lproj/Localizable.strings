@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Tere!\n\nManuses on minu järjehoidjad rakendusest Organic Maps. Palun ava need kui Sul on Organic Maps paigaldatud. Või kui ei ole, laadi rakendus alla oma iOSi või Androidi seadmesse, järgides seda linki: https:omaps.appget?kmz\n\nNaudi reisimist Organic Mapsiga!";
 
-/* message title of loading file */
-"load_kmz_title" = "Järjehoidjate laadimine";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Faili import";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Järjehoidjad edukalt laaditud! Leiad need kaardil või järjehoidjate halduri vaates.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Fail on imporditud. Uued kirjed leiad oma loenditest.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Järjehoidjate laadimine ei õnnestunud. Fail võib olla vigane.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Faili ei õnnestunud importida. See võib olla tühi või vigane.";
 
 /* resource for context menu */
 "edit" = "Muuda";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Valmis";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Rajad";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Näita kõiki";
 "bookmarks_create_new_group" = "Loo uus loend";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Impordi järjehoidjaid ja radasid";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Impordi";
 "bookmarks_error_message_share_general" = "Jagamine polnud võimalik rakenduse vea tõttu";
 "bookmarks_error_title_share_empty" = "Viga jagamisel";
 "bookmarks_error_message_share_empty" = "Tühja loendit ei saa jagada";
 "bookmarks_error_message_empty_list_name" = "Palun sisesta loendi nimi";
 "bookmarks_error_title_list_name_already_taken" = "See nimi on juba kasutusel";
+"please_wait" = "Palun oota…";
 "profile" = "OpenStreetMapi profiil";
 "restore" = "Taasta";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Matkamine ja seiklemine";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Ekspordi kõik järjehoidjad ja rajad";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Ekspordi kõik loendid";
 "drive_through" = "Läbisõit";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

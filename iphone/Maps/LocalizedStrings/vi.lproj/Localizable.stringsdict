@@ -51,6 +51,7 @@
 		</dict>
 	</dict>
 
+<!-- Number of recorded or imported GPS tracks in a bookmark list -->
 	<key>tracks</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

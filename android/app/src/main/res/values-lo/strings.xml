@@ -107,12 +107,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">ມີການແບ່ງປັນບຸກມາກ Organic Maps ໃຫ້ທ່ານ</string>
     <string name="share_bookmarks_email_body">ສະບາຍດີ!\n\nນີ້ແມ່ນບຸກມາກຂອງຂ້ອຍ; ກະລຸນາເປີດໃນ Organic Maps. ຫາກທ່ານຍັງບໍ່ໄດ້ຕິດຕັ້ງ, ສາມາດດາວໂຫລດໄດ້ທີ່ນີ້: https://omaps.app/get?kmz\n\nຂໍໃຫ້ມ່ວນກັບການເດີນທາງດ້ວຍ Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">ກຳລັງໂຫລດບຸກມາກ</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">ໂຫລດບຸກມາກສຳເລັດແລ້ວ! ທ່ານສາມາດຊອກຫາພວກມັນໄດ້ໃນແຜນທີ່ ຫຼື ໃນໜ້າຈໍຈັດການບຸກມາກ.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">ໂຫລດບຸກມາກບໍ່ສຳເລັດ. ໄຟລ໌ອາດເສຍຫາຍ ຫຼື ບົກພ່ອງ.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">ການນຳເຂົ້າໄຟລ໌</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">ນຳເຂົ້າໄຟລ໌ແລ້ວ. ທ່ານສາມາດເບິ່ງລາຍການໃໝ່ໃນລາຍການຂອງທ່ານ.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">ບໍ່ສາມາດນຳເຂົ້າໄຟລ໌ໄດ້. ໄຟລ໌ອາດຈະຫວ່າງເປົ່າ ຫຼື ເສຍຫາຍ.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">ແອັບບໍ່ຮູ້ຈັກປະເພດໄຟລ໌ນີ້:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -141,7 +141,7 @@
     <string name="data_version">ຂໍ້ມູນ OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການອອກຈາກລະບົບ OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">ເສັ້ນທາງ</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">ເຂດ</string>
@@ -515,12 +515,11 @@
     <string name="bookmark_lists_hide_all">ເຊື່ອງທັງໝົດ</string>
     <string name="bookmark_lists_show_all">ສະແດງທັງໝົດ</string>
     <plurals name="bookmarks_places">
-        <item quantity="zero">%d bookmarks</item>
-        <item quantity="other">%d bookmarks</item>
+        <item quantity="other">%d ບຸກມາກ</item>
     </plurals>
     <string name="bookmarks_create_new_group">ສ້າງລາຍການໃໝ່</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">ນຳເຂົ້າບຸກມາກ ແລະ ເສັ້ນທາງ</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">ນຳເຂົ້າ</string>
     <string name="bookmarks_error_message_share_general">ບໍ່ສາມາດແບ່ງປັນໄດ້ເນື່ອງຈາກຂໍ້ຜິດພາດຂອງແອັບພລິເຄຊັນ</string>
     <string name="bookmarks_error_title_share_empty">ຂໍ້ຜິດພາດໃນການແບ່ງປັນ</string>
     <string name="bookmarks_error_message_share_empty">ບໍ່ສາມາດແບ່ງປັນລາຍການທີ່ວ່າງເປົ່າໄດ້</string>
@@ -542,9 +541,9 @@
     <plurals name="areas">
         <item quantity="other">%d ເຂດ</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
-        <item quantity="zero">%d ຕິດຕ່າງໆ</item>
-        <item quantity="other">%d ຕິດຕ່າງໆ</item>
+        <item quantity="other">%d ເສັ້ນທາງ</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">ຄວາມເປັນສ່ວນຕົວ</string>
@@ -782,8 +781,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">ເວັບບຣາວເຊີບໍ່ພ້ອມໃຊ້ງານ</string>
     <string name="volume">ລະດັບສຽງ</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">ສົ່ງອອກບຸກມາກ ແລະ ເສັ້ນທາງທັງໝົດ</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">ສົ່ງອອກທຸກລາຍການ</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">ການຕັ້ງຄ່າລະບົບການສັງເຄາະສຽງ</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Udostępnione zakładki z Organic Maps</string>
     <string name="share_bookmarks_email_body">Cześć!\n\nZałączam moje zakładki z aplikacji Organic Maps. Proszę otwórz je jeżeli masz zaintalowane Organic Maps. Lub, jeżeli nie masz, pobierz aplikację na swoje urządzenie iOS/Android za pomocą tego linka: https://omaps.app/get?kmz\n\nMiłego podróżowania z Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Wczytywanie zakładek</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Wczytano zakładki! Można odnaleźć je na mapie lub na ekranie menedżera zakładek.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Nieudane wczytywanie zakładek. Plik może być uszkodzony lub posiadać defekty.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Import pliku</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Plik zaimportowano. Nowe elementy znajdziesz na swoich listach.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Nie udało się zaimportować pliku. Może być pusty lub uszkodzony.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Typ pliku nie jest rozpoznawany przez aplikację:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">Dane OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Czy na pewno chcesz się wylogować ze swojego konta OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Trasy</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Obszary</string>
@@ -567,8 +567,8 @@
         <item quantity="other">%d zakładek</item>
     </plurals>
     <string name="bookmarks_create_new_group">Utwórz nową listę</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Importuj zakładki i trasy</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Importuj</string>
     <string name="bookmarks_error_message_share_general">Nie można udostępnić z powodu błędu aplikacji</string>
     <string name="bookmarks_error_title_share_empty">Błąd udostępniania</string>
     <string name="bookmarks_error_message_share_empty">Nie można udostępnić pustej listy</string>
@@ -595,6 +595,7 @@
         <item quantity="many">%d obszarów</item>
         <item quantity="other">%d obszaru</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="zero">%d tras</item>
         <item quantity="one">%d trasa</item>
@@ -839,8 +840,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Przeglądarka internetowa jest niedostępna</string>
     <string name="volume">Głośność</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Eksportuj wszystkie zakładki i ścieżki</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Eksportuj wszystkie listy</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Ustawienia systemu syntezy mowy</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

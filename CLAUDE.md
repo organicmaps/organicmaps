@@ -221,8 +221,9 @@ See `.github/CODEOWNERS` for team assignments. Key teams:
 ## When translating content from English
 These rules apply to all translation files: `data/strings/`, `data/categories*.txt`, Android `strings.xml`, iOS/Android store metadata.
 
-- "bookmark"/"bookmarks" (favorite place, saved by user): "метка"/"метки" (Russian), "мітка"/"міткі" (Ukrainian)
+- "bookmark"/"bookmarks" (favorite place, saved by user): "метка"/"метки" (Russian), "мітка"/"мітки" (Ukrainian)
 - "track" (path defined by ordered points): "трек" (Russian)
+- For imported areas, distinguish [saved areas from polygon geometry](docs/TRANSLATIONS.md#saved-areas-and-polygons).
 - "route": "маршрут" (Russian)
 - "icon"/"icons" (place's image symbol on the map): "иконка"/"иконки" (Russian)
 - "outdoors"/"outdoors style"/"outdoors map style": "стиль для активного отдыха" (Russian), "режим Активний відпочинок" (Ukrainian)

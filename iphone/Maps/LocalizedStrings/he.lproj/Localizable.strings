@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "שלום!\n\nמצורפות הסימניות שלי, אפשר לפתוח אותן ב-Organic Maps. אם צריך, ניתן להוריד את האפליקצייה מכאן: https://omaps.app/get?kmz\n\nתהנו לנווט עם Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "טוען סימניות";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "ייבוא קובץ";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "הסימניות נטענו בהצלחה! ניתן למצוא אותם על המפה או במסך ניהול הסימניות.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "הקובץ יובא. הפריטים החדשים נמצאים ברשימות שלך.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "טעינת הסימניות נכשלה. יתכן שהקובץ פגום.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "לא ניתן היה לייבא את הקובץ. ייתכן שהוא ריק או פגום.";
 
 /* resource for context menu */
 "edit" = "ערוך";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "בוצע";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "מסלולים";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "הצג הכל";
 "bookmarks_create_new_group" = "צור רשימה חדשה";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "ייבוא סימניות ומסלולים";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "ייבוא";
 "bookmarks_error_message_share_general" = "לא ניתן לשתף עקב שגיאת אפליקציה";
 "bookmarks_error_title_share_empty" = "שגיאת שיתוף";
 "bookmarks_error_message_share_empty" = "אי אפשר לשתף רשימה ריקה";
 "bookmarks_error_message_empty_list_name" = "נא להזין את שם הרשימה";
 "bookmarks_error_title_list_name_already_taken" = "השם הזה כבר תפוס";
+"please_wait" = "נא להמתין…";
 "profile" = "פרופיל OpenStreetMap";
 "restore" = "שחזור";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "טיול רגלי";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "ייצא את כל הסימניות והרצועות";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "ייצוא כל הרשימות";
 "drive_through" = "דרייב ת'רו";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

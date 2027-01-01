@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Zdielané záložky Organic Maps</string>
     <string name="share_bookmarks_email_body">Ahoj!\n\nV prílohe sú moje záložky z aplikácie Organic Maps. Ak ju nemáš nainštalovanú, môžeš si ju stiahnuť tu: https://omaps.app/get?kmz\n\nPrajem šťastnú cestu s Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Načítavanie záložiek</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Záložky boli úspešne načítané! Môžete ich nájsť na mape alebo na obrazovke Správca záložiek.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Načítavanie záložiek sa nepodarilo. Súbor môže byť poškodený alebo chybný.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Import súboru</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Súbor bol importovaný. Nové položky nájdete vo svojich zoznamoch.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Súbor sa nepodarilo importovať. Môže byť prázdny alebo poškodený.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Aplikácia nerozpoznáva typ súboru:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">Údaje OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Ste si istí, že sa chcete odhlásiť zo svojho účtu OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Stopy</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Oblasti</string>
@@ -565,8 +565,8 @@
         <item quantity="other">%d záložiek</item>
     </plurals>
     <string name="bookmarks_create_new_group">Vytvoriť nový zoznam</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Importovanie záložiek a stôp</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Importovať</string>
     <string name="bookmarks_error_message_share_general">Pre chybu aplikácie nie je zdieľanie možné</string>
     <string name="bookmarks_error_title_share_empty">Chyba zdieľania</string>
     <string name="bookmarks_error_message_share_empty">Prázdny zoznam nie je možné zdieľať</string>
@@ -592,6 +592,7 @@
         <item quantity="many">%d oblasti</item>
         <item quantity="other">%d oblastí</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d sledovanie</item>
         <item quantity="other">%d sledovania</item>
@@ -824,8 +825,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Webový prehliadač nie je k dispozícii</string>
     <string name="volume">Hlasitosť</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Export všetkých záložiek a stôp</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Exportovať všetky zoznamy</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Nastavenia systému syntézy reči</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

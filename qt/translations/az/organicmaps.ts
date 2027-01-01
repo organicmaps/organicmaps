@@ -234,7 +234,7 @@
 <translation>E-poçt</translation>
 </message>
 <message id="tracks_title">
-<extracomment>Title for tracks category in bookmarks manager</extracomment>
+<extracomment>Section title for recorded or imported GPS tracks in a bookmark list</extracomment>
 <source>Tracks</source>
 <translation>Treklər</translation>
 </message>
@@ -321,10 +321,6 @@
 <extracomment>bookmark button text</extracomment>
 <source>bookmark</source>
 <translation>əlfəcin</translation>
-</message>
-<message id="categories">
-<source>Categories</source>
-<translation>Kateqoriyalar</translation>
 </message>
 <message id="read_in_wikipedia">
 <extracomment>Place Page link to Wikipedia article (if map object has it).</extracomment>
@@ -468,10 +464,14 @@
 <source>Add Stop</source>
 <translation>Dayanacaq əlavə et</translation>
 </message>
+<message id="bookmark_lists">
+<source>Lists</source>
+<translation>Siyahılar</translation>
+</message>
 <message id="bookmarks_import">
-<extracomment>Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files</extracomment>
-<source>Import Bookmarks and Tracks</source>
-<translation>Əlfəcinləri və trekləri idxal et</translation>
+<extracomment>Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt.</extracomment>
+<source>Import</source>
+<translation>İdxal et</translation>
 </message>
 <message id="please_wait">
 <source>Please wait…</source>
@@ -1059,12 +1059,8 @@
 <translation>KML, KMZ, GPX, JSON, GeoJSON faylları (*.kml *.KML *.kmz *.KMZ *.gpx *.GPX *.json *.JSON *.geojson *.GEOJSON)</translation>
 </message>
 <message id="select_bookmark_category_to_export">
-<source>Select one of the bookmark categories to export.</source>
-<translation>İxrac etmək üçün əlfəcin kateqoriyalarından birini seçin.</translation>
-</message>
-<message id="selected_item_not_bookmark_category">
-<source>Selected item is not a bookmark category.</source>
-<translation>Seçilmiş element əlfəcin kateqoriyası deyil.</translation>
+<source>Select a list to export.</source>
+<translation>İxrac etmək üçün siyahı seçin.</translation>
 </message>
 <message id="gpx_filter">
 <source>GPX files (*.gpx)</source>
@@ -1079,24 +1075,24 @@
 <translation>KMZ faylları (*.kmz)</translation>
 </message>
 <message id="bookmarks_exported">
-<source>Bookmarks successfully exported.</source>
-<translation>Əlfəcinlər uğurla ixrac edildi.</translation>
+<source>List exported.</source>
+<translation>Siyahı ixrac edildi.</translation>
 </message>
 <message id="bookmarks_export_error">
-<source>Could not export bookmarks: %1</source>
-<translation>Əlfəcinləri ixrac etmək mümkün olmadı: %1</translation>
+<source>Could not export the list. %1</source>
+<translation>Siyahını ixrac etmək mümkün olmadı. %1</translation>
 </message>
 <message id="cannot_save_selected_file">
 <source>Could not save the selected file.</source>
 <translation>Seçilmiş faylı saxlamaq mümkün olmadı.</translation>
 </message>
 <message id="cannot_delete_last_bookmark_category">
-<source>Could not delete the last category.</source>
-<translation>Sonuncu kateqoriyanı silmək mümkün olmadı.</translation>
+<source>You can’t delete the last list.</source>
+<translation>Sonuncu siyahını silə bilməzsiniz.</translation>
 </message>
 <message id="select_bookmark_item_to_delete">
-<source>Select a category, bookmark or track to delete.</source>
-<translation>Silmək üçün kateqoriya, əlfəcin və ya trek seçin.</translation>
+<source>Select a list, bookmark or track to delete.</source>
+<translation>Silmək üçün siyahı, əlfəcin və ya trek seçin.</translation>
 </message>
 <message id="unnamed_track">
 <source>No name</source>

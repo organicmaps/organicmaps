@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Organic Maps bokmärken har delats med dig</string>
     <string name="share_bookmarks_email_body">Hej! \n \nJag bifogar mina bokmärken, öppna gärna dem med Organic Maps. Om du inte redan har appen installerad, kan du ladda ner den här: https://omaps.app/get?kmz \n \nTrevlig resa med Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Läser in bokmärken</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Bokmärkena lästes in! Du kan hitta dem på kartan eller i Bokmärkeshanteraren.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Inläsningen av bokmärkena misslyckades. Filen kan vara skadad eller defekt.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Filimport</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Filen har importerats. Du hittar de nya objekten i dina listor.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Det gick inte att importera filen. Den kan vara tom eller skadad.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Filtypen känns inte igen av appen:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">OpenStreetMap-data: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Är du säker på att du vill logga ut från ditt OpenStreetMap-konto?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Spår</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Områden</string>
@@ -565,8 +565,8 @@
         <item quantity="other">%d bokmärken</item>
     </plurals>
     <string name="bookmarks_create_new_group">Skapa ny lista</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Importera bokmärken och spår</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Importera</string>
     <string name="bookmarks_error_message_share_general">Kunde inte delas på grund av ett applikationsfel</string>
     <string name="bookmarks_error_title_share_empty">Delningsfel</string>
     <string name="bookmarks_error_message_share_empty">Kan inte dela en tom lista</string>
@@ -589,6 +589,7 @@
         <item quantity="one">%d område</item>
         <item quantity="other">%d områden</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d spår</item>
         <item quantity="other">%d spår</item>
@@ -831,8 +832,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Webbläsaren är inte tillgänglig</string>
     <string name="volume">Volym</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Exportera alla bokmärken och spår</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Exportera alla listor</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Inställningar för talsyntes</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

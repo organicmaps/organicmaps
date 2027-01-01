@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">نشانک‌های Organic Maps با شما هم‌رسانی شده‌اند</string>
     <string name="share_bookmarks_email_body">سلام!\n\nنشانک‌های من ضمیمه شده‌اند؛ لطفا آن‌ها را در Organic Maps باز کنید. اگر برنامه نصب نشده است، می‌توانید آن را از اینجا دانلود کنید: https://omaps.app/get?kmz \n\nاز سفر با Organic Maps لذت ببرید!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">در حال بارگیری نشانک‌ها</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">نشانک‌ها با موفقیت بارگیری شدند! می‌توانید آن‌ها را روی نقشه یا در صفحه مدیریت نشانک‌ها پیدا کنید.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">بارگیری نشانک‌ها ناموفق بود. ممکن است پرونده خراب یا ناقص باشد.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">وارد کردن فایل</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">فایل وارد شد. موارد جدید را می‌توانید در فهرست‌هایتان پیدا کنید.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">وارد کردن فایل ممکن نشد. شاید فایل خالی یا خراب باشد.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">نوع فایل توسط برنامه تشخیص داده نمی شود:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">داده‌های OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">آیا مطمئن هستید که می خواهید از حساب OpenStreetMap خود خارج شوید؟</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">مسیرها</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">ناحیه‌ها</string>
@@ -565,8 +565,8 @@
         <item quantity="other">%d نشانه‌ها</item>
     </plurals>
     <string name="bookmarks_create_new_group">ایجاد فهرست جدید</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">وارد کردن نشانک‌ها و مسیرها</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">وارد کردن</string>
     <string name="bookmarks_error_message_share_general">با توجه به خطای برنامه، امکان هم‌رسانی وجود ندارد</string>
     <string name="bookmarks_error_title_share_empty">خطای هم‌رسانی</string>
     <string name="bookmarks_error_message_share_empty">یک فهرست خالی را نمی‌توان هم‌رسانی کرد</string>
@@ -589,6 +589,7 @@
         <item quantity="one">%d ناحیه</item>
         <item quantity="other">%d ناحیه</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d رد</item>
         <item quantity="other">%d رد</item>
@@ -831,8 +832,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">مرورگر وب در دسترس نیست</string>
     <string name="volume">میزان صدا</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">صادر کردن همه نشانک‌ها و مسیرها</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">خروجی گرفتن از همهٔ فهرست‌ها</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">تنظیمات سنتز گفتار سیستم</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

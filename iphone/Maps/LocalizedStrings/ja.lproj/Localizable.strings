@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "こんにちは！\n\n添付ファイルOrganic Mapsのお気に入りリストです。もしインストールされていない場合はここからダウンロードができます： https://omaps.app/get?kmz\n\n旅行を楽しむときはOrganic Mapsを使用してください!";
 
-/* message title of loading file */
-"load_kmz_title" = "お気に入りをロード中";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "ファイルのインポート";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "お気に入りをロードできました。 お気に入りはマップ上、またはお気に入り管理画面に表示されます。";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "ファイルをインポートしました。新しい項目はリストで確認できます。";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "お気に入りのロードに失敗しました。ファイルが破損していた、または問題があった可能性があります。";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "ファイルをインポートできませんでした。ファイルが空か、破損している可能性があります。";
 
 /* resource for context menu */
 "edit" = "編集";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "完了";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "トラック";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "すべて表示";
 "bookmarks_create_new_group" = "新しいリストを作成する";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "ブックマークとトラックをインポートする";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "インポート";
 "bookmarks_error_message_share_general" = "エラーのため共有できません";
 "bookmarks_error_title_share_empty" = "共有エラー";
 "bookmarks_error_message_share_empty" = "空のリストは共有できません";
 "bookmarks_error_message_empty_list_name" = "リスト名を入力してください";
 "bookmarks_error_title_list_name_already_taken" = "この名前はすでに使用されています";
+"please_wait" = "お待ちください…";
 "profile" = "OpenStreetMap プロフィール";
 "restore" = "復元";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "ハイキング";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "すべてのブックマークとトラックをエクスポートする";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "すべてのリストをエクスポート";
 "drive_through" = "ドライブスルー";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

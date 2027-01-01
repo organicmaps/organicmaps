@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "สวัสดีครับ\n\nแนบมาด้วยบุ๊กมาร์กของผม; กรุณาเปิดใน Organic Maps หากคุณยังไม่ได้ติดตั้ง คุณสามารถดาวน์โหลดได้ที่นี่: https://omaps.app/get?kmz\n\nขอให้สนุกกับการเดินทางด้วย Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "กำลังโหลดบุ๊กมาร์ก";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "นำเข้าไฟล์";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "โหลดบุ๊กมาร์กสำเร็จแล้ว! คุณสามารถหาพวกมันได้บนแผนที่หรือบนหน้าจอโปรแกรมจัดการบุ๊กมาร์ก";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "นำเข้าไฟล์แล้ว คุณดูรายการใหม่ได้ในรายการของคุณ";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "การอัปโหลดล้มเหลว ไฟล์อาจเสียหายหรือมีข้อบกพร่อง";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "นำเข้าไฟล์ไม่ได้ ไฟล์อาจว่างเปล่าหรือเสียหาย";
 
 /* resource for context menu */
 "edit" = "แก้ไข";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "เสร็จแล้ว";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "การติดตาม";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "แสดงทั้งหมด";
 "bookmarks_create_new_group" = "สร้างรายการใหม่";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "นำเข้าบุ๊กมาร์กและแทร็ก";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "นำเข้า";
 "bookmarks_error_message_share_general" = "ไม่สามารถแชร์ได้เนื่องจากเกิดข้อผิดพลาดในแอปพลิเคชัน";
 "bookmarks_error_title_share_empty" = "ข้อผิดพลาดในการแชร์";
 "bookmarks_error_message_share_empty" = "ไม่สามารถแชร์รายการที่ว่างเปล่าได้";
 "bookmarks_error_message_empty_list_name" = "โปรดป้อนชื่อรายการ";
 "bookmarks_error_title_list_name_already_taken" = "ชื่อนี้ถูกนำมาใช้แล้ว";
+"please_wait" = "โปรดรอสักครู่ …";
 "profile" = "โปรไฟล์ OpenStreetMap";
 "restore" = "ฟื้นฟู";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "การเดินป่า";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "ส่งออกบุ๊กมาร์กและแทร็กทั้งหมด";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "ส่งออกทุกรายการ";
 "drive_through" = "ขับรถผ่าน";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

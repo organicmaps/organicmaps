@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Organic Maps bókamerkjum var deilt með þér</string>
     <string name="share_bookmarks_email_body">Halló!\n\nMeðfylgjandi eru bókamerkin mín; endilega opnaðu þau í Organic Maps forritinu. Ef þú ert ekki með það uppsett geturðu sótt það hér: https://omaps.app/get?kmz \n\nNjóttu ferðarinnar með Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Hleð inn bókamerkjum</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Tókst að hlaða inn bókamerkjum! Þú getur skoðað þau á landakortinu eða í bókamerkjasafninu.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Mistókst að hlaða inn bókamerkjum. Skráin gæti verið skemmd eða gölluð.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Innflutningur skráa</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Skráin var flutt inn. Þú finnur nýju atriðin á listunum þínum.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Ekki tókst að flytja inn skrána. Hún gæti verið tóm eða skemmd.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Forritið þekkti ekki skráategundina:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">OpenStreetMap-gögn: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Ertu viss um að þú viljir skrá þig út af OpenStreetMap-aðgangnum þínum?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Ferlar</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Svæði</string>
@@ -566,8 +566,8 @@
         <item quantity="other">%d bókamerki</item>
     </plurals>
     <string name="bookmarks_create_new_group">Búa til nýjan lista</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Flytja inn bókamerki og ferla</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Flytja inn</string>
     <string name="bookmarks_error_message_share_general">Tókst ekki að deila vegna villu í forriti</string>
     <string name="bookmarks_error_title_share_empty">Villa við deilingu</string>
     <string name="bookmarks_error_message_share_empty">Get ekki deilt tómum lista</string>
@@ -591,6 +591,7 @@
         <item quantity="one">%d svæði</item>
         <item quantity="other">%d svæði</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="zero">%d ferlar</item>
         <item quantity="one">%d ferill</item>
@@ -834,8 +835,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Vafri er ekki tiltækur</string>
     <string name="volume">Hljóðstyrkur</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Flytja út öll bókamerki og ferla</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Flytja út alla lista</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Kerfisstillingar talgervils</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

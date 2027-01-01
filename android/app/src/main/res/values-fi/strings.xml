@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Jaetut Organic Maps-kirjanmerkit</string>
     <string name="share_bookmarks_email_body">Hei! \n\nLiitteenä ovat kirjamerkkini; Avaa ne Organic Maps -sovelluksessa. Mikäli sinulla ei ole vielä sovellusta asennettuna, voit ladata sen osoitteesta: https://omaps.app/get?kmz \n\nNauti matkustamisesta Organic Maps:n kanssa!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Ladataan kirjanmerkkejä</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Kirjanmerkkien lataaminen onnistui! Löydät ne joko kartalta tai kirjanmerkkien hallinnasta.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Kirjanmerkkien lataus epäonnistui. Tiedosto saattaa olla vioittunut.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Tiedoston tuonti</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Tiedosto on tuotu. Löydät uudet kohteet luetteloistasi.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Tiedostoa ei voitu tuoda. Se voi olla tyhjä tai vioittunut.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Sovellus ei tunnista tiedostotyyppiä:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">OpenStreetMap-tiedot: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Haluatko varmasti kirjautua ulos OpenStreetMap-tililtäsi?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Reitit</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Alueet</string>
@@ -565,8 +565,8 @@
         <item quantity="other">%d kirjanmerkkiä</item>
     </plurals>
     <string name="bookmarks_create_new_group">Luo uusi luettelo</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Kirjanmerkkien ja reittien tuominen</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Tuo</string>
     <string name="bookmarks_error_message_share_general">Ei voitu jakaa sovellusvirheen vuoksi</string>
     <string name="bookmarks_error_title_share_empty">Jakamisvirhe</string>
     <string name="bookmarks_error_message_share_empty">Tyhjää luetteloa ei voi jakaa</string>
@@ -589,6 +589,7 @@
         <item quantity="one">%d alue</item>
         <item quantity="other">%d aluetta</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d reitti</item>
         <item quantity="other">%d reittiä</item>
@@ -829,8 +830,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Verkkoselain ei ole käytettävissä</string>
     <string name="volume">Äänenvoimakkuus</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Vie kaikki kirjanmerkit ja kappaleet</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Vie kaikki luettelot</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Puhesynteesijärjestelmän asetukset</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

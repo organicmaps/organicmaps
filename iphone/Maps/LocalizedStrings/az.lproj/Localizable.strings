@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Salam!\n\nƏlfəcinlərimi sizə göndərirəm. Əlavə edilmiş faylı Organic Maps-də açın. Tətbiqi hələ quraşdırmamısınızsa, buradan yükləyə bilərsiniz: https://omaps.app/get?kmz\n\nOrganic Maps ilə xoş səyahətlər!";
 
-/* message title of loading file */
-"load_kmz_title" = "Əlfəcinlər yüklənir";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Fayl idxalı";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Əlfəcinlər uğurla yükləndi! Onları xəritədə və ya “Əlfəcinlər və treklər” bölməsində tapa bilərsiniz.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Fayl idxal olundu. Yeni elementləri siyahılarınızda tapa bilərsiniz.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Əlfəcinləri yükləmək mümkün olmadı. Fayl zədələnmiş və ya qüsurlu ola bilər.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Faylı idxal etmək mümkün olmadı. Fayl boş və ya zədələnmiş ola bilər.";
 
 /* resource for context menu */
 "edit" = "Redaktə et";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Bitdi";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Treklər";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Hamısını göstər";
 "bookmarks_create_new_group" = "Yeni siyahı yarat";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Əlfəcinləri və trekləri idxal et";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "İdxal et";
 "bookmarks_error_message_share_general" = "Tətbiq xətası səbəbindən paylaşmaq mümkün olmadı";
 "bookmarks_error_title_share_empty" = "Paylaşım xətası";
 "bookmarks_error_message_share_empty" = "Boş siyahını paylaşmaq olmaz";
 "bookmarks_error_message_empty_list_name" = "Siyahının adını daxil edin";
 "bookmarks_error_title_list_name_already_taken" = "Bu ad artıq istifadədədir";
+"please_wait" = "Zəhmət olmasa, gözləyin…";
 "profile" = "OpenStreetMap profili";
 "restore" = "Bərpa et";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Açıq hava";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Bütün əlfəcinləri və trekləri ixrac et";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Bütün siyahıları ixrac et";
 "drive_through" = "Avtomobildən düşmədən xidmət";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

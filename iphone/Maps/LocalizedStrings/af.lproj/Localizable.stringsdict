@@ -15,8 +15,10 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>one</key>
+			<string>%d boekmerk</string>
 			<key>other</key>
-			<string>%d bookmarks</string>
+			<string>%d boekmerke</string>
 		</dict>
 	</dict>
 
@@ -53,6 +55,7 @@
 		</dict>
 	</dict>
 
+<!-- Number of recorded or imported GPS tracks in a bookmark list -->
 	<key>tracks</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -63,8 +66,10 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>one</key>
+			<string>%d trajek</string>
 			<key>other</key>
-			<string>%d tracks?</string>
+			<string>%d trajekte</string>
 		</dict>
 	</dict>
 

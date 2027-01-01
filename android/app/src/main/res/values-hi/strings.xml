@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Organic Maps बुकमार्क आपके साथ साझा किए गए थे</string>
     <string name="share_bookmarks_email_body">नमस्ते!\n\nसंलग्न हैं मेरे बुकमार्क; कृपया उन्हें Organic Maps में खोलें। यदि आपने इसे इंस्टॉल नहीं किया है तो आप इसे यहाँ डाउनलोड कर सकते हैं: https://omaps.app/get?kmz\n\nOrganic Maps के साथ यात्रा का आनंद लें!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">बुकमार्क लोड हो रहे हैं</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">बुकमार्क सफलतापूर्वक लोड हो गए! आप उन्हें मानचित्र पर या बुकमार्क प्रबंधक स्क्रीन पर पा सकते हैं।</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">बुकमार्क लोड करने में विफल. फ़ाइल दूषित या दोषपूर्ण हो सकती है.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">फ़ाइल आयात</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">फ़ाइल आयात हो गई। नए आइटम आपकी सूचियों में हैं।</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">फ़ाइल आयात नहीं हो सकी। यह खाली या क्षतिग्रस्त हो सकती है।</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">फ़ाइल प्रकार ऐप द्वारा पहचाना नहीं गया है:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,8 +187,8 @@
     <string name="data_version">OpenStreetMap डेटा: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">क्या आप वाकई अपने OpenStreetMap खाते से लॉग आउट करना चाहते हैं?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">पटरियों</string>
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
+    <string name="tracks_title">ट्रैक</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">क्षेत्र</string>
     <!-- Placeholder for an imported polygon area without a name. -->
@@ -561,11 +561,12 @@
     <string name="bookmark_lists_hide_all">सभी को छिपाएं</string>
     <string name="bookmark_lists_show_all">सब दिखाएं</string>
     <plurals name="bookmarks_places">
-        <item quantity="other">%d bookmarks</item>
+        <item quantity="one">%d बुकमार्क</item>
+        <item quantity="other">%d बुकमार्क</item>
     </plurals>
     <string name="bookmarks_create_new_group">एक नई सूची बनाएं</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">बुकमार्क और सेटिंग्स आयात करें</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">आयात करें</string>
     <string name="bookmarks_error_message_share_general">एप्लिकेशन त्रुटि के कारण साझा करने में असमर्थ</string>
     <string name="bookmarks_error_title_share_empty">साझा करने में त्रुटि</string>
     <string name="bookmarks_error_message_share_empty">खाली सूची साझा नहीं की जा सकती</string>
@@ -587,8 +588,10 @@
         <item quantity="one">%d क्षेत्र</item>
         <item quantity="other">%d क्षेत्र</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
-        <item quantity="other">%d tracks?</item>
+        <item quantity="one">%d ट्रैक</item>
+        <item quantity="other">%d ट्रैक</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">निजता</string>
@@ -814,8 +817,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">वेब ब्राउज़र उपलब्ध नहीं है</string>
     <string name="volume">आवाज़</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">सभी बुकमार्क और ट्रैक निर्यात करें</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">सभी सूचियाँ निर्यात करें</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">सिस्टम वाक् संश्लेषण सेटिंग्स</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

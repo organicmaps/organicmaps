@@ -15,6 +15,6 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:paddingTop="@dimen/margin_half"
-    android:text="@string/load_kmz_title"
+    android:text="@string/please_wait"
     android:textAppearance="@style/MwmTextAppearance.Body3" />
 </LinearLayout>

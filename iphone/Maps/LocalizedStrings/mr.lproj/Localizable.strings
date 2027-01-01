@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "नमस्कार!\n\nOrganic Maps ऍप मधील माझे खूणपत्रे संलग्न केले आहेत. तुम्ही Organic Maps इन्स्टॉल केले असल्यास हे खूणपत्रे उघडा. इन्स्टॉल केले नसल्यास, पुढील दुव्यावर जाऊन तुमच्या iOS किंवा अँड्रॉइड उपकरणावर हे डाउनलोड करा: https://omaps.app/get?kmz\n\nOrganic Maps सह प्रवासाचा आनंद घ्या!";
 
-/* message title of loading file */
-"load_kmz_title" = "खूणपत्रे वाचत आहे";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "फाइल आयात";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "खूणपत्रे वाचून झाले! ते तुम्ही नकाशावर किंवा खूणपत्र व्यवस्थापक पटलावर पाहू शकता.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "फाइल आयात झाली. नवीन आयटम तुमच्या याद्यांमध्ये दिसतील.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "खूणपत्रे वाचण्यात अपयश. फाइल दूषित किंवा बिघडलेली असू शकते.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "फाइल आयात करता आली नाही. ती रिकामी किंवा खराब असू शकते.";
 
 /* resource for context menu */
 "edit" = "संपादन";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "झाले";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "ट्रॅक";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "सर्व दाखवा";
 "bookmarks_create_new_group" = "नवीन यादी जोडा";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "बुकमार्क आणि ट्रॅक आयात करा";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "आयात करा";
 "bookmarks_error_message_share_general" = "ऍप त्रुटीमुळे सामायिक करण्यात अक्षम";
 "bookmarks_error_title_share_empty" = "सामायिकरण त्रुटी";
 "bookmarks_error_message_share_empty" = "रिकामी यादी सामायिक करू शकत नाही";
 "bookmarks_error_message_empty_list_name" = "कृपया यादीचे नाव प्रविष्ट करा";
 "bookmarks_error_title_list_name_already_taken" = "हे नाव आधीच वापरात आहे";
+"please_wait" = "कृपया थांबा…";
 "profile" = "OpenStreetMap प्रोफाइल";
 "restore" = "पूर्ववत् करा";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "भटकंती";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "सर्व बुकमार्क आणि ट्रॅक निर्यात करा";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "सर्व याद्या निर्यात करा";
 "drive_through" = "मार्गे चला";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

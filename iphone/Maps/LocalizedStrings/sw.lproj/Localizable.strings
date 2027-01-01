@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Habari!\n\nNimeambatanisha alamisho zangu; tafadhali zifungue kwenye Organic Maps. Ikiwa haujaweka, unaweza kupakua hapa: https://omaps.app/get?kmz\n\nFurahia kusafiri na Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Inapakia alamisho";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Uingizaji wa faili";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Alama za ukurasa zimepakia kwa mafanikio! Unaweza kuzipata kwenye ramani au kwenye skrini ya Meneja wa Alama za ukurasa.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Faili limeingizwa. Utapata vipengee vipya katika orodha zako.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Imeshindwa kupakia alamisho. Faili linaweza kuwa limeharibika au lenye kasoro.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Imeshindikana kuingiza faili. Huenda faili hilo ni tupu au limeharibika.";
 
 /* resource for context menu */
 "edit" = "Hariri";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Imekamilika";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Njia";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Onyesha zote";
 "bookmarks_create_new_group" = "Unda orodha mpya";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Ingiza alamisho na nyimbo";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Ingiza";
 "bookmarks_error_message_share_general" = "Haiwezekani kushiriki kutokana na hitilafu ya programu";
 "bookmarks_error_title_share_empty" = "Hitilafu ya kushiriki";
 "bookmarks_error_message_share_empty" = "Haiwezekani kushiriki orodha tupu";
 "bookmarks_error_message_empty_list_name" = "Tafadhali ingiza jina la orodha";
 "bookmarks_error_title_list_name_already_taken" = "Jina hili tayari limechukuliwa";
+"please_wait" = "Tafadhali subiri…";
 "profile" = "Wasifu wa OpenStreetMap";
 "restore" = "Rejesha";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Nje";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Hamisha Alamisho na Nyimbo zote";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Hamisha orodha zote";
 "drive_through" = "Kuendesha-kupitia";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

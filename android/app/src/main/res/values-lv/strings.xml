@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Organic Maps ar jums tika dalītas grāmatzīmes</string>
     <string name="share_bookmarks_email_body">Sveiki!\n\nPielikumā ir grāmatzīmes. Lūdzu, atveriet tās „Organic Maps“ lietotnē. Ja Jums tā nav instalēta, instalējiet to te: https://omaps.app/get?kmz\n\nBaudiet ceļošanu ar „Organic Maps“!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Ielādē grāmatzīmes</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Grāmatzīmes ir ielādētas! Tās varat atrast kartē un grāmatzīmju pārvaldīšanas ekrānā.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Grāmatzīmes ielādēt neizdevās. Iespējams, datne ir bojāta.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Faila imports</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Fails ir importēts. Jaunos elementus varat atrast savos sarakstos.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Failu neizdevās importēt. Iespējams, tas ir tukšs vai bojāts.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Lietotne neatpazīst datnes tipu:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">„OpenStreetMap“ dati: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Vai tiešām vēlaties izrakstīties no „OpenStreetMap“ konta?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Pēdojumi</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Zonas</string>
@@ -566,8 +566,8 @@
         <item quantity="other">%d grāmatzīmes</item>
     </plurals>
     <string name="bookmarks_create_new_group">Izveidot jaunu sarakstu</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Importēt grāmatzīmes un pēdojumus</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Importēt</string>
     <string name="bookmarks_error_message_share_general">Programmas kļūdas dēļ kopīgošana neizdevās</string>
     <string name="bookmarks_error_title_share_empty">Kopīgošanas kļūda</string>
     <string name="bookmarks_error_message_share_empty">Nav iespējams kopīgot tukšu sarakstu</string>
@@ -592,6 +592,7 @@
         <item quantity="one">%d zona</item>
         <item quantity="other">%d zonas</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="zero">%d pēdojumu</item>
         <item quantity="one">%d pēdojums</item>
@@ -825,8 +826,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Tīmekļa pārlūkprogramma nav pieejama</string>
     <string name="volume">Skaļums</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Eksportēt visas trases un grāmatzīmes</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Eksportēt visus sarakstus</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Runas sintēzes sistēmas iestatījumi</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

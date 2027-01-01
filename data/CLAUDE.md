@@ -52,6 +52,7 @@ Validated against `config.xsd` schema. See the XSD for field definitions.
 - `types_strings.txt` -- map feature type names
 - `sound.txt` -- TTS voice direction strings
 
+- Follow the [saved area and polygon terminology](../docs/TRANSLATIONS.md#saved-areas-and-polygons) for imported KML, KMZ and GeoJSON items.
 - Within each definition, keep metadata (`comment`, optional `ref`, `tags`) first, then English (`en`), then all other languages sorted alphabetically by language code. Translations such as `az` must never precede metadata or English.
 - Keep plural forms grouped by language in the order `zero`, `one`, `two`, `few`, `many`, `other`, omitting unused forms.
 - When importing generated translations, preserve this entry order and source placeholders such as `%@`; check the diff for unrelated changes. See [the translation guide](../docs/TRANSLATIONS.md#translation-entry-order).

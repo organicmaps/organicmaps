@@ -95,12 +95,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Favoritos do Organic Maps foram compartilhados com você</string>
     <string name="share_bookmarks_email_body">Olá!\n\nSegue em anexo meus favoritos do app Organic Maps. Se tiver instalado o Organic Maps, pode abri-los agora. Caso não tenha, baixe o app para o seu dispositivo iOS ou Android via o link https://omaps.app/get?kmz\n\nDisfrute viajar com o Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Carregando favoritos</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Favoritos carregados com sucesso! Você pode encontrá-los no mapa ou na tela de gestão dos favoritos.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Falha no envio dos favoritos. O arquivo pode estar corrompido ou com defeito.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Importação de arquivos</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Arquivo importado. Você pode encontrar os novos itens nas suas listas.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Não foi possível importar o arquivo. Ele pode estar vazio ou corrompido.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">O tipo de arquivo não é reconhecido pelo aplicativo:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -119,7 +119,7 @@
     <string name="email">E-mail</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Você tem certeza de que deseja sair da sua conta do OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Trilhas</string>
     <string name="share_my_location">Compartilhar a minha localização</string>
     <!-- Settings information group in settings screen -->
@@ -395,8 +395,8 @@
         <item quantity="other">%d favoritos</item>
     </plurals>
     <string name="bookmarks_create_new_group">Criar uma nova lista</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Importar favoritos e trilhas</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Importar</string>
     <string name="bookmarks_error_message_share_general">Impossível compartilhar devido a um erro do aplicativo</string>
     <string name="bookmarks_error_title_share_empty">Erro de compartilhamento</string>
     <string name="bookmarks_error_message_share_empty">Impossível compartilhar uma lista vazia</string>
@@ -412,6 +412,7 @@
         <item quantity="many">%d arquivos foram encontrados. Você os verá depois da conversão.</item>
         <item quantity="other">%d arquivos foram encontrados. Você os verá depois da conversão.</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d trilha</item>
         <item quantity="many">%d trilhas</item>
@@ -577,8 +578,8 @@
     <string name="button_layer_outdoor">Ar livre</string>
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">O navegador da Web não está disponível</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Exportar todos os favoritos e trilhas</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Exportar todas as listas</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Configurações do sistema de síntese de fala</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

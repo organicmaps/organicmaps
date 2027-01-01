@@ -158,23 +158,12 @@ void BookmarkDialog::OnImportClick()
 
 void BookmarkDialog::OnExportClick(FileType exportedFileType)
 {
-  auto const selected = m_tree->selectedItems();
-  if (selected.empty())
+  auto const categoryIt = m_categories.find(m_tree->selectedItems().value(0));
+  if (categoryIt == m_categories.cend())
   {
     QMessageBox ask(this);
     ask.setIcon(QMessageBox::Information);
     ask.setText(Tr("select_bookmark_category_to_export"));
-    ask.addButton(Tr("ok"), QMessageBox::NoRole);
-    ask.exec();
-    return;
-  }
-
-  auto const categoryIt = m_categories.find(selected.front());
-  if (categoryIt == m_categories.cend())
-  {
-    QMessageBox ask(this);
-    ask.setIcon(QMessageBox::Warning);
-    ask.setText(Tr("selected_item_not_bookmark_category"));
     ask.addButton(Tr("ok"), QMessageBox::NoRole);
     ask.exec();
     return;
@@ -287,7 +276,7 @@ void BookmarkDialog::FillTree()
   m_bookmarks.clear();
   m_tracks.clear();
 
-  auto categoriesItem = CreateTreeItem(Tr("categories"), nullptr);
+  auto categoriesItem = CreateTreeItem(Tr("bookmark_lists"), nullptr);
 
   auto const & bm = m_framework.GetBookmarkManager();
 

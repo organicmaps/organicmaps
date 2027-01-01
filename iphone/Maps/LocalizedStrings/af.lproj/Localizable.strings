@@ -55,7 +55,7 @@
 "bookmarks" = "Boekmerke";
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
-"bookmarks_and_tracks" = "Boekmerke en paaie";
+"bookmarks_and_tracks" = "Boekmerke en trajekte";
 
 /* Add bookmark dialog - bookmark name */
 "name" = "Naam";
@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Hallo!\n\nMy boekmerke is aangeheg; open dit asb. in Organic Maps. Indien dit nie geïnstalleer is nie, kan u dit hier aflaai: https://omaps.app/get?kmz\n\nGeniet dit om met Organic Maps te reis!";
 
-/* message title of loading file */
-"load_kmz_title" = "Laai tans boekmerke";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Lêerinvoer";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Boekmerke is suksesvol gelaai! U kan dit op die kaart of op die boekmerkbestuurderskerm vind.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Lêer ingevoer. Die nuwe items is in jou lyste.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Kon nie boekmerke laai nie. Die lêer is dalk gekorrupteer of defektief.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Kon nie die lêer invoer nie. Dit is dalk leeg of beskadig.";
 
 /* resource for context menu */
 "edit" = "Wysig";
@@ -201,8 +201,8 @@
 /* Used for bookmark editing */
 "done" = "Gereed";
 
-/* Title for tracks category in bookmarks manager */
-"tracks_title" = "Paaie";
+/* Section title for recorded or imported GPS tracks in a bookmark list */
+"tracks_title" = "Trajekte";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
 "areas_title" = "Gebiede";
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Toon alles";
 "bookmarks_create_new_group" = "Skep ’n nuwe lys";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Voer leidrade en snitte in";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Voer in";
 "bookmarks_error_message_share_general" = "Kan nie deel nie weens ’n toepassingfout";
 "bookmarks_error_title_share_empty" = "Deelfout";
 "bookmarks_error_message_share_empty" = "Kan nie ’n leë lys deel nie";
 "bookmarks_error_message_empty_list_name" = "Voer asb. die lysnaam in";
 "bookmarks_error_title_list_name_already_taken" = "Die naam is reeds in gebruik";
+"please_wait" = "Wag asb.…";
 "profile" = "OpenStreetMap-profiel";
 "restore" = "Stel terug";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Stap";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Voer alle boekmerke en snitte uit";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Voer alle lyste uit";
 "drive_through" = "Deur-ry";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

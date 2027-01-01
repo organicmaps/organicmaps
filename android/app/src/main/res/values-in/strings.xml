@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Bagikan penanda Organic Maps</string>
     <string name="share_bookmarks_email_body">Halo!\n\nTerlampir adalah bookmark saya; silakan buka di Organic Maps. Jika Anda belum memasangnya, Anda dapat mengunduhnya di sini: https://omaps.app/get?kmz\n\nNikmati perjalanan Anda dengan Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Memuat Penanda</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Penanda berhasil dimuat! Anda dapat menemukannya pada peta atau pada layar Pengelola Penanda Lokasi.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Gagal mengunggah penanda lokasi. Berkas mungkin rusak.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Impor Berkas</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Berkas berhasil diimpor. Item baru dapat Anda temukan di daftar Anda.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Berkas tidak dapat diimpor. Berkas mungkin kosong atau rusak.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Jenis file tidak dikenali oleh aplikasi:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">Data OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Apakah Anda yakin ingin keluar dari akun OpenStreetMap Anda?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Jalur</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Area</string>
@@ -564,8 +564,8 @@
         <item quantity="other">%d markah</item>
     </plurals>
     <string name="bookmarks_create_new_group">Buat daftar baru</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Impor penanda dan trek</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Impor</string>
     <string name="bookmarks_error_message_share_general">Tidak dapat berbagi karena kesalahan aplikasi</string>
     <string name="bookmarks_error_title_share_empty">Kesalahan dalam membagikan</string>
     <string name="bookmarks_error_message_share_empty">Tidak dapat membagikan daftar kosong</string>
@@ -586,6 +586,7 @@
     <plurals name="areas">
         <item quantity="other">%d area</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d trek</item>
         <item quantity="other">%d trek</item>
@@ -820,8 +821,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Browser web tidak tersedia</string>
     <string name="volume">Volume</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Mengekspor semua Penanda dan Trek</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Ekspor Semua Daftar</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Pengaturan sistem sintesis ucapan</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

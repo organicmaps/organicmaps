@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">已与您分享 Organic Maps 书签</string>
     <string name="share_bookmarks_email_body">您好！\n\n附件是我的书签，请在 Organic Maps 中打开。如果您没有安装 Organic Maps，可以在这里下载: https://omaps.app/get?kmz\n\n祝您使用 Organic Maps 旅行愉快！</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">正在加载书签</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">书签载入成功！您可以在地图或书签管理页面中找到它们。</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">书签载入失败，文件可能已损坏或不完整。</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">导入文件</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">文件已导入。您可以在列表中查看新增的项目。</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">无法导入文件。文件可能为空或已损坏。</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">应用程序无法识别该文件类型：\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">OpenStreetMap 数据：%s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">是否确定要登出您的 OpenStreetMap 账号？</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">轨迹</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">区域</string>
@@ -565,8 +565,8 @@
         <item quantity="other">%d 个书签</item>
     </plurals>
     <string name="bookmarks_create_new_group">创建新的列表</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">导入书签和轨迹</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">导入</string>
     <string name="bookmarks_error_message_share_general">由于应用程序出错，导致无法分享</string>
     <string name="bookmarks_error_title_share_empty">无法分享</string>
     <string name="bookmarks_error_message_share_empty">无法分享空列表</string>
@@ -589,6 +589,7 @@
     <plurals name="areas">
         <item quantity="other">%d 个区域</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="zero">无轨迹</item>
         <item quantity="other">%d 个轨迹</item>
@@ -831,8 +832,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">网络浏览器不可用</string>
     <string name="volume">音量</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">导出所有书签和轨迹</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">导出所有列表</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">文本转语音系统设置</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

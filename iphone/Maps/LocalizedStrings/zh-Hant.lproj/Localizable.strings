@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "您好！\n\n附件是我的書籤，請在 Organic Maps 中打開。如果您沒有安裝 Organic Maps，可以在這裡下載: https://omaps.app/get?kmz\n\n祝您使用 Organic Maps 旅行愉快！";
 
-/* message title of loading file */
-"load_kmz_title" = "正在載入書籤";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "匯入檔案";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "書籤載入成功！ 您可以在地圖或書籤管理畫面中找到它們。";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "已匯入檔案。您可以在列表中查看新增的項目。";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "書籤載入失敗，檔案可能已損壞或不完整。";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "無法匯入檔案。檔案可能是空的或已損毀。";
 
 /* resource for context menu */
 "edit" = "編輯";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "完成";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "軌跡";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "全部顯示";
 "bookmarks_create_new_group" = "創建新的列表";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "導入書籤和軌跡";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "匯入";
 "bookmarks_error_message_share_general" = "由於應用程式出錯，導致無法分享";
 "bookmarks_error_title_share_empty" = "無法分享";
 "bookmarks_error_message_share_empty" = "無法分享空列表";
 "bookmarks_error_message_empty_list_name" = "請輸入列表名稱";
 "bookmarks_error_title_list_name_already_taken" = "這個名稱已經被使用了";
+"please_wait" = "請稍候…";
 "profile" = "OpenStreetMap 資料";
 "restore" = "恢復";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "徒步旅行";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "匯出所有書籤和軌跡";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "匯出所有列表";
 "drive_through" = "得來速通道";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Hola!\n\Adjunto mis marcadores de la aplicación Organic Maps. Por favor, ábralos si tiene instalado Organic Maps. O, si no lo tiene, descargue la aplicación para su dispositivo iOS o Android siguiendo este enlace: https://omaps.app/get?kmz\n¡Disfrute viajando con Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Cargando favoritos";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Importación de archivos";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "¡Marcadores cargados correctamente! Puedes encontrarlos en el mapa o en la pantalla del Gestor de favoritos.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Archivo importado. Encontrarás los nuevos elementos en tus listas.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "La carga de marcadores ha fallado. El archivo puede estar corrupto o ser defectuoso.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "No se pudo importar el archivo. Es posible que esté vacío o dañado.";
 
 /* resource for context menu */
 "edit" = "Editar";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Hecho";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Rutas";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Mostrar todo";
 "bookmarks_create_new_group" = "Crear lista nueva";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Importar marcadores y pistas";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Importar";
 "bookmarks_error_message_share_general" = "No se puede compartir debido a un error de la aplicación";
 "bookmarks_error_title_share_empty" = "Error de compartición";
 "bookmarks_error_message_share_empty" = "No se puede compartir una lista vacía";
 "bookmarks_error_message_empty_list_name" = "Escriba el nombre";
 "bookmarks_error_title_list_name_already_taken" = "Este nombre ya está en uso";
+"please_wait" = "Por favor, espere…";
 "profile" = "Perfil de OpenStreetMap";
 "restore" = "Restaurar";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Senderismo";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Exportar todos los marcadores y pistas";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Exportar todas las listas";
 "drive_through" = "Servicio al auto";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

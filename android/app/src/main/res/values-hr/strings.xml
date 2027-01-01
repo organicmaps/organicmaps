@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Organic Maps zabilješke su s tobom dijeljene</string>
     <string name="share_bookmarks_email_body">Zdravo! \n \nU privitku su moje zabilješke; otvori ih u aplikaciji Organic Maps. Ako nije instalirana, možeš je preuzeti na: https://omaps.app/get?kmz \n \nUživaj u putovanju s Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Učitavanje zabilješki</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Zabilješke su uspješno učitane! Možeš ih pronaći na karti ili na ekranu „Upravljač zabilješki”.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Neuspjelo učitavanje zabilješki. Datoteka je možda oštećena ili neispravna.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Uvoz datoteke</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Datoteka je uvezena. Nove stavke možete pronaći na svojim popisima.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Nije moguće uvesti datoteku. Možda je prazna ili oštećena.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Aplikacija ne prepoznaje vrstu datoteke:\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">OpenStreetMap podaci: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Stvarno se želiš odjaviti sa svog OpenStreetMap računa?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Putevi</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Područja</string>
@@ -565,8 +565,8 @@
         <item quantity="other">%d zabilješki</item>
     </plurals>
     <string name="bookmarks_create_new_group">Stvori novi popis</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Uvezi zabilješke i puteve</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Uvezi</string>
     <string name="bookmarks_error_message_share_general">Nije moguće dijeliti zbog greške aplikacije</string>
     <string name="bookmarks_error_title_share_empty">Greška prilikom dijeljenja</string>
     <string name="bookmarks_error_message_share_empty">Prazan popis se ne može dijeliti</string>
@@ -592,6 +592,7 @@
         <item quantity="few">%d područja</item>
         <item quantity="other">%d područja</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="zero">%d puteva</item>
         <item quantity="one">%d put</item>
@@ -828,8 +829,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Web preglednik nije dostupan</string>
     <string name="volume">Glasnoća</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Izvezi sve zabilješke i puteve</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Izvezi sve popise</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Postavke sustava za sintetičku govornu reprodukciju</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

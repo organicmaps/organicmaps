@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Questi sono i miei luoghi preferiti su Organic Maps</string>
     <string name="share_bookmarks_email_body">Ciao!\n\nIn allegato ci sono i miei luoghi preferiti. Aprili se hai installato Organic Maps. Oppure, se non ce l\'hai, scarica l\'app per iOS o Android seguendo questo link: https://omaps.app/\n\nDivertiti a viaggiare con Organic Maps!</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Caricamento luoghi preferiti</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Luoghi preferiti caricati con successo! Puoi trovarli sulla mappa o nella schermata Gestione Luoghi preferiti.</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Caricamento dei luoghi preferiti fallito. Il file potrebbe essere corrotto o difettoso.</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Importazione file</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">File importato. Puoi trovare i nuovi elementi nei tuoi elenchi.</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Impossibile importare il file. Potrebbe essere vuoto o danneggiato.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Questo formato di file non è riconosciuto dall\'app: \n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">Dati OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Sei sicuro di voler uscire dal tuo account OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Tracce</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Aree</string>
@@ -566,8 +566,8 @@
         <item quantity="other">%d preferiti</item>
     </plurals>
     <string name="bookmarks_create_new_group">Crea una nuova lista</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Importa preferiti e tracce</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Importa</string>
     <string name="bookmarks_error_message_share_general">Impossibile condividere a causa di un errore dell\'applicazione</string>
     <string name="bookmarks_error_title_share_empty">Errore durante la condivisione</string>
     <string name="bookmarks_error_message_share_empty">Impossibile condividere un elenco vuoto</string>
@@ -593,6 +593,7 @@
         <item quantity="many">%d di aree</item>
         <item quantity="other">%d aree</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="zero">%d tracce</item>
         <item quantity="one">%d traccia</item>
@@ -837,8 +838,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Il browser web non è disponibile</string>
     <string name="volume">Volume</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Esporta tutti i preferiti e le tracce</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Esporta tutti gli elenchi</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Impostazioni del sistema di sintesi vocale</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

@@ -55,7 +55,7 @@
 "bookmarks" = "Signets";
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
-"bookmarks_and_tracks" = "Signets et parcours";
+"bookmarks_and_tracks" = "Signets et tracés";
 
 /* Add bookmark dialog - bookmark name */
 "name" = "Nom";
@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Bonjour !\n\nVous trouverez ci-joint mes signets de l'appli Organic Maps. Veuillez les ouvrir si vous avez installé Organic Maps. Si vous ne l'avez pas, téléchargez l'application pour votre appareil iOS ou Android en suivant ce lien : https://omaps.app/get?kmz\n\nBon voyage avec Organic Maps !";
 
-/* message title of loading file */
-"load_kmz_title" = "Chargement des signets";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Importation de fichiers";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Les signets ont été chargés avec succès ! Vous pouvez les trouver sur la carte ou sur l'écran du Gestionnaire de signets.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Fichier importé. Vous trouverez les nouveaux éléments dans vos listes.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Échec lors du chargement des signets. Le fichier peut être corrompu ou défectueux.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Impossible d’importer le fichier. Il est peut-être vide ou endommagé.";
 
 /* resource for context menu */
 "edit" = "Modifier";
@@ -201,8 +201,8 @@
 /* Used for bookmark editing */
 "done" = "Terminé";
 
-/* Title for tracks category in bookmarks manager */
-"tracks_title" = "Parcours";
+/* Section title for recorded or imported GPS tracks in a bookmark list */
+"tracks_title" = "Tracés";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
 "areas_title" = "Zones";
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Tout afficher";
 "bookmarks_create_new_group" = "Créer une nouvelle liste";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Importer des signets et des parcours";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Importer";
 "bookmarks_error_message_share_general" = "Impossible de partager en raison d'une erreur d'application";
 "bookmarks_error_title_share_empty" = "Erreur de partage";
 "bookmarks_error_message_share_empty" = "Impossible de partager une liste vide";
 "bookmarks_error_message_empty_list_name" = "Veuillez entrer le nom de la liste";
 "bookmarks_error_title_list_name_already_taken" = "Ce nom est déjà pris";
+"please_wait" = "Veuillez patienter…";
 "profile" = "Profil OpenStreetMap";
 "restore" = "Restaurer";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Plein air";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Exporter tous les signets et toutes les pistes";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Exporter toutes les listes";
 "drive_through" = "Au volant";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

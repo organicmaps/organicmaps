@@ -63,6 +63,7 @@
 		</dict>
 	</dict>
 
+<!-- Number of recorded or imported GPS tracks in a bookmark list -->
 	<key>tracks</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -73,14 +74,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
-			<key>zero</key>
-			<string>%d voie</string>
 			<key>one</key>
-			<string>%d voie</string>
+			<string>%d tracé</string>
 			<key>many</key>
-			<string>%d voies</string>
+			<string>%d de tracés</string>
 			<key>other</key>
-			<string>%d voies</string>
+			<string>%d tracés</string>
 		</dict>
 	</dict>
 

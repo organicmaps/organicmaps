@@ -153,12 +153,12 @@
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Ձեզ հետ կիսվել են Organic Maps-ի էջանիշներով</string>
     <string name="share_bookmarks_email_body">Ողջույն!\nԿից ներկայացված են իմ էջանիշները: Խնդրում եմ բացել դրանք Organic Maps-ում: Եթե այն տեղադրված չէ, կարող եք ներբեռնել այստեղ՝ https://omaps.app/get?kmz\nՎայելեք ճանապարհորդությունը Organic Maps-ի հետ:</string>
-    <!-- message title of loading file -->
-    <string name="load_kmz_title">Էջանիշների բեռնում</string>
-    <!-- Kmz file successful loading -->
-    <string name="load_kmz_successful">Էջանիշները հաջողությամբ բեռնվեցին: Դուք կարող եք գտնել դրանք քարտեզի վրա կամ «Էջանիշների կառավարիչ» էկրանին:</string>
-    <!-- Kml file loading failed -->
-    <string name="load_kmz_failed">Չհաջողվեց բեռնել էջանիշները: Ֆայլը կարող է վնասված կամ անսարք լինել:</string>
+    <!-- Title of file import success and error alerts. -->
+    <string name="load_kmz_title">Ֆայլի ներմուծում</string>
+    <!-- A file can contain any combination of bookmarks, GPS tracks and saved areas. -->
+    <string name="load_kmz_successful">Ֆայլը ներմուծվել է։ Նոր տարրերը կարող եք գտնել ձեր ցուցակներում։</string>
+    <!-- Shown when no bookmark list could be imported from the file. -->
+    <string name="load_kmz_failed">Ֆայլը չհաջողվեց ներմուծել։ Այն կարող է դատարկ կամ վնասված լինել։</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Ֆայլի տեսակը չի ճանաչվել հավելվածի կողմից՝\n%1$s</string>
     <!-- Failed to open a bookmarks or tracks file in Organic Maps. -->
@@ -187,7 +187,7 @@
     <string name="data_version">OpenStreetMap տվյալներ՝ %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Վստա՞հ եք, որ ցանկանում եք դուրս գալ ձեր OpenStreetMap հաշվից:</string>
-    <!-- Title for tracks category in bookmarks manager -->
+    <!-- Section title for recorded or imported GPS tracks in a bookmark list -->
     <string name="tracks_title">Հետագծեր</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Տարածքներ</string>
@@ -565,8 +565,8 @@
         <item quantity="other">%d էջանիշ</item>
     </plurals>
     <string name="bookmarks_create_new_group">Ստեղծել նոր ցուցակ</string>
-    <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Ներմուծել էջանիշներ և հետագծեր</string>
+    <!-- Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. -->
+    <string name="bookmarks_import">Ներմուծել</string>
     <string name="bookmarks_error_message_share_general">Հնարավոր չէ կիսվել հավելվածի սխալի պատճառով</string>
     <string name="bookmarks_error_title_share_empty">Կիսվելու սխալ</string>
     <string name="bookmarks_error_message_share_empty">Հնարավոր չէ կիսվել դատարկ ցուցակով</string>
@@ -589,6 +589,7 @@
         <item quantity="one">%d տարածք</item>
         <item quantity="other">%d տարածք</item>
     </plurals>
+    <!-- Number of recorded or imported GPS tracks in a bookmark list -->
     <plurals name="tracks">
         <item quantity="one">%d երթուղի</item>
         <item quantity="other">%d երթուղի</item>
@@ -831,8 +832,8 @@
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">Վեբ զննարկիչը հասանելի չէ</string>
     <string name="volume">Ձայնի ուժգնություն</string>
-    <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Արտահանել բոլոր էջանիշները և հետագծերը</string>
+    <!-- Button to export all lists, including their bookmarks, GPS tracks and saved areas. -->
+    <string name="bookmarks_export">Արտահանել բոլոր ցուցակները</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Խոսքի սինթեզի համակարգային կարգավորումներ</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

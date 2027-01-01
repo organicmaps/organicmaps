@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Bună!\n\nȚi-am atașat locurile mele preferate din aplicația Organic Maps. Deschide-le dacă ai instalată Organic Maps. Dacă nu, o poți descărca pentru iOS sau Android de aici: https://organicmaps.app/";
 
-/* message title of loading file */
-"load_kmz_title" = "Se încarcă locurile preferate";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Import de fișiere";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Locuri preferate încărcate cu succes! Le poți găsi pe hartă sau în „Gestionare Locuri preferate”.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Fișierul a fost importat. Puteți găsi noile elemente în listele dvs.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Încărcarea locurilor preferate a eșuat. Fișierul poate fi defect.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Fișierul nu a putut fi importat. Este posibil să fie gol sau deteriorat.";
 
 /* resource for context menu */
 "edit" = "Modifică";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Gata";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Trasee";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Arată tot";
 "bookmarks_create_new_group" = "Creează o listă nouă";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Importați marcaje și piese";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Importă";
 "bookmarks_error_message_share_general" = "Nu poate fi trimis din cauza unei erori a aplicației";
 "bookmarks_error_title_share_empty" = "Eroare de trimitere";
 "bookmarks_error_message_share_empty" = "Nu poate fi trimisă o listă goală";
 "bookmarks_error_message_empty_list_name" = "Introdu numele listei";
 "bookmarks_error_title_list_name_already_taken" = "Acest nume este deja folosit";
+"please_wait" = "Așteaptă…";
 "profile" = "Profil OpenStreetMap";
 "restore" = "Restabilește";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Drumeție";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Exportați toate marcajele și piesele";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Exportă toate listele";
 "drive_through" = "Servire în mașină";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */

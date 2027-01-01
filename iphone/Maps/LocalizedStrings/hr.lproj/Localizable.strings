@@ -159,14 +159,14 @@
 
 "share_bookmarks_email_body" = "Zdravo! \n \nU privitku su moje zabilješke; otvori ih u aplikaciji Organic Maps. Ako nije instalirana, možeš je preuzeti na: https://omaps.app/get?kmz \n \nUživaj u putovanju s Organic Maps!";
 
-/* message title of loading file */
-"load_kmz_title" = "Učitavanje zabilješki";
+/* Title of file import success and error alerts. */
+"load_kmz_title" = "Uvoz datoteke";
 
-/* Kmz file successful loading */
-"load_kmz_successful" = "Zabilješke su uspješno učitane! Možeš ih pronaći na karti ili na ekranu „Upravljač zabilješki”.";
+/* A file can contain any combination of bookmarks, GPS tracks and saved areas. */
+"load_kmz_successful" = "Datoteka je uvezena. Nove stavke možete pronaći na svojim popisima.";
 
-/* Kml file loading failed */
-"load_kmz_failed" = "Neuspjelo učitavanje zabilješki. Datoteka je možda oštećena ili neispravna.";
+/* Shown when no bookmark list could be imported from the file. */
+"load_kmz_failed" = "Nije moguće uvesti datoteku. Možda je prazna ili oštećena.";
 
 /* resource for context menu */
 "edit" = "Uredi";
@@ -201,7 +201,7 @@
 /* Used for bookmark editing */
 "done" = "Gotovo";
 
-/* Title for tracks category in bookmarks manager */
+/* Section title for recorded or imported GPS tracks in a bookmark list */
 "tracks_title" = "Putevi";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
@@ -678,13 +678,14 @@
 "bookmark_lists_show_all" = "Prikaži sve";
 "bookmarks_create_new_group" = "Stvori novi popis";
 
-/* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Uvezi zabilješke i puteve";
+/* Button to import bookmarks, GPS tracks and saved areas. Opens a folder picker on Android and a file picker on iOS and Qt. */
+"bookmarks_import" = "Uvezi";
 "bookmarks_error_message_share_general" = "Nije moguće dijeliti zbog greške aplikacije";
 "bookmarks_error_title_share_empty" = "Greška prilikom dijeljenja";
 "bookmarks_error_message_share_empty" = "Prazan popis se ne može dijeliti";
 "bookmarks_error_message_empty_list_name" = "Upiši ime popisa";
 "bookmarks_error_title_list_name_already_taken" = "Ovo se ime već koristi";
+"please_wait" = "Pričekaj …";
 "profile" = "OpenStreetMap profil";
 "restore" = "Obnovi";
 
@@ -1029,8 +1030,8 @@
 /* Outdoors/hiking map style (activity) name in the Styles and Layers dialog */
 "button_layer_outdoor" = "Na otvorenom";
 
-/* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Izvezi sve zabilješke i puteve";
+/* Button to export all lists, including their bookmarks, GPS tracks and saved areas. */
+"bookmarks_export" = "Izvezi sve popise";
 "drive_through" = "Prolaz za automobile";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
