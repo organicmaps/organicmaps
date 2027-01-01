@@ -182,9 +182,12 @@ see `Container.onNavigationStartPending()`. Deleting the source track ends its r
 
 ## Release consumers
 
-The SDK packages consumer R8 rules for JNI access by name. Resource shrinking needs
-separate checks: resources such as bookmark icons are resolved with `Resources.getIdentifier()`
-(see `Icon` and `Utils`). Keep the map attribution visible and
+The SDK ships R8 rules for JNI and keeps resources looked up by name in
+[`sdk_keep.xml`](src/main/res/raw/sdk_keep.xml). Check any other dynamic
+lookups in a minified build. Android merges resources by name and locale,
+so prefix host strings to avoid overriding SDK labels.
+
+Keep the map attribution visible and
 include the project's existing [code](../../LICENSE) and
 [binary-data](../../DATA_LICENSE.txt) licensing information in your integration.
 
