@@ -11,7 +11,6 @@
 #include "routing/index_road_graph.hpp"
 #include "routing/junction_visitor.hpp"
 #include "routing/leaps_graph.hpp"
-#include "routing/leaps_postprocessor.hpp"
 #include "routing/mwm_hierarchy_handler.hpp"
 #include "routing/pedestrian_directions.hpp"
 #include "routing/route.hpp"
@@ -56,6 +55,7 @@
 #include <iterator>
 #include <map>
 #include <optional>
+#include <span>
 
 namespace routing
 {
@@ -537,8 +537,6 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
     if (doCalculate)
     {
-      code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
-
       // Compute an alternative alongside the active route. Only on a full (non-adjust) build and only
       // within a reasonable distance budget — the alternative search costs about 0.5-1x of the
       // normal one (measured; the tight DistanceBiased heuristic keeps it cheap, see
@@ -546,8 +544,16 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       // transit gets a less-walking / fewer-transfers alternative (e.g. a direct bus instead of
       // subway + walk).
       double const altMaxDistanceM = m_vehicleType == VehicleType::Car ? 300'000.0 : 100'000.0;
+      if (mercator::DistanceOnEarth(startPoint, finalPoint) > altMaxDistanceM)
+        needAlternatives = false;
+
+      // Both routes share the progress.
+      double const activeEnd = needAlternatives ? AStarProgress::kMaxPercent / 2 : AStarProgress::kMaxPercent;
+      code = DoCalculateRoute(checkpoints, startDirection, delegate,
+                              std::make_shared<AStarProgress>(0.0 /* begin */, activeEnd), route);
+
       if (needAlternatives && (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings) &&
-          !delegate.IsCancelled() && mercator::DistanceOnEarth(startPoint, finalPoint) <= altMaxDistanceM)
+          !delegate.IsCancelled())
       {
         // Save the active route's adjust-cache; the alternative computation would overwrite it.
         auto savedLastRoute = std::move(m_lastRoute);
@@ -575,7 +581,8 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
           // DistanceBiased cap, so the tighter heuristic is only valid without attached guides.
           m_estimator->SetStrategy(OtherStrategy(m_activeStrategy), !m_guides.IsAttached() /* tightHeuristicAllowed */);
         }
-        altCode = DoCalculateRoute(checkpoints, startDirection, delegate, altRoute);
+        altCode = DoCalculateRoute(checkpoints, startDirection, delegate,
+                                   std::make_shared<AStarProgress>(activeEnd /* begin */), altRoute);
       }
     }
   }
@@ -589,6 +596,11 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
                  e.what()));
     return RouterResultCode::InternalError;
   }
+
+  // A cancelled calculation can have another code, e.g. if only its alternative route or the next checkpoint is not
+  // found because of the cancellation.
+  if (delegate.IsCancelled())
+    return RouterResultCode::Cancelled;
 
   if (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings)
   {
@@ -765,7 +777,8 @@ void IndexRouter::AddGuidesOsmConnectionsToGraphStarter(size_t checkpointIdxFrom
 }
 
 RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                               RouterDelegate const & delegate, Route & route)
+                                               RouterDelegate const & delegate,
+                                               std::shared_ptr<AStarProgress> const & progress, Route & route)
 {
   m_lastRoute.reset();
 
@@ -794,7 +807,6 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
   std::unique_ptr<IndexGraphStarter> starter;
 
-  auto progress = std::make_shared<AStarProgress>();
   double const checkpointsLength = checkpoints.GetSummaryLengthBetweenPointsMeters();
 
   PointsOnEdgesSnapping snapping(*this, *graph);
@@ -887,6 +899,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
     AStarSubProgress subProgress(mercator::ToLatLon(startCheckpoint), mercator::ToLatLon(finishCheckpoint),
                                  contributionCoef);
+    AStarProgress const progressBefore = *progress;
     progress->AppendSubProgress(subProgress);
     SCOPE_GUARD(eraseProgress, [&progress]() { progress->PushAndDropLastSubProgress(); });
 
@@ -908,9 +921,9 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
       ++snappingVariants;
       LOG(LINFO, ("Route not found from/to an isolated graph cluster, snapping variant", snappingVariants));
-      // The subroute is not passed, so don't count its progress.
+      // The subroute is not passed, so don't count its progress. The next variant starts it again.
       eraseProgress.release();
-      progress->DropLastSubProgress();
+      *progress = progressBefore;
       continue;
     }
 
@@ -992,32 +1005,46 @@ RouterResultCode IndexRouter::CalculateSubroute(Checkpoints const & checkpoints,
   UNREACHABLE();
 }
 
+namespace
+{
+using JointsAlgorithm = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+
+/// \note There is no length limit, because only the transit has it, see SetupAlgorithmMode().
+JointsAlgorithm::Result FindJointPath(IndexGraphStarter & starter, Segment const & beg, Segment const & end,
+                                      RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
+                                      RoutingResult<Segment, RouteWeight> & result)
+{
+  using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
+  JointsStarter jointStarter(starter, beg, end);
+
+  using Visitor = JunctionVisitor<JointsStarter>;
+  JointsAlgorithm::Params<Visitor> params(jointStarter, jointStarter.GetStartJoint(), jointStarter.GetFinishJoint(),
+                                          delegate.GetCancellable(),
+                                          Visitor(jointStarter, delegate, kVisitPeriod, progress));
+
+  RoutingResult<JointSegment, RouteWeight> route;
+  auto const code = JointsAlgorithm().FindPathBidirectional(params, route);
+  if (code == JointsAlgorithm::Result::OK)
+  {
+    result.m_path = jointStarter.ReconstructPath(route.m_path);
+    result.m_distance = route.m_distance;
+  }
+  return code;
+}
+}  // namespace
+
 RouterResultCode IndexRouter::CalculateSubrouteJointsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
                                                           std::shared_ptr<AStarProgress> const & progress,
                                                           std::vector<Segment> & subroute)
 {
-  using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
-  JointsStarter jointStarter(starter, starter.GetStartSegment(), starter.GetFinishSegment());
-
-  using Visitor = JunctionVisitor<JointsStarter>;
-  Visitor visitor(jointStarter, delegate, kVisitPeriod, progress);
-
-  using Vertex = JointsStarter::Vertex;
-  using Edge = JointsStarter::Edge;
-  using Weight = JointsStarter::Weight;
-
-  AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor, AStarLengthChecker> params(
-      jointStarter, jointStarter.GetStartJoint(), jointStarter.GetFinishJoint(), delegate.GetCancellable(),
-      std::move(visitor), AStarLengthChecker(starter));
-
-  RoutingResult<Vertex, Weight> routingResult;
-  RouterResultCode const result = FindPath<Vertex, Edge, Weight>(params, {} /* mwmIds */, routingResult);
-
+  RoutingResultT routingResult;
+  auto const result = ConvertResult<JointSegment, JointEdge, RouteWeight>(
+      FindJointPath(starter, starter.GetStartSegment(), starter.GetFinishSegment(), delegate, progress, routingResult));
   if (result != RouterResultCode::NoError)
     return result;
 
   LOG(LINFO, ("Result route weight:", routingResult.m_distance));
-  subroute = jointStarter.ReconstructPath(routingResult.m_path);
+  subroute = std::move(routingResult.m_path);
   return result;
 }
 
@@ -1064,6 +1091,46 @@ void CollapseForward_ReverseLoops(std::vector<Segment> & path)
       ++i;
   }
 }
+
+struct LeapsCandidate
+{
+  std::vector<Segment> m_path;
+  RouteWeight m_distance;
+  // Without the legs from the start and to the finish.
+  RouteWeight m_midWeight;
+};
+
+/// Heuristic to reduce the number of candidates: moves the best of |routes|. A route is taken if it has a new border
+/// road at the start or at the finish, and this road is one of the first *2* ones of its highway category at this end.
+/// https://github.com/organicmaps/organicmaps/issues/2998
+/// https://github.com/organicmaps/organicmaps/issues/3625
+/// @param[in,out] routes Sorted by weight. The first one is always taken.
+std::vector<LeapsCandidate> TakeCandidates(IndexGraphStarter const & starter, std::vector<LeapsCandidate> & routes)
+{
+  // Check Germany_Italy_Malcesine test when changing this constant.
+  static size_t constexpr kMaxRoadsOfCategory = 2;
+
+  // Use Feature's index as a key: 0 - end vertex of the first edge; 1 - beg vertex of the last edge.
+  std::set<uint32_t> keys[2];
+  std::array<size_t, static_cast<size_t>(HighwayCategory::Count)> counts[2]{};
+
+  std::vector<LeapsCandidate> candidates, others;
+  for (auto & r : routes)
+  {
+    Segment const * be[] = {&r.m_path[1], &r.m_path[r.m_path.size() - 2]};
+    // Both ends are checked always: a border road is counted once in its category at its end.
+    bool isCandidate = false;
+    for (uint8_t idx = 0; idx < 2; ++idx)
+      if (keys[idx].insert(be[idx]->GetFeatureId()).second &&
+          ++counts[idx][static_cast<size_t>(starter.GetHighwayCategory(*be[idx]))] <= kMaxRoadsOfCategory)
+        isCandidate = true;
+    (isCandidate ? candidates : others).push_back(std::move(r));
+  }
+  routes = std::move(others);
+
+  LOG(LINFO, ("Filtered candidates count =", candidates.size()));
+  return candidates;
+}
 }  // namespace
 
 RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const & checkpoints, size_t subrouteIdx,
@@ -1077,8 +1144,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   using Weight = LeapsGraph::Weight;
 
   // Get cross-mwm routes-candidates.
-  std::vector<RoutingResultT> candidates;
-  std::vector<RouteWeight> candidateMidWeights;
+  // |routes| are the other ones, in case all the candidates are rejected.
+  std::vector<LeapsCandidate> candidates, routes;
 
   {
     LeapsGraph leapsGraph(starter, MwmHierarchyHandler(m_numMwmIds, m_countryParentNameGetterFn));
@@ -1088,7 +1155,6 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
     SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
     progress->AppendSubProgress(leapsProgress);
 
-    // No need to call CheckLength in cross-mwm routine, thus we avoid calling GetRoadGeometry().
     using Visitor = JunctionVisitor<LeapsGraph>;
     AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor> params(
         leapsGraph, leapsGraph.GetStartSegment(), leapsGraph.GetFinishSegment(), delegate.GetCancellable(),
@@ -1104,17 +1170,10 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
     params.m_onlyBackwardReachesFinal = true;
 
     // Use Feature's index as a key to avoid multiple vertices with the same feature but a bit different segment.
-    using EdgeKeyT = std::array<uint32_t, 2>;
-    std::vector<RoutingResultT> routes;
-    std::set<EdgeKeyT> edges;
     std::set<uint32_t> keys[2];  // 0 - end vertex of the first edge; 1 - beg vertex of the last edge
-
-    auto const getBegEnd = [](RoutingResultT const & r) -> EdgeKeyT
-    {
-      size_t const pathSize = r.m_path.size();
-      ASSERT_GREATER(pathSize, 2, ());
-      return {r.m_path[1].GetFeatureId(), r.m_path[pathSize - 2].GetFeatureId()};
-    };
+    // But keep the routes through all these segments: a road can cross the border several times, and maybe only one of
+    // its crossings is connected with the start or with the finish.
+    std::set<std::pair<Segment, Segment>> edges;
 
     /// @todo Looks like there is no big deal in this constant due to the bidirectional search.
     /// But still Zalau -> Tiburg lasts 2 minutes, so set some reasonable timeout.
@@ -1125,13 +1184,15 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
     using AlgoT = AStarAlgorithm<Vertex, Edge, Weight>;
     auto const result = AlgoT().FindPathBidirectionalEx(params, [&](RoutingResultT && route)
     {
-      // Take unique routes by key vertices.
-      auto const be = getBegEnd(route);
-      if (edges.insert(be).second)
+      size_t const pathSize = route.m_path.size();
+      ASSERT_GREATER(pathSize, 2, ());
+      Segment const & beg = route.m_path[1];
+      Segment const & end = route.m_path[pathSize - 2];
+      if (edges.emplace(beg, end).second)
       {
-        keys[0].insert(be[0]);
-        keys[1].insert(be[1]);
-        routes.push_back(std::move(route));
+        keys[0].insert(beg.GetFeatureId());
+        keys[1].insert(end.GetFeatureId());
+        routes.push_back({std::move(route.m_path), route.m_distance, {}});
       }
 
       // Stop if got needed number of vertices.
@@ -1146,65 +1207,18 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
       return ConvertResult<Vertex, Edge, Weight>(result);
 
     std::sort(routes.begin(), routes.end(),
-              [](RoutingResultT const & l, RoutingResultT const & r) { return l.m_distance < r.m_distance; });
+              [](LeapsCandidate const & l, LeapsCandidate const & r) { return l.m_distance < r.m_distance; });
 
-    // Additional heuristic to reduce number of candidates.
-    // Group candidates by category and accept no more than *2* routes of each.
-    // https://github.com/organicmaps/organicmaps/issues/2998
-    // https://github.com/organicmaps/organicmaps/issues/3625
-    class HighwayCategoryChecker
+    candidates = TakeCandidates(starter, routes);
+
+    // The weights are taken from the cross-mwm graph before the purge below.
+    for (auto * container : {&candidates, &routes})
     {
-      IndexGraphStarter const & m_starter;
-      std::array<uint8_t, static_cast<uint8_t>(HighwayCategory::Unknown)> m_curr, m_upper;
-
-    public:
-      HighwayCategoryChecker(IndexGraphStarter const & starter) : m_starter(starter)
+      for (auto & c : *container)
       {
-        // Check Germany_Italy_Malcesine test when changing this constants.
-        // 2 - max number of leaps candidates per highway category.
-        // Total number of candidates will be definitely less than 2 * size(HighwayCategory).
-        m_curr.fill(0);
-        m_upper.fill(2);
+        CollapseForward_ReverseLoops(c.m_path);
+        c.m_midWeight = leapsGraph.CalcMiddleCrossMwmWeight(c.m_path);
       }
-      bool operator()(Segment const & seg)
-      {
-        HighwayCategory const cat = m_starter.GetHighwayCategory(seg);
-        if (cat == HighwayCategory::Unknown)
-          return false;
-
-        uint8_t const idx = static_cast<uint8_t>(cat);
-        ASSERT_LESS(idx, m_curr.size(), ());
-        return ++m_curr[idx] <= m_upper[idx];
-      }
-    };
-
-    keys[0].clear();
-    keys[1].clear();
-    HighwayCategoryChecker checkers[2] = {starter, starter};
-
-    for (auto & r : routes)
-    {
-      Segment const * be[] = {&r.m_path[1], &r.m_path[r.m_path.size() - 2]};
-      for (uint8_t idx = 0; idx < 2; ++idx)
-      {
-        if (keys[idx].insert(be[idx]->GetFeatureId()).second && checkers[idx](*be[idx]))
-        {
-          uint8_t const nextIdx = (idx + 1) % 2;
-          keys[nextIdx].insert(be[nextIdx]->GetFeatureId());
-          checkers[nextIdx](*be[nextIdx]);
-
-          candidates.push_back(std::move(r));
-          break;
-        }
-      }
-    }
-
-    LOG(LINFO, ("Filtered candidates count =", candidates.size()));
-    candidateMidWeights.reserve(candidates.size());
-    for (auto & c : candidates)
-    {
-      CollapseForward_ReverseLoops(c.m_path);
-      candidateMidWeights.push_back(leapsGraph.CalcMiddleCrossMwmWeight(c.m_path));
     }
   }
 
@@ -1212,61 +1226,106 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   // CrossMwmConnector takes a lot of memory with its weights matrix now.
   starter.GetGraph().GetCrossMwmGraph().Purge();
 
+  // The visitor of a short leaps search reports nothing, e.g. when a few roads cross the borders.
+  if (auto const percent = progress->GetPercentToReport())
+    delegate.OnProgress(*percent);
+
   RoutesCalculator calculator(starter, delegate);
-  RoutingResultT const * bestC = nullptr;
 
+  // The border segments, which are not connected with the start or with the finish.
+  std::set<Segment> unreachable;
+  auto const isUnreachable = [&unreachable](LeapsCandidate const & c)
+  { return unreachable.contains(c.m_path[1]) || unreachable.contains(c.m_path[c.m_path.size() - 2]); };
+
+  ASSERT(!candidates.empty(), ());
+  for (bool isFirstBatch = true; !candidates.empty(); isFirstBatch = false)
   {
-    SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
-    progress->AppendSubProgress(AStarSubProgress(kCandidatesStageContribution));
-    // Relative to the stage: 2 legs (from the start and to the finish) for each candidate.
-    double const legContribution = 0.5 / candidates.size();
+    // The candidates which are connected with the start and with the finish, and the weights of their routes.
+    std::vector<std::pair<RouteWeight, LeapsCandidate const *>> connected;
 
-    // Select best candidate by calculating start/end sub-routes and using candidateMidWeights.
-    RouteWeight bestW = GetAStarWeightMax<RouteWeight>();
-    for (size_t i = 0; i < candidates.size(); ++i)
     {
-      auto const & c = candidates[i];
-      LOG(LDEBUG, ("Process leaps:", c.m_distance, c.m_path));
-
-      size_t const sz = c.m_path.size();
-      auto const * r1 = calculator.Calc2Times(c.m_path[0], c.m_path[1], progress, legContribution);
-      auto const * r2 = calculator.Calc2Times(c.m_path[sz - 2], c.m_path[sz - 1], progress, legContribution);
-
-      if (r1 && r2)
+      // The first batch takes the whole share of the stage, so the next ones don't count their progress.
+      progress->AppendSubProgress(
+          AStarSubProgress(isFirstBatch ? kCandidatesStageContribution : kAlmostZeroContribution));
+      SCOPE_GUARD(progressGuard, [&]()
       {
-        RouteWeight const w = r1->m_distance + candidateMidWeights[i] + r2->m_distance;
-        if (w < bestW)
+        if (isFirstBatch)
+          progress->PushAndDropLastSubProgress();
+        else
+          progress->DropLastSubProgress();
+      });
+      // Relative to the stage: 2 legs (from the start and to the finish) for each candidate.
+      double const legContribution = 0.5 / candidates.size();
+
+      // Select best candidate by calculating start/end sub-routes and using their middle weights.
+      for (auto const & c : candidates)
+      {
+        LOG(LDEBUG, ("Process leaps:", c.m_distance, c.m_path));
+
+        // Several candidates of a batch can have the same border segment.
+        if (isUnreachable(c))
         {
-          bestW = w;
-          bestC = &c;
+          calculator.TakeProgressShare(progress, 2 * legContribution);
+          continue;
         }
+
+        size_t const sz = c.m_path.size();
+        auto const * r1 = calculator.Calc2Times(c.m_path[0], c.m_path[1], progress, legContribution);
+        if (!r1)
+        {
+          unreachable.insert(c.m_path[1]);
+          calculator.TakeProgressShare(progress, legContribution);
+          continue;
+        }
+
+        auto const * r2 = calculator.Calc2Times(c.m_path[sz - 2], c.m_path[sz - 1], progress, legContribution);
+        if (!r2)
+        {
+          unreachable.insert(c.m_path[sz - 2]);
+          continue;
+        }
+
+        connected.emplace_back(r1->m_distance + c.m_midWeight + r2->m_distance, &c);
       }
     }
+
+    // The candidates may be not found because of the cancellation.
+    if (delegate.IsCancelled())
+      return RouterResultCode::Cancelled;
+
+    std::stable_sort(connected.begin(), connected.end(),
+                     [](auto const & l, auto const & r) { return l.first < r.first; });
+
+    // Calculate route for the best candidate. The middle of a candidate may be not found, because the leaps search
+    // doesn't know about the avoided roads inside the maps, then try the next one.
+    for (auto const & [weight, candidate] : connected)
+    {
+      // A failed candidate doesn't take the share of the stage, the next one starts it again.
+      progress->AppendSubProgress(AStarSubProgress(1 - kLeapsStageContribution - kCandidatesStageContribution));
+      SCOPE_GUARD(dropProgress, [&progress]() { progress->DropLastSubProgress(); });
+
+      RoutingResultT result;
+      auto const code = ProcessLeapsJoints(candidate->m_path, starter, progress, calculator, result);
+      // The progress report of the last leg can cancel the calculation too.
+      if (code == RouterResultCode::Cancelled || delegate.IsCancelled())
+        return RouterResultCode::Cancelled;
+      if (code == RouterResultCode::NoError)
+      {
+        dropProgress.release();
+        progress->PushAndDropLastSubProgress();
+
+        LOG(LDEBUG, ("Result route weight:", result.m_distance));
+        subroute = std::move(result.m_path);
+        return code;
+      }
+    }
+
+    // No route through these candidates: try the next ones through the other border segments.
+    std::erase_if(routes, isUnreachable);
+    candidates = TakeCandidates(starter, routes);
   }
 
-  SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
-  progress->AppendSubProgress(AStarSubProgress(1 - kLeapsStageContribution - kCandidatesStageContribution));
-
-  if (bestC == nullptr)
-    return RouterResultCode::RouteNotFound;
-
-  // Calculate route for the best candidate.
-  RoutingResultT result;
-  ProcessLeapsJoints(bestC->m_path, starter, progress, calculator, result);
-
-  if (result.Empty())
-    return RouterResultCode::RouteNotFound;
-
-  LOG(LDEBUG, ("Result route weight:", result.m_distance));
-
-  /// @todo This routine is buggy and should be revised, I'm not sure if it's still needed ...
-  /// Russia_UseDonMotorway test coordinates makes valid route until this point, but LeapsPostProcessor
-  /// adds highway=service detour in this coordinates (53.8782154, 38.0483006) instead of keeping "Дон" motorway.
-  //  LeapsPostProcessor leapsPostProcessor(result.m_path, starter);
-  //  subroute = leapsPostProcessor.GetProcessedPath();
-  subroute = std::move(result.m_path);
-
-  return RouterResultCode::NoError;
+  return RouterResultCode::RouteNotFound;
 }
 
 void IndexRouter::SetServiceEndings(FakeEnding const & start, FakeEnding const * finish, WorldGraph & graph)
@@ -1742,58 +1801,61 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
   return true;
 }
 
+void IndexRouter::RoutesCalculator::PushAndReportProgress(ProgressPtrT const & progress) const
+{
+  progress->PushAndDropLastSubProgress();
+  if (auto const percent = progress->GetPercentToReport())
+    m_delegate.OnProgress(*percent);
+}
+
+void IndexRouter::RoutesCalculator::TakeProgressShare(ProgressPtrT const & progress, double progressCoef) const
+{
+  progress->AppendSubProgress(AStarSubProgress(progressCoef));
+  PushAndReportProgress(progress);
+}
+
 IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc(Segment const & beg, Segment const & end,
                                                                         ProgressPtrT const & progress,
                                                                         double progressCoef)
 {
-  // The callers handle a cancelled search like a not found route, and go on with the next one.
+  // Don't start a new search after the cancellation. The callers tell it from a not found route by IsCancelled().
   if (m_delegate.IsCancelled())
     return nullptr;
 
-  auto const [it, inserted] = m_cache.try_emplace(std::pair{beg, end});
-  auto & res = it->second;
+  // The route from the cache takes its share of the progress too.
+  std::pair const key(beg, end);
+  if (auto const it = m_cache.find(key); it != m_cache.end())
+  {
+    TakeProgressShare(progress, progressCoef);
+    return &it->second;
+  }
 
-  // The route from the cache takes its share of the progress too. The failed one doesn't, because it can be retried.
+  // The other variants and candidates of the route ask for a not found leg again, and its search is the longest
+  // one: it visits everything reachable.
+  std::tuple const failedKey(beg, end, m_starter.GetMode());
+  if (m_failed.contains(failedKey))
+    return nullptr;
+
   progress->AppendSubProgress({m_starter.GetPoint(beg, true), m_starter.GetPoint(end, true), progressCoef});
   // The calculation can throw, e.g. MwmDataSource does it when the route build is cancelled.
   SCOPE_GUARD(dropProgress, [&progress]() { progress->DropLastSubProgress(); });
 
-  if (inserted)
+  LOG(LDEBUG, ("Calculating sub-route:", beg, end));
+  RoutingResultT res;
+  auto const code = FindJointPath(m_starter, beg, end, m_delegate, progress, res);
+  if (code != JointsAlgorithm::Result::OK)
   {
-    LOG(LDEBUG, ("Calculating sub-route:", beg, end));
-
-    using JointsStarter = IndexGraphStarterJoints<IndexGraphStarter>;
-    JointsStarter jointStarter(m_starter, beg, end);
-
-    using Vertex = JointsStarter::Vertex;
-    using Edge = JointsStarter::Edge;
-    using Weight = JointsStarter::Weight;
-
-    using Visitor = JunctionVisitor<JointsStarter>;
-    AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor, AStarLengthChecker> params(
-        jointStarter, jointStarter.GetStartJoint(), jointStarter.GetFinishJoint(), m_delegate.GetCancellable(),
-        Visitor(jointStarter, m_delegate, kVisitPeriod, progress), AStarLengthChecker(m_starter));
-
-    RoutingResult<JointSegment, RouteWeight> route;
-    using AlgoT = AStarAlgorithm<Vertex, Edge, Weight>;
-
-    if (AlgoT().FindPathBidirectional(params, route) != AlgoT::Result::OK)
-    {
-      m_cache.erase(it);
-      return nullptr;
-    }
-
-    LOG(LDEBUG, ("Sub-route weight:", route.m_distance));
-
-    res.m_path = jointStarter.ReconstructPath(route.m_path);
-    res.m_distance = route.m_distance;
+    // A cancelled search says nothing about the leg.
+    if (code == JointsAlgorithm::Result::NoPath)
+      m_failed.insert(failedKey);
+    return nullptr;
   }
+  LOG(LDEBUG, ("Sub-route weight:", res.m_distance));
+  CHECK(!res.Empty(), ());
 
   dropProgress.release();
-  progress->PushAndDropLastSubProgress();
-
-  CHECK(!res.Empty(), ());
-  return &res;
+  PushAndReportProgress(progress);
+  return &m_cache.emplace(key, std::move(res)).first->second;
 }
 
 IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc2Times(Segment const & beg, Segment const & end,
@@ -1809,6 +1871,8 @@ IndexRouter::RoutingResultT const * IndexRouter::RoutesCalculator::Calc2Times(Se
   {
     m_starter.GetGraph().SetMode(WorldGraphMode::Joints);
     r = Calc(beg, end, progress, progressCoef);
+    if (r == nullptr)
+      TakeProgressShare(progress, progressCoef);
   }
   return r;
 }
@@ -1824,10 +1888,6 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
   ASSERT(input.size() % 2 == 0, ());
 
   WorldGraph & worldGraph = starter.GetGraph();
-
-  // For all leaps except the first leap which connects start to mwm exit in LeapsOnly mode we need
-  // to drop first segment of the leap because we already have its twin from the previous mwm.
-  bool dropFirstSegment = false;
 
   // While route building in LeapOnly mode we estimate start to mwm exit distance. This estimation may
   // be incorrect and it causes appearance of unneeded loops: route goes from start to wrongly selected mwm exit,
@@ -1880,29 +1940,47 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
         return calculator.Calc(input[start], input[end], progress, contribCoef);
       };
 
-      std::vector<std::vector<Segment>> paths;
-      size_t prevStart = std::numeric_limits<size_t>::max();
+      // The views of the cached legs, |calculator| keeps them.
+      std::vector<std::span<Segment const>> paths;
       auto const tryBuildRoute = [&](size_t start, size_t end, WorldGraphMode mode)
       {
         auto const * res = runAStarAlgorithm(start, end, mode);
         if (res)
         {
-          auto const & subroute = res->m_path;
-          CHECK(!subroute.empty(), ());
-
-          /// @todo How it's possible when prevStart == start ?
-          if (start == prevStart && !paths.empty())
-            paths.pop_back();
-
-          auto begIter = subroute.cbegin();
-          if (dropFirstSegment)
-            ++begIter;
-          paths.emplace_back(begIter, subroute.cend());
-
-          dropFirstSegment = true;
-          prevStart = start;
+          std::span<Segment const> path = res->m_path;
+          if (start > 0)
+          {
+            // The enter is the twin of the exit from the previous mwm, or an adjacent segment of the same road, see
+            // CrossMwmConnector::GetTransition().
+            Segment const & exit = input[start - 1];
+            Segment const & enter = input[start];
+            if (enter.GetSegmentIdx() == exit.GetSegmentIdx())
+            {
+              path = path.subspan(1);
+            }
+            else if (enter.IsForward() == (enter.GetSegmentIdx() < exit.GetSegmentIdx()))
+            {
+              // The enter is passed before the exit, so the legs overlap. Join them at the point between these two
+              // segments: the next leg can turn away there.
+              ASSERT(!paths.empty(), ());
+              path = path.subspan(1);
+              Segment const exitCopy(enter.GetMwmId(), enter.GetFeatureId(), exit.GetSegmentIdx(), exit.IsForward());
+              if (auto & prev = paths.back(); !prev.empty() && prev.back() == exit)
+              {
+                prev = prev.first(prev.size() - 1);
+              }
+              else if (!path.empty() && path[0] == exitCopy)
+              {
+                // The start is projected on the exit, so the previous leg ends with its part. Keep this part and drop
+                // the whole exit from the next leg.
+                path = path.subspan(1);
+              }
+            }
+            // Otherwise the enter is the next segment after the exit: nothing to drop.
+          }
+          paths.push_back(path);
         }
-        else
+        else if (!calculator.IsCancelled())
         {
           // This may happen when "Avoid roads option" is enabled.
           // Cross-mwm LeapsGraph returns paths regardless of this option.
@@ -1913,6 +1991,7 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
         return res;
       };
 
+      bool isFound = true;
       size_t lastPrev = 0;
       RouteWeight currentWeight = GetAStarWeightZero<RouteWeight>();
       RouteWeight lastWeight = currentWeight;
@@ -1939,22 +2018,25 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
         RoutingResultT const * res = nullptr;
         if (res = tryBuildRoute(prev, next, WorldGraphMode::JointSingleMwm); !res)
         {
+          if (calculator.IsCancelled())
+            return RouterResultCode::Cancelled;
+
           // As written above, it may happen when "Avoid option" is enabled.
           // Possibile recover here is to shift |prev| and |next| to skip this "bad" MWM, and build a new
           // (mode = Joints) route (via several MWMs).
           // https://github.com/organicmaps/organicmaps/issues/5695
 
           /// @todo Anyway, this _recovering_ is a crutch. Should compare result.m_distance on caller side
-          /// and call ProcessLeapsJoints for the next candidates (not for the "best" only).
+          /// and call ProcessLeapsJoints for the next candidates also when the "best" one is found.
           /// "Cross MWMs" together with "Avoid options" doesn't guarantee a best route, because
           /// cross-mwm graph keeps only _clean_ (no any avoids) weights.
 
           if (prev > 0)
           {
+            // Replace the previous leg.
             prev = lastPrev;
             currentWeight = lastWeight;
-            if (prev == 0)
-              dropFirstSegment = false;
+            paths.pop_back();
           }
 
           if (next + 2 > finishLeapStart)
@@ -1963,7 +2045,14 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
             next += 2;
 
           if (res = tryBuildRoute(prev, next, WorldGraphMode::Joints); !res)
-            return RouterResultCode::RouteNotFound;
+          {
+            if (calculator.IsCancelled())
+              return RouterResultCode::Cancelled;
+
+            // Another variant may skip the bad leg.
+            isFound = false;
+            break;
+          }
         }
 
         lastPrev = prev;
@@ -1972,6 +2061,9 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
 
         currentWeight += res->m_distance;
       }
+
+      if (!isFound)
+        continue;
 
       // Update final result if new route is better.
       LOG(LDEBUG, ("Got a route:", startLeapEnd, finishLeapStart, currentWeight));
@@ -1990,7 +2082,7 @@ RouterResultCode IndexRouter::ProcessLeapsJoints(std::vector<Segment> const & in
       }
     }
 
-  return RouterResultCode::NoError;
+  return result.Empty() ? RouterResultCode::RouteNotFound : RouterResultCode::NoError;
 }
 
 RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments, base::Cancellable const & cancellable,

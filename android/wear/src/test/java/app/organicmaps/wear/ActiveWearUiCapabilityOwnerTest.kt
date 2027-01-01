@@ -38,6 +38,16 @@ class ActiveWearUiCapabilityOwnerTest {
     }
 
     @Test
+    fun failedInitialRemovalImmediatelyAppliesPendingActivation() {
+        owner.deactivate(this)
+        owner.activate(this)
+        assertEquals(false, pending.single().active)
+
+        pending.removeAt(0).complete(false)
+        assertEquals(true, pending.single().active)
+    }
+
+    @Test
     fun failedTaskCanRetryWithoutLosingConsumer() {
         owner.activate(this)
         pending.removeAt(0).complete(false)

@@ -1,6 +1,6 @@
 Organic Maps on nopea ja yksityiskohtainen offline-kartta ja GPS-navigointisovellus matkustamiseen, vaelluksille, retkeilyyn ja pyöräilyseikkailuihin. Suunnittele, tuo ja tallenna reittejä sekä nauti sujuvasta navigoinnista ilman internetiä tai akun nopeaa tyhjenemistä. Tutki paikkoja ja navigoi turvallisesti ulkoillessasi ja matkustaessasi ympäri maailmaa. Sovellus tarjoaa rajattomat karttalataukset ja kahden viikon välein tulevat päivitykset. Rakennettu OpenStreetMapin pohjalle, vapaaehtoisten luoma, yksityisyyttä kunnioittava, 100 % offline ja täysin ilmainen.
 
-OFFLINE: Sovellus toimii 100 % offline-tilassa — myös haku ja navigointi. Voit selata karttaa ja navigoida ilman internetiä, mikä säästää mobiilidataa ja roaming-maksuja. Ja ilman taustalla siirrettäviä tietoja akku kestää paljon pidempään.
+OFFLINE: Sovellus toimii 100 % offline-tilassa — myös haku ja navigointi. Voit selata karttaa ja navigoida ilman internetiä, mikä säästää mobiilidataa ja roaming-maksuja.
 
 NOPEA: Zoomaus, haku ja reittilaskenta toimivat huomattavan nopeasti.
 
@@ -15,6 +15,8 @@ TÄRKEIMMÄT OMINAISUUDET
 PAIKKOJEN HAKU: Hae osoitteella, nimellä tai kategoriasta. Löydä miljoonia POI-kohteita ja katso tietoja, kuten aukioloajat, Wikipedia-artikkelit, esteettömyys ja paljon muuta.
 
 GPS-NAVIGOINTI: Nauti ääniopastetusta navigoinnista. Luo kävely-, vaellus-, pyöräily- ja ajoreittejä — myös kaupunkien ja maiden välillä sekä useilla välipisteillä. Löydä parhaat reitit metroon ja työmatkoille. Android Auto on tuettu.
+
+WEAR OS: Seuraa puhelimesi reittiohjeita kellostasi.
 
 VAELLUS- JA PYÖRÄREITIT MAAILMAN YMPÄRI: Ota käyttöön erityiset karttatasot nähdäksesi suositut vaellus- ja pyöräilyreitit kaikkialla maailmassa. Näe värilliset pyörä- ja MTB-reitit sekä viralliset vaellusreitit.
 

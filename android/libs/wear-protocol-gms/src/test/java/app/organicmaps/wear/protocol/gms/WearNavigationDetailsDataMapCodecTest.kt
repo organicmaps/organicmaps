@@ -4,6 +4,7 @@ import app.organicmaps.wear.protocol.WearDistance
 import app.organicmaps.wear.protocol.WearDistanceUnit
 import app.organicmaps.wear.protocol.WearNavigationData
 import app.organicmaps.wear.protocol.WearNavigationDetails
+import app.organicmaps.wear.protocol.WearTurn
 import com.google.android.gms.wearable.DataMap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +20,8 @@ class WearNavigationDetailsDataMapCodecTest {
                 nextStreet = "Rue Victor Hugo",
                 remainingDistance = WearDistance("4.2", WearDistanceUnit.KILOMETERS),
                 remainingTimeSeconds = 1080,
+                turn = WearTurn.ROUNDABOUT,
+                roundaboutExit = 2,
             )
         val dataMap = DataMap()
 
@@ -42,6 +45,8 @@ class WearNavigationDetailsDataMapCodecTest {
                 nextStreet = "Rue Victor Hugo",
                 remainingDistance = WearDistance("4.2", WearDistanceUnit.KILOMETERS),
                 remainingTimeSeconds = 1080,
+                turn = WearTurn.ROUNDABOUT,
+                roundaboutExit = 2,
             ),
         )
 
@@ -52,6 +57,8 @@ class WearNavigationDetailsDataMapCodecTest {
         assertEquals("4.2", dataMap.getString("remaining_distance_value"))
         assertEquals("KILOMETERS", dataMap.getString("remaining_distance_unit"))
         assertEquals(1080, dataMap.getInt("remaining_time_seconds", -1))
+        assertEquals("ROUNDABOUT", dataMap.getString("turn"))
+        assertEquals(2, dataMap.getInt("roundabout_exit", -1))
     }
 
     @Test
@@ -165,6 +172,34 @@ class WearNavigationDetailsDataMapCodecTest {
         )
 
         assertEquals(0, WearNavigationDetailsDataMapCodec.decode(dataMap)?.remainingTimeSeconds)
+    }
+
+    @Test
+    fun unknownTurnDecodesAsAbsent() {
+        val dataMap = versionedDataMap()
+        dataMap.putString(WearNavigationData.KEY_TURN, "TELEPORT")
+        dataMap.putString(WearNavigationData.KEY_NEXT_STREET, "Rue Victor Hugo")
+
+        assertEquals(
+            WearNavigationDetails(nextStreet = "Rue Victor Hugo"),
+            WearNavigationDetailsDataMapCodec.decode(dataMap),
+        )
+    }
+
+    @Test
+    fun roundaboutWithoutExitNumberOmitsExit() {
+        val dataMap = DataMap()
+
+        WearNavigationDetailsDataMapCodec.encode(
+            dataMap,
+            WearNavigationDetails(turn = WearTurn.ROUNDABOUT, roundaboutExit = 0),
+        )
+
+        assertFalse(dataMap.containsKey(WearNavigationData.KEY_ROUNDABOUT_EXIT))
+        assertEquals(
+            WearNavigationDetails(turn = WearTurn.ROUNDABOUT),
+            WearNavigationDetailsDataMapCodec.decode(dataMap),
+        )
     }
 
     @Test

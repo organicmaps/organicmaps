@@ -89,7 +89,7 @@ public:
     RemoveCustomFeatures,
     SetTrackedFeatures,
     SetPostprocessStaticTextures,
-    SetPosteffectEnabled,
+    SetAntialiasingEnabled,
     RunFirstLaunchAnimation,
     UpdateMetalines,
     PostUserEvent,

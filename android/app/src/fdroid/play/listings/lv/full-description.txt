@@ -1,6 +1,6 @@
 Organic Maps ir ātra un detalizēta bezsaistes karšu un GPS navigācijas lietotne ceļojumiem, pārgājieniem, trekingam un riteņbraukšanas piedzīvojumiem. Plānojiet, importējiet un ierakstiet maršrutus un izbaudiet vienmērīgu navigāciju, neiztērējot bateriju vai interneta pieslēgumu. Izpētiet vietas un droši orientējieties savos āra piedzīvojumos un ceļojumos visā pasaulē. Lietotne piedāvā neierobežotu karšu lejupielādi un divreiz mēnesī atjauninājumus. Balstīta uz OpenStreetMap, veidota brīvprātīgo, privātuma prioritāte, 100% bezsaistē un pilnīgi bez maksas.
 
-<b>BEZSAISTĒ:</b> Lietotne darbojas 100% bezsaistē — ieskaitot meklēšanu un navigāciju. Jūs varat izpētīt karti un orientēties bez interneta savienojuma, ietaupot mobilos datus un viesabonēšanas maksu. Ar fona datu pārsūtīšanu nav jāuztraucas, un jūsu baterija kalpo daudz ilgāk.
+<b>BEZSAISTĒ:</b> Lietotne darbojas 100% bezsaistē — ieskaitot meklēšanu un navigāciju. Jūs varat izpētīt karti un orientēties bez interneta savienojuma, ietaupot mobilos datus un viesabonēšanas maksu.
 
 <b>DETALIZĒTI UN ATJAUNINĀTI:</b> Kartes ir bagātas ar detaļām un tiek atjauninātas divreiz mēnesī, atspoguļojot reālos apstākļus. Atšķirībā no daudzām labi zināmām konkurentu lietotnēm, tās ietver ēku nosaukumus, soliņus, pārgājienu takas un citu noderīgu informāciju.
 
@@ -11,6 +11,8 @@ Organic Maps ir ātra un detalizēta bezsaistes karšu un GPS navigācijas lieto
 <b>IZPĒTĪT VIETAS:</b> Meklējiet pēc adreses, nosaukuma vai kategorijas, atklājiet miljoniem POI un skatiet detalizētu informāciju, piemēram, darba laiku, Wikipedia rakstus, pieejamību ratiņkrēsliem un citas noderīgas detaļas.
 
 <b>GPS NAVIGĀCIJA:</b> Izbaudiet balss vadītu, soli pa solim navigāciju. Izveidojiet pastaigu, pārgājienu, riteņbraukšanas vai braukšanas maršrutus — tostarp maršrutus starp pilsētām, valstīm un vairākiem kontrolpunktiem. Atrodiet labākos maršrutus metro braucieniem un ikdienas pārvietošanās vajadzībām. Atbalstīts Android Auto.
+
+<b>WEAR OS:</b> Sekojiet tālruņa norādēm savā pulkstenī.
 
 <b>PĀRGĀJIENU UN RITEŅBRAUKŠANAS TAKAS NO VISAS PASAULES:</b> Ieslēdziet īpašus kartes slāņus, lai atklātu populāras pārgājienu un riteņbraukšanas takas visā pasaulē, visas no OpenStreetMap. Pārslēdzieties starp slāņiem, lai redzētu krāsainas velosipēdu un MTB takas, kā arī oficiālās pārgājienu takas.
 

@@ -13,15 +13,18 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
+import app.organicmaps.base.BaseMwmFragment;
+import app.organicmaps.util.WindowInsetUtils.ScrollableContentInsetsListener;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.List;
 
-public class StorageProfilesFragment extends BaseSettingsFragment
-    implements StorageProfilesAdapter.Listener, StorageProfilesManager.ProfilesUpdatedListener
+public class StorageProfilesFragment
+    extends BaseMwmFragment implements StorageProfilesAdapter.Listener, StorageProfilesManager.ProfilesUpdatedListener
 {
   private StorageProfilesAdapter mAdapter;
   private View mListContainer;
@@ -29,12 +32,6 @@ public class StorageProfilesFragment extends BaseSettingsFragment
   private TextView mEmptyView;
   private TextView mToggleAllBtn;
   private ItemTouchHelper mItemTouchHelper;
-
-  @Override
-  protected int getLayoutRes()
-  {
-    return R.layout.fragment_storage_profiles;
-  }
 
   @Override
   public void onStart()
@@ -86,7 +83,7 @@ public class StorageProfilesFragment extends BaseSettingsFragment
   @Override
   public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState)
   {
-    View root = super.onCreateView(inflater, container, savedInstanceState);
+    View root = inflater.inflate(R.layout.fragment_storage_profiles, container, false);
 
     mListContainer = root.findViewById(R.id.list_container);
     mRecyclerView = root.findViewById(R.id.profiles_list);
@@ -110,6 +107,8 @@ public class StorageProfilesFragment extends BaseSettingsFragment
             v
             -> ((SettingsActivity) requireActivity())
                    .stackFragment(StorageProfileEditFragment.class, getString(R.string.add_storage_profile), null));
+
+    ViewCompat.setOnApplyWindowInsetsListener(root, new ScrollableContentInsetsListener(root));
 
     updateUiState();
     return root;
@@ -183,6 +182,7 @@ public class StorageProfilesFragment extends BaseSettingsFragment
       mToggleAllBtn.setTextColor(color);
     }
   }
+
   private boolean hasAnyAutoSyncProfile(@NonNull List<StorageProfile> profiles)
   {
     for (StorageProfile profile : profiles)
@@ -365,11 +365,5 @@ public class StorageProfilesFragment extends BaseSettingsFragment
                            })
         .setNegativeButton(R.string.cancel, null)
         .show();
-  }
-
-  @Override
-  public boolean onBackPressed()
-  {
-    return false;
   }
 }

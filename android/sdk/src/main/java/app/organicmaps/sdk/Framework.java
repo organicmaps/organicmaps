@@ -6,15 +6,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.Size;
 import androidx.annotation.UiThread;
-import app.organicmaps.sdk.api.ParsedRoutingData;
-import app.organicmaps.sdk.api.ParsedSearchRequest;
-import app.organicmaps.sdk.api.RequestType;
 import app.organicmaps.sdk.bookmarks.data.DistanceAndAzimut;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.products.ProductsConfig;
 import app.organicmaps.sdk.routing.FollowTrackResult;
 import app.organicmaps.sdk.routing.FollowedTrackInfo;
 import app.organicmaps.sdk.routing.JunctionInfo;
+import app.organicmaps.sdk.routing.RouteAltitudeData;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingInfo;
@@ -189,12 +187,6 @@ public class Framework
     }
   }
 
-  public static native void nativeClearApiPoints();
-
-  @NonNull
-  public static native @RequestType int nativeParseAndSetApiUrl(String url);
-  public static native ParsedRoutingData nativeGetParsedRoutingData();
-
   // Custom raster background tiles (Settings -> Background Map tiles).
   public static native void nativeSetBackgroundTiles(boolean enabled, @NonNull String url, int cacheSizeMB,
                                                      int areaOpacityPct);
@@ -207,13 +199,6 @@ public class Framework
   public static native int nativeGetBackgroundTilesCacheSizeMB();
   public static native boolean nativeIsBackgroundTilesEnabled();
   public static native int nativeGetBackgroundTilesAreaOpacity();
-  public static native ParsedSearchRequest nativeGetParsedSearchRequest();
-  public static native @Nullable String nativeGetParsedAppName();
-  public static native @Nullable String nativeGetParsedOAuth2Code();
-  @Nullable
-  @Size(2)
-  public static native double[] nativeGetParsedCenterLatLon();
-  public static native @Nullable String nativeGetParsedBackUrl();
 
   /**
    * Clears the current map selection. Returns {@code true} only when restoring a previous transit-route selection;
@@ -316,7 +301,7 @@ public class Framework
    * distances, including the ones passed to {@link #nativeRouteSetElevationActivePoint}, count from the track start.
    */
   @Nullable
-  public static native app.organicmaps.sdk.routing.RouteAltitudeData nativeGetRouteAltitudeData();
+  public static native RouteAltitudeData nativeGetRouteAltitudeData();
 
   /**
    * Marks the route point at the given distance on the map. Ignored while a place page is open: it owns the selection.

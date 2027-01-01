@@ -29,6 +29,7 @@ public:
   size_t GetNumSubroutes() const { return m_points.size() - 1; }
   bool IsFinished() const { return m_passedIdx >= GetNumSubroutes(); }
 
+  /// \returns the length of the way which is not passed yet.
   double GetSummaryLengthBetweenPointsMeters() const;
 
   void PassNextPoint();

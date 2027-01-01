@@ -50,6 +50,18 @@ Files: 3party/zlib-ng/*
 Copyright: 1995-2024, Jean-loup Gailly and Mark Adler
 License: Zlib
 
+Files: 3party/zstd/*
+Copyright: Meta Platforms, Inc. and affiliates
+License: BSD-3-Clause
+
+Files: 3party/zstd/lib/common/xxhash.*
+Copyright: Yann Collet - Meta Platforms, Inc
+License: BSD-3-Clause
+
+Files: 3party/zstd/lib/dictBuilder/divsufsort.*
+Copyright: 2003-2008, Yuta Mori
+License: MIT
+
 Files: 3party/open-location-code/*
 Copyright: 2015-2024, Doug Rinckes and others
            2015-2024, Google (Alphabet Inc)

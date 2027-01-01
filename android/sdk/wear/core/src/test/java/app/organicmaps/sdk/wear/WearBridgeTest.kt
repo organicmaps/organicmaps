@@ -14,10 +14,11 @@ class WearBridgeTest {
         WearBridge.publishNavigating(true)
         WearBridge.publishDetails(WearNavigationDetails(nextStreet = "Rue Victor Hugo"))
         WearBridge.invalidateDetails()
+        WearBridge.republishMode()
         WearBridge.publishNavigating(false)
 
         assertEquals(
-            listOf("NAVIGATION", "Rue Victor Hugo", "invalidated", "NORMAL"),
+            listOf("NAVIGATION", "Rue Victor Hugo", "invalidated", "republished", "NORMAL"),
             events,
         )
     }
@@ -44,6 +45,10 @@ class WearBridgeTest {
 
         override fun invalidateDetails() {
             events += "invalidated"
+        }
+
+        override fun republishMode() {
+            events += "republished"
         }
     }
 }

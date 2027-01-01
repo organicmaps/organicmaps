@@ -29,6 +29,10 @@ namespace routing
 ///
 /// Works for: |kMaxStep| * N. Where N it is path's length.
 /// Thus it is O(N), but we should not increase |kMaxStep| much.
+///
+/// @todo Not used now: it's buggy and should be revised, if it's still needed. The route of Russia_UseDonMotorway test
+/// is valid without it, but it adds highway=service detour in (53.8782154, 38.0483006) instead of keeping "Дон"
+/// motorway.
 class LeapsPostProcessor
 {
 public:

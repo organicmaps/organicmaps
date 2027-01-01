@@ -2,6 +2,6 @@
 <resources>
 
     <!-- SECTION: Strings for downloading map from search -->
-    <string name="common_check_internet_connection_dialog">Zəhmət olmasa cihazınızın internetə qoşulduğundan əmin olun.</string>
+    <string name="common_check_internet_connection_dialog">Cihazınızın internetə qoşulduğundan əmin olun.</string>
     <string name="downloader_no_space_title">Kifayət qədər yer yoxdur</string>
 </resources>

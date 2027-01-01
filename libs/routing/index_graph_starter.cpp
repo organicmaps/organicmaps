@@ -117,7 +117,7 @@ LatLonWithAltitude const & IndexGraphStarter::GetRouteJunction(std::vector<Segme
   return GetJunction(segments[pointIndex], false);
 }
 
-ms::LatLon const & IndexGraphStarter::GetPoint(Segment const & segment, bool front) const
+ms::LatLon IndexGraphStarter::GetPoint(Segment const & segment, bool front) const
 {
   return GetJunction(segment, front).GetLatLon();
 }
@@ -507,20 +507,14 @@ void IndexGraphStarter::ConnectLoopToGuideSegments(FakeVertex const & loop, Segm
   m_fake.ConnectLoopToGuideSegments(loop, realSegment, realFrom, realTo, partsOfReal);
 }
 
-HighwayCategory IndexGraphStarter::GetHighwayCategory(Segment seg) const
+HighwayCategory IndexGraphStarter::GetHighwayCategory(Segment const & seg) const
 {
-  if (IsFakeSegment(seg))
-  {
-    Segment real;
-    if (m_fake.FindReal(seg, real))
-      seg = real;
-    else
-      return HighwayCategory::Unknown;
-  }
+  ASSERT(!IsFakeSegment(seg), (seg));
 
   auto const hwType = m_graph.GetIndexGraph(seg.GetMwmId()).GetRoadGeometry(seg.GetFeatureId()).GetHighwayType();
+  // E.g. highway=path with motorcar=yes.
   if (!hwType)
-    return HighwayCategory::Unknown;
+    return HighwayCategory::Minor;
 
   switch (*hwType)
   {

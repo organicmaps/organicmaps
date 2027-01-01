@@ -2,6 +2,8 @@
 
 #include "routing/base/astar_progress.hpp"
 
+#include <vector>
+
 namespace routing_test
 {
 using namespace routing;
@@ -59,6 +61,26 @@ UNIT_TEST(RangeCheckTest)
   TEST_EQUAL(progress.UpdateProgress(finish, finish), AStarProgress::kMaxPercent, ());
 
   progress.PushAndDropLastSubProgress();
+}
+
+// The finished stages are reported too, and their small shares are not lost.
+UNIT_TEST(AStarProgress_ReportFinishedStages)
+{
+  AStarProgress progress;
+  TEST(!progress.GetPercentToReport(), ());
+
+  std::vector<double> reported;
+  for (size_t i = 0; i < 10; ++i)
+  {
+    progress.AppendSubProgress(AStarSubProgress(0.004 /* contributionCoef */));
+    progress.PushAndDropLastSubProgress();
+    if (auto const percent = progress.GetPercentToReport())
+      reported.push_back(*percent);
+    TEST(!progress.GetPercentToReport(), ());
+  }
+
+  TEST_EQUAL(reported.size(), 5, (reported));
+  TEST_ALMOST_EQUAL_ABS(reported.back(), 0.04 * AStarProgress::kMaxPercent, 1e-9, ());
 }
 
 UNIT_TEST(BidirectedAStarProgressCheck)

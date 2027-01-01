@@ -330,15 +330,11 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
 
   private void onTtsActionClicked()
   {
-    switch (TtsPlayer.getState())
-    {
-    case READY_ON:
-    case READY_OFF: TtsPlayer.setEnabled(!TtsPlayer.isEnabled()); return;
-    case UNAVAILABLE:
-    case NEEDS_LANGUAGE: showVoiceUnavailableToast(); return;
-    default:
-      // INITIALIZING — transient, silent.
-    }
+    final TtsPlayer.State state = TtsPlayer.getState();
+    if (state.isReady())
+      TtsPlayer.setEnabled(state == TtsPlayer.State.READY_OFF);
+    else if (state != TtsPlayer.State.INITIALIZING)
+      showVoiceUnavailableToast();
   }
 
   // The car can't open phone settings, so surface the recovery hint as a toast.

@@ -15,9 +15,13 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
 import androidx.core.view.MenuProvider;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.Lifecycle;
 import app.organicmaps.R;
+import app.organicmaps.base.BaseMwmFragment;
 import app.organicmaps.sdk.bookmarks.data.BookmarkCategory;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -29,7 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class StorageProfileEditFragment extends BaseSettingsFragment
+public class StorageProfileEditFragment extends BaseMwmFragment
 {
   public static final String ARG_PROFILE_ID = "profile_id";
   public static final String ARG_READ_ONLY = "read_only";
@@ -59,24 +63,21 @@ public class StorageProfileEditFragment extends BaseSettingsFragment
   private com.google.android.material.button.MaterialButton mTestConnectionBtn;
 
   @Override
-  protected int getLayoutRes()
-  {
-    return R.layout.fragment_storage_profile_edit;
-  }
-
-  @Override
   public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState)
   {
-    View root = super.onCreateView(inflater, container, savedInstanceState);
+    View root = inflater.inflate(R.layout.fragment_storage_profile_edit, container, false);
 
     View scrollContainer = root.findViewById(R.id.scroll_container);
     if (scrollContainer != null)
     {
+      final int baseStartPadding = scrollContainer.getPaddingStart();
+      final int baseTopPadding = scrollContainer.getPaddingTop();
+      final int baseEndPadding = scrollContainer.getPaddingEnd();
       final int baseBottomPadding = scrollContainer.getPaddingBottom();
-      androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scrollContainer, (v, windowInsets) -> {
-        androidx.core.graphics.Insets imeInsets = windowInsets.getInsets(
-            androidx.core.view.WindowInsetsCompat.Type.ime() | androidx.core.view.WindowInsetsCompat.Type.systemBars());
-        v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), baseBottomPadding + imeInsets.bottom);
+      ViewCompat.setOnApplyWindowInsetsListener(scrollContainer, (v, windowInsets) -> {
+        Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.ime() | WindowInsetsCompat.Type.systemBars());
+        v.setPaddingRelative(baseStartPadding + insets.left, baseTopPadding + insets.top, baseEndPadding + insets.right,
+                             baseBottomPadding + insets.bottom);
         return windowInsets;
       });
     }
@@ -430,11 +431,5 @@ public class StorageProfileEditFragment extends BaseSettingsFragment
 
     StorageProfilesManager.getInstance().save(profile);
     requireActivity().getOnBackPressedDispatcher().onBackPressed();
-  }
-
-  @Override
-  public boolean onBackPressed()
-  {
-    return false;
   }
 }
