@@ -1,10 +1,10 @@
 #include "routing/regions_router.hpp"
 
+#include "routing/base/astar_algorithm.hpp"
 #include "routing/dummy_world_graph.hpp"
 #include "routing/index_graph_starter.hpp"
 #include "routing/junction_visitor.hpp"
 #include "routing/regions_sparse_graph.hpp"
-#include "routing/routing_helpers.hpp"
 
 #include "geometry/mercator.hpp"
 
@@ -21,20 +21,7 @@ RegionsRouter::RegionsRouter(CountryFileGetterFn const & countryFileGetter, std:
   CHECK(m_countryFileGetterFn, ());
 }
 
-template <typename Vertex, typename Edge, typename Weight>
-RouterResultCode RegionsRouter::ConvertResult(typename AStarAlgorithm<Vertex, Edge, Weight>::Result result) const
-{
-  switch (result)
-  {
-  case AStarAlgorithm<Vertex, Edge, Weight>::Result::NoPath: return RouterResultCode::RouteNotFound;
-  case AStarAlgorithm<Vertex, Edge, Weight>::Result::Cancelled: return RouterResultCode::Cancelled;
-  case AStarAlgorithm<Vertex, Edge, Weight>::Result::OK: return RouterResultCode::NoError;
-  }
-  UNREACHABLE();
-}
-
-RouterResultCode RegionsRouter::CalculateSubrouteNoLeapsMode(IndexGraphStarter & starter,
-                                                             std::vector<Segment> & subroute)
+bool RegionsRouter::CalculateSubrouteNoLeapsMode(IndexGraphStarter & starter, std::vector<Segment> & subroute)
 {
   using Vertex = IndexGraphStarter::Vertex;
   using Edge = IndexGraphStarter::Edge;
@@ -44,9 +31,8 @@ RouterResultCode RegionsRouter::CalculateSubrouteNoLeapsMode(IndexGraphStarter &
   uint32_t constexpr kVisitPeriod = 40;
   Visitor visitor(starter, m_delegate, kVisitPeriod);
 
-  AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor, AStarLengthChecker> params(
-      starter, starter.GetStartSegment(), starter.GetFinishSegment(), m_delegate.GetCancellable(), std::move(visitor),
-      AStarLengthChecker(starter));
+  AStarAlgorithm<Vertex, Edge, Weight>::Params<Visitor> params(
+      starter, starter.GetStartSegment(), starter.GetFinishSegment(), m_delegate.GetCancellable(), std::move(visitor));
 
   params.m_badReducedWeight = [](Weight const & reduced, Weight const & current)
   {
@@ -59,14 +45,11 @@ RouterResultCode RegionsRouter::CalculateSubrouteNoLeapsMode(IndexGraphStarter &
   RoutingResult<Vertex, Weight> routingResult;
 
   AStarAlgorithm<Vertex, Edge, Weight> algorithm;
-  RouterResultCode const result =
-      ConvertResult<Vertex, Edge, Weight>(algorithm.FindPathBidirectional(params, routingResult));
-
-  if (result != RouterResultCode::NoError)
-    return result;
+  if (algorithm.FindPathBidirectional(params, routingResult) != AStarAlgorithm<Vertex, Edge, Weight>::Result::OK)
+    return false;
 
   subroute = std::move(routingResult.m_path);
-  return RouterResultCode::NoError;
+  return true;
 }
 
 void RegionsRouter::Do()
@@ -76,7 +59,7 @@ void RegionsRouter::Do()
   auto sparseGraph = std::make_shared<RegionsSparseGraph>(m_countryFileGetterFn, m_numMwmIds, m_dataSource);
   sparseGraph->LoadRegionsSparseGraph();
 
-  std::unique_ptr<WorldGraph> graph = std::make_unique<DummyWorldGraph>();
+  DummyWorldGraph graph;
 
   for (size_t i = 0; i < m_checkpoints.GetNumSubroutes(); ++i)
   {
@@ -92,17 +75,12 @@ void RegionsRouter::Do()
       return;
 
     IndexGraphStarter subrouteStarter(*startFakeEnding, *finishFakeEnding, 0 /* fakeNumerationStart */,
-                                      false /* isStartSegmentStrictForward */, *graph);
-
-    subrouteStarter.GetGraph().SetMode(WorldGraphMode::NoLeaps);
+                                      false /* isStartSegmentStrictForward */, graph);
 
     subrouteStarter.SetRegionsGraphMode(sparseGraph);
 
     std::vector<Segment> subroute;
-
-    auto const result = CalculateSubrouteNoLeapsMode(subrouteStarter, subroute);
-
-    if (result != RouterResultCode::NoError)
+    if (!CalculateSubrouteNoLeapsMode(subrouteStarter, subroute))
       return;
 
     for (auto const & s : subroute)
