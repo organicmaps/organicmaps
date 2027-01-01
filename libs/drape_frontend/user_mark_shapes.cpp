@@ -811,6 +811,7 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
 
   m2::RectD const tileRect = tileKey.GetWrappedDataRect();
   double const pixelToGlobalScale = GetScreenScale(tileKey.m_zoomLevel);
+  double const globalToPixelScale = 1.0 / pixelToGlobalScale;
 
   source.ForEachUniqueTrack(tileKey.m_zoomLevel, renderParams, [&](UserLineRenderParams const & renderInfo)
   {
@@ -855,7 +856,7 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
       arrows.m_placementLength = kTrackArrowLength * vs * arrowScale;
       arrows.m_maxPathDeviation = 0.5f * (trackWidth - arrowHeight);
       arrows.m_searchRadius = kTrackArrowSearchRadius * vs;
-      arrows.m_baseGtoPScale = 1.0 / pixelToGlobalScale;
+      arrows.m_baseGtoPScale = globalToPixelScale;
     }
     auto const & lineLayers = selected ? selectedLayers : renderInfo.m_layers;
 
@@ -880,7 +881,7 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
         {
           LineViewParams params;
           params.m_tileCenter = tileRect.Center();
-          params.m_baseGtoPScale = 1.0f;
+          params.m_baseGtoPScale = globalToPixelScale;
           params.m_cap = dp::RoundCap;
           params.m_join = dp::RoundJoin;
           params.m_color = layer.m_color;

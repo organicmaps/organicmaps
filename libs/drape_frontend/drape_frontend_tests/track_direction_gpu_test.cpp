@@ -403,3 +403,15 @@ UNIT_TEST(SelectedTrackTranslucentLayersGpuTest)
          ("Selected tracks use their original RGB colors without tinting", background));
   }
 }
+
+UNIT_TEST(TrackTurnNextToTileEdgeIsKeptAtHighZoomsGpuTest)
+{
+  using namespace track_direction_gpu_test;
+  // Import and recording leave no vertices closer than the MWM point accuracy in a track, but clipping does:
+  // the tile starts at x = -1024 on zoom 19, which leaves 2.25 pixels of the first side before the turn.
+  TestTrack const track{.m_pathInPixels = {{-1040, 0}, {-1022, 0}, {-1022, 16}},
+                        .m_layers = {{dp::Color::Blue(), 2.0f, 0.0f}}};
+  auto const image = RenderTracks("Track turn next to a tile edge", 2048, 40, {track}, {.m_zoom = 19});
+  // On the second side, which a line from the tile edge to its end misses.
+  TEST_EQUAL(image.pixel(2, 15), QColor(Qt::blue).rgba(), ());
+}
