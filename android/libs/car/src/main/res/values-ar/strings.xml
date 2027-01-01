@@ -13,8 +13,6 @@
     <string name="close">إغلاق</string>
     <string name="download">تنزيل</string>
     <string name="download_resources">قبل البدء في استخدام التطبيق، يرجى تنزيل خريطة نظرة عامة على العالم على جهازك.\nسيستخدم %s من مساحة التخزين.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">الإشارات المرجعية</string>
     <!-- Settings button in system menu -->
     <string name="settings">الإعدادات</string>
 

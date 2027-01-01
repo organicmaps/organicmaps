@@ -13,8 +13,6 @@
     <string name="close">Zamknij</string>
     <string name="download">Pobierz</string>
     <string name="download_resources">Przed rozpoczęciem prosimy o pobranie ogólnej mapy świata na urządzenie.\nWymaga to %s danych.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Zakładki</string>
     <!-- Settings button in system menu -->
     <string name="settings">Ustawienia</string>
 

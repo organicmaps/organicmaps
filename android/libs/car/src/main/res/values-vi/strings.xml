@@ -13,8 +13,6 @@
     <string name="close">Đóng</string>
     <string name="download">Tải xuống</string>
     <string name="download_resources">Trước khi bạn bắt đầu, hãy để chúng tôi tải bản đồ thế giới vào thiết bị của bạn.\nBản đồ này cần %s dữ liệu.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Đánh dấu</string>
     <!-- Settings button in system menu -->
     <string name="settings">Thiết lập</string>
 

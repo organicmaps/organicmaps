@@ -13,8 +13,6 @@
     <string name="close">Sulge</string>
     <string name="download">Laadi alla</string>
     <string name="download_resources">Enne rakenduse kasutamise alustamist luba meil laadida seadmesse alla maailma üldkaart. \nSee kasutab %s mälumahtu.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Järjehoidjad</string>
     <!-- Settings button in system menu -->
     <string name="settings">Seadistused</string>
 

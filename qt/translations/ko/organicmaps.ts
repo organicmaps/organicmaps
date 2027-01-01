@@ -539,15 +539,15 @@
 <source>Walking</source>
 <translation>도보</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
 <translation>유료 도로</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
 <translation>비포장 도로</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>여객선 횡단길</translation>
 </message>

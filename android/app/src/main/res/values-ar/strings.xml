@@ -70,8 +70,6 @@
     <string name="add_new_set">إضافة قائمة جديدة</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">اسم قائمة الإشارات المرجعية</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">الإشارات المرجعية</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">الإشارات المرجعية والمسارات</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">فندق</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">سياحة</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">تسلية</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">صراف آلي</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">شرطة</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">إعادة تدوير</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">ماء</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">منشآت للمنازل المتنقلة</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">بيانات خريطة الشارع المفتوحة: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">هل أنت متأكد أنك تريد تسجيل الخروج من حساب OpenStreetMap الخاص بك؟</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">المسارات</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">المناطق</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">لا يوجد اسم</string>
     <!-- Length of track in cell that describes route -->
@@ -684,15 +674,6 @@
     <string name="avoid_motorways">تجنب الطريق السريع</string>
     <string name="unable_to_calc_alert_title">لا يمكن حساب الطريق</string>
     <string name="unable_to_calc_alert_subtitle">نأسف، لم نعثر على الطريق ربما بسبب الخيارات التي قمت بتحديدها. يرجى تغيير الإعدادات والمحاولة مجددًا.</string>
-    <string name="toll_road">طريق برسوم مرور</string>
-    <string name="unpaved_road">طريق غير معبد</string>
-    <string name="ferry_crossing">استخدام عبّارة</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">درج</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">بوابة</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">حاجز بوابة</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">نعم</string>
     <!-- A generic "No" button in dialogs -->
@@ -721,12 +702,6 @@
     <string name="by_date">حسب التاريخ</string>
     <!-- Android -->
     <string name="by_name">بالاسم</string>
-    <string name="week_ago_sorttype">منذ أسبوع</string>
-    <string name="month_ago_sorttype">منذ شهر</string>
-    <string name="moremonth_ago_sorttype">منذ أكثر من شهر</string>
-    <string name="moreyear_ago_sorttype">منذ أكثر من سنة</string>
-    <string name="near_me_sorttype">قريب مني</string>
-    <string name="others_sorttype">أخرى</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">تعذر بدء الملاحة. يرجى المحاولة مرة أخرى.</string>
     <!-- Failed planning route message in navigation view -->
@@ -741,22 +716,7 @@
     <string name="placepage_replace_stop">استبدال التوقف</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">طعام</string>
-    <string name="tourist_places">أماكن سياحية</string>
-    <string name="museums">متاحف</string>
-    <string name="parks">حدائق</string>
-    <string name="swim_places">سباحة</string>
-    <string name="mountains">جبال</string>
-    <string name="animals">حيوانات</string>
-    <string name="hotels">فنادق</string>
-    <string name="buildings">أبنية</string>
-    <string name="money">نقود</string>
-    <string name="shops">متاجر</string>
-    <string name="parkings">مواقف سيارات</string>
-    <string name="fuel_places">محطات وقود</string>
-    <string name="medicine">دواء</string>
     <string name="search_in_the_list">ابحث في القائمة</string>
-    <string name="religious_places">أماكن دينية</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">تحديد</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

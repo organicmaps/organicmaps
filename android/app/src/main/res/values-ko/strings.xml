@@ -70,8 +70,6 @@
     <string name="add_new_set">새로운 목록 추가</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">집합 이름을 즐겨찾기에 추가</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">북마크</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">북마크 및 트랙</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">호텔</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">관광</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">엔터테인먼트</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ATM</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">경찰</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">재활용</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">물</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">RV용</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMap 데이터: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">오픈스트리트맵 계정에서 로그아웃하시겠습니까?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">트랙</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">구역</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">이름 없음</string>
     <!-- Length of track in cell that describes route -->
@@ -665,15 +655,6 @@
     <string name="avoid_motorways">고속도로 피하기</string>
     <string name="unable_to_calc_alert_title">루트를 계산할 수 없습니다</string>
     <string name="unable_to_calc_alert_subtitle">아쉽게도 귀하가 정의한 옵션으로는 루트를 찾을 수가 없습니다. 설정을 바꾸신다음 다시 시도해주세요</string>
-    <string name="toll_road">유료 도로</string>
-    <string name="unpaved_road">비포장 도로</string>
-    <string name="ferry_crossing">여객선 횡단길</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">계단</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">게이트</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">차량차단기</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">네</string>
     <!-- A generic "No" button in dialogs -->
@@ -702,12 +683,6 @@
     <string name="by_date">날짜 별</string>
     <!-- Android -->
     <string name="by_name">이름별</string>
-    <string name="week_ago_sorttype">일주일 전</string>
-    <string name="month_ago_sorttype">한달 전</string>
-    <string name="moremonth_ago_sorttype">한달 그 이상 전</string>
-    <string name="moreyear_ago_sorttype">1년 그 이상 전</string>
-    <string name="near_me_sorttype">나와 가까운 곳</string>
-    <string name="others_sorttype">기타</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">내비게이션을 시작할 수 없습니다. 다시 시도해 주세요.</string>
     <!-- Failed planning route message in navigation view -->
@@ -722,22 +697,7 @@
     <string name="placepage_replace_stop">교체 중지</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">음식</string>
-    <string name="tourist_places">명소</string>
-    <string name="museums">박물관</string>
-    <string name="parks">공원</string>
-    <string name="swim_places">수영</string>
-    <string name="mountains">산</string>
-    <string name="animals">동물원</string>
-    <string name="hotels">호텔</string>
-    <string name="buildings">빌딩</string>
-    <string name="money">돈</string>
-    <string name="shops">상점</string>
-    <string name="parkings">주차장</string>
-    <string name="fuel_places">주유소</string>
-    <string name="medicine">의료</string>
     <string name="search_in_the_list">리스트에서 검색</string>
-    <string name="religious_places">종교적 장소</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">선택</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

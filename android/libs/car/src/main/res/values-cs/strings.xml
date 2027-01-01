@@ -13,8 +13,6 @@
     <string name="close">Zavřít</string>
     <string name="download">Stáhnout</string>
     <string name="download_resources">Ještě než začnete, bude třeba stáhnout obecnou mapu světa.\nZabere to %s.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Záložky</string>
     <!-- Settings button in system menu -->
     <string name="settings">Nastavení</string>
 

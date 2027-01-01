@@ -13,8 +13,6 @@
     <string name="close">Funga</string>
     <string name="download">Pakua</string>
     <string name="download_resources">Kabla ya kuanza kutumia programu, tafadhali pakua ramani ya muhtasari wa dunia kwenye kifaa chako.  Itatumia %s ya hifadhi.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Alamisho</string>
     <!-- Settings button in system menu -->
     <string name="settings">Mipangilio</string>
 

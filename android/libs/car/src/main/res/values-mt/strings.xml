@@ -13,8 +13,6 @@
     <string name="close">Ġħalaq</string>
     <string name="download">Niżżel</string>
     <string name="download_resources">Qabel ma tibda tuża l-applikazzjoni, niżżel il-mappa ġenerali tad-dinja fuq l-apparat. \nDan ser juża %s ta\' storage.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Werrejja</string>
     <!-- Settings button in system menu -->
     <string name="settings">Settings</string>
 

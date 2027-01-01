@@ -70,8 +70,6 @@
     <string name="add_new_set">Yeni siyahı əlavə et</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Əlfəcin siyahısının adı</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Əlfəcinlər</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Əlfəcinlər və treklər</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Otel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Görməli yerlər</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Əyləncə</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Bankomat</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Polis</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Təkrar emal</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Su</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Avtokarvan xidmətləri</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMap məlumatları: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">OpenStreetMap hesabınızdan çıxmaq istədiyinizə əminsinizmi?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Treklər</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Sahələr</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Ad yoxdur</string>
     <!-- Length of track in cell that describes route -->
@@ -668,15 +658,6 @@
     <string name="avoid_motorways">Avtomagistrallardan yayın</string>
     <string name="unable_to_calc_alert_title">Marşrutu hesablamaq mümkün deyil</string>
     <string name="unable_to_calc_alert_subtitle">Marşrut tapılmadı. Buna marşrut tənzimləmələri və ya OpenStreetMap məlumatlarının natamam olması səbəb ola bilər. Tənzimləmələri dəyişib yenidən cəhd edin.</string>
-    <string name="toll_road">Ödənişli yol</string>
-    <string name="unpaved_road">Örtüksüz yol</string>
-    <string name="ferry_crossing">Bərə keçidi</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Pilləkənlər</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Darvaza</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Şlaqbaum</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Bəli</string>
     <!-- A generic "No" button in dialogs -->
@@ -705,12 +686,6 @@
     <string name="by_date">Tarixə görə</string>
     <!-- Android -->
     <string name="by_name">Ada görə</string>
-    <string name="week_ago_sorttype">Bir həftə əvvəl</string>
-    <string name="month_ago_sorttype">Bir ay əvvəl</string>
-    <string name="moremonth_ago_sorttype">Bir aydan çox əvvəl</string>
-    <string name="moreyear_ago_sorttype">Bir ildən çox əvvəl</string>
-    <string name="near_me_sorttype">Yaxınlığımda</string>
-    <string name="others_sorttype">Digərləri</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Naviqasiyaya başlamaq mümkün olmadı. Yenidən cəhd edin.</string>
     <!-- Failed planning route message in navigation view -->
@@ -725,22 +700,7 @@
     <string name="placepage_replace_stop">Dayanacağı əvəz et</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Qida</string>
-    <string name="tourist_places">Görməli yerlər</string>
-    <string name="museums">Muzeylər</string>
-    <string name="parks">Parklar</string>
-    <string name="swim_places">Üzgüçülük</string>
-    <string name="mountains">Dağlar</string>
-    <string name="animals">Heyvanlar</string>
-    <string name="hotels">Otellər</string>
-    <string name="buildings">Binalar</string>
-    <string name="money">Pul</string>
-    <string name="shops">Mağazalar</string>
-    <string name="parkings">Dayanacaqlar</string>
-    <string name="fuel_places">Yanacaqdoldurma məntəqələri</string>
-    <string name="medicine">Tibb</string>
     <string name="search_in_the_list">Siyahıda axtar</string>
-    <string name="religious_places">Dini yerlər</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Seç</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

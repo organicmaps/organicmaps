@@ -781,9 +781,9 @@
 "avoid_motorways" = "หลีกเลี่ยงมอเตอร์เวย์";
 "unable_to_calc_alert_title" = "ไม่สามารถคำนวณเส้นทาง";
 "unable_to_calc_alert_subtitle" = "ขออภัย เราไม่สามารถค้นหาเส้นทาง โดยสาเหตุอาจมาจากทางเลือกที่คุณกำหนดไว้ โปรดเปลี่ยนการตั้งค่าทางเลือกและลองใหม่อีกครั้ง";
-"toll_road" = "ถนนแบบเสียค่าผ่านทาง";
-"unpaved_road" = "ถนนดิน";
-"ferry_crossing" = "เรือข้ามฟาก";
+"road_warning_toll" = "ถนนแบบเสียค่าผ่านทาง";
+"road_warning_unpaved" = "ถนนดิน";
+"road_warning_ferry" = "เรือข้ามฟาก";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "บันได";

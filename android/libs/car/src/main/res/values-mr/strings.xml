@@ -13,8 +13,6 @@
     <string name="close">बंद</string>
     <string name="download">डाउनलोड करा</string>
     <string name="download_resources">ऍपचा वापर सुरू करण्यापूर्वी, आम्हाला तुमच्या उपकरणावर जगाचा सामान्य नकाशा डाउनलोड करण्याची परवानगी द्या.\nते %s जागा वापरेल.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">खूणपत्रे</string>
     <!-- Settings button in system menu -->
     <string name="settings">सेटिंग</string>
 

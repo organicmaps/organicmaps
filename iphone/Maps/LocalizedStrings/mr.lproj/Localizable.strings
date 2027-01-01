@@ -781,9 +781,9 @@
 "avoid_motorways" = "मोटरवे टाळा";
 "unable_to_calc_alert_title" = "मार्गाची गणना करण्यात अक्षम";
 "unable_to_calc_alert_subtitle" = "दुर्दैवाने, आम्ही मार्ग शोधू शकलो नाही. ह्याचे कारण कदाचित तुम्ही निवडलेले पर्याय असावे. कृपया सेटिंग बदला आणि पुन्हा प्रयत्न करा.";
-"toll_road" = "टोल मार्ग";
-"unpaved_road" = "कच्चे मार्ग";
-"ferry_crossing" = "जल मार्ग";
+"road_warning_toll" = "टोल मार्ग";
+"road_warning_unpaved" = "कच्चे मार्ग";
+"road_warning_ferry" = "जल मार्ग";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "पायऱ्या";

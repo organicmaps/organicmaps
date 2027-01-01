@@ -13,8 +13,6 @@
     <string name="close">بستن</string>
     <string name="download">دانلود</string>
     <string name="download_resources">قبل از استفاده از برنامه، اجازه دهید تا ما نقشه جهانی را بر روی موبایل شما دانلود کنیم. \nمقدار %s از حافظه شما اشغال می‌شود.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">نشانک‌ها</string>
     <!-- Settings button in system menu -->
     <string name="settings">تنظیمات</string>
 

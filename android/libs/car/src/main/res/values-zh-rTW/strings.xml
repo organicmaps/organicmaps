@@ -13,8 +13,6 @@
     <string name="close">關閉</string>
     <string name="download">下載</string>
     <string name="download_resources">在您開始使用此應用程式之前，請下載全球地圖到您的裝置。\n它將使用 %s 的儲存空間。</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">書籤</string>
     <!-- Settings button in system menu -->
     <string name="settings">設定</string>
 
