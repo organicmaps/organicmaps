@@ -636,8 +636,6 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
   m_reachedFollowedTrack = m_reachedFollowedTrack && IsTrackRoute();
 
   m_lastResult = result;
-
-  m_speedCameraManager.Reset();
 }
 
 bool RoutingSession::SwapActiveAlternative(size_t idx)
