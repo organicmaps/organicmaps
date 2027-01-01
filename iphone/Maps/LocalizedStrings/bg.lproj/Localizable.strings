@@ -679,7 +679,7 @@
 "bookmarks_create_new_group" = "Създаване на нов списък";
 
 /* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Импортиране на отметки и маршрути";
+"bookmarks_import" = "Импортиране на отметки и пътеки";
 "bookmarks_error_message_share_general" = "Не е възможно споделяне поради грешка в приложението";
 "bookmarks_error_title_share_empty" = "Грешка при споделяне";
 "bookmarks_error_message_share_empty" = "Не може да се споделя празен списък";
@@ -710,7 +710,7 @@
 "change_all_bookmarks_color" = "Промяна на цвета на всички отметки";
 
 /* Button to change the color of all tracks in the current list */
-"change_all_tracks_color" = "Промяна на цвета на всички маршрути";
+"change_all_tracks_color" = "Промяна на цвета на всички пътеки";
 
 /* Menu title for exporting a file in the default KMZ format */
 "export_file" = "Експорт на KMZ";
@@ -1030,7 +1030,7 @@
 "button_layer_outdoor" = "Активен отдих";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Експортиране на всички отметки и следи";
+"bookmarks_export" = "Експортиране на всички отметки и пътеки";
 "drive_through" = "С прозорец за шофьори";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
@@ -1049,13 +1049,13 @@
 "outdoor_seating" = "Места за сядане на открито";
 
 /* Prompt to start recording a track. */
-"start_track_recording" = "Запис на маршрут";
+"start_track_recording" = "Запис на пътека";
 
 /* Prompt for stopping a track recording. */
-"stop_track_recording" = "Спри запис на маршрут";
+"stop_track_recording" = "Спиране на записа на пътеката";
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
-"track_recording_toast_nothing_to_save" = "Маршрутът е празен - няма какво да запазвате";
+"track_recording_toast_nothing_to_save" = "Пътеката е празна - няма какво да запазвате";
 
 /* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
 "edit_area" = "Редактиране на зона";
@@ -1074,19 +1074,19 @@
 "whats_new_auto_update_button_later" = "Ръчно актуализиране по-късно";
 
 /* Delete track button on track edit screen */
-"placepage_delete_track_button" = "Изтриване на маршрут";
+"placepage_delete_track_button" = "Изтриване на пътека";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "Сигурни ли сте, че искате да изтриете този трак?";
+"placepage_delete_track_confirmation_alert_message" = "Сигурни ли сте, че искате да изтриете тази пътека?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "Да се изтрие ли този запис на маршрут?";
+"placepage_delete_track_recording_confirmation_alert_title" = "Да се изтрие ли този запис на пътека?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
 "continue_track_recording" = "Продължи записа";
 
 /* Placeholder for track name input on track edit screen */
-"placepage_track_name_hint" = "Име на песента";
+"placepage_track_name_hint" = "Име на пътеката";
 
 /* move track or bookmark from the list button text */
 "move" = "Преместване";
@@ -1098,10 +1098,10 @@
 "change_color" = "Промяна на цвета";
 
 /* Text for the hiding track. */
-"hide_track" = "Скриване на маршрут";
+"hide_track" = "Скриване на пътека";
 
 /* Text for the showing track. */
-"show_track" = "Показване на маршрут";
+"show_track" = "Показване на пътека";
 
 /* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
 "hide_area" = "Скриване на зона";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Активиране на синхронизацията с iCloud";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "Синхронизацията в iCloud е експериментална функция в процес на разработка. Уверете се, че сте направили резервно копие на всичките си отметки и песни.";
+"enable_icloud_synchronization_message" = "Синхронизацията в iCloud е експериментална функция в процес на разработка. Уверете се, че сте направили резервно копие на всичките си отметки и пътеки.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud е деактивиран";
@@ -1223,7 +1223,7 @@
 "toast_bookmarks_color_changed" = "Цветът на отметките е променен";
 
 /* Toast message shown when track colors are changed in category settings */
-"toast_tracks_color_changed" = "Цветът на маршрутите е променен";
+"toast_tracks_color_changed" = "Цветът на пътеките е променен";
 
 /* Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair */
 "choose_on_map" = "Избери на картата";
@@ -1247,7 +1247,7 @@
 "routing_max_stops_reached" = "Достигнат е максималният брой спирки";
 
 /* Toast shown when saving a planned route as a bookmark track fails */
-"routing_save_route_error" = "Маршрутът не можа да се запази като трак";
+"routing_save_route_error" = "Маршрутът не можа да се запази като пътека";
 
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Преместете и мащабирайте картата, за да позиционирате кръстчето";
@@ -1274,10 +1274,10 @@
 "navigate_track_section_finish" = "Край на участъка";
 
 /* Track start point label. */
-"navigate_track_start" = "Начало на следата";
+"navigate_track_start" = "Начало на пътеката";
 
 /* Track finish point label. */
-"navigate_track_finish" = "Край на следата";
+"navigate_track_finish" = "Край на пътеката";
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
-"track_no_remaining_geometry" = "В тази посока не остава следа. Изберете друга точка.";
+"track_no_remaining_geometry" = "В тази посока не остава пътека. Изберете друга точка.";

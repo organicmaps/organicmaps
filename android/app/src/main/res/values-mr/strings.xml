@@ -857,11 +857,11 @@
     <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
     <string name="track_recording_title">ट्रॅक रेकॉर्डिंग</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
-    <string name="track_recording_toast_nothing_to_save">मार्ग रिकामा आहे - साठवण्यासाठी काहीही नाही</string>
+    <string name="track_recording_toast_nothing_to_save">ट्रॅक रिकामा आहे - साठवण्यासाठी काहीही नाही</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
     <string name="error_no_file_manager_app">फोल्डर निवड संवाद प्रदर्शित करण्यात अक्षम कारण आपल्या डिव्हाइसवर कोणतेही योग्य ॲप स्थापित केलेले नाही. कृपया फाइल व्यवस्थापक ॲप स्थापित करा आणि पुन्हा प्रयत्न करा</string>
     <string name="choose_color">रंग निवडा</string>
-    <string name="edit_track">मार्ग संपादित करा</string>
+    <string name="edit_track">ट्रॅक संपादित करा</string>
     <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
     <string name="edit_area">क्षेत्र संपादित करा</string>
     <string name="uri_open_location_failed">स्थान उघडू शकणारे कोणतेही ॲप स्थापित केलेले नाही</string>
@@ -886,9 +886,9 @@
     <!-- Text for the editing the Track's color button. -->
     <string name="change_color">रंग बदला</string>
     <!-- Text for the hiding track. -->
-    <string name="hide_track">मार्ग लपवा</string>
+    <string name="hide_track">ट्रॅक लपवा</string>
     <!-- Text for the showing track. -->
-    <string name="show_track">मार्ग दाखवा</string>
+    <string name="show_track">ट्रॅक दाखवा</string>
     <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="hide_area">क्षेत्र लपवा</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->

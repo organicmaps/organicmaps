@@ -118,7 +118,7 @@
     <!-- Destination when following a track forwards to the end of a section before a gap. -->
     <string name="navigate_track_section_finish">Край на участъка</string>
     <!-- Track start point label. -->
-    <string name="navigate_track_start">Начало на следата</string>
+    <string name="navigate_track_start">Начало на пътеката</string>
     <!-- Track finish point label. -->
-    <string name="navigate_track_finish">Край на следата</string>
+    <string name="navigate_track_finish">Край на пътеката</string>
 </resources>

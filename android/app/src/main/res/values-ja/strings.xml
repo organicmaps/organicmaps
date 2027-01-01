@@ -588,8 +588,8 @@
         <item quantity="other">%d エリア</item>
     </plurals>
     <plurals name="tracks">
-        <item quantity="one">%d の追跡</item>
-        <item quantity="other">%d件の経路</item>
+        <item quantity="one">%d件のトラック</item>
+        <item quantity="other">%d件のトラック</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">プライバシー</string>
@@ -861,18 +861,18 @@
     <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
     <string name="track_recording_title">トラック記録</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
-    <string name="track_recording_toast_nothing_to_save">ルートが空です - 保存するものがありません</string>
+    <string name="track_recording_toast_nothing_to_save">トラックが空です - 保存するデータがありません</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
     <string name="error_no_file_manager_app">デバイスに適切なアプリがインストールされていないため、フォルダ選択ダイアログを表示できません。ファイルマネージャーアプリをインストールして再度お試しください。</string>
     <string name="choose_color">色を選択</string>
-    <string name="edit_track">ルートを編集</string>
+    <string name="edit_track">トラックを編集</string>
     <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
     <string name="edit_area">エリアを編集</string>
     <string name="uri_open_location_failed">場所を開けるアプリがインストールされていません</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">システムに従う</string>
     <!-- Title of the bottom sheet when sharing the track -->
-    <string name="share_track">シェアトラック</string>
+    <string name="share_track">トラックを共有</string>
     <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
     <string name="delete_item_dialog_title">%sを削除しますか？</string>
     <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
@@ -888,9 +888,9 @@
     <!-- Text for the editing the Track's color button. -->
     <string name="change_color">色を変える</string>
     <!-- Text for the hiding track. -->
-    <string name="hide_track">ルートを非表示</string>
+    <string name="hide_track">トラックを非表示</string>
     <!-- Text for the showing track. -->
-    <string name="show_track">ルートを表示</string>
+    <string name="show_track">トラックを表示</string>
     <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="hide_area">エリアを非表示</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->

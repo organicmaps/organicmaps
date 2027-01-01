@@ -68,9 +68,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d رد</string>
+			<string>%d مسیر</string>
 			<key>other</key>
-			<string>%d رد</string>
+			<string>%d مسیر</string>
 		</dict>
 	</dict>
 

@@ -471,7 +471,7 @@
 <message id="bookmarks_import">
 <extracomment>Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files</extracomment>
 <source>Import Bookmarks and Tracks</source>
-<translation>Importați marcaje și piese</translation>
+<translation>Importați marcaje și trasee</translation>
 </message>
 <message id="please_wait">
 <source>Please wait…</source>

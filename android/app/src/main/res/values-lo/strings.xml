@@ -543,8 +543,8 @@
         <item quantity="other">%d ເຂດ</item>
     </plurals>
     <plurals name="tracks">
-        <item quantity="zero">%d ຕິດຕ່າງໆ</item>
-        <item quantity="other">%d ຕິດຕ່າງໆ</item>
+        <item quantity="zero">%d ເສັ້ນທາງ</item>
+        <item quantity="other">%d ເສັ້ນທາງ</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">ຄວາມເປັນສ່ວນຕົວ</string>

@@ -590,8 +590,8 @@
         <item quantity="other">%d ناحیه</item>
     </plurals>
     <plurals name="tracks">
-        <item quantity="one">%d رد</item>
-        <item quantity="other">%d رد</item>
+        <item quantity="one">%d مسیر</item>
+        <item quantity="other">%d مسیر</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">حریم شخصی</string>

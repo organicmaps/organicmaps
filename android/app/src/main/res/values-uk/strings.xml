@@ -73,7 +73,7 @@
     <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
     <string name="bookmarks">Мітки</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
-    <string name="bookmarks_and_tracks">Мітки та маршрути</string>
+    <string name="bookmarks_and_tracks">Мітки та треки</string>
     <!-- Add bookmark dialog - bookmark name -->
     <string name="name">Назва</string>
     <!-- Editor title above street and house number, duplicates [type.building.address] in types_strings.txt -->
@@ -597,10 +597,10 @@
         <item quantity="other">%d зони</item>
     </plurals>
     <plurals name="tracks">
-        <item quantity="one">%d маршрут</item>
-        <item quantity="few">%d маршрути</item>
-        <item quantity="many">%d маршрутів</item>
-        <item quantity="other">%d маршрутів</item>
+        <item quantity="one">%d трек</item>
+        <item quantity="few">%d треки</item>
+        <item quantity="many">%d треків</item>
+        <item quantity="other">%d треків</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">Приватність</string>

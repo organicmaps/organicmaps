@@ -66,9 +66,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>zero</key>
-			<string>%d ຕິດຕ່າງໆ</string>
+			<string>%d ເສັ້ນທາງ</string>
 			<key>other</key>
-			<string>%d ຕິດຕ່າງໆ</string>
+			<string>%d ເສັ້ນທາງ</string>
 		</dict>
 	</dict>
 

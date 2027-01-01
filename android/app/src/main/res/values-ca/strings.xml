@@ -870,7 +870,7 @@
     <!-- Prompt for stopping a track recording. -->
     <string name="stop_track_recording">Atura l’enregistrament del recorregut</string>
     <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
-    <string name="track_recording_title">Enregistrament de trajecte</string>
+    <string name="track_recording_title">Enregistrament del recorregut</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
     <string name="track_recording_toast_nothing_to_save">El recorregut està buit; no hi ha res a desar</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
@@ -883,7 +883,7 @@
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Segueix el sistema</string>
     <!-- Title of the bottom sheet when sharing the track -->
-    <string name="share_track">Comparteix la pista</string>
+    <string name="share_track">Comparteix el recorregut</string>
     <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
     <string name="delete_item_dialog_title">Esborrar %s?</string>
     <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->

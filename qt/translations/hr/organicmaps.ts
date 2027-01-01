@@ -66,7 +66,7 @@
 <message id="bookmarks_and_tracks">
 <extracomment>&quot;Bookmarks and Tracks&quot; dialog title. Also used in iPhone home screen quick actions.</extracomment>
 <source>Bookmarks and Tracks</source>
-<translation>Zabilješke i putevi</translation>
+<translation>Zabilješke i staze</translation>
 </message>
 <message id="name">
 <extracomment>Add bookmark dialog - bookmark name</extracomment>
@@ -236,7 +236,7 @@
 <message id="tracks_title">
 <extracomment>Title for tracks category in bookmarks manager</extracomment>
 <source>Tracks</source>
-<translation>Putevi</translation>
+<translation>Staze</translation>
 </message>
 <message id="areas_title">
 <extracomment>Title for the section of imported polygon areas (zones or regions) in a bookmark list</extracomment>
@@ -471,7 +471,7 @@
 <message id="bookmarks_import">
 <extracomment>Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files</extracomment>
 <source>Import Bookmarks and Tracks</source>
-<translation>Uvezi zabilješke i puteve</translation>
+<translation>Uvezi zabilješke i staze</translation>
 </message>
 <message id="please_wait">
 <source>Please wait…</source>

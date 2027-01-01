@@ -823,7 +823,7 @@
     <string name="browser_not_available">דפדפן אינטרנט אינו זמין</string>
     <string name="volume">עוצמת שמע</string>
     <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">ייצא את כל הסימניות והרצועות</string>
+    <string name="bookmarks_export">ייצא את כל הסימניות והמסלולים</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">הגדרות סינתזת דיבור במערכת</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->

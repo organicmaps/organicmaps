@@ -64,9 +64,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d ติดตาม</string>
+			<string>%d เส้นทาง</string>
 			<key>other</key>
-			<string>%d ติดตามต่าง ๆ</string>
+			<string>%d เส้นทาง</string>
 		</dict>
 	</dict>
 

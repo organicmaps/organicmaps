@@ -202,7 +202,7 @@
 "done" = "हो गया";
 
 /* Title for tracks category in bookmarks manager */
-"tracks_title" = "पटरियों";
+"tracks_title" = "ट्रैक";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
 "areas_title" = "क्षेत्र";
@@ -679,7 +679,7 @@
 "bookmarks_create_new_group" = "एक नई सूची बनाएं";
 
 /* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "बुकमार्क और सेटिंग्स आयात करें";
+"bookmarks_import" = "बुकमार्क और ट्रैक आयात करें";
 "bookmarks_error_message_share_general" = "एप्लिकेशन त्रुटि के कारण साझा करने में असमर्थ";
 "bookmarks_error_title_share_empty" = "साझा करने में त्रुटि";
 "bookmarks_error_message_share_empty" = "खाली सूची साझा नहीं की जा सकती";
@@ -1055,7 +1055,7 @@
 "stop_track_recording" = "ट्रैक रिकॉर्डिंग रोकें";
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
-"track_recording_toast_nothing_to_save" = "मार्ग खाली है - बचाने के लिए कुछ नहीं";
+"track_recording_toast_nothing_to_save" = "ट्रैक खाली है - सहेजने के लिए कुछ नहीं";
 
 /* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
 "edit_area" = "क्षेत्र संपादित करें";
@@ -1098,10 +1098,10 @@
 "change_color" = "रंग बदलना";
 
 /* Text for the hiding track. */
-"hide_track" = "मार्ग छिपाएँ";
+"hide_track" = "ट्रैक छिपाएँ";
 
 /* Text for the showing track. */
-"show_track" = "मार्ग दिखाएँ";
+"show_track" = "ट्रैक दिखाएँ";
 
 /* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
 "hide_area" = "क्षेत्र छिपाएँ";

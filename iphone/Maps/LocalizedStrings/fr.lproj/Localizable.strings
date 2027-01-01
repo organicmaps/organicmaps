@@ -55,7 +55,7 @@
 "bookmarks" = "Signets";
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
-"bookmarks_and_tracks" = "Signets et parcours";
+"bookmarks_and_tracks" = "Signets et tracés";
 
 /* Add bookmark dialog - bookmark name */
 "name" = "Nom";
@@ -202,7 +202,7 @@
 "done" = "Terminé";
 
 /* Title for tracks category in bookmarks manager */
-"tracks_title" = "Parcours";
+"tracks_title" = "Tracés";
 
 /* Title for the section of imported polygon areas (zones or regions) in a bookmark list */
 "areas_title" = "Zones";
@@ -679,7 +679,7 @@
 "bookmarks_create_new_group" = "Créer une nouvelle liste";
 
 /* Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files */
-"bookmarks_import" = "Importer des signets et des parcours";
+"bookmarks_import" = "Importer des signets et des tracés";
 "bookmarks_error_message_share_general" = "Impossible de partager en raison d'une erreur d'application";
 "bookmarks_error_title_share_empty" = "Erreur de partage";
 "bookmarks_error_message_share_empty" = "Impossible de partager une liste vide";
@@ -1030,7 +1030,7 @@
 "button_layer_outdoor" = "Plein air";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Exporter tous les signets et toutes les pistes";
+"bookmarks_export" = "Exporter tous les signets et tous les tracés";
 "drive_through" = "Au volant";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
@@ -1049,13 +1049,13 @@
 "outdoor_seating" = "Places en terrasse";
 
 /* Prompt to start recording a track. */
-"start_track_recording" = "Enregistrer le trajet";
+"start_track_recording" = "Enregistrer le tracé";
 
 /* Prompt for stopping a track recording. */
-"stop_track_recording" = "Arrêter l'enregistrement de la trace";
+"stop_track_recording" = "Arrêter l'enregistrement du tracé";
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
-"track_recording_toast_nothing_to_save" = "L'itinéraire est vide - il n'y a rien à sauvegarder";
+"track_recording_toast_nothing_to_save" = "Le tracé est vide - il n'y a rien à sauvegarder";
 
 /* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
 "edit_area" = "Modifier la zone";
@@ -1074,13 +1074,13 @@
 "whats_new_auto_update_button_later" = "Mettre à jour manuellement plus tard";
 
 /* Delete track button on track edit screen */
-"placepage_delete_track_button" = "Supprimer la route";
+"placepage_delete_track_button" = "Supprimer le tracé";
 
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Êtes-vous sûr de vouloir supprimer ce tracé ?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "Supprimer cet enregistrement de la trace ?";
+"placepage_delete_track_recording_confirmation_alert_title" = "Supprimer l'enregistrement de ce tracé ?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
 "continue_track_recording" = "Continuer l'enregistrement";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Activer la synchronisation iCloud";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "La synchronisation iCloud est une fonctionnalité expérimentale en cours de développement. Assurez-vous d'avoir fait une sauvegarde de tous vos signets et pistes.";
+"enable_icloud_synchronization_message" = "La synchronisation iCloud est une fonctionnalité expérimentale en cours de développement. Assurez-vous d'avoir fait une sauvegarde de tous vos signets et tracés.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud est désactivé";
@@ -1247,7 +1247,7 @@
 "routing_max_stops_reached" = "Nombre maximal d'arrêts atteint";
 
 /* Toast shown when saving a planned route as a bookmark track fails */
-"routing_save_route_error" = "Impossible d’enregistrer l’itinéraire comme trace";
+"routing_save_route_error" = "Impossible d’enregistrer l’itinéraire comme tracé";
 
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Déplacez et zoomez sur la carte pour positionner la croix";
@@ -1274,10 +1274,10 @@
 "navigate_track_section_finish" = "Fin du tronçon";
 
 /* Track start point label. */
-"navigate_track_start" = "Début de la trace";
+"navigate_track_start" = "Début du tracé";
 
 /* Track finish point label. */
-"navigate_track_finish" = "Fin de la trace";
+"navigate_track_finish" = "Fin du tracé";
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
-"track_no_remaining_geometry" = "Il ne reste plus de trace dans ce sens. Sélectionnez un autre point.";
+"track_no_remaining_geometry" = "Il ne reste plus de tracé dans ce sens. Sélectionnez un autre point.";

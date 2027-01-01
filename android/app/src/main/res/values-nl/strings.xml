@@ -521,7 +521,7 @@
     <string name="editor_share_to_all_dialog_message_2">OpenStreetMap-editors zullen de wijzigingen controleren en contact met u opnemen als ze vragen hebben.</string>
     <string name="navigation_stop_button">Stop</string>
     <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
-    <string name="track_recording">Het spoor opnemen</string>
+    <string name="track_recording">Track wordt opgenomen</string>
     <!-- For the first routing -->
     <string name="accept">Accepteer</string>
     <!-- For the first routing -->
@@ -862,24 +862,24 @@
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Om te voorkomen dat de trackopname stopt als het scherm uit is, sluit u Organic Maps uit van batterijoptimalisatie. Voeg de app op Samsung-toestellen toe aan de lijst ‘Apps die nooit sluimeren’.</string>
     <!-- Prompt to start recording a track. -->
-    <string name="start_track_recording">Route opnemen</string>
+    <string name="start_track_recording">Track opnemen</string>
     <!-- Prompt for stopping a track recording. -->
-    <string name="stop_track_recording">Stop opname van route</string>
+    <string name="stop_track_recording">Trackopname stoppen</string>
     <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
-    <string name="track_recording_title">Track-opname</string>
+    <string name="track_recording_title">Trackopname</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
-    <string name="track_recording_toast_nothing_to_save">Route is leeg - niets om op te slaan</string>
+    <string name="track_recording_toast_nothing_to_save">Track is leeg - niets om op te slaan</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
     <string name="error_no_file_manager_app">Kan het mappen-selecteerscherm niet weergeven omdat er geen geschikte app op uw apparaat is geïnstalleerd. Installeer een app voor bestandsbeheer en probeer het opnieuw.</string>
     <string name="choose_color">Kies een kleur</string>
-    <string name="edit_track">Route bewerken</string>
+    <string name="edit_track">Track bewerken</string>
     <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
     <string name="edit_area">Gebied bewerken</string>
     <string name="uri_open_location_failed">Geen app geïnstalleerd die de locatie kan openen</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Systeem volgen</string>
     <!-- Title of the bottom sheet when sharing the track -->
-    <string name="share_track">Titel van het onderste blad bij delen van het spoor</string>
+    <string name="share_track">Track delen</string>
     <!-- Title for the dialog when deleting a track or an area with its name passed in %@ -->
     <string name="delete_item_dialog_title">Verwijder %s?</string>
     <!-- Bookmark list title in multi-selection mode. %d is the number of selected bookmarks, tracks and areas. -->
@@ -899,9 +899,9 @@
     <!-- Text for the editing the Track's color button. -->
     <string name="change_color">Verander kleur</string>
     <!-- Text for the hiding track. -->
-    <string name="hide_track">Route verbergen</string>
+    <string name="hide_track">Track verbergen</string>
     <!-- Text for the showing track. -->
-    <string name="show_track">Route tonen</string>
+    <string name="show_track">Track tonen</string>
     <!-- Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="hide_area">Gebied verbergen</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->

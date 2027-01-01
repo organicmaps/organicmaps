@@ -1055,7 +1055,7 @@
 "stop_track_recording" = "トラック記録を停止しますか";
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
-"track_recording_toast_nothing_to_save" = "ルートが空です - 保存するものがありません";
+"track_recording_toast_nothing_to_save" = "トラックが空です - 保存するデータがありません";
 
 /* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
 "edit_area" = "エリアを編集";
@@ -1098,10 +1098,10 @@
 "change_color" = "色を変える";
 
 /* Text for the hiding track. */
-"hide_track" = "ルートを非表示";
+"hide_track" = "トラックを非表示";
 
 /* Text for the showing track. */
-"show_track" = "ルートを表示";
+"show_track" = "トラックを表示";
 
 /* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
 "hide_area" = "エリアを非表示";

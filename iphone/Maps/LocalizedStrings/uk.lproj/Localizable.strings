@@ -55,7 +55,7 @@
 "bookmarks" = "Мітки";
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
-"bookmarks_and_tracks" = "Мітки та маршрути";
+"bookmarks_and_tracks" = "Мітки та треки";
 
 /* Add bookmark dialog - bookmark name */
 "name" = "Назва";

@@ -521,7 +521,7 @@
     <string name="editor_share_to_all_dialog_message_2">OpenStreetMap-ի խմբագիրները կստուգեն փոփոխությունները և հարցերի դեպքում կկապվեն ձեզ հետ:</string>
     <string name="navigation_stop_button">Դադար</string>
     <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
-    <string name="track_recording">Հետագծի ձայնագրում</string>
+    <string name="track_recording">Հետագծի գրանցում</string>
     <!-- For the first routing -->
     <string name="accept">Ընդունել</string>
     <!-- For the first routing -->
@@ -590,8 +590,8 @@
         <item quantity="other">%d տարածք</item>
     </plurals>
     <plurals name="tracks">
-        <item quantity="one">%d երթուղի</item>
-        <item quantity="other">%d երթուղի</item>
+        <item quantity="one">%d հետագիծ</item>
+        <item quantity="other">%d հետագիծ</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">Գաղտնիություն</string>
@@ -612,7 +612,7 @@
     <!-- Button to change the color of all bookmarks in the current list -->
     <string name="change_all_bookmarks_color">Փոխել բոլոր էջանիշների գույնը</string>
     <!-- Button to change the color of all tracks in the current list -->
-    <string name="change_all_tracks_color">Փոխել բոլոր ուղիների գույնը</string>
+    <string name="change_all_tracks_color">Փոխել բոլոր հետագծերի գույնը</string>
     <string name="category_desc_more">…ավելին</string>
     <!-- Menu title for exporting a file in the default KMZ format -->
     <string name="export_file">Արտահանել KMZ</string>

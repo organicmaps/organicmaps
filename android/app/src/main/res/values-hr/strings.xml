@@ -73,7 +73,7 @@
     <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
     <string name="bookmarks">Zabilješke</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
-    <string name="bookmarks_and_tracks">Zabilješke i putevi</string>
+    <string name="bookmarks_and_tracks">Zabilješke i staze</string>
     <!-- Add bookmark dialog - bookmark name -->
     <string name="name">Naziv</string>
     <!-- Editor title above street and house number, duplicates [type.building.address] in types_strings.txt -->
@@ -188,7 +188,7 @@
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Stvarno se želiš odjaviti sa svog OpenStreetMap računa?</string>
     <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Putevi</string>
+    <string name="tracks_title">Staze</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Područja</string>
     <!-- Placeholder for an imported polygon area without a name. -->
@@ -350,9 +350,9 @@
     <string name="search_not_found_query">Preuzmi regiju u kojoj tražiš ili pokušavaš dodati ime obližnjeg grada/sela.</string>
     <string name="search_history_title">Povijest pretrage</string>
     <!-- Tracks are recorded or imported GPS paths. -->
-    <string name="bookmarks_backup_title">Sigurnosna kopija zabilješki i puteva</string>
+    <string name="bookmarks_backup_title">Sigurnosna kopija zabilješki i staza</string>
     <!-- Tracks are recorded or imported GPS paths. -->
-    <string name="bookmarks_backup_description">Zabilješke i putevi mogu biti uključeni u sigurnosne kopije sustava Android ako je na ovom uređaju uključeno sigurnosno kopiranje i ne prelaze njegovo ograničenje veličine.</string>
+    <string name="bookmarks_backup_description">Zabilješke i staze mogu biti uključene u sigurnosne kopije sustava Android ako je na ovom uređaju uključeno sigurnosno kopiranje i ne prelaze njegovo ograničenje veličine.</string>
     <string name="search_history_text">Pogledaj svoje nedavne pretrage.</string>
     <string name="clear_search">Izbriši povijest pretraživanja</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -566,7 +566,7 @@
     </plurals>
     <string name="bookmarks_create_new_group">Stvori novi popis</string>
     <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Uvezi zabilješke i puteve</string>
+    <string name="bookmarks_import">Uvezi zabilješke i staze</string>
     <string name="bookmarks_error_message_share_general">Nije moguće dijeliti zbog greške aplikacije</string>
     <string name="bookmarks_error_title_share_empty">Greška prilikom dijeljenja</string>
     <string name="bookmarks_error_message_share_empty">Prazan popis se ne može dijeliti</string>
@@ -593,10 +593,10 @@
         <item quantity="other">%d područja</item>
     </plurals>
     <plurals name="tracks">
-        <item quantity="zero">%d puteva</item>
-        <item quantity="one">%d put</item>
-        <item quantity="few">%d puta</item>
-        <item quantity="other">%d puteva</item>
+        <item quantity="zero">%d staza</item>
+        <item quantity="one">%d staza</item>
+        <item quantity="few">%d staze</item>
+        <item quantity="other">%d staza</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">Privatnost</string>
@@ -617,7 +617,7 @@
     <!-- Button to change the color of all bookmarks in the current list -->
     <string name="change_all_bookmarks_color">Promijeni boju svih oznaka</string>
     <!-- Button to change the color of all tracks in the current list -->
-    <string name="change_all_tracks_color">Promijeni boju svih tragova</string>
+    <string name="change_all_tracks_color">Promijeni boju svih staza</string>
     <string name="category_desc_more">… više</string>
     <!-- Menu title for exporting a file in the default KMZ format -->
     <string name="export_file">Izvezi KMZ</string>
@@ -829,7 +829,7 @@
     <string name="browser_not_available">Web preglednik nije dostupan</string>
     <string name="volume">Glasnoća</string>
     <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Izvezi sve zabilješke i puteve</string>
+    <string name="bookmarks_export">Izvezi sve zabilješke i staze</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Postavke sustava za sintetičku govornu reprodukciju</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->
@@ -911,7 +911,7 @@
     <!-- Toast message shown when bookmark colors are changed in category settings -->
     <string name="toast_bookmarks_color_changed">Boja oznaka je promijenjena</string>
     <!-- Toast message shown when track colors are changed in category settings -->
-    <string name="toast_tracks_color_changed">Boja tragova je promijenjena</string>
+    <string name="toast_tracks_color_changed">Boja staza je promijenjena</string>
     <!-- Tab label for the spectrum color picker mode -->
     <string name="color_picker_spectrum">Spektrum</string>
     <!-- Tab label for the RGB sliders color picker mode -->

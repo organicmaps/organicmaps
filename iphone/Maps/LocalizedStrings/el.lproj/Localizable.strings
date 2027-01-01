@@ -1077,7 +1077,7 @@
 "placepage_delete_track_button" = "Διαγραφή διαδρομής";
 
 /* The track deletion confirmaion alert message. */
-"placepage_delete_track_confirmation_alert_message" = "Είστε σίγουροι ότι θέλετε να διαγράψετε αυτό το κομμάτι;";
+"placepage_delete_track_confirmation_alert_message" = "Είστε σίγουροι ότι θέλετε να διαγράψετε αυτή τη διαδρομή;";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
 "placepage_delete_track_recording_confirmation_alert_title" = "Να διαγραφεί αυτή η καταγραφή διαδρομής;";
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Ενεργοποίηση συγχρονισμού iCloud";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "Ο συγχρονισμός iCloud είναι μια πειραματική λειτουργία υπό ανάπτυξη. Βεβαιωθείτε ότι έχετε δημιουργήσει αντίγραφο ασφαλείας όλων των σελιδοδεικτών και των κομματιών σας.";
+"enable_icloud_synchronization_message" = "Ο συγχρονισμός iCloud είναι μια πειραματική λειτουργία υπό ανάπτυξη. Βεβαιωθείτε ότι έχετε δημιουργήσει αντίγραφο ασφαλείας όλων των σελιδοδεικτών και των διαδρομών σας.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "Το iCloud είναι απενεργοποιημένο";
@@ -1274,10 +1274,10 @@
 "navigate_track_section_finish" = "Τέλος τμήματος";
 
 /* Track start point label. */
-"navigate_track_start" = "Αρχή ίχνους";
+"navigate_track_start" = "Αρχή διαδρομής";
 
 /* Track finish point label. */
-"navigate_track_finish" = "Τέλος ίχνους";
+"navigate_track_finish" = "Τέλος διαδρομής";
 
 /* Error when the selected connected track section has no geometry left in the requested direction. */
-"track_no_remaining_geometry" = "Δεν απομένει ίχνος προς αυτή την κατεύθυνση. Επιλέξτε άλλο σημείο.";
+"track_no_remaining_geometry" = "Δεν απομένει διαδρομή προς αυτή την κατεύθυνση. Επιλέξτε άλλο σημείο.";

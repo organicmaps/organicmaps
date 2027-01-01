@@ -188,7 +188,7 @@
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Вы ўпэўнены, што хочаце выйсці са свайго ўліковага запісу OpenStreetMap?</string>
     <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Маршруты</string>
+    <string name="tracks_title">Трэкі</string>
     <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
     <string name="areas_title">Зоны</string>
     <!-- Placeholder for an imported polygon area without a name. -->
@@ -521,7 +521,7 @@
     <string name="editor_share_to_all_dialog_message_2">Рэдактары OpenStreetMap правераць змены і звяжуцца з вамі, калі ў іх узнікнуць пытанні.</string>
     <string name="navigation_stop_button">Спыніць</string>
     <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
-    <string name="track_recording">Запіс маршруту</string>
+    <string name="track_recording">Запіс трэка</string>
     <!-- For the first routing -->
     <string name="accept">Прыняць</string>
     <!-- For the first routing -->
@@ -569,7 +569,7 @@
     </plurals>
     <string name="bookmarks_create_new_group">Стварыць новы спіс</string>
     <!-- Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files -->
-    <string name="bookmarks_import">Імпартаваць закладкі і маршруты</string>
+    <string name="bookmarks_import">Імпартаваць закладкі і трэкі</string>
     <string name="bookmarks_error_message_share_general">Немагчыма абагуліць з-за памылкі праграмы</string>
     <string name="bookmarks_error_title_share_empty">Памылка пры спробе абагульвання</string>
     <string name="bookmarks_error_message_share_empty">Нельга абагуліць пусты спіс</string>
@@ -598,11 +598,11 @@
         <item quantity="other">%d зоны</item>
     </plurals>
     <plurals name="tracks">
-        <item quantity="zero">%d сцежак</item>
-        <item quantity="one">%d сцежка</item>
-        <item quantity="few">%d сцежкі</item>
-        <item quantity="many">%d сцежак</item>
-        <item quantity="other">%d маршрутаў</item>
+        <item quantity="zero">%d трэкаў</item>
+        <item quantity="one">%d трэк</item>
+        <item quantity="few">%d трэкі</item>
+        <item quantity="many">%d трэкаў</item>
+        <item quantity="other">%d трэкаў</item>
     </plurals>
     <!-- Settings privacy group in settings screen -->
     <string name="privacy">Прыватнасць</string>
@@ -843,7 +843,7 @@
     <string name="browser_not_available">Вэб-браўзер недаступны</string>
     <string name="volume">Гучнасць</string>
     <!-- Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks -->
-    <string name="bookmarks_export">Экспартаваць усе закладкі і маршруты</string>
+    <string name="bookmarks_export">Экспартаваць усе закладкі і трэкі</string>
     <!-- button in (app) TTS settings, to open the system TTS settings. -->
     <string name="pref_tts_open_system_settings">Сістэмныя налады сінтэзу маўлення</string>
     <!-- toast displayed when pressing the "Speech synthesis system settings" button, and the system settings aren't found. -->
@@ -870,17 +870,17 @@
     <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
     <string name="background_recording_warning_message">Каб запіс трэка не перарываўся пры выключаным экране, адключыце аптымізацыю батарэі для Organic Maps. На прыладах Samsung дадайце праграму ў спіс «Праграмы, якія ніколі не спяць».</string>
     <!-- Prompt to start recording a track. -->
-    <string name="start_track_recording">Запіс маршруту</string>
+    <string name="start_track_recording">Запісаць трэк</string>
     <!-- Prompt for stopping a track recording. -->
-    <string name="stop_track_recording">Спыніць запіс маршруту</string>
+    <string name="stop_track_recording">Спыніць запіс трэка</string>
     <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
-    <string name="track_recording_title">Запіс маршруту</string>
+    <string name="track_recording_title">Запіс трэка</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
-    <string name="track_recording_toast_nothing_to_save">Маршрут пусты - няма чаго захоўваць</string>
+    <string name="track_recording_toast_nothing_to_save">Трэк пусты - няма чаго захоўваць</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
     <string name="error_no_file_manager_app">Немагчыма паказаць акно выбару папкі, бо на вашай прыладзе не ўсталявана адпаведнай праграмы. Усталюйце файлавы менеджар і паўтарыце спробу.</string>
     <string name="choose_color">Выберыце колер</string>
-    <string name="edit_track">Рэдагаваць маршрут</string>
+    <string name="edit_track">Рэдагаваць трэк</string>
     <!-- Title of the screen editing an imported polygon area (zone or region) of a bookmark list -->
     <string name="edit_area">Рэдагаваць зону</string>
     <string name="uri_open_location_failed">Не ўсталявана праграма, якая можа адкрыць месцазнаходжанне</string>

@@ -1049,13 +1049,13 @@
 "outdoor_seating" = "Zitplaatsen buiten";
 
 /* Prompt to start recording a track. */
-"start_track_recording" = "Route opnemen";
+"start_track_recording" = "Track opnemen";
 
 /* Prompt for stopping a track recording. */
-"stop_track_recording" = "Stop opname van route";
+"stop_track_recording" = "Trackopname stoppen";
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
-"track_recording_toast_nothing_to_save" = "Route is leeg - niets om op te slaan";
+"track_recording_toast_nothing_to_save" = "Track is leeg - niets om op te slaan";
 
 /* Title of the screen editing an imported polygon area (zone or region) of a bookmark list */
 "edit_area" = "Gebied bewerken";
@@ -1074,19 +1074,19 @@
 "whats_new_auto_update_button_later" = "Werk later handmatig bij";
 
 /* Delete track button on track edit screen */
-"placepage_delete_track_button" = "Verwijder traject";
+"placepage_delete_track_button" = "Track verwijderen";
 
 /* The track deletion confirmaion alert message. */
 "placepage_delete_track_confirmation_alert_message" = "Weet u zeker dat u deze track wilt verwijderen?";
 
 /* Confirmation alert title when deleting an ongoing track recording. */
-"placepage_delete_track_recording_confirmation_alert_title" = "Deze track-opname verwijderen?";
+"placepage_delete_track_recording_confirmation_alert_title" = "Deze trackopname verwijderen?";
 
 /* Button that dismisses the deletion alert and keeps the track recording running. */
 "continue_track_recording" = "Opname voortzetten";
 
 /* Placeholder for track name input on track edit screen */
-"placepage_track_name_hint" = "Trajectnaam";
+"placepage_track_name_hint" = "Tracknaam";
 
 /* move track or bookmark from the list button text */
 "move" = "Verplaats";
@@ -1098,10 +1098,10 @@
 "change_color" = "Verander kleur";
 
 /* Text for the hiding track. */
-"hide_track" = "Route verbergen";
+"hide_track" = "Track verbergen";
 
 /* Text for the showing track. */
-"show_track" = "Route tonen";
+"show_track" = "Track tonen";
 
 /* Button or menu item that hides an imported polygon area (zone or region) of a bookmark list on the map */
 "hide_area" = "Gebied verbergen";

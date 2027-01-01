@@ -1030,7 +1030,7 @@
 "button_layer_outdoor" = "Vaellus";
 
 /* Bookmark categories screen, button that opens share dialog to export all bookmarks and tracks */
-"bookmarks_export" = "Vie kaikki kirjanmerkit ja kappaleet";
+"bookmarks_export" = "Vie kaikki kirjanmerkit ja reitit";
 "drive_through" = "Ajaa läpi";
 
 /* Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short. */
@@ -1119,7 +1119,7 @@
 "enable_icloud_synchronization_title" = "Ota iCloud-synkronointi käyttöön";
 
 /* Message for the "Enable iCloud Syncronization" alert. */
-"enable_icloud_synchronization_message" = "iCloud-synkronointi on kehitteillä oleva kokeellinen ominaisuus. Varmista, että olet tehnyt varmuuskopion kaikista kirjanmerkeistäsi ja kappaleistasi.";
+"enable_icloud_synchronization_message" = "iCloud-synkronointi on kehitteillä oleva kokeellinen ominaisuus. Varmista, että olet tehnyt varmuuskopion kaikista kirjanmerkeistäsi ja reiteistäsi.";
 
 /* Title for the "iCloud Is Disabled" alert. */
 "icloud_disabled_title" = "iCloud on poissa käytöstä";

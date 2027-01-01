@@ -64,9 +64,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d の追跡</string>
+			<string>%d件のトラック</string>
 			<key>other</key>
-			<string>%d件の経路</string>
+			<string>%d件のトラック</string>
 		</dict>
 	</dict>
 

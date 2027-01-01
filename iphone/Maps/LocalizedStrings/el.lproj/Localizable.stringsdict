@@ -68,11 +68,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>zero</key>
-			<string>%d ίχνη</string>
+			<string>%d διαδρομές</string>
 			<key>one</key>
-			<string>%d ίχνος</string>
+			<string>%d διαδρομή</string>
 			<key>other</key>
-			<string>%d ίχνη</string>
+			<string>%d διαδρομές</string>
 		</dict>
 	</dict>
 

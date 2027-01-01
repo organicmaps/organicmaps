@@ -710,7 +710,7 @@
 "change_all_bookmarks_color" = "Փոխել բոլոր էջանիշների գույնը";
 
 /* Button to change the color of all tracks in the current list */
-"change_all_tracks_color" = "Փոխել բոլոր ուղիների գույնը";
+"change_all_tracks_color" = "Փոխել բոլոր հետագծերի գույնը";
 
 /* Menu title for exporting a file in the default KMZ format */
 "export_file" = "Արտահանել KMZ";
