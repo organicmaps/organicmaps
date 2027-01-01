@@ -2296,7 +2296,7 @@ zh-Hant = 書籤列表名稱
 
 [bookmarks]
 comment = Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied.
-tags = android-app,android-libs-car,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Bookmarks
 af = Boekmerke
 ar = الإشارات المرجعية
@@ -3970,7 +3970,7 @@ zh-Hant = 旅遊景點
 
 [category_entertainment]
 comment = Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type.
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Entertainment
 af = Vermaak
 ar = تسلية
@@ -4588,7 +4588,7 @@ zh-Hant = 回收
 
 [category_water]
 comment = Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type.
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Water
 af = Water
 ar = ماء
@@ -6096,7 +6096,7 @@ zh-Hant = 您確定要登出您的 OpenStreetMap 帳戶嗎？
 
 [tracks_title]
 comment = Title for tracks category in bookmarks manager
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Tracks
 af = Paaie
 ar = المسارات
@@ -6155,7 +6155,7 @@ zh-Hant = 軌跡
 
 [areas_title]
 comment = Title for the section of imported polygon areas (zones or regions) in a bookmark list
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Areas
 af = Gebiede
 ar = المناطق
@@ -28534,8 +28534,8 @@ vi = Rất tiếc, chúng không thể tạo tuyến đường với những tù
 zh-Hans = 找不到路线。这可能是由于您的绕行设置或 OpenStreetMap 数据不完整造成的。请更改设置，然后重试。
 zh-Hant = 很遺憾，我們無法使用所選的繞行設定規劃路線。請更改設定，然後重試。
 
-[toll_road]
-tags = android-app,apple-maps,qt
+[road_warning_toll]
+tags = android-sdk,apple-maps,qt
 en = Toll road
 af = Tolpaaie
 ar = طريق برسوم مرور
@@ -28591,8 +28591,8 @@ vi = Đường trả phí
 zh-Hans = 收费公路
 zh-Hant = 收費公路
 
-[unpaved_road]
-tags = android-app,apple-maps,qt
+[road_warning_unpaved]
+tags = android-sdk,apple-maps,qt
 en = Unpaved road
 af = Grondpaaie
 ar = طريق غير معبد
@@ -28648,8 +28648,8 @@ vi = Đường đất
 zh-Hans = 未铺砌道路
 zh-Hant = 未鋪面道路
 
-[ferry_crossing]
-tags = android-app,apple-maps,qt
+[road_warning_ferry]
+tags = android-sdk,apple-maps,qt
 en = Ferry crossing
 af = Veerbootkruisings
 ar = استخدام عبّارة
@@ -28707,7 +28707,7 @@ zh-Hant = 渡輪
 
 [road_warning_steps]
 comment = Route warning shown on the map for this obstacle type.
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Stairs
 af = Trap
 ar = درج
@@ -28759,7 +28759,7 @@ zh-Hant = 階梯
 
 [road_warning_gate]
 comment = Route warning shown on the map for this obstacle type.
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Gate
 af = Hek
 ar = بوابة
@@ -28810,7 +28810,7 @@ zh-Hant = 門
 
 [road_warning_lift_gate]
 comment = Route warning shown on the map for this obstacle type.
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Lift Gate
 af = Valboom
 ar = حاجز بوابة
@@ -29716,7 +29716,7 @@ zh-Hans = 按名称
 zh-Hant = 按名字
 
 [week_ago_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = A week ago
 af = 'n week gelede
 ar = منذ أسبوع
@@ -29772,7 +29772,7 @@ zh-Hans = 一周前
 zh-Hant = 一週前
 
 [month_ago_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = A month ago
 af = ’n Maand gelede
 ar = منذ شهر
@@ -29828,7 +29828,7 @@ zh-Hans = 一个月前
 zh-Hant = 一個月前
 
 [moremonth_ago_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = More than a month ago
 af = Meer as ’n maand gelede
 ar = منذ أكثر من شهر
@@ -29884,7 +29884,7 @@ zh-Hans = 一个多月前
 zh-Hant = 一個多月前
 
 [moreyear_ago_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = More than a year ago
 af = Meer as ’n jaar gelede
 ar = منذ أكثر من سنة
@@ -29940,7 +29940,7 @@ zh-Hans = 一年多以前
 zh-Hant = 一年多以前
 
 [near_me_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Near me
 af = Naby my
 ar = قريب مني
@@ -29997,7 +29997,7 @@ zh-Hans = 在我附近
 zh-Hant = 在我附近
 
 [others_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Others
 af = Ander
 ar = أخرى
@@ -35047,7 +35047,7 @@ zh-Hant = 按名稱分類
 [[Bookmark types used for sorting]]
 
 [food_places]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Food
 af = Kos
 ar = طعام
@@ -35105,7 +35105,7 @@ zh-Hans = 美食
 zh-Hant = 食物
 
 [tourist_places]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Sights
 af = Besienswaardighede
 ar = أماكن سياحية
@@ -35162,7 +35162,7 @@ zh-Hans = 旅游景点
 zh-Hant = 旅遊景點
 
 [museums]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Museums
 af = Museums
 ar = متاحف
@@ -35218,7 +35218,7 @@ zh-Hans = 博物馆
 zh-Hant = 博物館
 
 [parks]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Parks
 af = Parke
 ar = حدائق
@@ -35274,7 +35274,7 @@ zh-Hans = 公园
 zh-Hant = 公園
 
 [swim_places]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Swim
 af = Swem
 ar = سباحة
@@ -35331,7 +35331,7 @@ zh-Hans = 游泳
 zh-Hant = 游泳
 
 [mountains]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Mountains
 af = Berge
 ar = جبال
@@ -35387,7 +35387,7 @@ zh-Hans = 山峰
 zh-Hant = 山峰
 
 [animals]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Animals
 af = Diere
 ar = حيوانات
@@ -35443,7 +35443,7 @@ zh-Hans = 动物
 zh-Hant = 動物
 
 [hotels]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Hotels
 af = Hotelle
 ar = فنادق
@@ -35499,7 +35499,7 @@ zh-Hans = 酒店
 zh-Hant = 旅館
 
 [buildings]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Buildings
 af = Geboue
 ar = أبنية
@@ -35556,7 +35556,7 @@ zh-Hans = 建筑物
 zh-Hant = 建築物
 
 [money]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Money
 af = Geld
 ar = نقود
@@ -35612,7 +35612,7 @@ zh-Hans = 货币
 zh-Hant = 貨幣
 
 [shops]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Shops
 af = Winkels
 ar = متاجر
@@ -35669,7 +35669,7 @@ zh-Hans = 商店
 zh-Hant = 商店
 
 [parkings]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Parking
 af = Parkeerplekke
 ar = مواقف سيارات
@@ -35727,7 +35727,7 @@ zh-Hans = 停车场
 zh-Hant = 停車場
 
 [fuel_places]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Gas Stations
 af = Vulstasies
 ar = محطات وقود
@@ -35786,7 +35786,7 @@ zh-Hans = 加油站
 zh-Hant = 加油站
 
 [medicine]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Medicine
 af = Geneeskunde
 ar = دواء
@@ -35899,7 +35899,7 @@ zh-Hans = 在列表中搜索
 zh-Hant = 在列表中搜尋
 
 [religious_places]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Religious places
 af = Plekke van aanbidding
 ar = أماكن دينية

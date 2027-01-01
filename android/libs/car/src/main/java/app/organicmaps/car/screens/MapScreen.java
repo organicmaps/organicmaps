@@ -118,7 +118,7 @@ public class MapScreen extends BaseMapScreen
 
     final GridItem.Builder builder = new GridItem.Builder();
     builder.setImage(iconBookmarks);
-    builder.setTitle(getCarContext().getString(R.string.bookmarks));
+    builder.setTitle(getCarContext().getString(app.organicmaps.sdk.R.string.bookmarks));
     builder.setOnClickListener(this::openBookmarks);
     return builder.build();
   }
