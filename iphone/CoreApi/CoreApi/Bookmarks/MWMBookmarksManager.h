@@ -68,7 +68,11 @@ NS_SWIFT_NAME(BookmarksManager)
 - (void)loadBookmarks;
 - (void)loadBookmarkFile:(NSURL *)url;
 - (void)reloadCategoryAtFilePath:(NSString *)filePath;
-- (void)deleteCategoryAtFilePath:(NSString *)filePath;
+/// Trashes the file, including a file that could not be loaded as a category.
+/// @return NO while bookmarks are loading or saving, or when the file could not be moved to the trash.
+- (BOOL)deleteCategoryAtFilePath:(NSString *)filePath;
+/// True while a loaded category has a queued or in-flight autosave for this file.
+- (BOOL)isCategoryFileSavingAtPath:(NSString *)filePath NS_SWIFT_NAME(isCategoryFileSaving(atPath:));
 
 - (BOOL)areAllCategoriesEmpty;
 - (BOOL)isCategoryEmpty:(MWMMarkGroupID)groupId;
@@ -94,7 +98,8 @@ NS_SWIFT_NAME(BookmarksManager)
 - (void)setUserCategoriesVisible:(BOOL)isVisible;
 - (void)setTrack:(MWMTrackID)trackId isVisible:(BOOL)isVisible;
 - (void)setArea:(MWMAreaID)areaId isVisible:(BOOL)isVisible;
-- (void)deleteCategory:(MWMMarkGroupID)groupId;
+/// @return NO when there is no such category or its file could not be moved to the trash.
+- (BOOL)deleteCategory:(MWMMarkGroupID)groupId;
 - (BOOL)checkCategoryName:(NSString *)name;
 - (BOOL)hasCategory:(MWMMarkGroupID)groupId;
 - (BOOL)hasBookmark:(MWMMarkID)bookmarkId;
