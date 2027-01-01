@@ -5,6 +5,8 @@
 #include "base/assert.hpp"
 #include "base/logging.hpp"
 
+#include <algorithm>
+
 static NSString * const kSessionId = @"MWMBackgroundUploader_sessionId";
 
 @interface MWMBackgroundUploader : NSObject <NSURLSessionDelegate>

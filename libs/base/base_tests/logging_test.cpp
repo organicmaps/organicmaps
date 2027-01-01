@@ -1,6 +1,7 @@
 #include "testing/testing.hpp"
 
 #include "base/logging.hpp"
+#include "base/scope_guard.hpp"
 
 #include <latch>
 #include <set>
@@ -8,46 +9,43 @@
 #include <utility>
 #include <vector>
 
-namespace
-{
-void TestLogMessage(base::LogLevel, base::SrcPoint const &, std::string const &) {}
-
-bool g_SomeFunctionCalled;
-int SomeFunction()
-{
-  g_SomeFunctionCalled = true;
-  return 3;
-}
-
-bool BoolFunction(bool result, bool & called)
-{
-  called = true;
-  return result;
-}
-}  // namespace
-
 UNIT_TEST(Logging_Level)
 {
-  base::LogLevel const logLevelSaved = base::g_LogLevel;
-  base::g_LogLevel = LWARNING;
+  base::ScopedLogLevelChanger const guard(LWARNING);
+  int levels = 0;
+  auto const level = [&](base::LogLevel value)
+  {
+    ++levels;
+    return value;
+  };
+  int messages = 0;
 
-  g_SomeFunctionCalled = false;
-  base::LogMessageFn logMessageSaved = base::SetLogMessageFn(&TestLogMessage);
+  using Records = std::vector<std::pair<base::LogLevel, bool>>;
+  static Records records;
+  records.clear();
+  {
+    auto const previous =
+        base::SetLogMessageFn([](base::LogLevel severity, base::SrcPoint const & src, std::string const &)
+    { records.emplace_back(severity, src.Line() > 0); });
+    SCOPE_GUARD(restoreLogger, [&] { base::SetLogMessageFn(previous); });
 
-  LOG(LINFO, ("This should not pass", SomeFunction()));
-  TEST(!g_SomeFunctionCalled, ());
-
-  LOG(LWARNING, ("This should pass", SomeFunction()));
-  TEST(g_SomeFunctionCalled, ());
-
-  base::SetLogMessageFn(logMessageSaved);
-  base::g_LogLevel = logLevelSaved;
+    LOG(level(LINFO), (++messages));
+    LOG_SHORT(level(LINFO), (++messages));
+    LOG(level(LWARNING), (++messages));
+    LOG_SHORT(level(LWARNING), (++messages));
+    LOG_FORCE(level(LINFO), (++messages));
+  }
+  bool const hasSource = SRC().Line() > 0;
+  Records const expected = {{LWARNING, hasSource}, {LWARNING, false}, {LINFO, hasSource}};
+  TEST_EQUAL(records, expected, ());
+  TEST_EQUAL(levels, 5, ());
+  TEST_EQUAL(messages, 3, ());
 }
 
 UNIT_TEST(NullMessage)
 {
-  char const * ptr = 0;
-  LOG(LINFO, ("Null message test", ptr));
+  char const * ptr = nullptr;
+  TEST_EQUAL(base::Message("Null message test", ptr), "Null message test NULL string pointer", ());
 }
 
 UNIT_TEST(Logging_ThreadIds)
@@ -81,11 +79,15 @@ UNIT_TEST(Logging_ThreadIds)
 
 UNIT_TEST(Logging_ConditionalLog)
 {
-  bool isCalled = false;
-  CLOG(LINFO, BoolFunction(true, isCalled), ("This should not be displayed"));
-  TEST(isCalled, ());
+  base::ScopedLogLevelChanger const guard(LWARNING);
+  int conditions = 0;
+  int messages = 0;
+  CLOG(LWARNING, ++conditions == 1, (++messages));
+  CLOG(LINFO, ++conditions == 0, (++messages));
+  TEST_EQUAL(conditions, 2, ());
+  TEST_EQUAL(messages, 0, ());
 
-  isCalled = false;
-  CLOG(LWARNING, BoolFunction(false, isCalled), ("This should be displayed"));
-  TEST(isCalled, ());
+  CLOG(LWARNING, ++conditions == 0, (++messages));
+  TEST_EQUAL(conditions, 3, ());
+  TEST_EQUAL(messages, 1, ());
 }

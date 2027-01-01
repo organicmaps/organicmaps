@@ -1,13 +1,13 @@
 #pragma once
 
-#include <algorithm>
 #include <array>
+#include <charconv>
 #include <chrono>
-#include <ctime>
 #include <deque>
 #include <functional>
 #include <initializer_list>
 #include <iterator>
+#include <limits>
 #include <list>
 #include <map>
 #include <memory>
@@ -16,6 +16,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -53,6 +54,12 @@ std::string DebugPrint(char32_t * t) = delete;
 template <typename U, typename V>
 inline std::string DebugPrint(std::pair<U, V> const & p);
 template <typename T>
+inline std::string DebugPrint(std::optional<T> const & p);
+template <typename T, size_t N>
+inline std::string DebugPrint(std::array<T, N> const & v);
+template <typename T>
+inline std::string DebugPrint(std::deque<T> const & d);
+template <typename T>
 inline std::string DebugPrint(std::list<T> const & v);
 template <typename T>
 inline std::string DebugPrint(std::vector<T> const & v);
@@ -76,9 +83,22 @@ inline std::string DebugPrint(std::unordered_map<Key, T, Hash, Pred> const & v);
 template <typename T>
 inline std::string DebugPrint(T const & t)
 {
-  std::ostringstream out;
-  out << t;
-  return out.str();
+  if constexpr (std::is_same_v<T, bool>)
+    return t ? "1" : "0";
+  // Only decimal integers. In particular, signed and unsigned char print as characters.
+  else if constexpr (std::is_same_v<T, short> || std::is_same_v<T, unsigned short> || std::is_same_v<T, int> ||
+                     std::is_same_v<T, unsigned int> || std::is_same_v<T, long> || std::is_same_v<T, unsigned long> ||
+                     std::is_same_v<T, long long> || std::is_same_v<T, unsigned long long>)
+  {
+    char buf[std::numeric_limits<T>::digits10 + 2];  // One extra digit and a possible minus sign.
+    return {buf, std::to_chars(buf, buf + sizeof(buf), t).ptr};
+  }
+  else
+  {
+    std::ostringstream out;
+    out << t;
+    return out.str();
+  }
 }
 
 inline std::string DebugPrint(char const * t)
@@ -125,13 +145,7 @@ inline std::string DebugPrint(char32_t t)
   return internal::ToUtf8(std::u32string_view{&t, 1});
 }
 
-inline std::string DebugPrint(std::chrono::time_point<std::chrono::system_clock> const & ts)
-{
-  auto t = std::chrono::system_clock::to_time_t(ts);
-  std::string str = std::ctime(&t);
-  str.erase(std::remove(str.begin(), str.end(), '\n'), str.end());
-  return str;
-}
+std::string DebugPrint(std::chrono::system_clock::time_point const & ts);
 
 template <typename U, typename V>
 std::string DebugPrint(std::pair<U, V> const & p)
@@ -145,7 +159,7 @@ template <typename IterT>
 std::string DebugPrintSequence(IterT beg, IterT end)
 {
   std::ostringstream out;
-  out << "[" << std::distance(beg, end) << ":";
+  out << "[" << DebugPrint(std::distance(beg, end)) << ":";
   for (; beg != end; ++beg)
     out << " " << DebugPrint(*beg);
   out << " ]";
@@ -251,6 +265,21 @@ inline std::string DebugPrint(std::unique_ptr<T> const & v)
   return out.str();
 }
 
+namespace internal
+{
+template <typename T>
+void AppendMessageArg(std::string & out, T const & value)
+{
+  using ::DebugPrint;
+  out += ' ';
+  if constexpr (std::is_same_v<T, std::string> || std::is_same_v<T, std::string_view> ||
+                (std::is_array_v<T> && std::is_same_v<std::remove_extent_t<T>, char>))
+    out += value;
+  else
+    out += DebugPrint(value);
+}
+}  // namespace internal
+
 namespace base
 {
 inline std::string Message()
@@ -258,17 +287,12 @@ inline std::string Message()
   return {};
 }
 
-template <typename T>
-std::string Message(T const & t)
+template <typename First, typename... Rest>
+std::string Message(First const & first, Rest const &... rest)
 {
   using ::DebugPrint;
-  return DebugPrint(t);
-}
-
-template <typename T, typename... Args>
-std::string Message(T const & t, Args const &... others)
-{
-  using ::DebugPrint;
-  return DebugPrint(t) + " " + Message(others...);
+  std::string out(DebugPrint(first));
+  (::internal::AppendMessageArg(out, rest), ...);
+  return out;
 }
 }  // namespace base

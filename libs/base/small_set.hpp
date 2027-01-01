@@ -3,6 +3,7 @@
 #include "base/assert.hpp"
 #include "base/bits.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <iterator>
 #include <sstream>

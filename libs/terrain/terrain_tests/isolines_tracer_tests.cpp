@@ -144,8 +144,8 @@ UNIT_TEST(TerrainIsolines_SplitGridContours)
     {
       auto const expected = trace(full, units);
       TEST(!expected.empty(), ());
-      TEST_EQUAL(trace(split, units), expected, (static_cast<int>(units), "Raster seams"));
-      TEST_EQUAL(trace(hybrid, units), expected, (static_cast<int>(units), "TIN/raster seams"));
+      TEST_EQUAL(trace(split, units), expected, (units, "Raster seams"));
+      TEST_EQUAL(trace(hybrid, units), expected, (units, "TIN/raster seams"));
     }
   }
 }
