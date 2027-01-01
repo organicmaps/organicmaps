@@ -21,6 +21,8 @@ namespace df
 {
 namespace
 {
+double constexpr kMinSectionPixels = 2.0;
+
 class TextureCoordGenerator
 {
 public:
@@ -370,11 +372,15 @@ void LineShape::ForEachSplineSection(FnT && fn) const
   ASSERT(!path.empty(), ());
   size_t const sz = path.size() - 1;
 
+  // kMwmPointAccuracy is a distance on the map, which covers twice more pixels on each deeper zoom: merging by it
+  // cuts the corners of small rings there. kMinSectionPixels cap the tolerance of each axis in pixels.
+  double const minSectionLength = std::min(kMwmPointAccuracy, kMinSectionPixels / m_params.m_baseGtoPScale);
+
   for (size_t i = 0, j = 1; j <= sz; ++j)
   {
     /// @todo Make this kind of filtration in Spline?
-    // Area outlines are simplified by zoom, while this accuracy merges vertices of small rings at high zooms.
-    if (!m_params.m_blendInPaintOrder && path[i].EqualDxDy(path[j], kMwmPointAccuracy) && j < sz)
+    // Area outlines are simplified by zoom and have no base scale: the accuracy would merge vertices of small rings.
+    if (!m_params.m_blendInPaintOrder && path[i].EqualDxDy(path[j], minSectionLength) && j < sz)
       continue;
 
     std::pair<m2::PointD, double> tanlen;
