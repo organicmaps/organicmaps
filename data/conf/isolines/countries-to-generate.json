@@ -2066,7 +2066,7 @@
             }
         },
         {
-            "key": "Egypt_North-West",
+            "key": "Egypt_Northwest",
             "value": {
                 "profileName": "extra_small",
                 "tileCoordsSubset": [],
@@ -2082,7 +2082,7 @@
             }
         },
         {
-            "key": "Egypt_South-East",
+            "key": "Egypt_Southeast",
             "value": {
                 "profileName": "extra_small",
                 "tileCoordsSubset": [],

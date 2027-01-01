@@ -202,11 +202,11 @@ UNIT_CLASS_TEST(LightweightCountryInfoReader, FractionalLookup)
       {{-16.8415, -178.0}, ""},        // Pacific Ocean east of Fiji.
       {{59.1444374, 174.793276}, ""},  // Bering Sea north of the Aleutians.
       {{35.51914613092363, 46.01312669564558}, "Iran_North"},
-      {{31.1992, 29.8952}, "Egypt_North-West"},  // Alexandria.
+      {{31.1992, 29.8952}, "Egypt_Northwest"},  // Alexandria.
       {{30.0444, 31.2357}, "Egypt_Central"},     // Cairo.
       {{29.9871, 31.2118}, "Egypt_Central"},     // Giza.
       {{30.1286, 31.2422}, "Egypt_Central"},     // Shubra El Kheima.
-      {{27.8644, 34.2954}, "Egypt_South-East"},  // Sharm El Sheikh.
+      {{27.8644, 34.2954}, "Egypt_Southeast"},  // Sharm El Sheikh.
   };
   for (auto const & test : testCases)
   {

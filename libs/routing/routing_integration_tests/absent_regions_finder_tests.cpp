@@ -207,12 +207,12 @@ UNIT_CLASS_TEST(TestAbsentRegionsFinder, Bolivia_Brazil)
   TestRegions(checkpoints, planRegions);
 }
 
-// From "Egypt_South-East" to "Sudan_West".
+// From "Egypt_Southeast" to "Sudan_West".
 UNIT_CLASS_TEST(TestAbsentRegionsFinder, Egypt_Sudan)
 {
   Checkpoints const checkpoints{mercator::FromLatLon(25.84571, 30.34731), mercator::FromLatLon(19.82398, 30.20142)};
 
-  std::set<std::string> const planRegions{"Egypt_South-East", "Sudan_West"};
+  std::set<std::string> const planRegions{"Egypt_Southeast", "Sudan_West"};
 
   TestRegions(checkpoints, planRegions);
 }

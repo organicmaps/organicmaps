@@ -2800,7 +2800,7 @@
    "id": "Egypt",
    "g": [
     {
-     "id": "Egypt_North-West",
+     "id": "Egypt_Northwest",
      "old": [
       "Egypt"
      ],
@@ -2840,7 +2840,7 @@
      "h": "2f69df0Ld/N1"
     },
     {
-     "id": "Egypt_South-East",
+     "id": "Egypt_Southeast",
      "old": [
       "Egypt"
      ],
