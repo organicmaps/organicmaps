@@ -64,7 +64,7 @@ uint64_t SecondsSinceEpoch()
   return TimeTToSecondsSinceEpoch(::time(nullptr));
 }
 
-std::string TimestampToString(time_t time)
+bool IsTimestampInStringRange(time_t time)
 {
   using namespace std::chrono;
 
@@ -73,10 +73,18 @@ std::string TimestampToString(time_t time)
   sys_seconds constexpr kEnd = sys_days{year{10000} / January / 1};
 
   sys_seconds const timePoint{seconds{time}};
-  if (time == INVALID_TIME_STAMP || timePoint < kBegin || timePoint >= kEnd)
+  return time != INVALID_TIME_STAMP && timePoint >= kBegin && timePoint < kEnd;
+}
+
+std::string TimestampToString(time_t time)
+{
+  using namespace std::chrono;
+
+  if (!IsTimestampInStringRange(time))
     return "INVALID_TIME_STAMP";
 
   // Not gmtime: the Windows CRT has no dates before 1970.
+  sys_seconds const timePoint{seconds{time}};
   auto const midnight = floor<days>(timePoint);
   year_month_day const date{midnight};
   auto const daySeconds = static_cast<int>((timePoint - midnight).count());

@@ -13,6 +13,8 @@
 #include "base/timer.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <cstdint>
 #include <random>
 #include <utility>
 
@@ -434,6 +436,21 @@ UNIT_TEST(Area_GeoJsonExtraCoordinatesAndNumericTimestamp)
   TEST_EQUAL(area.m_timestamp, kml::TimestampClock::from_time_t(1700000000), ());
   TEST_EQUAL(area.m_polygons.front().m_outer.size(), 3, ());
   TEST_EQUAL(area.m_polygons.front().m_outer.front().m_altitude, std::optional<double>(10), ());
+}
+
+UNIT_TEST(Area_GeoJsonTimestampOutOfClockRange)
+{
+  // The year 2554. A clock which counts nanoseconds (libstdc++) ends in 2262: the polygon is kept without the time.
+  int64_t constexpr kSeconds = 18446744072;
+  kml::FileData data;
+  kml::GeoJsonReader(data).Deserialize(R"({"type":"Feature","properties":{"time":18446744072},"geometry":{
+    "type":"Polygon","coordinates":[[[0,0],[2,0],[0,2],[0,0]]]}})");
+  TEST_EQUAL(data.m_areasData.size(), 1, ());
+
+  using std::chrono::duration_cast, std::chrono::seconds;
+  bool const inClock = kSeconds <= duration_cast<seconds>(kml::TimestampClock::duration::max()).count();
+  auto const expected = inClock ? kml::TimestampClock::from_time_t(kSeconds) : kml::Timestamp{};
+  TEST_EQUAL(data.m_areasData.front().m_timestamp, expected, ());
 }
 
 UNIT_TEST(Area_GeoJsonNormalizesConflictingClosingHeights)

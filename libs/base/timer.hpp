@@ -70,6 +70,9 @@ std::string SecondsSinceEpochToString(uint64_t secondsSinceEpoch);
 
 time_t const INVALID_TIME_STAMP = -1;
 
+/// @return False for the times which TimestampToString can't write: INVALID_TIME_STAMP and a year out of [1, 9999].
+bool IsTimestampInStringRange(time_t time);
+
 /// Accepts strings in UTC format: 1997-07-16T07:30:15Z
 /// And with custom time offset:   1997-07-16T10:30:15+03:00
 /// @return INVALID_TIME_STAMP if string is invalid
