@@ -75,6 +75,21 @@ bool CheckBorders(ScreenBase const & screen)
   return r.minY() >= worldR.minY() && r.maxY() <= worldR.maxY();
 }
 
+bool PrepareViewportForRestore(m2::AnyRectD & viewport)
+{
+  auto const bounds = viewport.GetGlobalRect();
+  auto const world = GetWorldRect();
+  // A rotated viewport can round just outside the world when saved at 12 significant digits.
+  double constexpr kEps = 1e-8;
+  if (bounds.IsEmptyInterior() || bounds.SizeX() > world.SizeX() + kEps || bounds.minY() < world.minY() - kEps ||
+      bounds.maxY() > world.maxY() + kEps)
+    return false;
+
+  double const x = bounds.Center().x;
+  viewport.Offset({mercator::WrapX(x) - x, 0.0});
+  return true;
+}
+
 bool CanShrinkInto(ScreenBase const & screen, m2::RectD const & boundRect)
 {
   m2::RectD const & clipRect = screen.ClipRect();

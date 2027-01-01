@@ -95,7 +95,7 @@ public:
     double m_vs;
     double m_fontsScaleFactor;
     gui::TWidgetsInitInfo m_info;
-    std::pair<location::EMyPositionMode, bool> m_initialMyPositionMode;
+    bool m_hasSavedViewport = false;
     location::TMyPositionModeChanged m_myPositionModeChanged;
     bool m_allow3dBuildings;
     bool m_trafficEnabled;

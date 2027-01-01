@@ -23,17 +23,18 @@ import app.organicmaps.sdk.util.log.Logger;
 public final class Map
 {
   /**
-   * Receives a failure to create or attach a graphics surface.
+   * Receives a failure to initialize the rendering engine.
    */
   public interface CallbackUnsupported
   {
     /**
-     * Called when the surface is unsupported; show an appropriate host error UI.
+     * Called when the rendering engine cannot start. Show an appropriate host error UI.
      */
     void report();
   }
 
   private static final String TAG = Map.class.getSimpleName();
+  private static final long SURFACE_RETRY_DELAY_MS = 100;
 
   // Should correspond to android::MultiTouchAction from Framework.cpp
   public static final int NATIVE_ACTION_UP = 0x01;
@@ -76,6 +77,9 @@ public final class Map
   private int mHeight;
   private int mWidth;
   private boolean mRequireResize;
+  private boolean mPaused;
+  @Nullable
+  private Runnable mSurfaceRetry;
   private boolean mSurfaceCreated;
   private boolean mSurfaceAttached;
   private boolean mLaunchByDeepLink;
@@ -162,7 +166,7 @@ public final class Map
   }
 
   /**
-   * Creates or reattaches the native engine to a surface.
+   * Creates or reattaches the native engine to a surface. A failed reattachment is retried once.
    * @param context context used to resolve widget dimensions
    * @param surface valid surface owned by the host
    * @param surfaceFrame surface bounds in pixels
@@ -173,6 +177,8 @@ public final class Map
     Assert.debug(mLocationHelper != null, "LocationHelper must be initialized before calling onSurfaceCreated");
 
     Logger.d(TAG, "mSurfaceCreated = " + mSurfaceCreated);
+    cancelSurfaceRetry();
+    mPaused = false;
     if (nativeIsEngineCreated())
     {
       if (sCurrentDpi != surfaceDpi)
@@ -182,16 +188,9 @@ public final class Map
 
         setupWidgets(context, surfaceFrame.width(), surfaceFrame.height());
       }
-      if (!nativeAttachSurface(surface))
-      {
-        if (mCallbackUnsupported != null)
-          mCallbackUnsupported.report();
-        return;
-      }
-      mSurfaceCreated = true;
-      mSurfaceAttached = true;
       mRequireResize = true;
-      nativeResumeSurfaceRendering();
+      if (!attachSurface(surface))
+        retrySurface(context, surface, surfaceFrame.width(), surfaceFrame.height());
       return;
     }
 
@@ -220,6 +219,7 @@ public final class Map
 
   /**
    * Updates surface dimensions and widget placement. Forward the matching {@code SurfaceHolder} event.
+   * A failed resize is retried once on the UI thread while the same surface is active.
    * @param context context used to resolve widget dimensions
    * @param surface current surface
    * @param surfaceFrame current bounds in pixels
@@ -229,16 +229,62 @@ public final class Map
                                boolean isSurfaceCreating)
   {
     Logger.d(TAG, "mSurfaceCreated = " + mSurfaceCreated);
-    if (!mSurfaceCreated || (!mRequireResize && isSurfaceCreating))
+    if (!mRequireResize && (!mSurfaceAttached || isSurfaceCreating))
       return;
 
-    nativeSurfaceChanged(surface, surfaceFrame.width(), surfaceFrame.height());
+    cancelSurfaceRetry();
+    final int width = surfaceFrame.width();
+    final int height = surfaceFrame.height();
+    if (!restoreSurface(context, surface, width, height))
+      retrySurface(context, surface, width, height);
+  }
 
-    mRequireResize = false;
-    setupWidgets(context, surfaceFrame.width(), surfaceFrame.height());
+  private boolean attachSurface(Surface surface)
+  {
+    if (!nativeAttachSurface(surface))
+      return false;
+    mSurfaceCreated = true;
+    mSurfaceAttached = true;
+    nativeResumeSurfaceRendering();
+    return true;
+  }
+
+  // A window transition can temporarily invalidate a surface on a supported device.
+  private void retrySurface(Context context, Surface surface, int width, int height)
+  {
+    mSurfaceRetry = () ->
+    {
+      mSurfaceRetry = null;
+      if (surface.isValid() && !restoreSurface(context, surface, width, height))
+        Logger.w(TAG, "Waiting for the next surface event after a failed restoration");
+    };
+    if (!mPaused)
+      UiThread.runLater(mSurfaceRetry, SURFACE_RETRY_DELAY_MS);
+  }
+
+  private boolean restoreSurface(Context context, Surface surface, int width, int height)
+  {
+    if (!mSurfaceAttached && !attachSurface(surface))
+      return false;
+
+    mRequireResize = !nativeSurfaceChanged(surface, width, height);
+    if (mRequireResize)
+      return false;
+
+    setupWidgets(context, width, height);
     nativeApplyWidgets();
     if (mMapRenderingListener != null)
       mMapRenderingListener.onRenderingRestored();
+    return true;
+  }
+
+  private void cancelSurfaceRetry()
+  {
+    if (mSurfaceRetry != null)
+    {
+      UiThread.cancelDelayedTasks(mSurfaceRetry);
+      mSurfaceRetry = null;
+    }
   }
 
   /**
@@ -247,7 +293,9 @@ public final class Map
   public void onSurfaceDestroyed(boolean activityIsChangingConfigurations)
   {
     Logger.d(TAG, "mSurfaceCreated = " + mSurfaceCreated + ", mSurfaceAttached = " + mSurfaceAttached);
-    if (!mSurfaceCreated || !mSurfaceAttached)
+    cancelSurfaceRetry();
+    mRequireResize = false;
+    if (!mSurfaceAttached)
       return;
 
     nativeDetachSurface(!activityIsChangingConfigurations);
@@ -301,16 +349,23 @@ public final class Map
 
   public void onPause()
   {
-    // Pause/Resume can be called without surface creation/destroy.
+    mPaused = true;
+    if (mSurfaceRetry != null)
+      UiThread.cancelDelayedTasks(mSurfaceRetry);
     if (mSurfaceAttached)
       nativePauseSurfaceRendering();
   }
 
   public void onResume()
   {
-    // Pause/Resume can be called without surface creation/destroy.
     if (mSurfaceAttached)
       nativeResumeSurfaceRendering();
+    if (mPaused)
+    {
+      mPaused = false;
+      if (mSurfaceRetry != null)
+        mSurfaceRetry.run();
+    }
   }
 
   public boolean isContextCreated()
@@ -454,7 +509,7 @@ public final class Map
 
   private static native void nativeDetachSurface(boolean destroySurface);
 
-  private static native void nativeSurfaceChanged(Surface surface, int w, int h);
+  private static native boolean nativeSurfaceChanged(Surface surface, int w, int h);
 
   private static native boolean nativeDestroySurfaceOnDetach();
 

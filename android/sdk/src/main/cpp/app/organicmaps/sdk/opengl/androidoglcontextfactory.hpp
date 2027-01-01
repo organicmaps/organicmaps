@@ -38,7 +38,7 @@ private:
 
 private:
   bool CreateWindowSurface();
-  bool CreatePixelbufferSurface();
+  void CreatePixelbufferSurface();
 
   AndroidOGLContext * m_drawContext;
   AndroidOGLContext * m_uploadContext;
@@ -52,8 +52,6 @@ private:
 
   int m_surfaceWidth;
   int m_surfaceHeight;
-
-  bool m_windowSurfaceValid;
 
   bool m_isInitialized = false;
   size_t m_initializationCounter = 0;

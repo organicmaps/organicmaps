@@ -65,7 +65,6 @@ AndroidOGLContextFactory::AndroidOGLContextFactory(JNIEnv * env, jobject jsurfac
   , m_display(EGL_NO_DISPLAY)
   , m_surfaceWidth(0)
   , m_surfaceHeight(0)
-  , m_windowSurfaceValid(false)
 {
   m_display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
   if (m_display == EGL_NO_DISPLAY)
@@ -85,11 +84,8 @@ AndroidOGLContextFactory::AndroidOGLContextFactory(JNIEnv * env, jobject jsurfac
 
   SetSurface(env, jsurface);
 
-  if (!CreatePixelbufferSurface())
-  {
-    CHECK_EGL(eglTerminate(m_display));
-    return;
-  }
+  if (m_windowSurface != EGL_NO_SURFACE)
+    CreatePixelbufferSurface();
 }
 
 AndroidOGLContextFactory::~AndroidOGLContextFactory()
@@ -124,6 +120,7 @@ AndroidOGLContextFactory::~AndroidOGLContextFactory()
 
 void AndroidOGLContextFactory::SetSurface(JNIEnv * env, jobject jsurface)
 {
+  ASSERT(!m_nativeWindow, ());
   if (!jsurface)
     return;
 
@@ -134,19 +131,14 @@ void AndroidOGLContextFactory::SetSurface(JNIEnv * env, jobject jsurface)
     return;
   }
 
-  if (!CreateWindowSurface())
+  if (!CreateWindowSurface() || !QuerySurfaceSize())
   {
-    CHECK_EGL(eglTerminate(m_display));
+    ResetSurface();
     return;
   }
 
-  if (!QuerySurfaceSize())
-    return;
-
   if (m_drawContext != nullptr)
     m_drawContext->SetSurface(m_windowSurface);
-
-  m_windowSurfaceValid = true;
 }
 
 void AndroidOGLContextFactory::ResetSurface()
@@ -162,22 +154,23 @@ void AndroidOGLContextFactory::ResetSurface()
   if (m_drawContext != nullptr)
     m_drawContext->ResetSurface();
 
-  if (IsValid())
+  if (m_windowSurface != EGL_NO_SURFACE)
   {
     eglDestroySurface(m_display, m_windowSurface);
     CHECK_EGL_CALL();
     m_windowSurface = EGL_NO_SURFACE;
+  }
 
+  if (m_nativeWindow)
+  {
     ANativeWindow_release(m_nativeWindow);
-    m_nativeWindow = NULL;
-
-    m_windowSurfaceValid = false;
+    m_nativeWindow = nullptr;
   }
 }
 
 bool AndroidOGLContextFactory::IsValid() const
 {
-  return m_windowSurfaceValid && m_pixelbufferSurface != EGL_NO_SURFACE;
+  return m_windowSurface != EGL_NO_SURFACE && m_pixelbufferSurface != EGL_NO_SURFACE;
 }
 
 int AndroidOGLContextFactory::GetWidth() const
@@ -326,21 +319,14 @@ bool AndroidOGLContextFactory::CreateWindowSurface()
   return true;
 }
 
-bool AndroidOGLContextFactory::CreatePixelbufferSurface()
+void AndroidOGLContextFactory::CreatePixelbufferSurface()
 {
-  // ASSERT(m_config != NULL, ());
-
-  GLuint const size = 1;  // yes, 1 is the correct size, we dont really draw on it
-  static EGLint surfaceConfig[] = {EGL_WIDTH, size, EGL_HEIGHT, size, EGL_NONE};
+  // The upload context needs a current surface but never draws to it.
+  EGLint constexpr surfaceConfig[] = {EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE};
 
   m_pixelbufferSurface = eglCreatePbufferSurface(m_display, m_config, surfaceConfig);
 
   if (m_pixelbufferSurface == EGL_NO_SURFACE)
-  {
     CHECK_EGL_CALL();
-    return false;
-  }
-
-  return true;
 }
 }  // namespace android

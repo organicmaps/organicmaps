@@ -1,32 +1,20 @@
 #pragma once
 
-#include "app/organicmaps/sdk/core/jni_helper.hpp"
-
 #include "drape/vulkan/vulkan_context_factory.hpp"
 
-#include <vulkan/vulkan_android.h>
-
-#include <android/native_window.h>
-#include <android/native_window_jni.h>
+#include <jni.h>
 
 namespace android
 {
 class AndroidVulkanContextFactory : public dp::vulkan::VulkanContextFactory
 {
 public:
-  AndroidVulkanContextFactory(uint32_t appVersionCode, int sdkVersion, bool isCustomROM);
+  using VulkanContextFactory::VulkanContextFactory;
+  ~AndroidVulkanContextFactory() override;
 
-  bool IsValid() const;
+  bool IsValid() const { return m_surface != VK_NULL_HANDLE; }
 
   void SetSurface(JNIEnv * env, jobject jsurface);
   void ResetSurface(bool allowPipelineDump);
-  void ChangeSurface(JNIEnv * env, jobject jsurface, int w, int h);
-
-private:
-  void SetVulkanSurface();
-  void ResetVulkanSurface(bool allowPipelineDump);
-
-  ANativeWindow * m_nativeWindow = nullptr;
-  bool m_windowSurfaceValid = false;
 };
 }  // namespace android

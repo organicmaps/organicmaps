@@ -24,6 +24,7 @@
 #include "drape_frontend/color_constants.hpp"
 #include "drape_frontend/gps_track_point.hpp"
 #include "drape_frontend/relations_draw_info.hpp"
+#include "drape_frontend/screen_operations.hpp"
 #include "drape_frontend/tile_key.hpp"
 #include "drape_frontend/visual_params.hpp"
 
@@ -1277,20 +1278,6 @@ void Framework::SaveViewport()
   settings::Set(kScreenViewport, rect);
 }
 
-void Framework::LoadViewport()
-{
-  m2::AnyRectD rect;
-  if (settings::Get(kScreenViewport, rect) && df::GetWorldRect().IsRectInside(rect.GetGlobalRect()))
-  {
-    if (m_drapeEngine != nullptr)
-      m_drapeEngine->SetModelViewAnyRect(rect, false /* isAnim */, false /* useVisibleViewport */);
-  }
-  else
-  {
-    ShowAll();
-  }
-}
-
 void Framework::ShowAll()
 {
   if (m_drapeEngine == nullptr)
@@ -2042,6 +2029,9 @@ void Framework::CreateDrapeEngine(ref_ptr<dp::GraphicsContextFactory> contextFac
       std::move(overlaysShowStatsFn), std::move(onGraphicsContextInitialized),
       std::move(params.m_renderInjectionHandler));
 
+  m2::AnyRectD viewport;
+  bool const hasSavedViewport = settings::Get(kScreenViewport, viewport) && df::PrepareViewportForRestore(viewport);
+  p.m_hasSavedViewport = hasSavedViewport;
   m_drapeEngine = make_unique_dp<df::DrapeEngine>(std::move(p));
   m_drapeEngine->SetModelViewListener([this](ScreenBase const & screen)
   { GetPlatform().RunTask(Platform::Thread::Gui, [this, screen]() { OnViewportChanged(screen); }); });
@@ -2059,7 +2049,10 @@ void Framework::CreateDrapeEngine(ref_ptr<dp::GraphicsContextFactory> contextFac
 
   ApplyMapLanguageCode(GetMapLanguageCode());
 
-  LoadViewport();
+  if (hasSavedViewport)
+    ShowRect(viewport, false /* animation */);
+  else
+    ShowAll();
 
   {
     auto & tracker = GpsTracker::Instance();

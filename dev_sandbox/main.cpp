@@ -13,10 +13,12 @@
 
 #include <chrono>
 #include <functional>
+#include <mutex>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <gflags/gflags.h>
 
@@ -176,19 +178,17 @@ public:
     return {true, base::TaskLoop::kNoId};
   }
 
-  PushResult Push(Task const & task) override
-  {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_tasks.emplace_back(task);
-    return {true, base::TaskLoop::kNoId};
-  }
+  PushResult Push(Task const & task) override { return Push(Task(task)); }
 
   void ExecuteTasks()
   {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    for (auto & task : m_tasks)
+    std::vector<Task> tasks;
+    {
+      std::lock_guard<std::mutex> lock(m_mutex);
+      tasks.swap(m_tasks);
+    }
+    for (auto & task : tasks)
       task();
-    m_tasks.clear();
   }
 
 private:
@@ -267,13 +267,18 @@ int main(int argc, char * argv[])
   FrameworkParams frameworkParams;
   Framework framework(frameworkParams);
 
+  std::vector<char const *> apiLabels = {
+#if defined(OMIM_OS_MAC)
+      "Metal", "Vulkan", "OpenGL"
+#elif defined(OMIM_OS_LINUX)
+      "Vulkan", "OpenGL"
+#elif defined(OMIM_OS_WINDOWS)
+      "Vulkan"
+#endif
+  };
+  int currentAPI = 0;
   ImguiRenderer imguiRenderer;
   Framework::DrapeCreationParams drapeParams{
-#if defined(OMIM_OS_MAC)
-      .m_apiVersion = dp::ApiVersion::Metal,
-#else
-      .m_apiVersion = dp::ApiVersion::Vulkan,
-#endif
       .m_visualScale = visualScale,
       .m_surfaceWidth = fbWidth,
       .m_surfaceHeight = fbHeight,
@@ -293,21 +298,32 @@ int main(int argc, char * argv[])
   drapeParams.m_widgetsInitInfo[gui::WIDGET_SCALE_FPS_LABEL] = gui::Position(dp::LeftTop);
 
   drape_ptr<dp::GraphicsContextFactory> contextFactory;
-  auto CreateDrapeEngine = [&](dp::ApiVersion version)
+  auto CreateDrapeEngine = [&]()
   {
+    m2::PointU const size(static_cast<uint32_t>(fbWidth), static_cast<uint32_t>(fbHeight));
+    auto version = GetApiVersion(apiLabels[currentAPI]);
+    contextFactory = CreateContextFactory(window, version, size);
+#if defined(OMIM_OS_LINUX)
+    if (!contextFactory)
+    {
+      ASSERT_EQUAL(version, dp::ApiVersion::Vulkan, ());
+      LOG(LWARNING, ("Vulkan is unavailable, using OpenGL."));
+      apiLabels = {"OpenGL"};
+      currentAPI = 0;
+      version = dp::ApiVersion::OpenGLES3;
+      contextFactory = CreateContextFactory(window, version, size);
+    }
+#endif
     drapeParams.m_apiVersion = version;
     drapeParams.m_visualScale = visualScale;
     drapeParams.m_surfaceWidth = fbWidth;
     drapeParams.m_surfaceHeight = fbHeight;
-    contextFactory = CreateContextFactory(window, drapeParams.m_apiVersion,
-                                          m2::PointU(static_cast<uint32_t>(drapeParams.m_surfaceWidth),
-                                                     static_cast<uint32_t>(drapeParams.m_surfaceHeight)));
     auto params = drapeParams;
     framework.CreateDrapeEngine(make_ref(contextFactory), std::move(params));
     OnCreateDrapeEngine(window, version, make_ref(contextFactory));
     framework.SetRenderingEnabled(nullptr);
   };
-  CreateDrapeEngine(drapeParams.m_apiVersion);
+  CreateDrapeEngine();
 
   auto DestroyDrapeEngine = [&]()
   {
@@ -555,28 +571,14 @@ int main(int argc, char * argv[])
     ImGui::Begin("Controls", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 
     // Drape controls
-    char const * apiLabels[] = {
-#if defined(OMIM_OS_MAC)
-        "Metal", "Vulkan", "OpenGL"
-#elif defined(OMIM_OS_LINUX)
-        "Vulkan", "OpenGL"
-#elif defined(OMIM_OS_WINDOWS)
-        "Vulkan"
-#endif
-    };
-    static int currentAPI = 0;
-    if (ImGui::Combo("API", &currentAPI, apiLabels, IM_ARRAYSIZE(apiLabels)))
+    if (ImGui::Combo("API", &currentAPI, apiLabels.data(), static_cast<int>(apiLabels.size())))
     {
-      auto const apiVersion = GetApiVersion(apiLabels[currentAPI]);
-      if (framework.GetDrapeEngine()->GetApiVersion() != apiVersion)
-      {
-        DestroyDrapeEngine();
-        CreateDrapeEngine(apiVersion);
-        framework.EnableDebugRectRendering(enableDebugRectRendering);
-        framework.GetDrapeEngine()->SetAntialiasingEnabled(enableAntialiasing);
-        framework.GetDrapeEngine()->SetTileBackgroundMode(static_cast<dp::BackgroundMode>(currentTileBackground),
-                                                          0.5f /* satelliteAreaOpacity */);
-      }
+      DestroyDrapeEngine();
+      CreateDrapeEngine();
+      framework.EnableDebugRectRendering(enableDebugRectRendering);
+      framework.GetDrapeEngine()->SetAntialiasingEnabled(enableAntialiasing);
+      framework.GetDrapeEngine()->SetTileBackgroundMode(static_cast<dp::BackgroundMode>(currentTileBackground),
+                                                        0.5f /* satelliteAreaOpacity */);
     }
     if (ImGui::Checkbox("Debug rect rendering", &enableDebugRectRendering))
       framework.EnableDebugRectRendering(enableDebugRectRendering);

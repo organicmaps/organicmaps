@@ -33,7 +33,7 @@ public class MapController implements DefaultLifecycleObserver
    * @param mapView view belonging to this lifecycle owner
    * @param locationHelper location helper from the application's {@link OrganicMaps} instance
    * @param mapRenderingListener rendering callbacks; retained until lifecycle destruction
-   * @param callbackUnsupported optional callback when a graphics surface cannot be created or attached
+   * @param callbackUnsupported optional callback when the rendering engine cannot start
    * @param launchByDeepLink whether initial rendering is being opened by a map API request
    */
   public MapController(@NonNull MapView mapView, @NonNull LocationHelper locationHelper,

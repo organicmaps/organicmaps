@@ -116,13 +116,15 @@ VulkanContextFactory::VulkanContextFactory(uint32_t appVersionCode, int sdkVersi
     instanceCreateInfo.pNext = &validationFeatures;
   }
 
-  VkResult statusCode;
-  statusCode = vkCreateInstance(&instanceCreateInfo, nullptr, &m_vulkanInstance);
+  // Failed Vulkan creation calls leave output handles undefined. Only publish handles that can be destroyed.
+  VkInstance instance;
+  auto statusCode = vkCreateInstance(&instanceCreateInfo, nullptr, &instance);
   if (statusCode != VK_SUCCESS)
   {
     LOG_ERROR_VK_CALL(vkCreateInstance, statusCode);
     return;
   }
+  m_vulkanInstance = instance;
 
   uint32_t gpuCount = 0;
   statusCode = vkEnumeratePhysicalDevices(m_vulkanInstance, &gpuCount, nullptr);
@@ -216,12 +218,14 @@ VulkanContextFactory::VulkanContextFactory(uint32_t appVersionCode, int sdkVersi
     deviceCreateInfo.pEnabledFeatures = &enabledFeatures;
   }
 
-  statusCode = vkCreateDevice(m_gpu, &deviceCreateInfo, nullptr, &m_device);
+  VkDevice device;
+  statusCode = vkCreateDevice(m_gpu, &deviceCreateInfo, nullptr, &device);
   if (statusCode != VK_SUCCESS)
   {
     LOG_ERROR_VK_CALL(vkCreateDevice, statusCode);
     return;
   }
+  m_device = device;
 
   INIT_DEBUG_NAME_VK(m_vulkanInstance, m_device);
 
