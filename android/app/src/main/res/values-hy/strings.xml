@@ -70,8 +70,6 @@
     <string name="add_new_set">Ավելացնել նոր ցուցակ</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Էջանիշների ցուցակի անունը</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Էջանիշներ</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Էջանիշներ և հետագծեր</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Հյուրանոց</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Տեսարժան վայրեր</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Ժամանց</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Բանկոմատ</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Ոստիկանություն</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Վերամշակում</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Ջուր</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Քեմփինգներ</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMap տվյալներ՝ %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Վստա՞հ եք, որ ցանկանում եք դուրս գալ ձեր OpenStreetMap հաշվից:</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Հետագծեր</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Տարածքներ</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Անուն չկա</string>
     <!-- Length of track in cell that describes route -->
@@ -705,12 +695,6 @@
     <string name="by_date">Ըստ ամսաթվի</string>
     <!-- Android -->
     <string name="by_name">Ըստ անվան</string>
-    <string name="week_ago_sorttype">Մեկ շաբաթ առաջ</string>
-    <string name="month_ago_sorttype">Մեկ ամիս առաջ</string>
-    <string name="moremonth_ago_sorttype">Ավելի քան մեկ ամիս առաջ</string>
-    <string name="moreyear_ago_sorttype">Ավելի քան մեկ տարի առաջ</string>
-    <string name="near_me_sorttype">Իմ մոտակայքում</string>
-    <string name="others_sorttype">Այլ</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Նավիգացիան չի կարող սկսվել։ Խնդրում ենք փորձել կրկին։</string>
     <!-- Failed planning route message in navigation view -->
@@ -725,22 +709,7 @@
     <string name="placepage_replace_stop">Փոխարինել կանգառը</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Սնունդ</string>
-    <string name="tourist_places">Տեսարժան վայրեր</string>
-    <string name="museums">Թանգարաններ</string>
-    <string name="parks">Զբոսայգիներ</string>
-    <string name="swim_places">Լողավազաններ</string>
-    <string name="mountains">Լեռներ</string>
-    <string name="animals">Կենդանիներ</string>
-    <string name="hotels">Հյուրանոցներ</string>
-    <string name="buildings">Շենքեր</string>
-    <string name="money">Ֆինանսներ</string>
-    <string name="shops">Խանութներ</string>
-    <string name="parkings">Կայանատեղի</string>
-    <string name="fuel_places">Լցակայաններ</string>
-    <string name="medicine">Առողջապահություն</string>
     <string name="search_in_the_list">Փնտրել ցուցակում</string>
-    <string name="religious_places">Կրոնական վայրեր</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Ընտրել</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

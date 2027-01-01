@@ -70,8 +70,6 @@
     <string name="add_new_set">Adaugă o listă nouă</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Denumirea listei</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Locuri preferate</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Locuri preferate și trasee</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Obiective turistice</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Divertisment</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Bancomat</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Poliția</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Reciclare</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Apă</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Pentru rulote</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">Date OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Sigur doriți să vă deconectați din contul OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Trasee</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Zone</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Fără nume</string>
     <!-- Length of track in cell that describes route -->
@@ -706,12 +696,6 @@
     <string name="by_date">După dată</string>
     <!-- Android -->
     <string name="by_name">După nume</string>
-    <string name="week_ago_sorttype">Acum o săptămână</string>
-    <string name="month_ago_sorttype">Acum o lună</string>
-    <string name="moremonth_ago_sorttype">Acum mai mult de o lună</string>
-    <string name="moreyear_ago_sorttype">Cu mai mult de un an în urmă</string>
-    <string name="near_me_sorttype">Lângă mine</string>
-    <string name="others_sorttype">Altele</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Nu se poate porni navigarea. Vă rugăm să încercați din nou.</string>
     <!-- Failed planning route message in navigation view -->
@@ -726,22 +710,7 @@
     <string name="placepage_replace_stop">Înlocuiți oprirea</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Mâncare</string>
-    <string name="tourist_places">Obiective turistice</string>
-    <string name="museums">Muzee</string>
-    <string name="parks">Parcuri</string>
-    <string name="swim_places">Înot</string>
-    <string name="mountains">Munți</string>
-    <string name="animals">Animale</string>
-    <string name="hotels">Hoteluri</string>
-    <string name="buildings">Clădiri</string>
-    <string name="money">Bani</string>
-    <string name="shops">Magazine</string>
-    <string name="parkings">Parcări</string>
-    <string name="fuel_places">Benzinării</string>
-    <string name="medicine">Farmacii</string>
     <string name="search_in_the_list">Caută în listă</string>
-    <string name="religious_places">Locuri sfinte</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Selectează</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

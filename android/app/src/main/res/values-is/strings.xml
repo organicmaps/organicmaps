@@ -70,8 +70,6 @@
     <string name="add_new_set">Bæta við nýjum lista</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Heiti bókamerkjalista</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Bókamerki</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Bókamerki og ferlar</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Hótel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Skoðunarverðir staðir</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Skemmtun</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Hraðbanki</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Lögreglustöð</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Endurvinnsla</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Vatn</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Aðstaða fyrir húsbíla</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMap-gögn: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Ertu viss um að þú viljir skrá þig út af OpenStreetMap-aðgangnum þínum?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Ferlar</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Svæði</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Ekkert nafn</string>
     <!-- Length of track in cell that describes route -->
@@ -708,12 +698,6 @@
     <string name="by_date">Eftir dagsetningu</string>
     <!-- Android -->
     <string name="by_name">Eftir nafni</string>
-    <string name="week_ago_sorttype">Fyrir viku síðan</string>
-    <string name="month_ago_sorttype">Fyrir mánuði síðan</string>
-    <string name="moremonth_ago_sorttype">Fyrir meira en mánuði síðan</string>
-    <string name="moreyear_ago_sorttype">Fyrir meira en ári síðan</string>
-    <string name="near_me_sorttype">Nálægt mér</string>
-    <string name="others_sorttype">Annað</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Ómögulegt að hefja leiðsögn. Vinsamlegast reyndu aftur.</string>
     <!-- Failed planning route message in navigation view -->
@@ -728,22 +712,7 @@
     <string name="placepage_replace_stop">Skipta út stoppi</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Matur</string>
-    <string name="tourist_places">Skoðunarverðir staðir</string>
-    <string name="museums">Söfn</string>
-    <string name="parks">Almenningsgarðar</string>
-    <string name="swim_places">Sund</string>
-    <string name="mountains">Fjöll</string>
-    <string name="animals">Dýr</string>
-    <string name="hotels">Hótel</string>
-    <string name="buildings">Byggingar</string>
-    <string name="money">Peningar</string>
-    <string name="shops">Verslanir</string>
-    <string name="parkings">Bílastæði</string>
-    <string name="fuel_places">Bensínstöðvar</string>
-    <string name="medicine">Lækningar</string>
     <string name="search_in_the_list">Leita í listanum</string>
-    <string name="religious_places">Trúarlegir staðir</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Velja</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

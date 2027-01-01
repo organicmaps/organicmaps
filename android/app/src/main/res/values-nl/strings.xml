@@ -70,8 +70,6 @@
     <string name="add_new_set">Voeg nieuwe groep toe</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Naam van bladwijzergroep</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Bladwijzers</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Bladwijzers en tracks</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Bezienswaardigheden</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Amusement</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Geldautomaat</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Politie</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Recycling</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Water</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Caravan Faciliteiten</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMap-gegevens: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Weet u zeker dat u wilt uitloggen uit uw OpenStreetMap account?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Tracks</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Gebieden</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Geen naam</string>
     <!-- Length of track in cell that describes route -->
@@ -708,12 +698,6 @@
     <string name="by_date">Op datum</string>
     <!-- Android -->
     <string name="by_name">Op naam</string>
-    <string name="week_ago_sorttype">Een week geleden</string>
-    <string name="month_ago_sorttype">Een maand geleden</string>
-    <string name="moremonth_ago_sorttype">Meer dan een maand geleden</string>
-    <string name="moreyear_ago_sorttype">Meer dan een jaar geleden</string>
-    <string name="near_me_sorttype">Dicht bij mij</string>
-    <string name="others_sorttype">Andere</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Navigatie kan niet worden gestart. Probeer het opnieuw.</string>
     <!-- Failed planning route message in navigation view -->
@@ -728,22 +712,7 @@
     <string name="placepage_replace_stop">Vervang Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Voedsel</string>
-    <string name="tourist_places">Bezienswaardigheden</string>
-    <string name="museums">Musea</string>
-    <string name="parks">Parken</string>
-    <string name="swim_places">Zwemmen</string>
-    <string name="mountains">Bergen</string>
-    <string name="animals">Dieren</string>
-    <string name="hotels">Hotels</string>
-    <string name="buildings">Gebouwen</string>
-    <string name="money">Geld</string>
-    <string name="shops">Winkels</string>
-    <string name="parkings">Parkeerplaatsen</string>
-    <string name="fuel_places">Benzinestations</string>
-    <string name="medicine">Geneeskunde</string>
     <string name="search_in_the_list">Zoek in de lijst</string>
-    <string name="religious_places">Religieuze plaatsen</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Selecteren</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

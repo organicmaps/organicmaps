@@ -13,8 +13,6 @@
     <string name="close">Kapat</string>
     <string name="download">İndir</string>
     <string name="download_resources">Uygulamayı kullanmadan önce lütfen aygıtınıza dünya genel görünüm haritasını indirin.\nBu, %s alan kullanacaktır.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Yer İmleri</string>
     <!-- Settings button in system menu -->
     <string name="settings">Ayarlar</string>
 

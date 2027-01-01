@@ -13,8 +13,6 @@
     <string name="close">Užverti</string>
     <string name="download">Atsiųsti</string>
     <string name="download_resources">Prieš pradėdami naudotis programėle, leiskite atsiųsti bendrąjį pasaulio žemėlapį į jūsų įrenginį. \nJis užims %s vietos saugykloje.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Žymės</string>
     <!-- Settings button in system menu -->
     <string name="settings">Nustatymai</string>
 

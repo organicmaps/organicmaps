@@ -70,8 +70,6 @@
     <string name="add_new_set">ເພີ່ມລາຍການໃໝ່</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">ຊື່ລາຍການບຸກມາກ</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">ບຸກມາກ</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">ບຸກມາກ ແລະ ເສັ້ນທາງ</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -141,10 +139,6 @@
     <string name="data_version">ຂໍ້ມູນ OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການອອກຈາກລະບົບ OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">ເສັ້ນທາງ</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">ເຂດ</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">ບໍ່ມີຊື່</string>
     <!-- Length of track in cell that describes route -->
@@ -658,12 +652,6 @@
     <string name="by_date">ຕາມວັນທີ</string>
     <!-- Android -->
     <string name="by_name">ຕາມຊື່</string>
-    <string name="week_ago_sorttype">ໜຶ່ງອາທິດຜ່ານມາ</string>
-    <string name="month_ago_sorttype">ໜຶ່ງເດືອນຜ່ານມາ</string>
-    <string name="moremonth_ago_sorttype">ຫຼາຍກວ່າໜຶ່ງເດືອນຜ່ານມາ</string>
-    <string name="moreyear_ago_sorttype">ຫຼາຍກວ່າໜຶ່ງປີຜ່ານມາ</string>
-    <string name="near_me_sorttype">ໃກ້ຂ້ອຍ</string>
-    <string name="others_sorttype">ອື່ນໆ</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">ບໍ່ສາມາດເລີ່ມການນໍາທາງໄດ້. ກະລຸນາລອງອີກຄັ້ງ.</string>
     <!-- Failed planning route message in navigation view -->
@@ -678,22 +666,7 @@
     <string name="placepage_replace_stop">ປ່ຽນແທນຈຸດແວ່ພັກ</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">ອາຫານ</string>
-    <string name="tourist_places">ສະຖານທີ່ທ່ອງທ່ຽວ</string>
-    <string name="museums">ພິພິທະພັນ</string>
-    <string name="parks">ສວນສາທາລະນະ</string>
-    <string name="swim_places">ບ່ອນລອຍນ້ຳ</string>
-    <string name="mountains">ພູເຂົາ</string>
-    <string name="animals">ສັດ</string>
-    <string name="hotels">ໂຮງແຮມ</string>
-    <string name="buildings">ອາຄານ</string>
-    <string name="money">ການເງິນ</string>
-    <string name="shops">ຮ້ານຄ້າ</string>
-    <string name="parkings">ບ່ອນຈອດລົດ</string>
-    <string name="fuel_places">ປ້ຳນ້ຳມັນ</string>
-    <string name="medicine">ການແພດ</string>
     <string name="search_in_the_list">ຄົ້ນຫາໃນລາຍການ</string>
-    <string name="religious_places">ສະຖານທີ່ທາງສາດສະໜາ</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">ເລືອກ</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

@@ -70,8 +70,6 @@
     <string name="add_new_set">Dodaj novi popis</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Ime popisa zabilješki</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Zabilješke</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Zabilješke i putevi</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Zanimljivosti</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Zabava</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ATM</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Policija</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Reciklaža</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Voda</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Sadržaji za kampere</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMap podaci: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Stvarno se želiš odjaviti sa svog OpenStreetMap računa?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Putevi</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Područja</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Bez naziva</string>
     <!-- Length of track in cell that describes route -->
@@ -704,12 +694,6 @@
     <string name="by_date">Po datumu</string>
     <!-- Android -->
     <string name="by_name">Po imenu</string>
-    <string name="week_ago_sorttype">Prije tjedan dana</string>
-    <string name="month_ago_sorttype">Prije mjesec dana</string>
-    <string name="moremonth_ago_sorttype">Više od mjesec dana</string>
-    <string name="moreyear_ago_sorttype">Više od godinu dana</string>
-    <string name="near_me_sorttype">U mojoj blizini</string>
-    <string name="others_sorttype">Drugo</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Nije moguće pokrenuti navigaciju. Molimo pokušajte ponovno.</string>
     <!-- Failed planning route message in navigation view -->
@@ -724,22 +708,7 @@
     <string name="placepage_replace_stop">Zamijeni Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Hrana</string>
-    <string name="tourist_places">Atrakcije</string>
-    <string name="museums">Muzeji</string>
-    <string name="parks">Parkovi</string>
-    <string name="swim_places">Plivanje</string>
-    <string name="mountains">Planine</string>
-    <string name="animals">Životinje</string>
-    <string name="hotels">Hoteli</string>
-    <string name="buildings">Zgrade</string>
-    <string name="money">Novac</string>
-    <string name="shops">Dućani</string>
-    <string name="parkings">Parkiralište</string>
-    <string name="fuel_places">Benzinske stanice</string>
-    <string name="medicine">Medicina</string>
     <string name="search_in_the_list">Traži u popisu</string>
-    <string name="religious_places">Vjerska mjesta</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Odaberi</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

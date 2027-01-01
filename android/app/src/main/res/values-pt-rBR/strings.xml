@@ -50,8 +50,6 @@
     <string name="add_new_set">Adicionar novo conjunto</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Nome da lista de marcadores</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Marcadores</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Favoritos e trilhas</string>
     <!-- Header of settings activity where user defines storage path -->
@@ -119,8 +117,6 @@
     <string name="email">E-mail</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Você tem certeza de que deseja sair da sua conta do OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Trilhas</string>
     <string name="share_my_location">Compartilhar a minha localização</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">Informações</string>
@@ -482,11 +478,6 @@
     <string name="sort_bookmarks">Classificar marcadores</string>
     <!-- Android -->
     <string name="by_default">Por padrão</string>
-    <string name="week_ago_sorttype">Há uma semana</string>
-    <string name="month_ago_sorttype">Há um mês</string>
-    <string name="moremonth_ago_sorttype">Há mais de um mês</string>
-    <string name="moreyear_ago_sorttype">Há mais de um ano</string>
-    <string name="near_me_sorttype">Próximo de mim</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Não foi possível iniciar a navegação. Tente novamente.</string>
     <!-- Failed planning route message in navigation view -->
@@ -498,15 +489,7 @@
     <string name="placepage_replace_stop">Substituir a parada</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Alimentos</string>
-    <string name="tourist_places">Pontos turíticos</string>
-    <string name="swim_places">Nadar</string>
-    <string name="buildings">Edifícios</string>
-    <string name="parkings">Estacionamento</string>
-    <string name="fuel_places">Postos de gasolina</string>
-    <string name="medicine">Remédio</string>
     <string name="search_in_the_list">Buscar na lista</string>
-    <string name="religious_places">Locais religiosos</string>
     <string name="select_list">Escolher a lista</string>
     <!-- Layers menu: label of the 3D terrain layer button -->
     <string name="button_layer_terrain">Relevo 3D</string>

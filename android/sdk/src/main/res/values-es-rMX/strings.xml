@@ -4,6 +4,20 @@
     <!-- SECTION: Other translations -->
     <!-- Shared email link text; leads to the Organic Maps download page. -->
     <string name="share_get_om">Obtén Organic Maps</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">Rutas</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <string name="near_me_sorttype">Cerca a mí</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">Alimentación</string>
+    <string name="tourist_places">Visores</string>
+    <string name="swim_places">Nadar</string>
+    <string name="shops">Comercio</string>
+    <string name="parkings">Aparcamientos</string>
+    <string name="fuel_places">Gasolinería</string>
+    <string name="religious_places">Sitios religiosos</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Internal storage type in Maps Storage settings (not accessible by the user) -->

@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- SECTION: Strings -->
+    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
+    <string name="bookmarks">Əlfəcinlər</string>
+
+    <!-- SECTION: Search categories -->
+    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_entertainment">Əyləncə</string>
+    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
+    <string name="category_water">Su</string>
+
     <!-- SECTION: Other translations -->
     <!-- Text shown before a shared "my position" link, and the email subject when sharing the current location. -->
     <string name="share_my_position">Mən Organic Maps-də buradayam</string>
@@ -10,6 +20,35 @@
     <string name="share_get_om">Organic Maps-i yükləyin</string>
     <!-- Title for the "Open in Another App" button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app. -->
     <string name="open_in_app">Başqa tətbiqdə aç</string>
+    <!-- Title for tracks category in bookmarks manager -->
+    <string name="tracks_title">Treklər</string>
+    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
+    <string name="areas_title">Sahələr</string>
+
+    <!-- SECTION: Strings for downloading map from search -->
+    <string name="week_ago_sorttype">Bir həftə əvvəl</string>
+    <string name="month_ago_sorttype">Bir ay əvvəl</string>
+    <string name="moremonth_ago_sorttype">Bir aydan çox əvvəl</string>
+    <string name="moreyear_ago_sorttype">Bir ildən çox əvvəl</string>
+    <string name="near_me_sorttype">Yaxınlığımda</string>
+    <string name="others_sorttype">Digərləri</string>
+
+    <!-- SECTION: Bookmark types used for sorting -->
+    <string name="food_places">Qida</string>
+    <string name="tourist_places">Görməli yerlər</string>
+    <string name="museums">Muzeylər</string>
+    <string name="parks">Parklar</string>
+    <string name="swim_places">Üzgüçülük</string>
+    <string name="mountains">Dağlar</string>
+    <string name="animals">Heyvanlar</string>
+    <string name="hotels">Otellər</string>
+    <string name="buildings">Binalar</string>
+    <string name="money">Pul</string>
+    <string name="shops">Mağazalar</string>
+    <string name="parkings">Dayanacaqlar</string>
+    <string name="fuel_places">Yanacaqdoldurma məntəqələri</string>
+    <string name="medicine">Tibb</string>
+    <string name="religious_places">Dini yerlər</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Settings/Downloader - size string, only strings different from English should be translated -->

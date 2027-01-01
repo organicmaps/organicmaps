@@ -33,8 +33,6 @@
     <string name="continue_button">Siguir</string>
     <!-- "Add new bookmark list" dialog title -->
     <string name="add_new_set">Amestar llista nueva</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Marcadores</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Marcadores y trayeutos</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -61,8 +59,6 @@
     <string name="category_parking">Aparcaderu</string>
     <!-- Search category for places to stay; any changes should be duplicated in categories.txt @category_hotel! -->
     <string name="category_hotel">Hotel</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Arruelu</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Caxeru automáticu</string>
     <!-- Search category for banks; any changes should be duplicated in categories.txt @category_bank! -->
@@ -90,10 +86,6 @@
     <string name="copied_to_clipboard">Copióse nel cartafueyu: %s</string>
     <!-- Used for bookmark editing -->
     <string name="done">Fecho</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Trayeutos</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Árees</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Ensin nome</string>
     <!-- Length of track in cell that describes route -->
@@ -347,19 +339,7 @@
     <string name="editor_add_select_category_all_subtitle">Toles categoríes</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Comida</string>
-    <string name="museums">Museos</string>
-    <string name="parks">Parques</string>
-    <string name="mountains">Montes</string>
-    <string name="animals">Animales</string>
-    <string name="hotels">Hoteles</string>
-    <string name="buildings">Edificaciones</string>
-    <string name="money">Dineru</string>
-    <string name="shops">Tiendes</string>
-    <string name="parkings">Aparcaderu</string>
-    <string name="fuel_places">Gasolineres</string>
     <string name="search_in_the_list">Guetar na llista</string>
-    <string name="religious_places">Llugares relixosos</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Esbillar</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

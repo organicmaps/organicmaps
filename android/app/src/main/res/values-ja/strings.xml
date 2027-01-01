@@ -70,8 +70,6 @@
     <string name="add_new_set">新しいセットを作成</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">ブックマークセット名称</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">ブックマーク</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">ブックマークとトラック</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">ホテル</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">観光</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">エンターテイメント</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ATM</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">警察</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">リサイクル</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">水</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">RV用</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMapデータ：%s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">本当にOpenStreetMapアカウントからログアウトしますか？</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">トラック</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">エリア</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">名前なし</string>
     <!-- Length of track in cell that describes route -->
@@ -703,12 +693,6 @@
     <string name="by_date">日付で</string>
     <!-- Android -->
     <string name="by_name">名前で</string>
-    <string name="week_ago_sorttype">1週間前</string>
-    <string name="month_ago_sorttype">1ケ月前</string>
-    <string name="moremonth_ago_sorttype">1ケ月以上前</string>
-    <string name="moreyear_ago_sorttype">1年以上前</string>
-    <string name="near_me_sorttype">近隣</string>
-    <string name="others_sorttype">その他</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">ナビゲーションを開始できませんでした。もう一度お試しください。</string>
     <!-- Failed planning route message in navigation view -->
@@ -723,22 +707,7 @@
     <string name="placepage_replace_stop">リプレースストップ</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">食べ物</string>
-    <string name="tourist_places">観光地</string>
-    <string name="museums">博物館</string>
-    <string name="parks">公園</string>
-    <string name="swim_places">水泳</string>
-    <string name="mountains">山</string>
-    <string name="animals">動物</string>
-    <string name="hotels">ホテル</string>
-    <string name="buildings">ビル</string>
-    <string name="money">お金</string>
-    <string name="shops">ショップ</string>
-    <string name="parkings">駐車場</string>
-    <string name="fuel_places">ガソリンスタンド</string>
-    <string name="medicine">医薬品</string>
     <string name="search_in_the_list">リスト内で検索</string>
-    <string name="religious_places">礼拝所</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">選択</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

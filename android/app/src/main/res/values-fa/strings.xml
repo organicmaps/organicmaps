@@ -70,8 +70,6 @@
     <string name="add_new_set">افزودن فهرست جدید</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">نام فهرست نشانک</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">نشانک‌ها</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">نشانک‌ها و مسیرها</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">هتل</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">منظره</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">سرگرمی</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">خود‌پرداز</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">پلیس</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">بازیافت</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">آب</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">امکانات ماشین کاروان</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">داده‌های OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">آیا مطمئن هستید که می خواهید از حساب OpenStreetMap خود خارج شوید؟</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">مسیرها</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">ناحیه‌ها</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">بدون نام</string>
     <!-- Length of track in cell that describes route -->
@@ -705,12 +695,6 @@
     <string name="by_date">بر اساس تاریخ</string>
     <!-- Android -->
     <string name="by_name">بر اساس اسم</string>
-    <string name="week_ago_sorttype">یک هفته قبل</string>
-    <string name="month_ago_sorttype">یک ماه قبل</string>
-    <string name="moremonth_ago_sorttype">بیش از یک ماه قبل</string>
-    <string name="moreyear_ago_sorttype">بیش از یک سال قبل</string>
-    <string name="near_me_sorttype">نزدیک من</string>
-    <string name="others_sorttype">دیگران</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">مسیریابی شروع نشد. لطفاً دوباره تلاش کنید.</string>
     <!-- Failed planning route message in navigation view -->
@@ -725,22 +709,7 @@
     <string name="placepage_replace_stop">جایگزین Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">غذا</string>
-    <string name="tourist_places">مناظر</string>
-    <string name="museums">موزه‌ها</string>
-    <string name="parks">پارک‌ها</string>
-    <string name="swim_places">شنا</string>
-    <string name="mountains">کوه‌ها</string>
-    <string name="animals">حیوانات</string>
-    <string name="hotels">هتل‌ها</string>
-    <string name="buildings">ساختمان‌ها</string>
-    <string name="money">پول</string>
-    <string name="shops">مراکز خرید</string>
-    <string name="parkings">پارکینگ‌ها</string>
-    <string name="fuel_places">پمپ بنزین</string>
-    <string name="medicine">پزشکی</string>
     <string name="search_in_the_list">جستجو در فهرست</string>
-    <string name="religious_places">اماکن مقدس</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">انتخاب</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

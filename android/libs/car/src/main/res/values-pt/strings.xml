@@ -13,8 +13,6 @@
     <string name="close">Fechar</string>
     <string name="download">Descarregar</string>
     <string name="download_resources">Antes de começar, é recomendável descarregar a visão geral mundial para o seu dispositivo.\nÉ necessário %s de espaço disponível.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Favoritos</string>
     <!-- Settings button in system menu -->
     <string name="settings">Configurações</string>
 
