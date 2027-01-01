@@ -192,20 +192,35 @@ auto ResetCameraStateModeSetting()
   });
 }
 
-Route MakeCameraStateRoute(std::vector<RouteSegment::SpeedCamera> cameras)
+/// A fake segment of zero length, then the road segments between |points|, then a fake one again.
+Route MakeCameraRoute(std::vector<m2::PointD> points, size_t cameraSegment,
+                      std::vector<RouteSegment::SpeedCamera> cameras, bool forward = true)
 {
-  std::vector<m2::PointD> const points = {{0, 0}, {0, 0}, {0.001, 0}, {0.02, 0}, {0.02, 0}};
-  std::vector<RouteSegment> segments;
-  RouteSegmentsFrom({Segment{}, {0, 0, 0, true}, {0, 0, 1, true}, Segment{}}, points, {}, {}, segments);
-  FillSegmentInfo({0, 0, 0, 0}, segments);
-  segments[2].SetSpeedCameraInfo(std::move(cameras));
+  std::vector<Segment> roadSegments{Segment{}};
+  for (uint32_t i = 0; i + 1 < points.size(); ++i)
+    roadSegments.emplace_back(0, 0, i, forward);
+  roadSegments.emplace_back();
+  points.insert(points.begin(), points.front());
+  points.push_back(points.back());
 
+  std::vector<RouteSegment> segments;
+  RouteSegmentsFrom(roadSegments, points, {}, {}, segments);
+  FillSegmentInfo(std::vector<double>(segments.size(), 0.0), segments);
+  segments[cameraSegment].SetSpeedCameraInfo(std::move(cameras));
+
+  size_t const segmentsCount = segments.size();
   Route route;
   route.SetGeometry(points.begin(), points.end());
   route.SetRouteSegments(std::move(segments));
-  route.SetSubroutes(std::vector<Route::SubrouteAttrs>{
-      {geometry::PointWithAltitude(points.front(), 0), geometry::PointWithAltitude(points.back(), 0), 0, 4}});
+  route.SetSubroutes(
+      std::vector<Route::SubrouteAttrs>{{geometry::PointWithAltitude(points.front(), 0),
+                                         geometry::PointWithAltitude(points.back(), 0), 0, segmentsCount}});
   return route;
+}
+
+Route MakeCameraStateRoute(std::vector<RouteSegment::SpeedCamera> cameras)
+{
+  return MakeCameraRoute({{0, 0}, {0.001, 0}, {0.02, 0}}, 2 /* cameraSegment */, std::move(cameras));
 }
 
 Route MakeCameraSignalRoute(bool voice)
@@ -348,5 +363,61 @@ UNIT_TEST(SpeedCamera_UpdatesSpeedLimitAndRearmsBeepOnPromotion)
     TEST(manager.IsSpeedLimitExceeded(), (mode));
     TEST(!manager.ShouldPlayBeepSignal(), (mode));
   }
+}
+
+UNIT_TEST(SpeedCamera_DistanceOnResumedScan)
+{
+  auto const restoreMode = ResetCameraStateModeSetting();
+  turns::sound::NotificationManager notifications;
+  SpeedCameraManager manager(notifications);
+  // The camera is at the start of the last road segment, 2015 m from the start of the route. It is
+  // farther than the look ahead distance of 2 km, so the first update stops at this segment.
+  auto route = MakeCameraRoute({{0, 0}, {0.001, 0}, {0.0181, 0}, {0.033, 0}}, 3 /* cameraSegment */, {{0.0, 50}});
+  double const expectedMeters = route.GetRouteSegments()[2].GetDistFromBeginningMeters();
+  TEST_ALMOST_EQUAL_ABS(expectedMeters, 2015.0, 1.0, ());
+
+  location::GpsInfo gps;
+  gps.m_speed = measurement_utils::KmphToMps(90);
+  manager.OnLocationPositionChanged(route, gps);
+  TEST(!manager.GetClosestCamForTests().IsValid(), ());
+
+  // 1536 m are passed: the camera is 479 m ahead, in the beep zone, and the end of its segment is 2137 m ahead.
+  gps.m_longitude = 0.0138;
+  TEST(route.MoveIterator(gps), ());
+  manager.OnLocationPositionChanged(route, gps);
+  TEST(manager.GetClosestCamForTests().IsValid(), ());
+  TEST_ALMOST_EQUAL_ABS(manager.GetClosestCamForTests().m_distFromBeginMeters, expectedMeters, 1e-6, ());
+  TEST(manager.ShouldPlayBeepSignal(), ());
+}
+
+UNIT_TEST(SpeedCamera_BackwardSegment)
+{
+  auto const restoreMode = ResetCameraStateModeSetting();
+  turns::sound::NotificationManager notifications;
+  SpeedCameraManager manager(notifications);
+  // The route follows the road of the camera backward: 0.25 of the road from its start is 0.75 of the route
+  // segment. The loader keeps the coefficients of such a segment and reverses the order of its cameras.
+  auto route = MakeCameraRoute({{0, 0}, {0.001, 0}, {0.005, 0}}, 2 /* cameraSegment */, {{0.75, 30}, {0.25, 50}},
+                               false /* forward */);
+  auto const & segments = route.GetRouteSegments();
+  double const startMeters = segments[1].GetDistFromBeginningMeters();
+  double const lengthMeters = segments[2].GetDistFromBeginningMeters() - startMeters;
+
+  location::GpsInfo gps;
+  manager.OnLocationPositionChanged(route, gps);
+  auto const & camera = manager.GetClosestCamForTests();
+  TEST(camera.IsValid(), ());
+  TEST_EQUAL(camera.m_maxSpeedKmH, 30, ());
+  TEST_ALMOST_EQUAL_ABS(camera.m_distFromBeginMeters, startMeters + 0.25 * lengthMeters, 1e-6, ());
+  TEST_ALMOST_EQUAL_ABS(camera.m_position, m2::PointD(0.002, 0), 1e-9, ());
+
+  // The second camera of the segment replaces the passed one.
+  gps.m_longitude = 0.003;
+  TEST(route.MoveIterator(gps), ());
+  manager.OnLocationPositionChanged(route, gps);
+  auto const & next = manager.GetClosestCamForTests();
+  TEST_EQUAL(next.m_maxSpeedKmH, 50, ());
+  TEST_ALMOST_EQUAL_ABS(next.m_distFromBeginMeters, startMeters + 0.75 * lengthMeters, 1e-6, ());
+  TEST_ALMOST_EQUAL_ABS(next.m_position, m2::PointD(0.004, 0), 1e-9, ());
 }
 }  // namespace
