@@ -10,6 +10,7 @@
 #include <cstring>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace
@@ -147,12 +148,52 @@ double EatDouble(char const * str, char ** strEnd)
 
   return strtod(str, strEnd);
 }
+
+bool ParseDecimalDegrees(std::string_view text, double & degrees)
+{
+  strings::Trim(text);
+  bool const negative = text.starts_with('-');
+  if (negative || text.starts_with('+'))
+    text.remove_prefix(1);
+
+  auto const mark = text.find_first_of(kDecimalMarks);
+  if (mark == std::string_view::npos || !strings::IsASCIINumeric(text.substr(0, mark)) ||
+      !strings::IsASCIINumeric(text.substr(mark + 1)))
+    return false;
+
+  std::string normalized(text);
+  normalized[mark] = '.';
+  if (!strings::to_double(normalized, degrees))
+    return false;
+  if (negative)
+    degrees = -degrees;
+  return true;
+}
+
+bool NormalizeCoordinates(double lat, double & lon)
+{
+  // Valid input ranges for longitude are: [0, 360] or [-180, 180].
+  // We normalize it to [-180, 180].
+  if (lon < -180.0 || lon > 360.0)
+    return false;
+
+  if (lon > 180.0)
+    lon -= 360.0;
+
+  return fabs(lat) <= 90.0;
+}
 }  // namespace
 
 namespace search
 {
 bool MatchLatLonDegree(std::string const & query, double & lat, double & lon)
 {
+  // Require two decimal values so a house number like 34/31 still reaches the geocoder.
+  std::string_view const text(query);
+  if (auto const slash = text.find('/');
+      slash != std::string_view::npos && ParseDecimalDegrees(text.substr(0, slash), lat))
+    return ParseDecimalDegrees(text.substr(slash + 1), lon) && NormalizeCoordinates(lat, lon);
+
   // should be default initialization (0, false)
   std::array<std::pair<double, bool>, 6> v;
 
@@ -284,14 +325,6 @@ bool MatchLatLonDegree(std::string const & query, double & lat, double & lon)
   if (arrPos[3] != nullptr)
     lon = -lon;
 
-  // Valid input ranges for longitude are: [0, 360] or [-180, 180].
-  // We normalize it to [-180, 180].
-  if (lon < -180.0 || lon > 360.0)
-    return false;
-
-  if (lon > 180.0)
-    lon -= 360.0;
-
-  return fabs(lat) <= 90.0;
+  return NormalizeCoordinates(lat, lon);
 }
 }  // namespace search

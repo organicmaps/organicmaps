@@ -1157,6 +1157,7 @@ UNIT_CLASS_TEST(ProcessorTest, SearchCoordinates)
   // <query, lat, lon>
   vector<tuple<string, double, double>> tests = {
       {"51.681644 39.183481", 51.681644, 39.183481},
+      {"-22,3534/-42,7076", -22.3534, -42.7076},
 
       {"https://maps.apple.com/maps?ll=30.3345,-81.6648&q=30.3345,-81.6648", 30.3345, -81.6648},
       {"https://maps.apple.com/maps?ll=30.3345,-81.6648&q=10.0,10.0", 30.3345, -81.6648},
