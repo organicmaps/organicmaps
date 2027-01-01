@@ -310,6 +310,7 @@ public:
 
   kml::GroupIdCollection const & GetUnsortedBmGroupsIdList() const { return m_unsortedBmGroupsIdList; }
   kml::GroupIdCollection GetSortedBmGroupIdList() const;
+  void MoveCategory(kml::MarkGroupId groupId, size_t newPosition);
   size_t GetBmGroupsCount() const { return m_unsortedBmGroupsIdList.size(); }
   bool HasBmCategory(kml::MarkGroupId groupId) const;
   bool HasBookmark(kml::MarkId markId) const;
@@ -669,6 +670,10 @@ private:
   void SaveState() const;
   void LoadState();
 
+  void SaveCategoriesOrder() const;
+  void LoadCategoriesOrder();
+  void SyncCategoriesOrder();
+
   void SaveMetadata();
   void LoadMetadata();
   void CleanupInvalidMetadata();
@@ -803,6 +808,7 @@ private:
 
   CategoriesCollection m_categories;
   kml::GroupIdCollection m_unsortedBmGroupsIdList;
+  std::vector<std::string> m_categoriesOrder;
 
   std::string m_lastCategoryFileName;
   kml::MarkGroupId m_lastEditedGroupId = kml::kInvalidMarkGroupId;
