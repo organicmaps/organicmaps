@@ -390,6 +390,11 @@
 <source>Floor</source>
 <translation>樓層</translation>
 </message>
+<message id="editor_default_language_hint">
+<extracomment>The second part of the editor_edit_place_name_hint to explain that name should be entered in a local language, see https://wiki.openstreetmap.org/wiki/Key:name</extracomment>
+<source>As it is written in the local language</source>
+<translation>當地語言寫道</translation>
+</message>
 <message id="editor_edit_place_category_title">
 <source>Category</source>
 <translation>類別</translation>
