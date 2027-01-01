@@ -3,16 +3,17 @@ package app.organicmaps.util;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ComponentName;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.location.Location;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Pair;
+import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContract;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
@@ -22,6 +23,8 @@ import app.organicmaps.SplashActivity;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.bookmarks.data.BookmarkInfo;
 import app.organicmaps.sdk.util.StorageUtils;
+import app.organicmaps.sdk.util.concurrency.ThreadPool;
+import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
 import java.io.File;
 import java.io.IOException;
@@ -149,33 +152,38 @@ public class SharingUtils
     context.startActivity(Intent.createChooser(intent, context.getString(R.string.share)));
   }
 
-  private static void ProcessShareResult(@NonNull ContentResolver resolver, Pair<Uri, Uri> result)
+  private static void processShareResult(@NonNull Context context, @Nullable Pair<Uri, Uri> result)
   {
-    if (resolver != null && result != null)
-    {
-      Uri sourceUri = result.first;
-      Uri destinationUri = result.second;
+    if (result == null || result.second == null)
+      return;
 
+    final Context app = context.getApplicationContext();
+    ThreadPool.getStorage().execute(() -> {
       try
       {
-        if (sourceUri != null && destinationUri != null)
-          StorageUtils.copyFile(resolver, sourceUri, destinationUri);
+        // Android can restore a document picker result after the process loses its source URI.
+        if (result.first == null)
+          throw new IOException("Missing source for the selected document");
+        StorageUtils.copyFile(app.getContentResolver(), result.first, result.second);
       }
-      catch (IOException e)
+      catch (IOException | RuntimeException e)
       {
-        throw new RuntimeException(e);
+        Logger.w(TAG, "Failed to save shared file", e);
+        UiThread.run(
+            () -> Toast.makeText(app, R.string.bookmarks_error_message_share_general, Toast.LENGTH_LONG).show());
       }
-    }
+    });
   }
+
   public static ActivityResultLauncher<SharingIntent> RegisterLauncher(@NonNull Fragment fragment)
   {
-    return fragment.registerForActivityResult(
-        new SharingContract(), result -> ProcessShareResult(fragment.requireContext().getContentResolver(), result));
+    return fragment.registerForActivityResult(new SharingContract(),
+                                              result -> processShareResult(fragment.requireContext(), result));
   }
+
   public static ActivityResultLauncher<SharingIntent> RegisterLauncher(@NonNull AppCompatActivity activity)
   {
-    return activity.registerForActivityResult(new SharingContract(),
-                                              result -> ProcessShareResult(activity.getContentResolver(), result));
+    return activity.registerForActivityResult(new SharingContract(), result -> processShareResult(activity, result));
   }
 
   public static void shareFile(Context context, ActivityResultLauncher<SharingIntent> launcher, ShareInfo info)

@@ -8,16 +8,15 @@ import android.net.Uri;
 import android.provider.DocumentsContract;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 import app.organicmaps.sdk.util.log.Logger;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.FilenameFilter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Queue;
-import java.util.concurrent.LinkedBlockingQueue;
 
 public class StorageUtils
 {
@@ -142,50 +141,32 @@ public class StorageUtils
       throw new IOException("Can't create directory " + path);
   }
 
-  static private boolean copyFile(InputStream from, OutputStream to) throws IOException
+  @WorkerThread
+  @NonNull
+  public static InputStream openInputStream(@NonNull ContentResolver resolver, @NonNull Uri uri) throws IOException
   {
-    if (from == null || to == null)
-      return false;
-
-    byte[] buf = new byte[4 * 1024];
-    int len;
-    while ((len = from.read(buf)) > 0)
-      to.write(buf, 0, len);
-
-    return true;
+    final InputStream in = resolver.openInputStream(uri);
+    if (in == null)
+      throw new IOException("Provider returned no input stream");
+    return in;
   }
 
-  /**
-   * Copy data from a URI into a local file.
-   * @param resolver content resolver
-   * @param from a source URI.
-   * @param to a destination file
-   * @return true on success and false if the provider recently crashed.
-   * @throws IOException - if I/O error occurs.
-   */
-  public static boolean copyFile(@NonNull ContentResolver resolver, @NonNull Uri from, @NonNull File to)
-      throws IOException
+  @WorkerThread
+  public static void copyFile(@NonNull ContentResolver resolver, @NonNull Uri from, @NonNull Uri to) throws IOException
   {
-    try (InputStream in = resolver.openInputStream(from))
+    // A provider can leave the old file's tail intact in "w" mode.
+    try (InputStream in = openInputStream(resolver, from); OutputStream out = resolver.openOutputStream(to, "wt"))
     {
-      try (OutputStream out = new FileOutputStream(to))
-      {
-        return copyFile(in, out);
-      }
+      if (out == null)
+        throw new IOException("Provider returned no output stream");
+
+      final byte[] buffer = new byte[4 * 1024];
+      int count;
+      while ((count = in.read(buffer)) != -1)
+        out.write(buffer, 0, count);
     }
   }
 
-  public static boolean copyFile(@NonNull ContentResolver resolver, @NonNull Uri from, @NonNull Uri to)
-      throws IOException
-  {
-    try (InputStream in = resolver.openInputStream(from))
-    {
-      try (OutputStream out = resolver.openOutputStream(to))
-      {
-        return copyFile(in, out);
-      }
-    }
-  }
   /**
    * Recursively lists all movable files in the directory.
    */
@@ -274,47 +255,41 @@ public class StorageUtils
     void visit(Uri uri);
   }
 
-  /**
-   * Recursive lists all files in the given URI.
-   * @param contentResolver contentResolver instance
-   * @param rootUri root URI to scan
-   */
-  public static void listContentProviderFilesRecursively(ContentResolver contentResolver, Uri rootUri,
-                                                         UriVisitor filter)
+  @WorkerThread
+  public static void listContentProviderFilesRecursively(ContentResolver resolver, Uri rootUri, UriVisitor visitor)
+      throws IOException
   {
-    Uri rootDir =
-        DocumentsContract.buildChildDocumentsUriUsingTree(rootUri, DocumentsContract.getTreeDocumentId(rootUri));
-    Queue<Uri> directories = new LinkedBlockingQueue<>();
-    directories.add(rootDir);
+    final String[] columns = {DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                              DocumentsContract.Document.COLUMN_MIME_TYPE};
+    final var directories = new ArrayDeque<Uri>();
+    directories.add(
+        DocumentsContract.buildChildDocumentsUriUsingTree(rootUri, DocumentsContract.getTreeDocumentId(rootUri)));
+    final var files = new ArrayList<Uri>();
     while (!directories.isEmpty())
     {
-      Uri dir = directories.remove();
-
-      try (Cursor cur = contentResolver.query(dir,
-                                              new String[] {DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                                                            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                                                            DocumentsContract.Document.COLUMN_MIME_TYPE},
-                                              null, null, null))
+      final Uri dir = directories.remove();
+      try (Cursor cursor = resolver.query(dir, columns, null, null, null))
       {
-        while (cur.moveToNext())
-        {
-          final String docId = cur.getString(0);
-          final String name = cur.getString(1);
-          final String mime = cur.getString(2);
-          Logger.d(TAG, "docId: " + docId + ", name: " + name + ", mime: " + mime);
+        if (cursor == null)
+          throw new IOException("Provider returned no directory cursor");
 
-          if (mime.equals(DocumentsContract.Document.MIME_TYPE_DIR))
-          {
-            final Uri uri = DocumentsContract.buildChildDocumentsUriUsingTree(rootUri, docId);
-            directories.add(uri);
-          }
+        while (cursor.moveToNext())
+        {
+          final String id = cursor.getString(0);
+          if (DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(1)))
+            directories.add(DocumentsContract.buildChildDocumentsUriUsingTree(rootUri, id));
           else
-          {
-            final Uri uri = DocumentsContract.buildDocumentUriUsingTree(rootUri, docId);
-            filter.visit(uri);
-          }
+            files.add(DocumentsContract.buildDocumentUriUsingTree(rootUri, id));
         }
       }
+      catch (RuntimeException e)
+      {
+        throw new IOException(e);
+      }
+
+      // Release the provider cursor before copying files and keep visitor errors separate.
+      files.forEach(visitor::visit);
+      files.clear();
     }
   }
 }
