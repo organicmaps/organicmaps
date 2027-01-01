@@ -750,6 +750,48 @@ UNIT_CLASS_TEST(CameraAnimationFixture, SelectionTrackingFollowsQueuedCameraMove
   m_stream.SetListener(nullptr);
 }
 
+// A panel that rises during a long move would scroll the map beyond the pole to keep the selection or the tracked
+// center visible.
+UNIT_CLASS_TEST(CameraAnimationFixture, VisibleViewportDuringAMoveStaysInsideTheWorld)
+{
+  auto const & world = df::GetWorldRect();
+  m2::RectD const fullViewport = m_stream.GetVisibleViewport();
+  m2::RectD const panelUp(0.0, 0.0, 800.0, 100.0);
+  // The shortest way from the start to the destination crosses the antimeridian.
+  m2::PointD const start(-150.0, 60.0);
+  m2::PointD const destination(170.0, -150.0);
+  m2::PointD const selection(destination.x - world.SizeX(), destination.y);
+
+  for (bool const trackCenter : {false, true})
+  {
+    AddEvent<df::SetVisibleViewportEvent>(fullViewport);
+    Process(AddEvent<df::SetCenterEvent>(start, 5 /* zoom */, false /* isAnim */, false /* trackVisibleViewport */));
+
+    SelectionTrackingListener listener(m_stream, selection);
+    m_stream.SetListener(make_ref(&listener));
+    auto const time = AddEvent<df::SetCenterEvent>(destination, 3 /* zoom */, true /* isAnim */, trackCenter);
+    Process(At(time, 0.1));
+    TEST(m_animations.IsCameraMoving(), (trackCenter));
+    double const scale = m_stream.GetTargetScreen().GetScale();
+
+    auto const layoutTime = AddEvent<df::SetVisibleViewportEvent>(panelUp);
+    for (double t = 0.1; t < df::kMaxFlyTimeSec; t += 0.02)
+    {
+      auto const & screen = Process(At(layoutTime, t));
+      auto const & clip = screen.ClipRect();
+      TEST(clip.minY() >= world.minY() - 1e-6 && clip.maxY() <= world.maxY() + 1e-6, (trackCenter, t, clip));
+    }
+
+    auto const & settled = Process(At(layoutTime, df::kMaxFlyTimeSec + 0.001));
+    TEST(!m_animations.IsCameraMoving(), (trackCenter));
+    TEST_ALMOST_EQUAL_ABS(settled.GetScale(), scale, 1e-9, (trackCenter));
+    // The map stops at the pole, which is the bottom edge of the screen.
+    m2::PointD const pixel(400.0, kViewportSide - (selection.y - world.minY()) / scale);
+    TEST(settled.GtoP(selection).EqualDxDy(pixel, 1e-6), (trackCenter, settled.GtoP(selection), pixel));
+    m_stream.SetListener(nullptr);
+  }
+}
+
 UNIT_CLASS_TEST(CameraAnimationFixture, CenterAnimatesPanAndZoomTogether)
 {
   ScreenBase const start = m_stream.GetCurrentScreen();

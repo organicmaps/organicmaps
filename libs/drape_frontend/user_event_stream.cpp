@@ -446,6 +446,8 @@ void UserEventStream::OnNewVisibleViewport(ref_ptr<SetVisibleViewportEvent> view
   else
     target.MoveG(offset);
 
+  // Near the poles, the correction can move the target beyond the world, which the navigator doesn't accept.
+  ShrinkAndScaleInto(target, GetWorldRect());
   SetScreen(target, true /* isAnim */);
 }
 
