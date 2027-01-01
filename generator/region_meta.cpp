@@ -70,11 +70,6 @@ int8_t ParseHolidayReference(std::string const & ref)
   return 0;
 }
 
-om::tz::TimeZone const & GetTimeZone(std::string const & tzName)
-{
-  return om::tz::TimeZoneDb::Instance().GetTZ(tzName);
-}
-
 template <typename T>
 T ReadJsonFile(char const * filename)
 {
@@ -158,9 +153,9 @@ void ReadRegionEntry(std::string_view keyName, region_meta_json::Region const & 
 
   if (!jsonData.timezone.empty())
   {
-    auto res = om::tz::Serialize(GetTimeZone(jsonData.timezone));
-    CHECK(res, (jsonData.timezone));
-    data.Set(RegionData::Type::RD_TIMEZONE, std::move(res.value()));
+    auto const res = om::tz::Serialize(om::tz::TimeZoneDb::Instance().GetTZ(jsonData.timezone));
+    CHECK(res, (keyName, jsonData.timezone, res.error()));
+    data.Set(RegionData::Type::RD_TIMEZONE, *res);
   }
 
   if (jsonData.housenames)
@@ -172,13 +167,13 @@ void ReadRegionEntry(std::string_view keyName, region_meta_json::Region const & 
     ReadPublicHoliday(keyName, holiday, data);
 }
 
-template <class TString>
-bool ParentRegionID(TString & s)
+template <typename String>
+bool ParentRegionID(String & region)
 {
-  auto n = s.find_last_of('_');
-  if (n == std::string::npos)
+  auto const separator = region.rfind('_');
+  if (separator == String::npos)
     return false;
-  s = s.substr(0, n);
+  region = std::string_view(region).substr(0, separator);
   return true;
 }
 }  // namespace
@@ -191,6 +186,7 @@ void ReadRegionData(std::string regionID, RegionData & data)
                        : region_meta_json::Leaps{};
   auto const regions = ReadJsonFile<region_meta_json::Regions>(COUNTRIES_META_FILE);
 
+  // RegionData keeps the first value for each field. Visit the most specific region first.
   do
   {
     if (auto const it = leaps.find(regionID); it != leaps.end() && it->second.leapspeed > 0.0)
@@ -206,14 +202,11 @@ RegionData const * AllRegionsData::Get(std::string_view regionID) const
 {
   do
   {
-    auto it = m_cont.find(regionID);
-    if (it != m_cont.end())
+    if (auto const it = m_cont.find(regionID); it != m_cont.end())
       return &it->second;
-
-    if (!ParentRegionID(regionID))
-      return nullptr;
   }
-  while (true);
+  while (ParentRegionID(regionID));
+  return nullptr;
 }
 
 void AllRegionsData::Finish()
@@ -221,15 +214,9 @@ void AllRegionsData::Finish()
   for (auto & [country, data] : m_cont)
   {
     std::string_view key = country;
-    while (true)
-    {
-      if (!ParentRegionID(key))
-        break;
-
-      auto it = m_cont.find(key);
-      if (it != m_cont.end())
+    while (ParentRegionID(key))
+      if (auto const it = m_cont.find(key); it != m_cont.end())
         data.MergeFrom(it->second);
-    }
   }
 }
 

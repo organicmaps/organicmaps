@@ -8,6 +8,7 @@ on:
       - 'data/generator/timezone/timezone_info.json'
       - 'tools/python/timezone/**'
       - 'data/countries_meta.txt'
+      - 'data/borders/*.poly'
 
 jobs:
   timezone-check:
@@ -20,3 +21,6 @@ jobs:
 
       - name: Run timezone validator
         run: tools/python/timezone/timezone_info_validator.py
+
+      - name: Test timezone generator
+        run: PYTHONOPTIMIZE=1 python3 -m unittest discover -s tools/python/timezone

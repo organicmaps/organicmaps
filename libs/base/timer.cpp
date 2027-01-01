@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <iomanip>  // std::get_time
 #include <sstream>
+#include <utility>
 
 namespace base
 {
@@ -72,7 +73,7 @@ uint64_t YYMMDDToSecondsSinceEpoch(uint32_t yymmdd)
   tm.tm_mon = parts[1] - 1;
   tm.tm_mday = parts[2];
 
-  return TimeTToSecondsSinceEpoch(TimeGM(tm));
+  return TimeGM(tm);
 }
 
 uint64_t SecondsSinceEpoch()
@@ -85,7 +86,10 @@ std::string TimestampToString(time_t time)
   if (time == INVALID_TIME_STAMP)
     return std::string("INVALID_TIME_STAMP");
 
-  tm * t = gmtime(&time);
+  // The Windows CRT rejects dates before 1970.
+  auto const * t = gmtime(&time);
+  if (!t)
+    return {};
   char buf[100];
 #ifdef OMIM_OS_WINDOWS
   sprintf_s(buf, ARRAY_SIZE(buf), "%04d-%02d-%02dT%02d:%02d:%02dZ", t->tm_year + 1900, t->tm_mon + 1, t->tm_mday,
@@ -117,30 +121,35 @@ time_t StringToTimestamp(std::string const & s)
   if (ss.fail())
     return INVALID_TIME_STAMP;
 
-  time_t res = TimeGM(t);
+  // Callers convert the UTC result to system_clock, whose range can be narrower than time_t.
+  auto const timestamp = [](int64_t value)
+  {
+    using namespace std::chrono;
+    constexpr auto first = duration_cast<seconds>(system_clock::duration::min()).count();
+    constexpr auto last = duration_cast<seconds>(system_clock::duration::max()).count();
+    if (value < first || value > last || !std::in_range<time_t>(value))
+      return INVALID_TIME_STAMP;
+    return static_cast<time_t>(value);
+  };
+  auto const res = TimeGM(t);
 
   if (size == 19)
-    return res;  // 1970-01-01T00:00:00
+    return timestamp(res);  // 1970-01-01T00:00:00
 
-  char signOrDotOrZ;
+  char signOrDotOrZ = 0;
   ss >> signOrDotOrZ;
-
-  if (signOrDotOrZ == 'Z')
-    return res;  // 1970-01-01T00:00:00Z
 
   // Fractional second values are dropped, as POSIX time_t doesn't hold them.
   if (signOrDotOrZ == '.')
   {
-    while (ss >> signOrDotOrZ && std::isdigit(signOrDotOrZ))
+    while (ss >> signOrDotOrZ && std::isdigit(static_cast<unsigned char>(signOrDotOrZ)))
     {}
-
-    if (ss.fail())
-      return INVALID_TIME_STAMP;
-
-    if (signOrDotOrZ == 'Z')
-      return res;  // 1970-01-01T00:00:00.123Z
   }
 
+  if (ss.fail())
+    return INVALID_TIME_STAMP;
+  if (signOrDotOrZ == 'Z')
+    return timestamp(res);
   if (signOrDotOrZ != '-' && signOrDotOrZ != '+')
     return INVALID_TIME_STAMP;
 
@@ -158,13 +167,8 @@ time_t StringToTimestamp(std::string const & s)
   if (ss.fail())
     return INVALID_TIME_STAMP;
 
-  // Fix timezone offset
-  if (signOrDotOrZ == '-')
-    res = res + t.tm_hour * 3600 + t.tm_min * 60;
-  else  // Positive offset should be subtracted.
-    res = res - t.tm_hour * 3600 - t.tm_min * 60;
-
-  return res;
+  int const offset = t.tm_hour * 3600 + t.tm_min * 60;
+  return timestamp(signOrDotOrZ == '-' ? res + offset : res - offset);
 }
 
 time_t SecondsSinceEpochToTimeT(uint64_t secondsSinceEpoch)

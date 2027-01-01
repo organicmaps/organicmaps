@@ -1,118 +1,50 @@
 #include "timezone.hpp"
 
-#include <glaze/json.hpp>
-#include <ranges>
-
 #include "platform/platform.hpp"
+
+#include "base/assert.hpp"
 
 #include "defines.hpp"
 
+#include <glaze/json.hpp>
+
+#include <chrono>
+#include <ranges>
+
+// The format and generation year are shared by all zones in the JSON file.
+template <>
+struct glz::meta<om::tz::TimeZone>
+{
+  using T = om::tz::TimeZone;
+  static constexpr auto value = glz::object(&T::base_offset, &T::dst_delta, &T::transitions);
+};
+
 namespace om::tz
 {
-namespace
+OffsetInfo GetOffsetInfo(int64_t const utc, TimeZone const & tz)
 {
-constexpr time_t kSecondsPerDay = 86400;
-constexpr time_t kSecondsPerMinute = 60;
-
-constexpr int64_t DaysUntilYear(int const year)
-{
-  int const y = year - 1;  // last year included
-  int64_t const days = (y - 1970 + 1) * 365;
-
-  // count leap days
-  int64_t const leaps = (y / 4 - 1969 / 4) - (y / 100 - 1969 / 100) + (y / 400 - 1969 / 400);
-
-  return days + leaps;
-}
-
-time_t GenerationYearStart(int const generation_year_offset)
-{
-  int const generation_year = TimeZone::kGenerationYearStart + generation_year_offset;
-  return DaysUntilYear(generation_year) * kSecondsPerDay;
-}
-
-// Compute offset at UTC timestamp deterministically
-int32_t TzOffsetAtUtc(TimeZone const & timeZone, time_t const utcTime)
-{
-  int32_t const baseOffset = timeZone.GetBaseOffset();
-  int32_t offset = baseOffset;
-
-  time_t const startOfYear = GenerationYearStart(timeZone.generation_year_offset);
-  int64_t dayOffset = 0;
-
-  for (size_t i = 0; i < timeZone.transitions.size(); ++i)
+  using namespace std::chrono;
+  auto const base = tz.GetBaseOffset() * 60;
+  auto offset = base;
+  sys_days date{year{TimeZone::kGenerationYearStart + tz.generation_year_offset} / January / 1};
+  for (auto const & [dayDelta, minuteOfDay] : tz.transitions)
   {
-    auto const & [dayDelta, minuteOfDay] = timeZone.transitions[i];
-    bool const isDst = i % 2 == 0;
-
-    dayOffset += dayDelta;
-
-    time_t const utcTransition = startOfYear + dayOffset * kSecondsPerDay + minuteOfDay * kSecondsPerMinute;
-
-    if (utcTime >= utcTransition)
-      offset = baseOffset + (isDst ? timeZone.dst_delta : 0);
-    else
-      break;
+    date += days{dayDelta};
+    sys_seconds const transition = date + minutes{minuteOfDay};
+    auto const timestamp = transition.time_since_epoch().count();
+    if (timestamp > utc)
+      return {offset, timestamp};
+    offset = offset == base ? base + tz.dst_delta * 60 : base;
   }
-
-  return offset;
-}
-
-// Compute UTC from local time handling ambiguous DST times
-time_t LocalToUtc(TimeZone const & tz, ZonedTime const localTime)
-{
-  // Initial guess using base offset
-  time_t utc = localTime - tz.GetBaseOffset() * kSecondsPerMinute;
-
-  for (int i = 0; i < 2; ++i)  // handle rare ambiguous DST hour
-  {
-    int32_t const candidate = TzOffsetAtUtc(tz, utc);
-    time_t const newUtc = localTime - candidate * kSecondsPerMinute;
-
-    if (newUtc == utc)
-      break;  // converged
-    utc = newUtc;
-  }
-
-  // Ambiguous fall-back: UTC corresponds to two possible offsets
-  // Pick DST-active if it exists at that UTC (you can also choose earliest/standard)
-  int32_t const firstOffset = TzOffsetAtUtc(tz, utc - kSecondsPerMinute);   // just before UTC
-  int32_t const secondOffset = TzOffsetAtUtc(tz, utc + kSecondsPerMinute);  // just after UTC
-
-  if (firstOffset != secondOffset)
-  {
-    // DST ends: pick the DST-active side if localTime matches ambiguous hour
-    int32_t const dstOffset = (firstOffset > secondOffset) ? firstOffset : secondOffset;
-    utc = localTime - dstOffset * kSecondsPerMinute;
-  }
-
-  return utc;
-}
-}  // namespace
-
-ZonedTime Convert(ZonedTime const time, TimeZone const & srcTimeZone, TimeZone const & dstTimeZone)
-{
-  // Step 1: Convert local → UTC handling DST ambiguity
-  time_t const utcTime = LocalToUtc(srcTimeZone, time);
-
-  // Step 2: Convert UTC → dst local
-  int32_t const dstOffset = TzOffsetAtUtc(dstTimeZone, utcTime);
-  return utcTime + dstOffset * kSecondsPerMinute;
-}
-
-ZonedTime Convert(time_t const time, TimeZone const & timeZone)
-{
-  int32_t const dstOffset = TzOffsetAtUtc(timeZone, time);
-  return time + dstOffset * kSecondsPerMinute;
+  return {offset, std::nullopt};
 }
 
 TimeZoneDb::TimeZoneDb()
 {
   std::string buffer;
   GetPlatform().GetReader(TIMEZONE_INFO_FILE)->ReadAsString(buffer);
-  if (auto const ec = glz::read_json(m_impl, buffer); ec.ec != glz::error_code::none)
-    LOG(LERROR, ("Failed to load timezone database. ec:", glz::format_error(ec.ec),
-                 "custom_error_message:", ec.custom_error_message));
+  auto const error = glz::read<glz::opts{.error_on_missing_keys = true}>(m_impl, buffer);
+  CHECK(!error, (TIMEZONE_INFO_FILE, glz::format_error(error, buffer)));
 
   for (auto & tz : m_impl.timezones | std::views::values)
   {

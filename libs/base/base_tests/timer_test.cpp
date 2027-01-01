@@ -30,6 +30,12 @@ UNIT_TEST(Timer_TimestampConversion)
   TEST_EQUAL(TimestampToString(1354482514), "2012-12-02T21:08:34Z", ());
 
   TEST_EQUAL(StringToTimestamp("1970-01-01T00:00:00Z"), 0, ());
+  TEST_EQUAL(StringToTimestamp("1969-12-31T23:59:00Z"), -60, ());
+  TEST_EQUAL(StringToTimestamp("2038-01-19T04:14:07+01:00"), 2147483647, ());
+  if constexpr (sizeof(time_t) > 4)
+    TEST_EQUAL(StringToTimestamp("2038-01-19T03:14:08Z"), 2147483648LL, ());
+  else
+    TEST_EQUAL(StringToTimestamp("2038-01-19T03:14:08Z"), INVALID_TIME_STAMP, ());
   TEST_EQUAL(StringToTimestamp("1970-01-01T00:00:00.1Z"), 0, ());
   TEST_EQUAL(StringToTimestamp("1970-01-01T00:00:00.12Z"), 0, ());
   TEST_EQUAL(StringToTimestamp("1970-01-01T00:00:00.123Z"), 0, ());

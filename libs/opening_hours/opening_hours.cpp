@@ -28,11 +28,15 @@
 #include "opening_hours/oh/eval.hpp"
 #include "opening_hours/oh/parser.hpp"
 
+#include "base/assert.hpp"
+#include "base/timegm.hpp"
+
 #include <algorithm>
 #include <cstdlib>
 #include <functional>
 #include <iomanip>
 #include <ios>
+#include <limits>
 #include <ostream>
 #include <sstream>
 #include <tuple>
@@ -777,26 +781,51 @@ std::ostream & operator<<(std::ostream & ost, TRuleSequences const & s)
 }
 
 // OpeningHours ------------------------------------------------------------------------------------
-namespace
+int64_t OpeningHours::DeviceUtcOffset(time_t t)
 {
-
-// Wall-clock seconds (as if UTC) in the POI's zone: gmtime(result) is the local
-// wall clock. With a zone we use the mwm timezone db; otherwise device-local.
-int64_t ToZonedSeconds(time_t t, std::optional<om::tz::TimeZone> const & tz)
-{
-  if (tz)
-    return om::tz::Convert(t, *tz);
-
   std::tm lt{};
 #ifdef _WIN32
   localtime_s(&lt, &t);
 #else
   localtime_r(&t, &lt);
 #endif
-  auto const ymd = std::chrono::year{lt.tm_year + 1900} / std::chrono::month{static_cast<unsigned>(lt.tm_mon + 1)} /
-                   std::chrono::day{static_cast<unsigned>(lt.tm_mday)};
-  int64_t const days = std::chrono::sys_days{ymd}.time_since_epoch().count();
-  return days * 86400 + lt.tm_hour * 3600 + lt.tm_min * 60 + lt.tm_sec;
+  return base::TimeGM(lt) - t;
+}
+
+namespace
+{
+constexpr time_t kTimeTMax = std::numeric_limits<time_t>::max();
+
+// Only a rollback near the start can replay an earlier interval. The schedule
+// has no match until the candidate, so only its vicinity matters after that.
+// Two days cover even a date-line change plus DST, without probing every day.
+std::optional<time_t> DeviceRescanTime(time_t from, time_t candidate, int64_t offset, OpeningHours::OffsetAt offsetAt)
+{
+  auto const changed = [&](time_t t) { return offsetAt(t) != offset; };
+  time_t constexpr kWindow = 2 * 86400;
+  time_t until = from < candidate - kWindow ? from + kWindow : candidate;
+  if (!changed(until))
+  {
+    if (until == candidate || candidate == kTimeTMax)
+      return std::nullopt;
+    from = std::max(until, candidate - kWindow);
+    if (from > until && changed(from))
+      return from;
+    if (!changed(candidate))
+      return std::nullopt;
+    until = candidate;
+  }
+
+  // Locate the first instant with the new offset inside this window.
+  while (from + 1 < until)
+  {
+    time_t const mid = from + (until - from) / 2;
+    if (changed(mid))
+      until = mid;
+    else
+      from = mid;
+  }
+  return until;
 }
 
 oh::NaiveDateTime ToNaive(int64_t zonedSeconds)
@@ -822,20 +851,54 @@ RuleState ToRuleState(oh::RuleKind k)
   return RuleState::Unknown;
 }
 
-oh::OpeningHours<> MakeEval(std::shared_ptr<oh::OpeningHoursExpression const> const & expr)
+// Cover one seasonal cycle, extending it for explicit years and sparse recurrences.
+oh::NaiveDateTime SearchHorizon(oh::OpeningHoursExpression const & expr, oh::NaiveDateTime now)
 {
-  return oh::OpeningHours<>(expr, oh::Context<oh::NoLocation>{});
-}
+  int lastYear = 0;
+  auto const account = [&](int year)
+  {
+    if (year < 9999)  // Open-ended ranges use 9999.
+      lastYear = std::max(lastYear, year);
+  };
+  auto const feb29 = oh::Date::make_fixed(std::nullopt, oh::Month::Feb, 29);
+  bool longRecurrence = false;
+  for (auto const & rule : expr.rules)
+  {
+    for (auto const & year : rule.day_selector.year)
+    {
+      account(year.start);
+      account(year.end);
+    }
+    for (auto const & week : rule.day_selector.week)
+      if (week.start <= 53 && 53 <= week.end)
+        longRecurrence = true;
+    for (auto const & monthday : rule.day_selector.monthday)
+    {
+      account(monthday.month_year.value_or(0));
+      account(monthday.date_start.year.value_or(0));
+      account(monthday.date_end.year.value_or(0));
+      if (monthday.date_start == feb29 && monthday.date_end == feb29)
+        longRecurrence = true;
+    }
+  }
 
-// A value that did not parse has no state to report, which is Unknown -- the
-// same answer GetInfo() gives.
-RuleState EvalState(std::shared_ptr<oh::OpeningHoursExpression const> const & expr, time_t dateTime)
-{
-  if (!expr)
-    return RuleState::Unknown;
-  return ToRuleState(MakeEval(expr).state(ToNaive(ToZonedSeconds(dateTime, std::nullopt))).first);
+  // Leap days can be eight years apart across a century, ISO week 53 up to seven.
+  auto const to = now.add_minutes((longRecurrence ? 9 * 366 : 400) * 24 * 60);
+  if (lastYear < now.date().year())
+    return to;
+
+  lastYear = std::min(lastYear, now.date().year() + 50);
+  return std::max(to, oh::NaiveDateTime{oh::NaiveDate::ymd_unchecked(lastYear + 2, 1, 1), 0});
 }
 }  // namespace
+
+RuleState OpeningHours::EvalState(time_t dateTime) const
+{
+  if (!m_expr)
+    return RuleState::Unknown;
+  auto const now = ToNaive(dateTime + DeviceUtcOffset(dateTime));
+  return ToRuleState(oh::TimeDomainIterator<oh::NoLocation>(m_expr, {}, now, now.add_minutes(1)).current_kind());
+}
 
 OpeningHours::OpeningHours(std::string_view rule)
 {
@@ -853,157 +916,81 @@ OpeningHours::OpeningHours(TRuleSequences const & rule)
 
 bool OpeningHours::IsOpen(time_t const dateTime) const
 {
-  return EvalState(m_expr, dateTime) == RuleState::Open;
+  return EvalState(dateTime) == RuleState::Open;
 }
 
 bool OpeningHours::IsClosed(time_t const dateTime) const
 {
-  return EvalState(m_expr, dateTime) == RuleState::Closed;
+  return EvalState(dateTime) == RuleState::Closed;
 }
 
 bool OpeningHours::IsUnknown(time_t const dateTime) const
 {
-  return EvalState(m_expr, dateTime) == RuleState::Unknown;
+  return EvalState(dateTime) == RuleState::Unknown;
 }
 
-OpeningHours::InfoT OpeningHours::GetInfo(time_t const dateTime, std::optional<om::tz::TimeZone> const & timeZone) const
+OpeningHours::InfoT OpeningHours::GetInfo(time_t const dateTime, std::optional<om::tz::TimeZone> const & timeZone,
+                                          OffsetAt deviceOffset) const
 {
-  InfoT info;
+  InfoT info{RuleState::Unknown, kTimeTMax, kTimeTMax};
   if (!m_expr)
-  {
-    info.state = RuleState::Unknown;
-    return info;
-  }
-
-  int64_t const baseZoned = ToZonedSeconds(dateTime, timeZone);
-  oh::NaiveDateTime const now = ToNaive(baseZoned);
-  auto const eval = MakeEval(m_expr);
-  info.state = ToRuleState(eval.state(now).first);
-
-  if (info.state == RuleState::Unknown)
     return info;
 
-  // First transition to `target` state at or after `now`, back in time_t.
-  // Scanning a bounded window keeps seasonal schedules cheap; kTimeTMax means
-  // "no change found" (consumers render this as "never"). Iterate lazily and
-  // stop at the first matching interval -- for typical schedules that is 1-3
-  // intervals, while materializing the whole window costs hundreds of
-  // allocations per call (and GetInfo runs for every search result).
-  time_t constexpr kTimeTMax = std::numeric_limits<time_t>::max();
+  auto const offsetAt = [&](time_t t)
+  { return timeZone ? om::tz::GetOffsetInfo(t, *timeZone) : om::tz::OffsetInfo{deviceOffset(t), std::nullopt}; };
+  time_t next = kTimeTMax;
+  time_t cursor = dateTime;
+  auto segment = offsetAt(cursor);
+  auto from = ToNaive(cursor + segment.seconds);
+  auto const to = SearchHorizon(*m_expr, from);
 
-  // The default window covers a full seasonal cycle; schedules pinned to
-  // explicit future years ("2028 Jan 01 10:00-11:00") extend it through their
-  // last mentioned year, otherwise they would report "never opens".
-  oh::NaiveDateTime to = now.add_minutes(static_cast<int64_t>(400) * 24 * 60);
+  // Restart at the new local time after each clock change to include repeated
+  // minutes and skip nonexistent ones.
+  while (from < to)
   {
-    int lastYear = 0;
-    auto const account = [&](int const year)
+    auto restart = segment.nextTransition;
+    if (restart && (*restart >= kTimeTMax || *restart + segment.seconds >= NaiveToZoned(to)))
+      restart.reset();
+    auto const until = restart ? ToNaive(*restart + segment.seconds) : to;
+    oh::TimeDomainIterator<oh::NoLocation> it(m_expr, {}, from, until);
+    if (cursor == dateTime)
     {
-      if (year > lastYear && year < 9999)  // 9999 is the open-end sentinel.
-        lastYear = year;
-    };
-    for (auto const & rule : m_expr->rules)
-    {
-      for (auto const & year : rule.day_selector.year)
-      {
-        account(year.start);
-        account(year.end);
-      }
-      for (auto const & monthday : rule.day_selector.monthday)
-      {
-        if (monthday.month_year)
-          account(*monthday.month_year);
-        if (monthday.date_start.year)
-          account(*monthday.date_start.year);
-        if (monthday.date_end.year)
-          account(*monthday.date_end.year);
-      }
+      info.state = ToRuleState(it.current_kind());
+      if (info.state == RuleState::Unknown)
+        return info;
+      if (oh::expr_is_constant(*m_expr))
+        break;
     }
-    lastYear = std::min(lastYear, now.date().year() + 50);  // Clamp runaway data.
-    if (lastYear >= now.date().year())
-    {
-      oh::NaiveDateTime const horizon{oh::NaiveDate::ymd_unchecked(lastYear + 2, 1, 1), 0};
-      if (to < horizon)
-        to = horizon;
-    }
-  }
 
-  // Selectors recurring with multi-year gaps need more than the seasonal
-  // window: a year-less "Feb 29" next matches up to 8 years out (skipped
-  // century leap years), ISO week 53 up to 7 years. The scan is hint-driven,
-  // so the wider window only costs anything on these rare values.
-  {
-    oh::Date const feb29 = oh::Date::make_fixed(std::nullopt, oh::Month::Feb, 29);
-    bool longRecurrence = false;
-    for (auto const & rule : m_expr->rules)
-    {
-      for (auto const & week : rule.day_selector.week)
-        if (week.start <= 53 && 53 <= week.end)
-          longRecurrence = true;
-      for (auto const & monthday : rule.day_selector.monthday)
-        if (monthday.date_start == feb29 && monthday.date_end == feb29)
-          longRecurrence = true;
-    }
-    if (longRecurrence)
-    {
-      oh::NaiveDateTime const horizon = now.add_minutes(static_cast<int64_t>(9) * 366 * 24 * 60);
-      if (to < horizon)
-        to = horizon;
-    }
-  }
-
-  // Convert a zoned wall-clock instant back to time_t. The naive delta is off
-  // by the DST shift when a transition lies between `now` and the target;
-  // correcting through the forward conversion handles the device zone and an
-  // explicit POI zone alike.
-  auto const toTimeT = [&](int64_t const targetZoned) -> time_t
-  {
-    time_t t = dateTime + (targetZoned - baseZoned);
-    for (int i = 0; i < 2; ++i)
-    {
-      int64_t const diff = ToZonedSeconds(t, timeZone) - targetZoned;
-      if (diff == 0)
-        return t;
-      t -= diff;
-    }
-    if (ToZonedSeconds(t, timeZone) == targetZoned)
-      return t;
-
-    // No instant maps to the target: it falls into a spring-forward gap and
-    // the correction loop oscillates around it. Answer the first valid
-    // instant (the transition itself) -- the evaluator's zone contract snaps
-    // nonexistent local times forward the same way, so IsOpen() agrees.
-    time_t lo = t, hi = t;
-    for (int i = 0; i < 48 && ToZonedSeconds(lo, timeZone) >= targetZoned; ++i)
-      lo -= 1800;
-    for (int i = 0; i < 48 && ToZonedSeconds(hi, timeZone) < targetZoned; ++i)
-      hi += 1800;
-    while (lo + 1 < hi)
-    {
-      time_t const mid = lo + (hi - lo) / 2;
-      if (ToZonedSeconds(mid, timeZone) < targetZoned)
-        lo = mid;
-      else
-        hi = mid;
-    }
-    return hi;
-  };
-
-  auto nextTimeOf = [&](oh::RuleKind target) -> time_t
-  {
-    oh::TimeDomainIterator<oh::NoLocation> it(m_expr, oh::Context<oh::NoLocation>{}, now, to);
+    auto const target = info.state == RuleState::Open ? oh::RuleKind::Closed : oh::RuleKind::Open;
+    time_t candidate = kTimeTMax;
     while (auto const interval = it.next())
     {
-      if (!(interval->start < to))
+      if (interval->start >= until)
         break;
       if (interval->kind == target)
-        return toTimeT(NaiveToZoned(std::max(interval->start, now)));
+      {
+        // A date beyond 32-bit time_t must not wrap to a past instant.
+        auto const utc = NaiveToZoned(std::max(interval->start, from)) - segment.seconds;
+        candidate = static_cast<time_t>(std::min<int64_t>(utc, kTimeTMax));
+        break;
+      }
     }
-    return kTimeTMax;
-  };
 
-  info.nextTimeOpen = info.state == RuleState::Open ? dateTime : nextTimeOf(oh::RuleKind::Open);
-  info.nextTimeClosed = info.state == RuleState::Closed ? dateTime : nextTimeOf(oh::RuleKind::Closed);
+    if (!timeZone)
+      restart = DeviceRescanTime(cursor, candidate, segment.seconds, deviceOffset);
+    if (!restart || *restart > candidate)
+    {
+      next = candidate;
+      break;
+    }
+    ASSERT_GREATER(*restart, cursor, ());
+    cursor = static_cast<time_t>(*restart);
+    segment = offsetAt(cursor);
+    from = ToNaive(cursor + segment.seconds);
+  }
+  info.nextTimeOpen = info.state == RuleState::Open ? dateTime : next;
+  info.nextTimeClosed = info.state == RuleState::Closed ? dateTime : next;
   return info;
 }
 

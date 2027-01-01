@@ -1,20 +1,41 @@
 # Offline Timezone Database
 
-This JSON file provides a compact, offline representation of selected IANA timezones suitable for offline timezone
-conversions in C++ applications.
-It contains only the minimal data required for converting between UTC and local times, including DST transitions for
-future years.
+[timezone_info.json](timezone_info.json) contains the IANA time zones referenced by
+[countries_meta.txt](../../countries_meta.txt). The app uses the binary record stored in a map
+to convert UTC to local time offline.
 
-The JSON file is generated from the [IANA Time Zone Database](https://www.iana.org/time-zones) using
-the [timezone_info_generator](../../../tools/python/timezone/timezone_info_generator.py) tool.
+## Map coverage
 
-The JSON file is generated automatically and should not be modified manually.
+The generator starts with the [border file name](../../borders) without `.poly` and removes
+underscore-delimited suffixes to look up parent metadata. The most specific time zone wins.
+Search falls back to the device clock when a map has no time zone.
 
-The JSON file is generated only for timezones listed in our [countries_meta.txt](../../countries_meta.txt) file.
+A map stores at most one time zone. Search uses it even where the map crosses a time zone boundary.
+For example, the Western Australia map uses Perth time for Eucla, Christmas Island and the Cocos
+(Keeling) Islands. The Samoa map uses Apia time for Pago Pago, which is a day behind.
 
----
+Other mixed maps include France’s Southern Islands, the US Minor Outlying Islands, northern Michigan,
+northern Idaho, the Florida Panhandle, western Texas, northwestern Ontario, Nunavut and southern
+Newfoundland. Changing a default affects every place in the map.
+
+## Regeneration
+
+Run the [generator](../../../tools/python/timezone/timezone_info_generator.py) from the repository root.
+It reads the system [IANA database](https://www.iana.org/time-zones). To use a specific installed
+Python `tzdata` package instead, set `PYTHONTZPATH=""`.
+
+```sh
+python3 tools/python/timezone/timezone_info_generator.py --start-year 2027 --years 2
+python3 tools/python/timezone/timezone_info_validator.py
+```
+
+The start year must be in 2026–2089. Coverage defaults to two years. Reduce it if a zone needs more
+than two offsets, an offset change over 255 minutes, more than 14 transitions including boundary
+records, or a gap longer than 511 days.
 
 ## JSON Structure
+
+This example covers 2026. Berlin changes offset on March 29 and October 25 at 01:00 UTC.
 
 ```json
 {
@@ -27,12 +48,12 @@ The JSON file is generated only for timezones listed in our [countries_meta.txt]
       "dst_delta": 60,
       "transitions": [
         {
-          "day_delta": 88,
-          "minute_of_day": 120
+          "day_delta": 87,
+          "minute_of_day": 60
         },
         {
-          "day_delta": 180,
-          "minute_of_day": 180
+          "day_delta": 210,
+          "minute_of_day": 60
         }
       ]
     },
@@ -45,112 +66,32 @@ The JSON file is generated only for timezones listed in our [countries_meta.txt]
 }
 ```
 
-### Top-Level Fields
+| Field | Meaning |
+| --- | --- |
+| `tzdb_version` | IANA release used for generation |
+| `tzdb_format_version` | Binary format version, currently 0 |
+| `tzdb_generation_year_offset` | First year minus 2026, from 0 to 63 |
+| `timezones` | Records keyed by IANA zone name |
+| `base_offset` | Lowest UTC offset in the selected range, in 15-minute units shifted by 64 |
+| `dst_delta` | Difference in minutes between the higher and lower UTC offsets, or zero for a fixed offset |
+| `transitions` | Offset changes in chronological order |
+| `day_delta` | UTC calendar days since the previous transition, or since January 1 for the first record |
+| `minute_of_day` | Minutes since midnight UTC, from 0 to 1439 |
 
-`tzdb_version`
+Even-indexed transitions add `dst_delta` to the decoded base offset. Odd-indexed transitions restore
+the base offset. If the range begins at the higher offset, a synthetic transition at midnight UTC on
+January 1 records that state. If the count is then odd, a closing transition restores the base offset
+at midnight UTC on January 1 after the last supported year.
 
-* Type: `string`
-* Description: Indicates the version of the underlying tz database used to generate this JSON.
-* Usage: Useful for verification and future updates to ensure consistency with the tz rules.
-* Example: `2025b`.
+Outside the supported years, each zone uses its encoded base offset, even if summer time is active.
+For example, with 2027–2028 data, `Australia/Sydney` conversions are one hour behind in December 2026
+and again from January 1, 2029 at 00:00 UTC until summer time ends.
 
-`tzdb_format_version`
+## Binary format
 
-* Type: `int` in range `[0, 7]`
-* Description: Indicates the version of the binary format used to serialize this JSON.
-* Usage: Useful for future updates to ensure compatibility with older versions.
+Each [serialized record](../../../libs/timezone/serdes.cpp) starts with a 28-bit header.
 
-`tzdb_generation_year_offset`
-
-* Type: `int` in range `[0, 63]`
-* Description: The generation year of tzdb since 2026 (0-based).
-* Usage: Used to interpret transition dates relative to the generation year.
-* Example: `0` for 2026, `1` for 2027, etc.
-
-`timezones`
-
-* Type: `object`
-* Description: A dictionary mapping IANA timezone names to their corresponding offline timezone data.
-* Usage: Provides all required information for each timezone to perform offline time conversion.
-
-### Timezone Object Fields
-
-#### Each timezone object contains:
-
-`base_offset`
-
-* Type: `int` (minutes)
-* Description: Standard UTC offset during non-DST (winter) time.
-* Usage: Added to UTC to get local time during standard time.
-* Note: Encoded as Excess-64
-
-`dst_delta`
-
-* Type: `int` (minutes)
-* Description: Additional offset applied during daylight saving time (DST).
-* Usage: Added to base_offset during DST periods to compute local time.
-
-`transitions`
-
-* Type: `array` of objects
-* Description: Chronologically sorted list of DST transitions for the given timezone.
-* Note: Even-indexed transitions apply `dst_delta` to the decoded base offset. Odd-indexed transitions restore
-  the base offset. If the UTC offset at the start of the selected range exceeds the base offset, a synthetic
-  transition at that instant records the initial state. If the transition count is then odd, a synthetic closing
-  transition restores the base offset at midnight UTC on January 1 after the last supported year.
-
-#### Each Transition object contains:
-
-`day_delta`
-
-* Type: `int`
-* Description: Number of days since the previous transition (the first transition is relative to the start of the
-  selected year).
-* Usage: Allows delta-encoded reconstruction of transition dates efficiently for memory-compact storage.
-
-`minute_of_day`
-
-* Type: integer
-* Description: Minute of the day when the transition occurs (0–1439).
-* Usage: Combined with day_delta to calculate the exact UTC timestamp of the DST change.
-
-## Notes
-
-Historical changes are ignored.
-
-After the last supported year, every timezone uses its encoded base offset, even if DST is still active.
-For example, with data covering 2027–2028, `Australia/Sydney` conversions are one hour behind from
-January 1, 2029 at 00:00 UTC until DST ends.
-
-Timezone offsets are stored in minutes, not seconds, for compactness.
-
-## Binary Format and Memory Layout
-
-This JSON file is intended as an **intermediate, human-readable format**.  
-At maps generation time, it is converted into a **compact binary representation** optimized for:
-
-- Minimal memory usage
-- Fast UTC <-> local conversions
-- Offline operation
-- Predictable size
-
-The binary format mirrors the JSON data but removes redundancy, text overhead, and unused precision.
-
----
-
-## Design Goals of the Binary Format
-
-1. Minute-level precision only
-2. Future-only transitions (2–4 years)
-3. Delta encoding to minimize storage
-
----
-
-## Logical Binary Structure
-
-For each timezone:
-
-| Field                  | Bits | 
+| Field                  | Bits |
 |------------------------|------|
 | format_version         | 3    |
 | generation_year_offset | 6    |
@@ -158,124 +99,26 @@ For each timezone:
 | dst_delta              | 8    |
 | transition_count       | 4    |
 
-**Total:** 28 bits → 4 bytes
-
-Each transition encodes a DST change relative to the previous one.
+Each transition adds 20 bits. The nine-bit day delta can represent 0–511 days.
 
 | Field         | Bits |
 |---------------|------|
 | day_delta     | 9    |
 | minute_of_day | 11   |
 
-**Total:** 20 bits → 3 bytes
+The four-bit transition count must be even. The serializer packs all fields together and rounds up
+to whole bytes only at the end. A record occupies **4–39 bytes**.
 
----
+| Example | Transitions | Bits | Bytes |
+| --- | ---: | ---: | ---: |
+| Moscow, fixed offset | 0 | 28 | 4 |
+| Berlin, four years | 8 | 188 | 24 |
+| Sydney, four years including both boundary records | 10 | 228 | 29 |
+| Maximum | 14 | 308 | 39 |
 
-### `base_offset` Excess-64 encoding
+### Base offset encoding
 
-The offset is measured in 15-minute steps, shifted by +64 to avoid negative numbers when encoded.
-Instead of storing the real value directly, the stored value is:
-
-```
-Raw = RealValue + 64
-```
-
-To decode it:
-
-```
-RealValue = Raw − 64
-```
-
-#### Examples:
-
-* 1 hour = 4 units
-* 30 minutes = 2 units
-* 15 minutes = 1 unit
-
-
-* UTC+2:00 → 2 hours → +8
-* UTC−5:30 → -(5 hours 30 minutes) → −22
-
-Encoding:
-
-```
-UTC+2:00 -> (120min / 15) + 64 = 72
-UTC−5:30 -> (-330min / 15) + 64 = 42
-```
-
-Decoding:
-
-```
-72 -> (72 - 64) * 15 = 120min -> UTC+2:00
-42 -> (-42 - 64) * 15 = -330min -> UTC-5:30
-```
-
----
-
-### Why delta encoding?
-
-- DST transitions are far apart (months)
-- `day_delta` fits easily in 9 bits
-- Removes the need for full-timestamps (64-bit)
-
----
-
-## Example Binary Size
-
-Typical DST-observing timezone (Europe/Berlin, 4 years):
-
-| Component               | Size         |
-|-------------------------|--------------|
-| Header                  | 28 bits      |
-| 8 transitions * 20 bits | 160 bits     |
-| **Total**               | **24 bytes** |
-
-Timezone without DST (Europe/Moscow):
-
-| Component   | Size        |
-|-------------|-------------|
-| Header      | 27 bits     |
-| Transitions | 0           |
-| **Total**   | **4 bytes** |
-
----
-
-## Comparison with Other Formats
-
-| Format               | Size per TZ    |
-|----------------------|----------------|
-| Full tzdb (zoneinfo) | 20–50 KB       |
-| ICU timezone data    | ~5–10 KB       |
-| This binary format   | **3–25 bytes** |
-
----
-
-## Conversion Flow
-
-* [IANA Time Zone Database](https://www.iana.org/time-zones)
-* [timezone_info_generator.py](../../../tools/python/timezone/timezone_info_generator.py)
-* [timezone_info.json](timezone_info.json)
-* JSON to Binary serialization during maps generation
-* Binary deserialization at runtime
-* UTC <-> local TZ time conversion
-
----
-
-## Why Offsets Are Stored in Minutes (Not Seconds)
-
-- All modern tz rules use minute precision
-- Historical sub-minute offsets are irrelevant for future-only support
-- Saves bits and simplifies arithmetic
-- Matches POSIX and most OS-level representations
-
----
-
-## Ambiguous and Skipped Times
-
-- **UTC -> local:** always unambiguous
-- **Local -> UTC:** resolved by:
-    - Iterative offset correction
-    - Consistent DST rule application
-- Leap seconds are intentionally ignored (same as POSIX time)
-
----
+| UTC offset | Encode from minutes | Decode to minutes |
+| --- | --- | --- |
+| UTC+02:00 | 120 / 15 + 64 = 72 | (72 − 64) × 15 = 120 |
+| UTC−05:30 | −330 / 15 + 64 = 42 | (42 − 64) × 15 = −330 |

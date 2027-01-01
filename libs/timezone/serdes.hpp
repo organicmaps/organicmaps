@@ -13,7 +13,6 @@ enum class SerializationError
   UnsupportedTimeZoneFormat,
   IncorrectGenerationYearOffsetFormat,
   IncorrectBaseOffsetFormat,
-  IncorrectDstDeltaFormat,
   IncorrectTransitionsLengthFormat,
   IncorrectTransitionsAmount,
   IncorrectDayDeltaFormat,

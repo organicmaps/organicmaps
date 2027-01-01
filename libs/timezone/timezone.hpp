@@ -2,6 +2,7 @@
 
 #include <climits>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -10,9 +11,7 @@ namespace om::tz
 {
 enum class TimeZoneFormatVersion : uint8_t
 {
-  V1 = 0,
-
-  Count
+  V1 = 0
 };
 
 struct Transition
@@ -20,7 +19,6 @@ struct Transition
   static constexpr size_t kDayDeltaBitSize = 9;
   static constexpr size_t kMinuteOfDayBitSize = 11;
   static constexpr size_t kTotalSizeInBits = kDayDeltaBitSize + kMinuteOfDayBitSize;
-  static constexpr size_t kTotalSizeInBytes = (kTotalSizeInBits + CHAR_BIT - 1) / CHAR_BIT;
 
   uint16_t day_delta{};
   uint16_t minute_of_day{};
@@ -65,7 +63,6 @@ public:
 private:
   TimeZoneDb();
 
-private:
   struct Impl
   {
     std::string tzdb_version;
@@ -75,42 +72,11 @@ private:
   } m_impl;
 };
 
-/**
- * time_t stores the value in UTC-0 format by default, E.g.,
- * @code
- * time_t currentTime = std::time(nullptr);
- * @endcode
- * currentTime will be the number of seconds since "00:00, Jan 1 1970 UTC-0"
- *
- * We use time_t to store our own time format that respects time zones.  E.g.,
- * @code
- * time_t currentTime = std::time(nullptr); // 12:00, Mar 12 2026 UTC-0
- * TimeZone localTimeZone = ...; // UTC+3
- * ZonedTime currentLocalTime = Convert(currentTime, localTimeZone); // 15:00, Mar 12 2026 UTC+3
- *
- * currentTime + 3h == currentLocalTime
- * @endcode
- */
-using ZonedTime = time_t;
+struct OffsetInfo
+{
+  int64_t seconds;                        // Add to UTC to obtain local wall-clock seconds.
+  std::optional<int64_t> nextTransition;  // First UTC offset change strictly after the input time.
+};
 
-/**
- * Converts time between time zones.
- *
- * @param time Time in the source time zone format. Make sure that you use ZonedTime not default time_t.
- * @param srcTimeZone Source time zone.
- * @param dstTimeZone Destination time zone.
- * @return Time in the destination time zone format.
- */
-ZonedTime Convert(ZonedTime time, TimeZone const & srcTimeZone, TimeZone const & dstTimeZone);
-
-/**
- * Converts the time from UTC-0 to the specified time zone.
- * This function is helpful when you need to convert localtime to the specific zone time.
- * E.g., when you use time(nullptr)
- *
- * @param time Time in UTC-0.
- * @param timeZone Time zone.
- * @return Time in the ZonedTime format for the specified time zone.
- */
-ZonedTime Convert(time_t time, TimeZone const & timeZone);
+OffsetInfo GetOffsetInfo(int64_t utc, TimeZone const & timeZone);
 }  // namespace om::tz
