@@ -1907,11 +1907,15 @@ UNIT_TEST(Bookmarks_AreasSorting)
   TEST(sort(datedGroup, SortingType::ByTime) == Blocks{areasBlock({datedTriangle, datedSquare})}, ());
 
   // Android Auto only shows the bookmarks in a mixed category.
+  TEST(manager.GetAvailableSortingTypes(datedGroup, false /* hasMyPosition */, true /* bookmarksOnly */).empty(), ());
   kml::MarkId id;
   {
     auto session = manager.GetEditSession();
     id = session.CreateBookmark(kml::BookmarkData{})->GetId();
     session.AttachBookmark(id, datedGroup);
+    auto datedTrack = MakeLineTrackData();
+    datedTrack.m_timestamp = kml::TimestampClock::now();
+    session.AttachTrack(session.CreateTrack(std::move(datedTrack))->GetId(), datedGroup);
   }
   TEST(manager.GetAvailableSortingTypes(datedGroup, false /* hasMyPosition */, true /* bookmarksOnly */) ==
            std::vector{SortingType::ByName},

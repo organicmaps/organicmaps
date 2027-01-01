@@ -13,8 +13,11 @@ import androidx.car.app.AppManager;
 import androidx.car.app.OnDoneCallback;
 import androidx.car.app.Screen;
 import androidx.car.app.ScreenManager;
+import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.ListTemplate;
+import androidx.car.app.model.MessageTemplate;
+import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapController;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.car.app.testing.TestCarContext;
@@ -56,6 +59,7 @@ public class SortingScreenTest
     final var renderer = mock(Renderer.class);
     final var category = mock(BookmarkCategory.class);
     when(category.getName()).thenReturn("Hikes");
+    when(category.exists()).thenReturn(true);
     when(category.hasLastSortingType()).thenReturn(true);
     when(category.getLastSortingType()).thenReturn(BookmarkCategory.SortingType.BY_TIME);
     when(category.getAvailableBookmarkSortingTypes(false)).thenReturn(new int[] {BookmarkCategory.SortingType.BY_NAME});
@@ -81,6 +85,38 @@ public class SortingScreenTest
       verify(category).setLastSortingType(BookmarkCategory.SortingType.BY_NAME);
       assertSame(bookmarks, screens.getTop());
       assertTrue(list(bookmarks).isLoading());
+    }
+  }
+
+  @Test
+  public void returningFromPhoneClosesDeletedListAndItsSortMenu()
+  {
+    final var car = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
+    car.overrideCarService(AppManager.class, mock(AppManager.class));
+    car.getLifecycleOwner().mRegistry.setCurrentState(Lifecycle.State.RESUMED);
+    car.overrideCarService(ConstraintManager.class, mock(ConstraintManager.class));
+    final var screens = car.getCarService(ScreenManager.class);
+    final var sdk = mock(OrganicMaps.class);
+    final var renderer = mock(Renderer.class);
+    final var category = mock(BookmarkCategory.class);
+    when(category.exists()).thenReturn(true);
+    try (var loaders = mockConstruction(BookmarksLoader.class))
+    {
+      final var categories = new BookmarkCategoriesScreen(car, sdk, renderer);
+      screens.push(categories);
+      screens.push(new BookmarksScreen(car, sdk, renderer, category));
+      screens.push(new SortingScreen(car, sdk, renderer, category));
+      final var placeholder = new Screen(car) {
+        @Override
+        public Template onGetTemplate()
+        {
+          return new MessageTemplate.Builder("Phone").build();
+        }
+      };
+      screens.push(placeholder);
+      when(category.exists()).thenReturn(false);
+      placeholder.finish();
+      assertSame(categories, screens.getTop());
     }
   }
 

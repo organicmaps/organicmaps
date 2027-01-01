@@ -186,6 +186,12 @@ public final class BookmarkCategory implements Parcelable
     return nativeGetAreaIds(mId);
   }
 
+  /** A screen can outlive a list deleted on another display. */
+  public boolean exists()
+  {
+    return BookmarkManager.INSTANCE.getCategories().contains(this);
+  }
+
   public boolean hasLastSortingType()
   {
     return nativeHasLastSortingType(mId);

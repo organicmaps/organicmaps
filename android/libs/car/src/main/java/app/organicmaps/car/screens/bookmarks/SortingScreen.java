@@ -10,6 +10,7 @@ import androidx.car.app.model.ListTemplate;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
+import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.OrganicMaps;
@@ -27,6 +28,14 @@ class SortingScreen extends BaseMapScreen
   {
     super(carContext, organicMapsContext, surfaceRenderer);
     mBookmarkCategory = bookmarkCategory;
+  }
+
+  @Override
+  public void onResume(@NonNull LifecycleOwner owner)
+  {
+    super.onResume(owner);
+    if (!mBookmarkCategory.exists())
+      finish();
   }
 
   @NonNull

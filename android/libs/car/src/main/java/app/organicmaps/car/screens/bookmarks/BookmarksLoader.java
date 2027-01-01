@@ -111,15 +111,9 @@ class BookmarksLoader implements BookmarkManager.BookmarksSortingListener
     final int sortingType = mBookmarkCategory.getLastSortingType();
     final Location loc = mLocationHelper.getSavedLocation();
     final boolean hasMyPosition = loc != null;
-    if (sortingType == BookmarkCategory.SortingType.BY_DISTANCE && !hasMyPosition)
+    final int[] available = mBookmarkCategory.getAvailableBookmarkSortingTypes(hasMyPosition);
+    if (Arrays.stream(available).noneMatch(type -> type == sortingType))
       return false;
-    // Only type and date depend on the contents of the list.
-    if (sortingType == BookmarkCategory.SortingType.BY_TYPE || sortingType == BookmarkCategory.SortingType.BY_TIME)
-    {
-      final int[] available = mBookmarkCategory.getAvailableBookmarkSortingTypes(hasMyPosition);
-      if (Arrays.stream(available).noneMatch(type -> type == sortingType))
-        return false;
-    }
 
     final double lat = hasMyPosition ? loc.getLatitude() : 0;
     final double lon = hasMyPosition ? loc.getLongitude() : 0;

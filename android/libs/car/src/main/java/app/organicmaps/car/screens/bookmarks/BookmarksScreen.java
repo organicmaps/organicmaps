@@ -38,6 +38,14 @@ public class BookmarksScreen extends BaseMapScreen implements BookmarksLoader.On
     mBookmarksLoader = new BookmarksLoader(carContext, getLocationHelper(), mBookmarkCategory, this);
   }
 
+  @Override
+  public void onResume(@NonNull LifecycleOwner owner)
+  {
+    super.onResume(owner);
+    if (!mBookmarkCategory.exists())
+      finish();
+  }
+
   @NonNull
   @Override
   protected Template onGetTemplateImpl()
