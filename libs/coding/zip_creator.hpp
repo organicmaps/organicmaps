@@ -2,7 +2,6 @@
 
 #include <string>
 #include <vector>
-#include "3party/minizip/minizip.hpp"
 
 enum class CompressionLevel
 {
@@ -12,8 +11,6 @@ enum class CompressionLevel
   DefaultCompression,
   Count
 };
-
-void FillZipLocalDateTime(zip::DateTime & res);
 
 bool CreateZipFromFiles(std::vector<std::string> const & files, std::vector<std::string> const & filesInArchive,
                         std::string const & zipFilePath,

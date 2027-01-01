@@ -9,6 +9,8 @@
 #include "base/logging.hpp"
 #include "base/scope_guard.hpp"
 
+#include "3party/minizip/minizip.hpp"
+
 #include <algorithm>
 #include <array>
 #include <ctime>
@@ -47,18 +49,6 @@ int GetCompressionLevel(CompressionLevel compression)
 }
 }  // namespace
 
-void FillZipLocalDateTime(zip::DateTime & res)
-{
-  // Files inside .zip are using local date time format.
-  auto const local = base::LocalTime(std::time(nullptr));
-  res.tm_sec = local.tm_sec;
-  res.tm_min = local.tm_min;
-  res.tm_hour = local.tm_hour;
-  res.tm_mday = local.tm_mday;
-  res.tm_mon = local.tm_mon;
-  res.tm_year = local.tm_year;
-}
-
 bool CreateZipFromFiles(std::vector<std::string> const & files, std::vector<std::string> const & filesInArchive,
                         std::string const & zipFilePath, CompressionLevel compression)
 {
@@ -86,8 +76,10 @@ bool CreateZipFromFiles(std::vector<std::string> const & files, std::vector<std:
           fileInArchive = "OrganicMaps_" + std::to_string(suffix) + ".kml";
         ++suffix;
       }
-      zip::FileInfo fileInfo = {};
-      FillZipLocalDateTime(fileInfo.tmz_date);
+      // Files inside .zip are using local date time format.
+      auto const t = base::LocalTime(std::time(nullptr));
+      zip::FileInfo fileInfo{};
+      fileInfo.tmz_date = {t.tm_sec, t.tm_min, t.tm_hour, t.tm_mday, t.tm_mon, t.tm_year};
       if (zip::Code::Ok !=
           zip::OpenNewFileInZip(zip.Handle(), fileInArchive, fileInfo, "", Z_DEFLATED, compressionLevel))
         return false;

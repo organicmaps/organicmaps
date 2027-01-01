@@ -67,7 +67,6 @@ unsigned int constexpr kFileBufferSize = 64 * 1024;
 
 using File = zipFile;
 using FileInfo = zip_fileinfo;
-using DateTime = tm_zip;
 using Buffer = std::array<char, kFileBufferSize>;
 
 enum class Code : int8_t
