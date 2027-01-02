@@ -874,6 +874,8 @@
     <string name="show_area">Dangos ardal</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">Map</string>
+    <string name="contribute_to_osm_update_map">Diweddaru\'r map i gyfrannu</string>
+    <string name="contribute_to_osm_update_map_description">Mae angen i chi ddiweddaru\'r map %s i\'r fersiwn ddiweddaraf cyn y gallwch gyfrannu at ddata OpenStreetMap</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

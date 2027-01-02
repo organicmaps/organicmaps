@@ -801,6 +801,8 @@
     <string name="show_area">ສະແດງເຂດ</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">ແຜນທີ່</string>
+    <string name="contribute_to_osm_update_map">ອັບເດດແຜນທີ່ເພື່ອຊ່ວຍເຫຼືອຂໍ້ມູນ</string>
+    <string name="contribute_to_osm_update_map_description">ທ່ານຕ້ອງອັບເດດແຜນທີ່ %s ເປັນເວີຊັນຫຼ້າສຸດກ່ອນ ຈຶ່ງຈະສາມາດຊ່ວຍເພີ່ມຂໍ້ມູນ OpenStreetMap ໄດ້</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

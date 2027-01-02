@@ -844,6 +844,8 @@
     <string name="show_area">エリアを表示</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">地図</string>
+    <string name="contribute_to_osm_update_map">地図を更新して貢献する</string>
+    <string name="contribute_to_osm_update_map_description">OpenStreetMap データに貢献する前に、%s の地図を最新バージョンに更新する必要があります</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

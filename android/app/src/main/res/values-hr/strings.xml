@@ -853,6 +853,8 @@
     <string name="show_area">Prikaži područje</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">Karta</string>
+    <string name="contribute_to_osm_update_map">Ažuriraj kartu za doprinos</string>
+    <string name="contribute_to_osm_update_map_description">Morate ažurirati %s kartu na najnoviju verziju prije nego što možete doprinijeti podacima OpenStreetMapa</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

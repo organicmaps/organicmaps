@@ -853,6 +853,8 @@
     <string name="show_area">Alanı göster</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">Harita</string>
+    <string name="contribute_to_osm_update_map">Katkıda bulunmak için haritayı güncelle</string>
+    <string name="contribute_to_osm_update_map_description">%s haritasını en son sürüme güncellemeniz gerekir; böylece OpenStreetMap verilerine katkıda bulunabilirsiniz</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

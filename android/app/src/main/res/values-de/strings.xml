@@ -854,6 +854,8 @@
     <string name="show_area">Gebiet anzeigen</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">Karte</string>
+    <string name="contribute_to_osm_update_map">Aktualisiere die Karte, um beizutragen</string>
+    <string name="contribute_to_osm_update_map_description">Du musst die %s-Karte auf die neueste Version aktualisieren, bevor du zu OpenStreetMap-Daten beitragen kannst</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

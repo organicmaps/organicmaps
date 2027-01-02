@@ -850,6 +850,8 @@
     <string name="show_area">نمایش ناحیه</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">نقشه</string>
+    <string name="contribute_to_osm_update_map">برای مشارکت نقشه را به‌روزرسانی کنید</string>
+    <string name="contribute_to_osm_update_map_description">برای مشارکت در داده‌های OpenStreetMap باید نقشه %s را به آخرین نسخه به‌روزرسانی کنید</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

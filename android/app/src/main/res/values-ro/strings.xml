@@ -843,6 +843,8 @@
     <string name="show_area">Afișează zona</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">Hartă</string>
+    <string name="contribute_to_osm_update_map">Actualizează harta pentru a contribui</string>
+    <string name="contribute_to_osm_update_map_description">Trebuie să actualizați harta %s la cea mai recentă versiune înainte de a putea contribui la datele OpenStreetMap</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

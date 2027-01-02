@@ -850,6 +850,8 @@
     <string name="show_area">显示区域</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">地图</string>
+    <string name="contribute_to_osm_update_map">更新地图以贡献</string>
+    <string name="contribute_to_osm_update_map_description">您需要将 %s 地图更新到最新版本后才能贡献 OpenStreetMap 数据</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

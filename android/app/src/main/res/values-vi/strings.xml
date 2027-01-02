@@ -835,6 +835,8 @@
     <string name="show_area">Hiển thị khu vực</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">Bản đồ</string>
+    <string name="contribute_to_osm_update_map">Cập nhật bản đồ để đóng góp</string>
+    <string name="contribute_to_osm_update_map_description">Bạn cần cập nhật bản đồ %s lên phiên bản mới nhất trước khi có thể đóng góp cho dữ liệu OpenStreetMap</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

@@ -867,6 +867,8 @@
     <string name="show_area">Паказаць зону</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">Мапа</string>
+    <string name="contribute_to_osm_update_map">Абнавіць мапу, каб унесьці ўклад</string>
+    <string name="contribute_to_osm_update_map_description">Перш чым унесці ўклад у даныя OpenStreetMap, неабходна абнавіць мапу %s да апошняй версіі</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
