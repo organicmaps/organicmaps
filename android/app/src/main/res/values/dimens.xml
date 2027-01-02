@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <item name="match_parent" type="dimen">-1</item>
   <dimen name="color_circle_size">40dp</dimen>
-  <dimen name="select_color_circle_size">24dp</dimen>
   <dimen name="bookmark_icon_size">24dp</dimen>
-  <dimen name="dp_400">400dp</dimen>
 
   <!-- margins -->
   <dimen name="margin_eighth">2dp</dimen>
@@ -23,13 +20,8 @@
   <dimen name="margin_quadruple">64dp</dimen>
   <dimen name="margin_quadruple_plus_half">72dp</dimen>
 
-  <dimen name="neg_margin_eighth">-2dp</dimen>
   <dimen name="neg_margin_quarter">-4dp</dimen>
-  <dimen name="neg_margin_quarter_plus">-6dp</dimen>
   <dimen name="neg_margin_half">-8dp</dimen>
-  <dimen name="neg_margin_half_plus">-12dp</dimen>
-  <dimen name="neg_margin_base">-16dp</dimen>
-  <dimen name="neg_margin_double">-32dp</dimen>
 
   <dimen name="splash_screen_logo_size">150dp</dimen>
 
@@ -38,7 +30,6 @@
   <dimen name="search_action_icon_size">24dp</dimen>
   <dimen name="height_item_oneline">56dp</dimen>
   <dimen name="height_item_multiline">72dp</dimen>
-  <dimen name="height_item_edit_bookmark">72dp</dimen>
   <dimen name="primary_button_min_height">36dp</dimen>
   <dimen name="primary_button_min_width">64dp</dimen>
   <dimen name="dialog_min_width">288dp</dimen>
@@ -46,7 +37,6 @@
 
   <dimen name="search_item_height">56dp</dimen>
   <dimen name="search_input_height">48dp</dimen>
-  <dimen name="place_page_width">320dp</dimen>
   <dimen name="place_page_buttons_height">56dp</dimen>
   <dimen name="place_page_top_button">40dp</dimen>
 
@@ -61,7 +51,6 @@
   <dimen name="downloader_status_size">40dp</dimen>
   <dimen name="search_progress_size">32dp</dimen>
 
-  <dimen name="button_width">240dp</dimen>
   <dimen name="placeholder_size">200dp</dimen>
   <dimen name="placeholder_size_small">160dp</dimen>
 
@@ -100,10 +89,8 @@
 
   <!-- map widgets -->
   <dimen name="viewport_min_height">100dp</dimen>
-  <dimen name="viewport_min_width">300dp</dimen>
   <dimen name="elevation_profile_peek_height">260dp</dimen>
   <dimen name="elevation_profile_chart_min_height">144dp</dimen>
-  <dimen name="elevation_profile_chart_info_min_height">54dp</dimen>
   <dimen name="elevation_profile_difficulty_dot_size">10dp</dimen>
   <dimen name="elevation_profile_content_height">144dp</dimen>
   <dimen name="route_chart_height">64dp</dimen>
@@ -134,7 +121,6 @@
   <dimen name="transit_details_badge_top_margin">14dp</dimen>
   <dimen name="transit_details_subtitle_top_margin">6dp</dimen>
   <dimen name="transit_details_stop_top_margin">8dp</dimen>
-  <dimen name="track_recorder_status_top_margin">64dp</dimen>
   <dimen name="routing_margin_peek_height">35dp</dimen>
   <dimen name="routing_toolbar_pill_padding">4dp</dimen>
   <dimen name="routing_toolbar_cell_height">40dp</dimen>
@@ -142,8 +128,6 @@
   <dimen name="routing_toolbar_cell_radius">20dp</dimen>
 
   <!-- Bottom menu -->
-  <dimen name="menu_line_height">48dp</dimen>
-  <dimen name="menu_line_button_inset_top">-20dp</dimen>
   <dimen name="menu_list_item_height">48dp</dimen>
 
   <!-- Nav menu -->
@@ -190,19 +174,10 @@
   <!-- Routing plan panel: horizontal content inset (mode header, time row, transit list) -->
   <dimen name="routing_plan_horizontal_padding">16dp</dimen>
 
-  <!-- Altitude chart -->
-  <dimen name="altitude_chart_container_padding_bottom">10dp</dimen>
-  <dimen name="altitude_chart_margin_bottom">4dp</dimen>
-  <dimen name="altitude_chart_margin_top">14dp</dimen>
-  <dimen name="altitude_chart_time_distance_height">20dp</dimen>
-  <dimen name="altitude_chart_time_distance_text_size">16sp</dimen>
-  <dimen name="altitude_chart_time_distance_margin_bottom">10dp</dimen>
-
   <!--   Routing Bottom Buttons -->
   <dimen name="routing_bottom_buttons_padding">10dp</dimen>
   <dimen name="routing_bottom_buttons_max_height">70dp</dimen>
   <dimen name="routing_bottom_button_size">40dp</dimen>
-
 
   <!-- Placeholder-->
   <dimen name="placeholder_margin_top">20dp</dimen>
@@ -216,19 +191,11 @@
   <dimen name="divider_height">1dp</dimen>
   <dimen name="divider_width">1dp</dimen>
 
-  <!-- Bookmarks-->
-  <dimen name="bookmark_hide_btn_padding_top">22dp</dimen>
-  <dimen name="bookmark_recycler_view_bottom_margin">80dp</dimen>
   <dimen name="dp_0">0dp</dimen>
   <dimen name="toggle_map_layer_frame_height">98dp</dimen>
   <dimen name="toggle_map_layer_icon_size">54dp</dimen>
-  <dimen name="bookmark_category_checkbox_width">36dp</dimen>
-
   <dimen name="square_block_size">168dp</dimen>
   <dimen name="about_logo">96dp</dimen>
-
-  <!--About Fragment -->
-  <dimen name="about_max_button_width">310dp</dimen>
 
   <!-- Color picker -->
   <dimen name="color_preview_square_size">80dp</dimen>

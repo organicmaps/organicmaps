@@ -21,7 +21,6 @@
 
   <style name="MwmTheme.DownloadResourcesLegacy" />
 
-
   <style name="MwmTheme.CardBg">
     <item name="android:windowBackground">@color/bg_cards</item>
   </style>
@@ -46,11 +45,6 @@
     <item name="android:textColor">?titleDialogTheme</item>
   </style>
 
-  <style name="MwmTheme.DialogFragment.TitleStyle" parent="Base.DialogWindowTitle.AppCompat">
-    <item name="android:textAppearance">@style/MwmTextAppearance.Title</item>
-    <item name="android:fontFamily">@string/robotoMedium</item>
-  </style>
-
   <style name="MwmTheme.DialogFragment.Fullscreen" parent="Theme.AppCompat.DayNight">
     <item name="colorPrimary">@color/bg_primary</item>
     <item name="android:colorPrimaryDark">?statusBar</item>
@@ -70,11 +64,6 @@
     <item name="android:windowTranslucentStatus">false</item>
     <item name="android:windowSoftInputMode">adjustResize</item>
     <item name="android:statusBarColor">@color/bg_primary</item>
-  </style>
-
-  <style name="MwmTheme.DialogFragment.NoFullscreen" parent="MwmTheme.DialogFragment.Fullscreen">
-    <item name="android:windowTranslucentStatus">false</item>
-    <item name="android:statusBarColor">@color/bg_dialog_translucent</item>
   </style>
 
   <style name="MwmTheme.DialogFragment.Fullscreen.Translucent">
