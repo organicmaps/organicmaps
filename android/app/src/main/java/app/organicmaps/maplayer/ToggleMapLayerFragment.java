@@ -62,7 +62,7 @@ public class ToggleMapLayerFragment extends Fragment
     List<LayerBottomSheetItem> items = new ArrayList<>();
     for (Mode layer : availableLayers)
     {
-      items.add(LayerBottomSheetItem.create(requireContext(), layer, this::onItemClick));
+      items.add(LayerBottomSheetItem.create(layer, this::onItemClick));
     }
     return items;
   }

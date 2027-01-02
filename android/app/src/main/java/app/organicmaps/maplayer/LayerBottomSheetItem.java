@@ -1,6 +1,5 @@
 package app.organicmaps.maplayer;
 
-import android.content.Context;
 import android.view.View;
 import androidx.annotation.AttrRes;
 import androidx.annotation.DrawableRes;
@@ -31,44 +30,37 @@ public class LayerBottomSheetItem
     mItemClickListener = itemClickListener;
   }
 
-  public static LayerBottomSheetItem create(@NonNull Context mContext, Mode mode,
+  @StringRes
+  static int getTitleResId(@NonNull Mode mode)
+  {
+    return switch (mode)
+    {
+      case OUTDOORS -> R.string.button_layer_outdoor;
+      case SUBWAY -> R.string.button_layer_subway;
+      case ISOLINES -> R.string.button_layer_terrain;
+      case TRAFFIC -> R.string.button_layer_traffic;
+      case HIKING -> R.string.button_layer_hiking;
+      case CYCLING -> R.string.button_layer_cycling;
+      case SATELLITE -> R.string.button_layer_satellite;
+    };
+  }
+
+  public static LayerBottomSheetItem create(@NonNull Mode mode,
                                             @NonNull OnItemClickListener<LayerBottomSheetItem> layerItemClickListener)
   {
     @DrawableRes
-    int drawableResId = 0;
-    @StringRes
-    int buttonTextResource = R.string.layers_title;
-    switch (mode)
+    final int drawableResId = switch (mode)
     {
-    case OUTDOORS:
-      drawableResId = R.drawable.ic_layers_outdoors;
-      buttonTextResource = R.string.button_layer_outdoor;
-      break;
-    case SUBWAY:
-      drawableResId = R.drawable.ic_layers_subway;
-      buttonTextResource = R.string.button_layer_subway;
-      break;
-    case ISOLINES:
-      drawableResId = R.drawable.ic_layers_isoline;
-      buttonTextResource = R.string.button_layer_terrain;
-      break;
-    case TRAFFIC:
-      drawableResId = R.drawable.ic_layers_traffic;
-      buttonTextResource = R.string.button_layer_traffic;
-      break;
-    case HIKING:
-      drawableResId = R.drawable.ic_layers_hiking;
-      buttonTextResource = R.string.button_layer_hiking;
-      break;
-    case CYCLING:
-      drawableResId = R.drawable.ic_layers_cycling;
-      buttonTextResource = R.string.button_layer_cycling;
-      break;
-    case SATELLITE:
-      drawableResId = R.drawable.ic_layers_satellite;
-      buttonTextResource = R.string.button_layer_satellite;
-      break;
-    }
+      case OUTDOORS -> R.drawable.ic_layers_outdoors;
+      case SUBWAY -> R.drawable.ic_layers_subway;
+      case ISOLINES -> R.drawable.ic_layers_isoline;
+      case TRAFFIC -> R.drawable.ic_layers_traffic;
+      case HIKING -> R.drawable.ic_layers_hiking;
+      case CYCLING -> R.drawable.ic_layers_cycling;
+      case SATELLITE -> R.drawable.ic_layers_satellite;
+    };
+    @StringRes
+    final int buttonTextResource = getTitleResId(mode);
     return new LayerBottomSheetItem(drawableResId, buttonTextResource, mode, layerItemClickListener);
   }
 
