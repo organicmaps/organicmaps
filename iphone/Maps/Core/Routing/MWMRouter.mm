@@ -894,7 +894,6 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 
 + (void)optimizeRoutePointsAndRebuild
 {
-  // The core keeps the approved order while following or in Ruler mode.
   if ([self isRoutingActive] && GetFramework().GetRoutingManager().OptimizeRoutePoints())
     [self rebuildWithBestRouter:NO];
 }

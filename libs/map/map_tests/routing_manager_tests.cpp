@@ -476,6 +476,39 @@ void UpdateGps(AsyncBuildFixture & fixture, location::GpsInfo const & info)
                         [&] { GetPlatform().RunTask(Platform::Thread::Gui, [&] { delivered = true; }); });
   TEST(fixture.m_guiLoop.m_loop->PumpUntil([&] { return delivered; }, kAsyncBuildTimeout), ());
 }
+
+std::vector<std::string> OptimizeMyPositionRoute(RoutingManager & manager, RouteMarkType myPositionType,
+                                                 m2::PointD const & storedPosition, bool insertOnly)
+{
+  manager.RemoveRoutePoints();
+  std::vector<RouteMarkData> points{MakeRoutePointOnXAxis(RouteMarkType::Start, 0, -1),
+                                    MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 8),
+                                    MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 10)};
+  for (size_t i = 0; i < points.size(); ++i)
+  {
+    auto & point = points[i];
+    point.m_title = std::to_string(i);
+    if (point.m_pointType == myPositionType)
+    {
+      point.m_isMyPosition = true;
+      point.m_position = storedPosition;
+    }
+    TEST(manager.AddRoutePoint(std::move(point), false), ());
+  }
+  auto added = MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 3);
+  added.m_title = "new";
+  TEST(manager.AddRoutePoint(std::move(added), insertOnly), ());
+  if (!insertOnly)
+    manager.OptimizeRoutePoints();
+  std::vector<std::string> titles;
+  for (auto const & point : manager.GetRoutePoints())
+  {
+    if (point.m_isMyPosition)
+      TEST_EQUAL(point.m_position, storedPosition, ("Optimization must not replace mark metadata."));
+    titles.push_back(point.m_title);
+  }
+  return titles;
+}
 }  // namespace
 
 UNIT_TEST(RoutingManager_ReverseRoutePointsRequiresBothEndpoints)
@@ -883,6 +916,23 @@ UNIT_TEST(RoutingManager_NewStopInsertionUsesRouteEndpointsAndPreservesPassedSto
   }
 }
 
+UNIT_TEST(RoutingManager_OptimizesAfterAPassedStopWithoutAnOriginFix)
+{
+  TestFramework framework;
+  auto & manager = framework.GetRoutingManager();
+  auto & bookmarks = framework.GetBookmarkManager();
+
+  AddTestRoute(manager, {2, 8});
+  auto origin = MakeRoutePointOnXAxis(RouteMarkType::Start, 0, -1);
+  origin.m_isMyPosition = true;
+  manager.ReplaceRoutePoint(RouteMarkType::Start, 0, std::move(origin));
+  RoutePointsLayout(bookmarks).PassRoutePoint(RouteMarkType::Intermediate, 0);
+  bookmarks.MyPositionMark().SetUserPosition({-1, 0}, false);
+
+  manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Intermediate, 0, 4), true /* optimize */);
+  TEST_EQUAL(GetStopCoordinates(manager), (std::vector<double>{2, 4, 8}), ());
+}
+
 UNIT_TEST(RoutingManager_AddingEndpointDoesNotReorderStops)
 {
   TestFramework framework;
@@ -1092,6 +1142,153 @@ UNIT_TEST(RoutingManager_BuildKeepsResolvedMyPosition)
       }
     });
   }
+}
+
+UNIT_TEST(RoutingManager_FirstFixRespectsEditsToARestoredOrigin)
+{
+  enum class Edit
+  {
+    None,
+    AddStart,
+    ReplaceStart,
+    RemoveStart,
+    Reverse,
+    MoveFinishToStart,
+    AddStop,
+    ReplaceFinish
+  };
+  for (auto edit : {Edit::None, Edit::AddStart, Edit::ReplaceStart, Edit::RemoveStart, Edit::Reverse,
+                    Edit::MoveFinishToStart, Edit::AddStop, Edit::ReplaceFinish})
+  {
+    WithSavedRoute([edit](RoutingManager & manager, BookmarkManager & bookmarks, TestGuiThread &)
+    {
+      auto origin = MakeRoutePoint(RouteMarkType::Start, 0, 1);
+      origin.m_isMyPosition = true;
+      bookmarks.MyPositionMark().SetUserPosition(origin.m_position, true);
+      manager.AddRoutePoint(std::move(origin), false);
+      manager.AddRoutePoint(MakeRoutePoint(RouteMarkType::Intermediate, 0, 2), false);
+      manager.AddRoutePoint(MakeRoutePoint(RouteMarkType::Finish, 0, 3), false);
+      manager.SaveRoutePoints();
+      manager.RemoveRoutePoints();
+      bookmarks.MyPositionMark().SetUserPosition({1, 1}, false);
+      TEST(manager.LoadRoutePoints(), ());
+      TEST(manager.GetRoutePoints().front().m_replaceWithMyPositionAfterRestart, ());
+
+      bool expectRecommendation = false;
+      switch (edit)
+      {
+      case Edit::None: expectRecommendation = true; break;
+      case Edit::AddStart: manager.AddRoutePoint(MakeRoutePoint(RouteMarkType::Start, 0, 4), false); break;
+      case Edit::ReplaceStart:
+        manager.ReplaceRoutePoint(RouteMarkType::Start, 0, MakeRoutePoint(RouteMarkType::Start, 0, 4));
+        break;
+      case Edit::RemoveStart: manager.RemoveRoutePoint(RouteMarkType::Start); break;
+      case Edit::Reverse: TEST(manager.ReverseRoutePoints(), ()); break;
+      case Edit::MoveFinishToStart: manager.MoveRoutePoint(2, 0); break;
+      case Edit::AddStop:
+        manager.AddRoutePoint(MakeRoutePoint(RouteMarkType::Intermediate, 0, 4), false);
+        expectRecommendation = true;
+        break;
+      case Edit::ReplaceFinish:
+        manager.ReplaceRoutePoint(RouteMarkType::Finish, 0, MakeRoutePoint(RouteMarkType::Finish, 0, 4));
+        expectRecommendation = true;
+        break;
+      }
+
+      auto const editedOrigin = manager.GetRoutePoints().front().m_position;
+      m2::PointD const livePosition(10, 10);
+      int recommendations = 0;
+      manager.SetRouteRecommendationListener([&](RoutingManager::Recommendation recommendation)
+      {
+        TEST(recommendation == RoutingManager::Recommendation::RebuildAfterPointsLoading, ());
+        ++recommendations;
+        auto liveOrigin = MakeRoutePoint(RouteMarkType::Start, 0, 10);
+        liveOrigin.m_isMyPosition = true;
+        manager.AddRoutePoint(std::move(liveOrigin), false);
+      });
+      bookmarks.MyPositionMark().SetUserPosition(livePosition, true);
+      manager.SetUserCurrentPosition(livePosition);
+      manager.SetUserCurrentPosition(livePosition);
+      TEST_EQUAL(recommendations, expectRecommendation ? 1 : 0, (static_cast<int>(edit)));
+      TEST_EQUAL(manager.GetRoutePoints().front().m_position, expectRecommendation ? livePosition : editedOrigin,
+                 (static_cast<int>(edit)));
+    });
+  }
+}
+
+UNIT_TEST(RoutingManager_FirstFixRecommendationIsReentrantlySingleUse)
+{
+  WithSavedRoute([](RoutingManager & manager, BookmarkManager & bookmarks, TestGuiThread &)
+  {
+    auto start = MakeRoutePoint(RouteMarkType::Start, 0, 1);
+    start.m_replaceWithMyPositionAfterRestart = true;
+    manager.AddRoutePoint(std::move(start), false);
+    manager.AddRoutePoint(MakeRoutePoint(RouteMarkType::Finish, 0, 3), false);
+    manager.SaveRoutePoints();
+    manager.RemoveRoutePoints();
+    bookmarks.MyPositionMark().SetUserPosition({1, 1}, false);
+    TEST(manager.LoadRoutePoints(), ());
+    m2::PointD const fix(2, 2);
+    int recommendations = 0;
+    manager.SetRouteRecommendationListener([&](RoutingManager::Recommendation)
+    {
+      if (++recommendations == 1)
+        manager.SetUserCurrentPosition(fix);
+    });
+    bookmarks.MyPositionMark().SetUserPosition(fix, true);
+    manager.SetUserCurrentPosition(fix);
+    manager.SetUserCurrentPosition(fix);
+    TEST_EQUAL(recommendations, 1, ());
+  });
+}
+
+UNIT_TEST(RoutingManager_OptimizationResolvesMyPosition)
+{
+  WithSavedRoute([](RoutingManager & manager, BookmarkManager & bookmarks, TestGuiThread &)
+  {
+    std::string savedRouter;
+    bool const hadRouter = settings::Get("router", savedRouter);
+    SCOPE_GUARD(restoreRouter, [&]
+    {
+      if (hadRouter)
+        settings::Set("router", savedRouter);
+      else
+        settings::Delete("router");
+    });
+    manager.SetRouter(routing::RouterType::Vehicle);
+    TEST(manager.GetRouter() == routing::RouterType::Vehicle, ());
+    struct Position
+    {
+      char const * m_name;
+      RouteMarkType m_type;
+      m2::PointD m_live;
+      m2::PointD m_stale;
+      std::vector<std::string> m_expected;
+    };
+    Position const positions[] = {{"start", RouteMarkType::Start, {-1, 0}, {11, 0}, {"0", "new", "1", "2"}},
+                                  {"stop", RouteMarkType::Intermediate, {1, 0}, {9, 5}, {"0", "1", "new", "2"}},
+                                  {"finish", RouteMarkType::Finish, {10, 0}, {-2, 0}, {"0", "new", "1", "2"}}};
+    struct Mode
+    {
+      char const * m_name;
+      bool m_hasPosition;
+      bool m_insertOnly;
+    };
+    Mode const modes[] = {{"insert/live", true, true},
+                          {"all/live", true, false},
+                          {"insert/unresolved", false, true},
+                          {"all/unresolved", false, false}};
+    std::vector<std::string> const unchanged{"0", "1", "new", "2"};
+    for (auto const & position : positions)
+    {
+      for (auto const & mode : modes)
+      {
+        bookmarks.MyPositionMark().SetUserPosition(position.m_live, mode.m_hasPosition);
+        auto const actual = OptimizeMyPositionRoute(manager, position.m_type, position.m_stale, mode.m_insertOnly);
+        TEST_EQUAL(actual, mode.m_hasPosition ? position.m_expected : unchanged, (position.m_name, mode.m_name));
+      }
+    }
+  });
 }
 
 UNIT_TEST(RoutingManager_ContinueRouteToPointAtLimitKeepsFinish)
