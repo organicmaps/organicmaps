@@ -20,36 +20,36 @@ namespace android
 {
 namespace
 {
-static EGLint * getConfigAttributesListRGB8()
-{
-  static EGLint attr_list[] = {EGL_RED_SIZE,
-                               8,
-                               EGL_GREEN_SIZE,
-                               8,
-                               EGL_BLUE_SIZE,
-                               8,
-                               EGL_ALPHA_SIZE,
-                               0,
-                               EGL_STENCIL_SIZE,
-                               0,
-                               EGL_DEPTH_SIZE,
-                               16,
-                               EGL_RENDERABLE_TYPE,
-                               EGL_OPENGL_ES3_BIT,
-                               EGL_SURFACE_TYPE,
-                               EGL_PBUFFER_BIT | EGL_WINDOW_BIT,
-                               EGL_NONE};
-  return attr_list;
-}
-
 int const kMaxConfigCount = 40;
 
-bool IsSupportedRGB8(EGLDisplay display)
+/// \returns the number of found configs.
+int ChooseConfigsRGB8(EGLDisplay display, EGLConfig (&configs)[kMaxConfigCount])
 {
-  EGLConfig configs[kMaxConfigCount];
-  int count = 0;
-  return eglChooseConfig(display, getConfigAttributesListRGB8(), configs, kMaxConfigCount, &count) == EGL_TRUE &&
-         count != 0;
+  // Depth levels of translucent lines (see df::TranslucentLines) are too close to each other for 16 bits.
+  for (EGLint const depthSize : {24, 16})
+  {
+    EGLint const attributes[] = {EGL_RED_SIZE,
+                                 8,
+                                 EGL_GREEN_SIZE,
+                                 8,
+                                 EGL_BLUE_SIZE,
+                                 8,
+                                 EGL_ALPHA_SIZE,
+                                 0,
+                                 EGL_STENCIL_SIZE,
+                                 0,
+                                 EGL_DEPTH_SIZE,
+                                 depthSize,
+                                 EGL_RENDERABLE_TYPE,
+                                 EGL_OPENGL_ES3_BIT,
+                                 EGL_SURFACE_TYPE,
+                                 EGL_PBUFFER_BIT | EGL_WINDOW_BIT,
+                                 EGL_NONE};
+    EGLint count = 0;
+    if (eglChooseConfig(display, attributes, configs, kMaxConfigCount, &count) == EGL_TRUE && count > 0)
+      return count;
+  }
+  return 0;
 }
 
 size_t constexpr kGLThreadsCount = 2;
@@ -286,17 +286,9 @@ void AndroidOGLContextFactory::SetPresentAvailable(bool available)
 bool AndroidOGLContextFactory::CreateWindowSurface()
 {
   EGLConfig configs[kMaxConfigCount];
-  int count = 0;
-  if (eglChooseConfig(m_display, getConfigAttributesListRGB8(), configs, kMaxConfigCount, &count) == EGL_TRUE)
-  {
-    CHECK(IsSupportedRGB8(m_display), ("RGB8 is not suported on this device"));
-    LOG(LDEBUG, ("Backbuffer format: RGB8"));
-  }
-  else
-  {
-    CHECK(false, ("OpenGL ES3 is not supported"));
-  }
-  ASSERT(count > 0, ("Didn't find any configs."));
+  int const count = ChooseConfigsRGB8(m_display, configs);
+  CHECK_GREATER(count, 0, ("OpenGL ES3 with RGB8 is not supported on this device"));
+  LOG(LDEBUG, ("Backbuffer format: RGB8"));
 
   std::sort(&configs[0], &configs[count], ConfigComparator(m_display));
   for (int i = 0; i < count; ++i)

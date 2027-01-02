@@ -23,5 +23,8 @@ void main()
   float mask = texture(u_maskTex, v_maskTexCoord).r;
   color.a = color.a * mask * u_opacity;
   // Avoid edge fading because it blurs dashed lines (https://github.com/organicmaps/organicmaps/issues/6583).
+  // Gaps would still write depth and hide other parts of translucent lines drawn later at a lower depth.
+  if (color.a == 0.0)
+    discard;
   v_FragColor = color;
 }

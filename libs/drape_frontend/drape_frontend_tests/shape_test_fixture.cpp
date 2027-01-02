@@ -185,7 +185,7 @@ void ShapeTestFixture::Render()
   gpu::MapProgramParams params;
   auto const projection = dp::MakeProjection(dp::ApiVersion::OpenGLES3, -halfW, halfW, halfH, -halfH);
   params.m_projection = glsl::make_mat4(projection.data());
-  params.m_pivotTransform = glsl::mat4(1.0f);
+  params.m_pivotTransform = m_pivotTransform;
   params.m_opacity = 1.0f;
   params.m_zScale = 1.0f;
 

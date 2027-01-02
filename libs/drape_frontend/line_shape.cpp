@@ -1,5 +1,7 @@
 #include "drape_frontend/line_shape.hpp"
 
+#include "drape_frontend/visual_params.hpp"
+
 #include "shaders/programs.hpp"
 
 #include "drape/attribute_provider.hpp"
@@ -11,16 +13,72 @@
 
 #include "indexer/scales.hpp"
 
+#include "geometry/parametrized_segment.hpp"
+#include "geometry/segment2d.hpp"
+
 #include "base/math.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <tuple>
 #include <vector>
 
 namespace df
 {
 namespace
 {
+// Overlapping parts of translucent lines of one color must not blend twice. Equal depths flicker in the perspective
+// view because of rounding errors, so close parts get different depth levels, and the upper ones are drawn first.
+// All levels together, shifted or not, take less than the distance between style priorities.
+int constexpr kTranslucentLevels = 8;
+float constexpr kTranslucentLevelDepth = 0.03f;
+// Levels of joins are below levels of segments.
+float constexpr kTranslucentLevelsDepth = 2 * kTranslucentLevels * kTranslucentLevelDepth;
+
+// Skip joins generation for thin lines.
+float constexpr kMinHalfWidthForJoins = 2.5f;
+
+double SquaredDistance(TranslucentLines::Part const & a, TranslucentLines::Part const & b, bool isJoins)
+{
+  if (isJoins)
+    return a.first.SquaredLength(b.first);
+  // The most frequent case.
+  if (a.first == b.first || a.first == b.second || a.second == b.first || a.second == b.second)
+    return 0;
+  if (m2::SegmentsIntersect(a.first, a.second, b.first, b.second))
+    return 0;
+  m2::ParametrizedSegment<m2::PointD> const segA(a.first, a.second);
+  m2::ParametrizedSegment<m2::PointD> const segB(b.first, b.second);
+  return std::min({segA.SquaredDistanceToPoint(b.first), segA.SquaredDistanceToPoint(b.second),
+                   segB.SquaredDistanceToPoint(a.first), segB.SquaredDistanceToPoint(a.second)});
+}
+
+/// Calls |fn| once for each grid cell along |part|.
+template <class FnT>
+void ForEachCell(TranslucentLines::Part const & part, double cellSize, FnT && fn)
+{
+  auto const vector = part.second - part.first;
+  // The distance between points is a half of a cell at most.
+  auto const steps = static_cast<int>(std::ceil(2 * vector.Length() / cellSize));
+  int32_t prevX = 0, prevY = 0;
+  for (int i = 0; i <= steps; ++i)
+  {
+    auto const p = part.first + vector * (steps == 0 ? 0.0 : static_cast<double>(i) / steps);
+    auto const x = static_cast<int32_t>(std::floor(p.x / cellSize));
+    auto const y = static_cast<int32_t>(std::floor(p.y / cellSize));
+    if (i == 0 || x != prevX || y != prevY)
+      fn(x, y);
+    prevX = x;
+    prevY = y;
+  }
+}
+
+uint64_t GetCellKey(int32_t x, int32_t y)
+{
+  return (static_cast<uint64_t>(static_cast<uint32_t>(x)) << 32) | static_cast<uint32_t>(y);
+}
+
 class TextureCoordGenerator
 {
 public:
@@ -209,12 +267,12 @@ public:
                             isLeft ? m_colorCoordLeft : m_colorCoordRight);
   }
 
-  void SubmitJoin(glsl::vec2 const & pos, glsl::vec2 const & tangentIn, glsl::vec2 const & tangentOut)
+  void SubmitJoin(glsl::vec2 const & pos, float depth, glsl::vec2 const & tangentIn, glsl::vec2 const & tangentOut)
   {
     if (m_params.m_join != dp::RoundJoin)
       return;
     if (!m_params.m_blendInPaintOrder)
-      return CreateRoundCap(pos);
+      return CreateRoundCap(pos, depth);
 
     // Covers the gap that the segments leave outside the turn. The side and the sweep direction take one sign, since
     // a reversal makes cross a zero of either sign, while either side fits it.
@@ -225,12 +283,12 @@ public:
     CreateRoundFan(pos, outer, left ? angle : -angle);
   }
 
-  void SubmitCap(glsl::vec2 const & pos)
+  void SubmitCap(glsl::vec2 const & pos, float depth)
   {
     // Caps of their own program would be drawn out of the paint order.
     ASSERT(m_params.m_cap == dp::ButtCap || !m_params.m_blendInPaintOrder, ());
     if (m_params.m_cap != dp::ButtCap)
-      CreateRoundCap(pos);
+      CreateRoundCap(pos, depth);
   }
 
 private:
@@ -257,20 +315,18 @@ private:
     }
   }
 
-  void CreateRoundCap(glsl::vec2 const & pos)
+  void CreateRoundCap(glsl::vec2 const & pos, float depth)
   {
     // Here we use an equilateral triangle to render circle (incircle of a triangle).
     static float const kSqrt3 = sqrt(3.0f);
     float const radius = GetHalfWidth();
 
-    m_capGeometry.emplace_back(CapVertex::TPosition(pos, m_params.m_depth),
-                               CapVertex::TNormal(-radius * kSqrt3, -radius, radius),
+    m_capGeometry.emplace_back(CapVertex::TPosition(pos, depth), CapVertex::TNormal(-radius * kSqrt3, -radius, radius),
                                CapVertex::TTexCoord(m_colorCoord));
-    m_capGeometry.emplace_back(CapVertex::TPosition(pos, m_params.m_depth),
-                               CapVertex::TNormal(radius * kSqrt3, -radius, radius),
+    m_capGeometry.emplace_back(CapVertex::TPosition(pos, depth), CapVertex::TNormal(radius * kSqrt3, -radius, radius),
                                CapVertex::TTexCoord(m_colorCoord));
-    m_capGeometry.emplace_back(CapVertex::TPosition(pos, m_params.m_depth),
-                               CapVertex::TNormal(0, 2.0f * radius, radius), CapVertex::TTexCoord(m_colorCoord));
+    m_capGeometry.emplace_back(CapVertex::TPosition(pos, depth), CapVertex::TNormal(0, 2.0f * radius, radius),
+                               CapVertex::TTexCoord(m_colorCoord));
   }
 
 private:
@@ -349,12 +405,156 @@ private:
 };
 }  // namespace
 
-LineShape::LineShape(m2::SharedSpline const & spline, LineViewParams const & params)
+float TranslucentLines::GetDepthShift(LineViewParams const & params)
+{
+  // Dashed lines are drawn after solid ones.
+  if (!params.m_pattern.empty())
+    return kTranslucentLevelsDepth;
+  auto const firstColor = m_firstColors.emplace(params.m_depth, params.m_color.GetRGBA()).first->second;
+  return firstColor == params.m_color.GetRGBA() ? 0.0f : kTranslucentLevelsDepth;
+}
+
+TranslucentLines::Levels TranslucentLines::Add(LineViewParams const & params, bool isJoins,
+                                               std::vector<Part> const & parts)
+{
+  // A tile is shown at scales up to a half of a zoom level smaller than its own, where lines are wider on the map.
+  double constexpr kScaleReserve = 1.5;
+  double const halfWidth = kScaleReserve * GetScreenScale(params.m_zoomLevel) * params.m_width / 2;
+  auto & layer = m_layers[{params.m_depth, params.m_color.GetRGBA(), !params.m_pattern.empty(), isJoins}];
+  layer.m_maxHalfWidth = std::max(layer.m_maxHalfWidth, halfWidth);
+  // Parts which may overlap are always in the same or adjacent cells.
+  if (double const minCellSize = 4 * layer.m_maxHalfWidth; minCellSize > layer.m_cellSize)
+  {
+    layer.m_cellSize = minCellSize;
+    layer.m_grid.clear();
+    for (uint32_t i = 0; i < layer.m_parts.size(); ++i)
+      ForEachCell(layer.m_parts[i].m_part, layer.m_cellSize,
+                  [&](int32_t x, int32_t y) { layer.m_grid[GetCellKey(x, y)].push_back(i); });
+  }
+  uint32_t const line = layer.m_linesCount++;
+  Levels levels;
+  levels.reserve(parts.size());
+  for (auto const & part : parts)
+  {
+    // Squared distances to the nearest conflicting part by levels, 1 is where the parts only touch each other.
+    std::array<double, kTranslucentLevels> ownDistances, otherDistances;
+    ownDistances.fill(1);
+    otherDistances.fill(1);
+    auto const checkCell = [&](int32_t x, int32_t y)
+    {
+      auto const it = layer.m_grid.find(GetCellKey(x, y));
+      if (it == layer.m_grid.end())
+        return;
+      // Limits the work where lots of lines are piled up, the latest ones are enough there.
+      size_t constexpr kMaxPartsToCheck = 64;
+      auto const & cell = it->second;
+      for (size_t i = cell.size() - std::min(cell.size(), kMaxPartsToCheck); i < cell.size(); ++i)
+      {
+        auto const & added = layer.m_parts[cell[i]];
+        bool const isOwn = added.m_line == line;
+        // Nothing changes if the level is already fully covered, levels above it are covered too.
+        if ((isOwn ? ownDistances : otherDistances)[added.m_level] == 0)
+          continue;
+        double const distance =
+            SquaredDistance(part, added.m_part, isJoins) / math::Pow2(halfWidth + added.m_halfWidth);
+        if (isOwn)
+        {
+          ownDistances[added.m_level] = std::min(ownDistances[added.m_level], distance);
+          continue;
+        }
+        // Lines are drawn one after another, so this one must be below all the previous ones.
+        for (int level = added.m_level; level >= 0 && distance < otherDistances[level]; --level)
+          otherDistances[level] = distance;
+      }
+    };
+    ForEachCell(part, layer.m_cellSize, [&](int32_t x, int32_t y)
+    {
+      for (int32_t dx = -1; dx <= 1; ++dx)
+        for (int32_t dy = -1; dy <= 1; ++dy)
+          checkCell(x + dx, y + dy);
+    });
+    // The first free level. If there is none, the smallest overlap with this line, then with the previous ones.
+    int bestLevel = 0;
+    for (int level = 1; level < kTranslucentLevels; ++level)
+      if (std::tie(ownDistances[level], otherDistances[level]) >
+          std::tie(ownDistances[bestLevel], otherDistances[bestLevel]))
+        bestLevel = level;
+    levels.push_back(static_cast<uint8_t>(bestLevel));
+    auto const index = static_cast<uint32_t>(layer.m_parts.size());
+    layer.m_parts.push_back({part, halfWidth, line, levels.back()});
+    ForEachCell(part, layer.m_cellSize, [&](int32_t x, int32_t y) { layer.m_grid[GetCellKey(x, y)].push_back(index); });
+  }
+  return levels;
+}
+
+LineShape::LineShape(m2::SharedSpline const & spline, LineViewParams const & params, TranslucentLines * drawnLines)
   : m_params(params)
   , m_spline(spline)
   , m_isSimple(false)
 {
   ASSERT_GREATER(m_spline->GetPath().size(), 1, ());
+  bool const isTranslucent = m_params.m_color.GetAlpha() < 255 && !m_params.m_blendInPaintOrder;
+  bool const isDashed = !m_params.m_pattern.empty();
+  int lineWidth;
+  // GL lines have the only depth.
+  if (drawnLines == nullptr || !isTranslucent || (!isDashed && CanBeSimplified(lineWidth)))
+    return;
+  std::vector<TranslucentLines::Part> segments, joins;
+  ForEachSplineSection([&](m2::PointD const & p1, m2::PointD const & p2, glsl::vec2 const &, double, glsl::vec2 const &,
+                           glsl::vec2 const &, int flag)
+  {
+    segments.emplace_back(p1, p2);
+    // Dashed lines have no joins.
+    if (isDashed)
+      return;
+    if ((flag & 0x1) ? HasCaps() : HasJoins())
+      joins.emplace_back(p1, p1);
+    if ((flag & 0x2) && HasCaps())
+      joins.emplace_back(p2, p2);
+  });
+  m_depthShift = drawnLines->GetDepthShift(m_params);
+  m_segmentLevels = drawnLines->Add(m_params, false /* isJoins */, segments);
+  if (!joins.empty())
+    m_joinLevels = drawnLines->Add(m_params, true /* isJoins */, joins);
+}
+
+bool LineShape::HasJoins() const
+{
+  // Paint-order lines have butt caps, so even thin ones need joins.
+  return m_params.m_join == dp::RoundJoin &&
+         (m_params.m_blendInPaintOrder || m_params.m_width / 2 > kMinHalfWidthForJoins);
+}
+
+bool LineShape::HasCaps() const
+{
+  return m_params.m_cap != dp::ButtCap;
+}
+
+template <class FnT>
+void LineShape::ForEachLevel(FnT && fn) const
+{
+  if (m_segmentLevels.empty())
+  {
+    fn([](TranslucentLines::Levels const &, size_t) { return true; }, m_params.m_depth, m_params.m_depth);
+    return;
+  }
+  uint32_t usedLevels = 0;
+  for (auto const * levels : {&m_segmentLevels, &m_joinLevels})
+    for (auto const level : *levels)
+      usedLevels |= 1U << level;
+  for (int level = 0; level < kTranslucentLevels; ++level)
+  {
+    if ((usedLevels & (1U << level)) == 0)
+      continue;
+    float const depth = m_params.m_depth + m_depthShift - level * kTranslucentLevelDepth;
+    // Joins are drawn after all segments.
+    float const joinDepth = depth - kTranslucentLevels * kTranslucentLevelDepth;
+    fn([level](TranslucentLines::Levels const & levels, size_t index)
+    {
+      ASSERT_LESS(index, levels.size(), ());
+      return levels[index] == level;
+    }, depth, joinDepth);
+  }
 }
 
 template <typename TBuilder>
@@ -395,8 +595,8 @@ void LineShape::ForEachSplineSection(FnT && fn) const
 
     glsl::vec2 const tangent = glsl::ToVec2(tanlen.first);
 
-    fn(ToShapeVertex2(path[i]), ToShapeVertex2(path[j]), tangent, tanlen.second, {-tangent.y, tangent.x},
-       {tangent.y, -tangent.x}, (i == 0 ? 0x1 : 0) + (j == sz ? 0x2 : 0));
+    fn(path[i], path[j], tangent, tanlen.second, {-tangent.y, tangent.x}, {tangent.y, -tangent.x},
+       (i == 0 ? 0x1 : 0) + (j == sz ? 0x2 : 0));
 
     i = j;
   }
@@ -416,43 +616,50 @@ void LineShape::Construct<DashedLineBuilder>(DashedLineBuilder & builder) const
   /// Use 3 for the best quality, but need to review here, probably I missed something.
   float const maskLengthG = builder.GetMaskLengthG() / 3;
 
-  float offset = 0;
-  ForEachSplineSection([&](glsl::vec2 const & p1, glsl::vec2 const & p2, glsl::vec2 const & tangent, float toDraw,
-                           glsl::vec2 const & leftNormal, glsl::vec2 const & rightNormal, int)
+  // The dash phase continues along the line, so each level goes through all sections.
+  ForEachLevel([&](auto && isOnLevel, float depth, float)
   {
-    glsl::vec2 currPivot = p1;
-    do
+    size_t index = 0;
+    float offset = 0;
+    ForEachSplineSection([&](m2::PointD const & point1, m2::PointD const & point2, glsl::vec2 const & tangent,
+                             float toDraw, glsl::vec2 const & leftNormal, glsl::vec2 const & rightNormal, int)
     {
-      glsl::vec2 nextPivot;
-      float nextOffset = offset + toDraw;
-      if (maskLengthG >= nextOffset)
+      bool const isSubmitted = isOnLevel(m_segmentLevels, index++);
+      glsl::vec2 const p2 = ToShapeVertex2(point2);
+      glsl::vec2 currPivot = ToShapeVertex2(point1);
+      do
       {
-        // Fast lane, where most of segments, that fit into mask, should draw.
-        nextPivot = p2;
-        toDraw = 0;
+        glsl::vec2 nextPivot;
+        float nextOffset = offset + toDraw;
+        if (maskLengthG >= nextOffset)
+        {
+          // Fast lane, where most of segments, that fit into mask, should draw.
+          nextPivot = p2;
+          toDraw = 0;
+        }
+        else
+        {
+          // Break path section here.
+          float const len = maskLengthG - offset;
+          ASSERT_GREATER(len, 0, ());
+          nextPivot = currPivot + tangent * (len * toShapeFactor);
+          nextOffset = maskLengthG;
+          toDraw -= len;
+        }
+        if (isSubmitted)
+        {
+          builder.SubmitVertex({currPivot, depth}, rightNormal, false /* isLeft */, offset);
+          builder.SubmitVertex({currPivot, depth}, leftNormal, true /* isLeft */, offset);
+          builder.SubmitVertex({nextPivot, depth}, rightNormal, false /* isLeft */, nextOffset);
+          builder.SubmitVertex({nextPivot, depth}, leftNormal, true /* isLeft */, nextOffset);
+        }
+        currPivot = nextPivot;
+        offset = nextOffset;
+        if (offset >= maskLengthG)
+          offset = 0;
       }
-      else
-      {
-        // Break path section here.
-        float const len = maskLengthG - offset;
-        ASSERT_GREATER(len, 0, ());
-        nextPivot = currPivot + tangent * (len * toShapeFactor);
-
-        nextOffset = maskLengthG;
-        toDraw -= len;
-      }
-
-      builder.SubmitVertex({currPivot, m_params.m_depth}, rightNormal, false /* isLeft */, offset);
-      builder.SubmitVertex({currPivot, m_params.m_depth}, leftNormal, true /* isLeft */, offset);
-      builder.SubmitVertex({nextPivot, m_params.m_depth}, rightNormal, false /* isLeft */, nextOffset);
-      builder.SubmitVertex({nextPivot, m_params.m_depth}, leftNormal, true /* isLeft */, nextOffset);
-
-      currPivot = nextPivot;
-      offset = nextOffset;
-      if (offset >= maskLengthG)
-        offset = 0;
-    }
-    while (toDraw > 0);
+      while (toDraw > 0);
+    });
   });
 }
 
@@ -460,26 +667,39 @@ void LineShape::Construct<DashedLineBuilder>(DashedLineBuilder & builder) const
 template <>
 void LineShape::Construct<SolidLineBuilder>(SolidLineBuilder & builder) const
 {
-  // Skip joins generation for thin lines, but for paint-order ones, which have butt caps.
-  bool const generateJoins = m_params.m_blendInPaintOrder || builder.GetHalfWidth() > 2.5f;
-
-  glsl::vec2 prevTangent(0, 0);
-  ForEachSplineSection([&](glsl::vec2 const & p1, glsl::vec2 const & p2, glsl::vec2 const & tangent, double,
-                           glsl::vec2 const & leftNormal, glsl::vec2 const & rightNormal, int flag)
+  bool const hasJoins = HasJoins();
+  bool const hasCaps = HasCaps();
+  ForEachLevel([&](auto && isOnLevel, float depth, float joinDepth)
   {
-    builder.SubmitVertex({p1, m_params.m_depth}, rightNormal, false /* isLeft */);
-    builder.SubmitVertex({p1, m_params.m_depth}, leftNormal, true /* isLeft */);
-    builder.SubmitVertex({p2, m_params.m_depth}, rightNormal, false /* isLeft */);
-    builder.SubmitVertex({p2, m_params.m_depth}, leftNormal, true /* isLeft */);
-
-    // Generate joins.
-    if (flag & 0x1)  // p1 - first point
-      builder.SubmitCap(p1);
-    else if (generateJoins)  // p1 - middle point
-      builder.SubmitJoin(p1, prevTangent, tangent);
-    if (flag & 0x2)  // p2 - last point
-      builder.SubmitCap(p2);
-    prevTangent = tangent;
+    size_t segmentIndex = 0;
+    size_t joinIndex = 0;
+    glsl::vec2 prevTangent(0, 0);
+    ForEachSplineSection([&](m2::PointD const & point1, m2::PointD const & point2, glsl::vec2 const & tangent, double,
+                             glsl::vec2 const & leftNormal, glsl::vec2 const & rightNormal, int flag)
+    {
+      glsl::vec2 const p1 = ToShapeVertex2(point1);
+      glsl::vec2 const p2 = ToShapeVertex2(point2);
+      if (isOnLevel(m_segmentLevels, segmentIndex++))
+      {
+        builder.SubmitVertex({p1, depth}, rightNormal, false /* isLeft */);
+        builder.SubmitVertex({p1, depth}, leftNormal, true /* isLeft */);
+        builder.SubmitVertex({p2, depth}, rightNormal, false /* isLeft */);
+        builder.SubmitVertex({p2, depth}, leftNormal, true /* isLeft */);
+      }
+      // Generate joins. The order is the same as in the constructor.
+      if (flag & 0x1)  // p1 - first point
+      {
+        if (hasCaps && isOnLevel(m_joinLevels, joinIndex++))
+          builder.SubmitCap(p1, joinDepth);
+      }
+      else if (hasJoins && isOnLevel(m_joinLevels, joinIndex++))  // p1 - middle point
+      {
+        builder.SubmitJoin(p1, joinDepth, prevTangent, tangent);
+      }
+      if ((flag & 0x2) && hasCaps && isOnLevel(m_joinLevels, joinIndex++))  // p2 - last point
+        builder.SubmitCap(p2, joinDepth);
+      prevTangent = tangent;
+    });
   });
 }
 
