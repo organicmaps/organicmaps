@@ -6,6 +6,7 @@
 
   <ImageView
     android:id="@+id/type_icon"
+    android:contentDescription="@null"
     android:layout_width="24dp"
     android:layout_height="24dp"
     app:layout_constraintStart_toStartOf="parent"
@@ -50,7 +51,7 @@
     android:layout_width="48dp"
     android:layout_height="48dp"
     android:background="?attr/selectableItemBackgroundBorderless"
-    android:contentDescription="@string/drag_to_reorder"
+    android:importantForAccessibility="no"
     android:padding="12dp"
     app:tint="?iconTint"
     app:layout_constraintBottom_toBottomOf="parent"

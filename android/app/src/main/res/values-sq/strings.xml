@@ -526,7 +526,10 @@
     <string name="route_add_destination">Shto destinacion</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Shto ndalesë</string>
-    <string name="drag_to_reorder">Rirendosje</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Zhvendos lart</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Zhvendos poshtë</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Ju lutemi hyni në OpenStreetMap për të ngarkuar automatikisht të gjitha ndryshimet tuaja të hartës. Mësoni më shumë <a href="https://github.com/organicmaps/organicmaps/issues/6144">këtu</a>.</string>
     <string name="dialog_error_storage_title">Problem me qasjen në ruajtje</string>

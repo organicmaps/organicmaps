@@ -526,7 +526,10 @@
     <string name="route_add_destination">Dodaj cilj</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Dodaj postanek</string>
-    <string name="drag_to_reorder">Preuredi</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Premakni navzgor</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Premakni navzdol</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Prijavite se v OpenStreetMap, da samodejno naložite vsa svoja urejanja zemljevida. Več o tem <a href="https://github.com/organicmaps/organicmaps/issues/6144">tukaj</a>.</string>
     <string name="dialog_error_storage_title">Težava z dostopom do shrambe</string>

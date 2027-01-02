@@ -526,7 +526,10 @@
     <string name="route_add_destination">Přidat cíl</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Přidat zastávku</string>
-    <string name="drag_to_reorder">Změnit pořadí</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Posunout nahoru</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Posunout dolů</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Přihlaste se do OpenStreetMap, abyste mohli automaticky nahrávat všechny své úpravy mapy. Více informací <a href="https://github.com/organicmaps/organicmaps/issues/6144">zde</a>.</string>
     <string name="dialog_error_storage_title">Problém s přístupem k úložišti</string>

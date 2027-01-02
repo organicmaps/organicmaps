@@ -526,7 +526,10 @@
     <string name="route_add_destination">Afegeix destinació</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Afegeix parada</string>
-    <string name="drag_to_reorder">Reordenar</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Mou cap amunt</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Mou cap avall</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Inicieu sessió a l’OpenStreetMap per a pujar automàticament totes les edicions al mapa. Llegiu <a href="https://github.com/organicmaps/organicmaps/issues/6144">aquí</a> més informació.</string>
     <string name="dialog_error_storage_title">Hi ha un problema d’accés a l’emmagatzematge</string>

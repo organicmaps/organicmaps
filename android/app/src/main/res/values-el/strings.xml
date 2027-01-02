@@ -526,7 +526,10 @@
     <string name="route_add_destination">Προσθήκη προορισμού</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Προσθήκη στάσης</string>
-    <string name="drag_to_reorder">Αναδιάταξη</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Μετακίνηση προς τα πάνω</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Μετακίνηση προς τα κάτω</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Παρακαλούμε συνδεθείτε στο OpenStreetMap για να ανεβάσετε αυτόματα όλες τις επεξεργασίες του χάρτη σας. Μάθετε περισσότερα <a href="https://github.com/organicmaps/organicmaps/issues/6144">εδώ</a>.</string>
     <string name="dialog_error_storage_title">Πρόβλημα πρόσβασης στον αποθηκευτικό χώρο</string>

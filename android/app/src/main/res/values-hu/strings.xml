@@ -526,7 +526,10 @@
     <string name="route_add_destination">Úticél hozzáadása</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Új megálló</string>
-    <string name="drag_to_reorder">Átsorolás</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Mozgatás felfelé</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Mozgatás lefelé</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Jelentkezzen be az OpenStreetMap rendszerébe, hogy automatikusan feltölthesse az összes térképszerkesztését. További információ <a href="https://github.com/organicmaps/organicmaps/issues/6144">itt</a>.</string>
     <string name="dialog_error_storage_title">Tárhelyhozzáférési probléma</string>

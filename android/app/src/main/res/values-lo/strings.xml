@@ -484,7 +484,10 @@
     <string name="route_add_destination">ເພີ່ມປາຍທາງ</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">ເພີ່ມຈຸດຈອດ</string>
-    <string name="drag_to_reorder">ຈັດຮຽງໃໝ່</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">ຍ້າຍຂຶ້ນ</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">ຍ້າຍລົງ</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">ກະລຸນາເຂົ້າສູ່ລະບົບ OpenStreetMap ເພື່ອອັບໂຫລດການແກ້ໄຂແຜນທີ່ທັງໝົດຂອງທ່ານໂດຍອັດຕະໂນມັດ. ສຶກສາເພີ່ມເຕີມ <a href="https://github.com/organicmaps/organicmaps/issues/6144">ທີ່ນີ້</a>.</string>
     <string name="dialog_error_storage_title">ບັນຫາການເຂົ້າເຖິງບ່ອນເກັບຂໍ້ມູນ</string>

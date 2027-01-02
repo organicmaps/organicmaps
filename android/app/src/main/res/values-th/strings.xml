@@ -526,7 +526,10 @@
     <string name="route_add_destination">เพิ่มจุดหมาย</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">เพิ่มจุดหยุด</string>
-    <string name="drag_to_reorder">สั่งซื้อใหม่</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">เลื่อนขึ้น</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">เลื่อนลง</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">กรุณาเข้าสู่ระบบ OpenStreetMap เพื่ออัปโหลดการแก้ไขแผนที่ทั้งหมดของคุณโดยอัตโนมัติ เรียนรู้เพิ่มเติม<a href="https://github.com/organicmaps/organicmaps/issues/6144">ที่นี่</a></string>
     <string name="dialog_error_storage_title">ปัญหาการเข้าถึงที่เก็บข้อมูล</string>

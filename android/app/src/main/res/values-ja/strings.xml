@@ -526,7 +526,10 @@
     <string name="route_add_destination">目的地を追加</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">経由地を追加</string>
-    <string name="drag_to_reorder">並べ替え</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">上に移動</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">下に移動</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">すべてのマップ編集を自動的にアップロードするには、OpenStreetMapにログインしてください。詳しくは <a href="https://github.com/organicmaps/organicmaps/issues/6144">こちら</a>.</string>
     <string name="dialog_error_storage_title">ストレージアクセスの問題</string>

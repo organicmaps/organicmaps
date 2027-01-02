@@ -524,7 +524,10 @@
     <string name="route_add_destination">Ongeza marudio</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Ongeza kituo</string>
-    <string name="drag_to_reorder">Panga upya</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Sogeza juu</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Sogeza chini</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Tafadhali ingia kwenye OpenStreetMap ili kupakia kiotomatiki hariri zako zote za ramani. Pata maelezo zaidi <a href="https://github.com/organicmaps/organicmaps/issues/6144">hapa</a>.</string>
     <string name="dialog_error_storage_title">Tatizo la kufikia hifadhi</string>

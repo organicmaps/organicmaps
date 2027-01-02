@@ -526,7 +526,10 @@
     <string name="route_add_destination">Tilføj destination</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Tilføj stop</string>
-    <string name="drag_to_reorder">Omordn</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Flyt op</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Flyt ned</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Log ind på OpenStreetMap for automatisk at uploade alle dine kortredigeringer. Få mere at vide <a href="https://github.com/organicmaps/organicmaps/issues/6144">her</a>.</string>
     <string name="dialog_error_storage_title">Problem med lageradgang</string>

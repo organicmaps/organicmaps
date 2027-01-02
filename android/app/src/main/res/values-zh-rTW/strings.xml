@@ -526,7 +526,10 @@
     <string name="route_add_destination">新增目的地</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">新增途經點</string>
-    <string name="drag_to_reorder">重新排序</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">上移</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">下移</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">請登入 OpenStreetMap 以自動上傳您的所有地圖編輯。若要了解更多資訊請點擊<a href="https://github.com/organicmaps/organicmaps/issues/6144">這裡</a>。</string>
     <string name="dialog_error_storage_title">儲存空間存儲問題</string>

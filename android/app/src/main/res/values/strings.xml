@@ -526,7 +526,10 @@
     <string name="route_add_destination">Add destination</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Add Stop</string>
-    <string name="drag_to_reorder">Reorder</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Move up</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Move down</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Please login to OpenStreetMap to automatically upload all your map edits. Learn more <a href="https://github.com/organicmaps/organicmaps/issues/6144">here</a>.</string>
     <string name="dialog_error_storage_title">Storage access problem</string>
