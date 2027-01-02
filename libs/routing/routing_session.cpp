@@ -295,42 +295,9 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
 
   m_turnNotificationsMgr.SetSpeedMetersPerSecond(info.m_speed);
 
-  auto const formerIter = m_route->GetCurrentIteratorTurn();
+  auto const formerTurn = m_route->GetCurrentIteratorTurn();
   if (m_route->MoveIterator(info))
-  {
-    m_moveAwayCounter = 0;
-    m_lastDistance = 0.0;
-
-    if (IsTrackRoute() && m_route->GetCurrentDistanceFromBeginMeters() >= *m_route->GetTrackStartDistanceMeters())
-    {
-      m_reachedFollowedTrack = true;
-      m_pendingTrackNotification = TrackNotification::None;
-    }
-
-    PassCheckpoints(info);
-
-    if (m_checkpoints.IsFinished())
-    {
-      m_passedDistanceOnRouteMeters += m_route->GetTotalDistanceMeters();
-      SetState(SessionState::RouteFinished);
-    }
-    else
-    {
-      SetState(SessionState::OnRoute);
-      m_speedCameraManager.OnLocationPositionChanged(info);
-    }
-
-    if (m_userCurrentPositionValid)
-      m_lastGoodPosition = m_userCurrentPosition;
-
-    auto const curIter = m_route->GetCurrentIteratorTurn();
-    // If we are moving to the next segment after passing the turn
-    // it means the turn is changed. So the |m_onNewTurn| should be called.
-    if (IsNormalTurn(formerIter) && formerIter.m_index < curIter.m_index && m_onNewTurn)
-      m_onNewTurn();
-
-    return m_state;
-  }
+    return OnRoutePosition(info, formerTurn);
 
   if (m_state != SessionState::RouteNeedRebuild && m_state != SessionState::RouteRebuilding)
   {
@@ -351,6 +318,10 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
 
     if (m_moveAwayCounter > kOnRouteMissedCount)
     {
+      // A road fix past a pending stop can rejoin after a gap, before rebuilding back to the stop.
+      if (!IsTrackRoute() && m_route->RejoinPastCheckpoints(info))
+        return OnRoutePosition(info, formerTurn);
+
       // A frozen track retains its prefix; adding it here would count that distance twice.
       if (!IsTrackRoute())
         m_passedDistanceOnRouteMeters += m_route->GetCurrentDistanceFromBeginMeters();
@@ -363,6 +334,44 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
       SetState(SessionState::RouteNeedRebuild);
     }
   }
+
+  return m_state;
+}
+
+SessionState RoutingSession::OnRoutePosition(GpsInfo const & info, turns::TurnItem const & formerTurn)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+
+  m_moveAwayCounter = 0;
+  m_lastDistance = 0.0;
+
+  if (IsTrackRoute() && m_route->GetCurrentDistanceFromBeginMeters() >= *m_route->GetTrackStartDistanceMeters())
+  {
+    m_reachedFollowedTrack = true;
+    m_pendingTrackNotification = TrackNotification::None;
+  }
+
+  PassCheckpoints(info);
+
+  if (m_checkpoints.IsFinished())
+  {
+    m_passedDistanceOnRouteMeters += m_route->GetTotalDistanceMeters();
+    SetState(SessionState::RouteFinished);
+  }
+  else
+  {
+    SetState(SessionState::OnRoute);
+    m_speedCameraManager.OnLocationPositionChanged(info);
+  }
+
+  if (m_userCurrentPositionValid)
+    m_lastGoodPosition = m_userCurrentPosition;
+
+  auto const curTurn = m_route->GetCurrentIteratorTurn();
+  // If we are moving to the next segment after passing the turn
+  // it means the turn is changed. So the |m_onNewTurn| should be called.
+  if (IsNormalTurn(formerTurn) && formerTurn.m_index < curTurn.m_index && m_onNewTurn)
+    m_onNewTurn();
 
   return m_state;
 }
