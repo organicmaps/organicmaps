@@ -1724,12 +1724,7 @@ void Framework::ShowRouteTransit(uint32_t relID)
     return;
 
   if (!m_routeTransitSelection || m_routeTransitSelection->m_featureId != fid)
-  {
-    if (m_currentModelView.isPerspective())
-      m_currentModelView.ResetPerspective();
-
     m_routeTransitSelection.emplace(fid, relID);
-  }
   else
     m_routeTransitSelection->m_relID = relID;
 
