@@ -34,20 +34,10 @@ ScreenBase::ScreenBase()
   m_PtoG = math::Identity<double, 3>();
 }
 
-ScreenBase::ScreenBase(m2::RectI const & pxRect, m2::AnyRectD const & glbRect)
+ScreenBase::ScreenBase(m2::RectI const & pxRect, m2::AnyRectD const & glbRect) : ScreenBase()
 {
-  OnSize(pxRect);
-  SetFromRect(glbRect);
-}
-
-ScreenBase::ScreenBase(ScreenBase const & s, m2::PointD const & org, double scale, double angle)
-  : m_Org(org)
-  , m_ViewportRect(s.m_ViewportRect)
-  , m_Scale(scale)
-  , m_Angle(angle)
-{
-  ASSERT_GREATER(m_Scale, 0.0, ());
-  UpdateDependentParameters();
+  m_ViewportRect = m2::RectD(pxRect);
+  SetFromRects(glbRect, m_ViewportRect);
 }
 
 void ScreenBase::UpdateDependentParameters()

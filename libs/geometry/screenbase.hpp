@@ -15,7 +15,6 @@ public:
 
   ScreenBase();
   ScreenBase(m2::RectI const & pxRect, m2::AnyRectD const & glbRect);
-  ScreenBase(ScreenBase const & s, m2::PointD const & org, double scale, double angle);
 
   void SetFromRect(m2::AnyRectD const & rect);
 
