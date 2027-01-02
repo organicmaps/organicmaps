@@ -861,11 +861,11 @@
   <symbol maxX="706" maxY="1122" minX="688" minY="1104" name="power-tower-s"/>
   <symbol maxX="748" maxY="1122" minX="706" minY="1104" name="arrow-m"/>
   <symbol maxX="764" maxY="1120" minX="748" minY="1104" name="zero-icon"/>
-  <symbol maxX="785" maxY="1118" minX="764" minY="1104" name="track-direction-arrow-white"/>
-  <symbol maxX="806" maxY="1118" minX="785" minY="1104" name="track-direction-arrow-black"/>
-  <symbol maxX="820" maxY="1118" minX="806" minY="1104" name="mast-s"/>
-  <symbol maxX="834" maxY="1118" minX="820" minY="1104" name="dot-m"/>
-  <symbol maxX="864" maxY="1118" minX="834" minY="1104" name="arrow-s"/>
-  <symbol maxX="885" maxY="1113" minX="864" minY="1104" name="arrow-xs"/>
+  <symbol maxX="778" maxY="1118" minX="764" minY="1104" name="track-direction-arrow-white"/>
+  <symbol maxX="792" maxY="1118" minX="778" minY="1104" name="track-direction-arrow-black"/>
+  <symbol maxX="806" maxY="1118" minX="792" minY="1104" name="mast-s"/>
+  <symbol maxX="820" maxY="1118" minX="806" minY="1104" name="dot-m"/>
+  <symbol maxX="850" maxY="1118" minX="820" minY="1104" name="arrow-s"/>
+  <symbol maxX="871" maxY="1113" minX="850" minY="1104" name="arrow-xs"/>
  </file>
 </root>
