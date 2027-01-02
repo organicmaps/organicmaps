@@ -15,6 +15,7 @@
 #include "map/viewport_search_params.hpp"
 
 #include "storage/country_info_getter.hpp"
+#include "storage/downloader_search_params.hpp"
 #include "storage/storage.hpp"
 
 #include "indexer/classificator.hpp"
@@ -149,67 +150,90 @@ UNIT_CLASS_TEST(SearchAPITest, ViewportPastAntimeridian)
   future.wait();
 }
 
-UNIT_CLASS_TEST(SearchAPITest, Cancellation)
+UNIT_CLASS_TEST(SearchAPITest, CancelBeforeFirstViewport)
+{
+  int cancelled = 0;
+  // The delegate runs UI tasks inline. Each request must finish exactly once without a viewport.
+  auto const checkCancellation = [&](Mode mode, auto start)
+  {
+    cancelled = 0;
+    TEST(start(), ());
+    TEST_EQUAL(cancelled, 0, ());
+    TEST(start(), ());
+    TEST_EQUAL(cancelled, 1, ());
+    m_api.CancelSearch(mode);
+    TEST_EQUAL(cancelled, 2, ());
+    m_api.CancelSearch(mode);
+    TEST_EQUAL(cancelled, 2, ());
+  };
+
+  EverywhereSearchParams params;
+  params.m_query = "Warehouse";
+  params.m_onResults = [&](Results results)
+  {
+    TEST(results.IsEndedCancelled(), ());
+    TEST_EQUAL(results.GetCount(), 0, ());
+    ++cancelled;
+  };
+
+  checkCancellation(Mode::Everywhere, [&] { return m_api.SearchEverywhere(params); });
+
+  BookmarksSearchParams bookmarks;
+  bookmarks.m_query = "Warehouse";
+  bookmarks.m_onResults = [&](BookmarksSearchParams::Results ids, BookmarksSearchParams::Status status)
+  {
+    TEST_EQUAL(status, BookmarksSearchParams::Status::Cancelled, ());
+    TEST(ids.empty(), ());
+    ++cancelled;
+  };
+  checkCancellation(Mode::Bookmarks, [&] { return m_api.SearchInBookmarks(bookmarks); });
+
+  DownloaderSearchParams downloader;
+  downloader.m_query = "France";
+  downloader.m_onResults = [&](DownloaderSearchResults results)
+  {
+    TEST(results.m_endMarker, ());
+    TEST(results.m_results.empty(), ());
+    TEST_EQUAL(results.m_query, downloader.m_query, ());
+    ++cancelled;
+  };
+  checkCancellation(Mode::Downloader, [&] { return m_api.SearchInDownloader(downloader); });
+}
+
+UNIT_CLASS_TEST(SearchAPITest, DelayedSearchAndTimeout)
 {
   TestCafe cafe(m2::PointD(0, 0), "cafe", "en");
-
   auto const id = BuildCountry("Wonderland", [&](TestMwmBuilder & builder) { builder.Add(cafe); });
 
-  EverywhereSearchParams commonParams;
-  commonParams.m_query = "cafe ";
-  commonParams.m_inputLocale = "en";
-
+  EverywhereSearchParams params;
+  params.m_query = "cafe ";
+  params.m_inputLocale = "en";
+  auto const start = [&]
   {
-    auto params = commonParams;
-
-    promise<void> promise;
-    auto future = promise.get_future();
-
-    params.m_onResults = [&](Results const & results)
+    auto const completion = make_shared<promise<Results>>();
+    params.m_onResults = [completion](Results results)
     {
-      TEST(!results.IsEndedCancelled(), ());
-
-      if (!results.IsEndMarker())
-        return;
-
-      Rules const rules = {ExactMatch(id, cafe)};
-      TEST(MatchResults(m_dataSource, rules, results), ());
-
-      promise.set_value();
+      if (results.IsEndMarker())
+        completion->set_value(std::move(results));
     };
-
-    m_api.OnViewportChanged(m2::RectD(0.0, 0.0, 1.0, 1.0));
-    m_api.SearchEverywhere(params);
-    future.wait();
-  }
-
+    TEST(m_api.SearchEverywhere(params), ());
+    return completion->get_future();
+  };
+  auto const check = [&](future<Results> completion)
   {
-    auto params = commonParams;
+    TEST(completion.wait_for(chrono::seconds(10)) == future_status::ready, ());
+    auto const results = completion.get();
+    TEST(results.IsEndedNormal(), ());
+    TEST(MatchResults(m_dataSource, {ExactMatch(id, cafe)}, results), ());
+  };
 
-    promise<void> promise;
-    auto future = promise.get_future();
+  auto delayed = start();
+  m_api.OnViewportChanged(m2::RectD(-1, -1, 1, 1));
+  check(std::move(delayed));
 
-    params.m_timeout = chrono::seconds(-1);
-
-    params.m_onResults = [&](Results const & results)
-    {
-      // The deadline has fired but Search API does not expose it.
-      TEST(!results.IsEndedCancelled(), ());
-
-      if (!results.IsEndMarker())
-        return;
-
-      Rules const rules = {ExactMatch(id, cafe)};
-      TEST(MatchResults(m_dataSource, rules, results), ());
-
-      promise.set_value();
-    };
-
-    // Force the search by changing the viewport.
-    m_api.OnViewportChanged(m2::RectD(0.0, 0.0, 2.0, 2.0));
-    m_api.SearchEverywhere(params);
-    future.wait();
-  }
+  // A deadline ends the search normally, unlike explicit cancellation.
+  params.m_timeout = chrono::seconds(-1);
+  check(start());
 }
 
 UNIT_CLASS_TEST(SearchAPITest, BookmarksSearch)

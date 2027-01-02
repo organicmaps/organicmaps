@@ -34,14 +34,6 @@ using BookmarkIdDoc = std::pair<bookmarks::Id, bookmarks::Doc>;
 double const kDistEqualQueryMeters = 100.0;
 double const kDistEqualQueryMercator = mercator::MetersToMercator(kDistEqualQueryMeters);
 
-// Cancels search query by |handle|.
-void CancelQuery(std::weak_ptr<ProcessorHandle> & handle)
-{
-  if (auto queryHandle = handle.lock())
-    queryHandle->Cancel();
-  handle.reset();
-}
-
 bookmarks::Id KmlMarkIdToSearchBookmarkId(kml::MarkId id)
 {
   static_assert(std::is_integral<kml::MarkId>::value, "");
@@ -160,11 +152,9 @@ void SearchAPI::OnViewportChanged(m2::RectD const & viewport)
   if (!m_isViewportInitialized)
   {
     m_isViewportInitialized = true;
-    for (size_t i = 0; i < static_cast<size_t>(Mode::Count); i++)
+    for (auto & intent : m_searchIntents)
     {
-      auto & intent = m_searchIntents[i];
-      // Viewport search will be triggered below, in PokeSearchInViewport().
-      if (!intent.m_isDelayed || static_cast<Mode>(i) == Mode::Viewport)
+      if (!intent.m_isDelayed)
         continue;
       intent.m_params.m_viewport = m_viewport;
       intent.m_params.m_position = m_delegate.GetCurrentPosition();
@@ -279,6 +269,23 @@ void SearchAPI::PokeSearchInViewport(bool forceSearch)
   Search(std::move(params), forceSearch);
 }
 
+void SearchAPI::SearchIntent::Cancel()
+{
+  if (auto handle = m_handle.lock())
+    handle->Cancel();
+  m_handle.reset();
+  m_params.Clear();
+
+  // Delayed requests have no worker to send their terminal callback.
+  if (m_isDelayed)
+  {
+    m_isDelayed = false;
+    Results results;
+    results.SetEndMarker(true /* cancelled */);
+    m_params.m_onResults(results);
+  }
+}
+
 void SearchAPI::CancelSearch(Mode mode)
 {
   ASSERT_NOT_EQUAL(mode, Mode::Count, ());
@@ -286,9 +293,7 @@ void SearchAPI::CancelSearch(Mode mode)
   if (mode == Mode::Viewport)
     m_delegate.ClearViewportSearchResults();
 
-  auto & intent = m_searchIntents[static_cast<size_t>(mode)];
-  intent.m_params.Clear();
-  CancelQuery(intent.m_handle);
+  m_searchIntents[static_cast<size_t>(mode)].Cancel();
 }
 
 void SearchAPI::CancelAllSearches()
@@ -379,11 +384,8 @@ bool SearchAPI::Search(SearchParams params, bool forceSearch)
   if (!forceSearch && QueryMayBeSkipped(intent.m_params, params))
     return false;
 
+  intent.Cancel();
   intent.m_params = std::move(params);
-
-  // Cancels previous search request (if any) and initiates a new search request.
-  CancelQuery(intent.m_handle);
-
   intent.m_params.m_minDistanceOnMapBetweenResults = m_delegate.GetMinDistanceBetweenResults();
 
   Search(intent);
@@ -395,7 +397,8 @@ void SearchAPI::Search(SearchIntent & intent)
 {
   if (!m_isViewportInitialized)
   {
-    intent.m_isDelayed = true;
+    // PokeSearchInViewport starts the viewport search with the latest callback.
+    intent.m_isDelayed = intent.m_params.m_mode != Mode::Viewport;
     return;
   }
 
