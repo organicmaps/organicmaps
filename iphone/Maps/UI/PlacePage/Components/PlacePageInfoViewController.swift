@@ -247,7 +247,12 @@ class PlacePageInfoViewController: UIViewController {
 
   private func copyCoordinatesToPasteboard() {
     guard let coordFormats = placePageInfoData.coordFormats as? [String] else { return }
-    let coordinates: String = coordFormats[effectiveFormatId(in: coordFormats)]
+    let formatId = effectiveFormatId(in: coordFormats)
+    // Copy the bare value: the "UTM: "/"MGRS: " labels are only shown to explain the format.
+    var coordinates: String = coordFormats[formatId]
+    if let coordValues = placePageInfoData.coordValues as? [String], formatId < coordValues.count {
+      coordinates = coordValues[formatId]
+    }
     delegate?.didCopy(coordinates)
   }
 
