@@ -220,10 +220,10 @@
 "pref_zoom_title" = "Il-buttuni + u - fuq il-mappa";
 
 /* Generic «Off» string */
-"off" = "Itfi";
+"off" = "Mitfi";
 
 /* Generic «On» string */
-"on" = "Ixgħel";
+"on" = "Mixgħul";
 
 /* Generic «Auto» string */
 "auto" = "Auto";

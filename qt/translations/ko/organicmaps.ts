@@ -260,12 +260,12 @@
 <message id="off">
 <extracomment>Generic «Off» string</extracomment>
 <source>Off</source>
-<translation>끄기</translation>
+<translation>꺼짐</translation>
 </message>
 <message id="on">
 <extracomment>Generic «On» string</extracomment>
 <source>On</source>
-<translation>켜기</translation>
+<translation>켜짐</translation>
 </message>
 <message id="pref_bg_tiles_title">
 <extracomment>Settings: title of the satellite imagery (custom raster tiles) screen</extracomment>

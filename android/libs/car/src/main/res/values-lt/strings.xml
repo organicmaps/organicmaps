@@ -38,9 +38,9 @@
     <!-- Settings «Map» category: «Night style» title -->
     <string name="pref_map_style_title">Nakties veiksena</string>
     <!-- Generic «Off» string -->
-    <string name="off">Išjungti</string>
+    <string name="off">Išjungta</string>
     <!-- Generic «On» string -->
-    <string name="on">Įjungti</string>
+    <string name="on">Įjungta</string>
     <!-- Generic «Auto» string -->
     <string name="auto">Automatinė</string>
     <!-- Settings «Map» category: «3D buildings» title -->

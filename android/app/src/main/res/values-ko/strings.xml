@@ -200,9 +200,9 @@
     <!-- Settings «Map» category: «Night style» title -->
     <string name="pref_map_style_title">나이트 모드</string>
     <!-- Generic «Off» string -->
-    <string name="off">끄기</string>
+    <string name="off">꺼짐</string>
     <!-- Generic «On» string -->
-    <string name="on">켜기</string>
+    <string name="on">켜짐</string>
     <!-- Generic «Auto» string -->
     <string name="auto">자동</string>
     <!-- Settings «Map» category: «Perspective view» title -->

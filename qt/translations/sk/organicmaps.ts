@@ -260,12 +260,12 @@
 <message id="off">
 <extracomment>Generic «Off» string</extracomment>
 <source>Off</source>
-<translation>Vypnúť</translation>
+<translation>Vypnuté</translation>
 </message>
 <message id="on">
 <extracomment>Generic «On» string</extracomment>
 <source>On</source>
-<translation>Zapnúť</translation>
+<translation>Zapnuté</translation>
 </message>
 <message id="pref_bg_tiles_title">
 <extracomment>Settings: title of the satellite imagery (custom raster tiles) screen</extracomment>

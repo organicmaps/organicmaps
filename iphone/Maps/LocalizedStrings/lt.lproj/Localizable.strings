@@ -220,10 +220,10 @@
 "pref_zoom_title" = "Mygtukai „+“ ir „-“ žemėlapyje";
 
 /* Generic «Off» string */
-"off" = "Išjungti";
+"off" = "Išjungta";
 
 /* Generic «On» string */
-"on" = "Įjungti";
+"on" = "Įjungta";
 
 /* Generic «Auto» string */
 "auto" = "Automatinė";

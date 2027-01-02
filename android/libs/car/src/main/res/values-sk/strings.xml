@@ -38,9 +38,9 @@
     <!-- Settings «Map» category: «Night style» title -->
     <string name="pref_map_style_title">Nočný režim</string>
     <!-- Generic «Off» string -->
-    <string name="off">Vypnúť</string>
+    <string name="off">Vypnuté</string>
     <!-- Generic «On» string -->
-    <string name="on">Zapnúť</string>
+    <string name="on">Zapnuté</string>
     <!-- Generic «Auto» string -->
     <string name="auto">Automaticky</string>
     <!-- Settings «Map» category: «3D buildings» title -->
