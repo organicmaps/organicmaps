@@ -6,6 +6,8 @@
 
 #include "base/matrix.hpp"
 
+#include <optional>
+
 class ScreenBase
 {
 public:
@@ -80,6 +82,8 @@ public:
 
   m2::PointD P3dtoP(m2::PointD const & pt) const;
   m2::PointD P3dtoP(m2::PointD const & pt, double ptZ) const;
+  /// @returns Nothing for a pixel at or above the horizon, which shows no ground.
+  std::optional<m2::PointD> TryP3dtoP(m2::PointD const & pt) const;
 
   Matrix3dT const & Pto3dMatrix() const { return m_Pto3d; }
   bool isPerspective() const { return m_isPerspective; }

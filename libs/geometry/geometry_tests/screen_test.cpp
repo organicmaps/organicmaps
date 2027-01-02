@@ -103,6 +103,29 @@ UNIT_TEST(ScreenBase_P2P3d2P)
   TEST(p3d.EqualDxDy(screen.PtoP3d(pp), kEps), ());
 }
 
+UNIT_TEST(ScreenBase_TryP3dtoP_Horizon)
+{
+  ScreenBase screen;
+  screen.OnSize(0, 0, 1000, 1000);
+  screen.SetFromParams(m2::PointD(0.0, 0.0), 0.0 /* angle */, 1e-6 /* scale */);
+  m2::PointD const aboveHorizon(500.0, -200.0);
+  TEST_EQUAL(screen.TryP3dtoP(aboveHorizon), aboveHorizon, ());
+
+  screen.SetAutoPerspective(true);
+  double const cameraZ = 1.0 / tan(screen.GetAngleFOV() / 2.0);
+  double const horizonY = 500.0 * (1.0 - cameraZ / tan(screen.GetRotationAngle()));
+  TEST_ALMOST_EQUAL_ABS(horizonY, -118.87, 0.01, ());
+
+  TEST(!screen.TryP3dtoP(aboveHorizon), ());
+  TEST(!screen.TryP3dtoP(m2::PointD(500.0, horizonY)), ());
+
+  m2::PointD const belowHorizon(500.0, horizonY + 1.0);
+  auto const ground = screen.TryP3dtoP(belowHorizon);
+  TEST(ground, ());
+  TEST(!screen.IsReverseProjection3d(*ground), (*ground));
+  TEST(belowHorizon.EqualDxDy(screen.PtoP3d(*ground), 1e-3), (screen.PtoP3d(*ground)));
+}
+
 UNIT_TEST(ScreenBase_AxisOrientation)
 {
   ScreenBase const screen({0, 0, 300, 200}, m2::AnyRectD(m2::RectD(0, 0, 300, 200)));

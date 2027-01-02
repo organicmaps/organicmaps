@@ -466,6 +466,21 @@ m2::PointD ScreenBase::P3dtoP(m2::PointD const & pt, double ptZ) const
   return pixelPointOriginal;
 }
 
+std::optional<m2::PointD> ScreenBase::TryP3dtoP(m2::PointD const & pt) const
+{
+  if (m_isPerspective)
+  {
+    double const normalizedY = -2.0 * pt.y / PixelRectIn3d().SizeY() + 1.0;
+    double const cameraZ = 1.0 / tan(m_3dFOV / 2.0);
+
+    // P3dtoP divides by this: it is zero at the horizon, where the view ray is parallel to the ground.
+    double constexpr kEps = 1e-9;
+    if (cameraZ - normalizedY * tan(m_3dAngleX) < kEps)
+      return {};
+  }
+  return P3dtoP(pt);
+}
+
 bool ScreenBase::IsReverseProjection3d(m2::PointD const & pt) const
 {
   if (!m_isPerspective)
