@@ -1,4 +1,4 @@
-package app.organicmaps.car.screens.download;
+package app.organicmaps.car.screens.maps.download;
 
 import android.text.TextUtils;
 import androidx.annotation.NonNull;
@@ -20,6 +20,19 @@ public final class DownloaderHelpers
     if ("fdroid".equals(flavor))
       return !CountryItem.fill(WORLD_MAPS[0]).present || !CountryItem.fill(WORLD_MAPS[1]).present;
     return false;
+  }
+
+  /** Maps that are not downloading and not up to date yet, the failed ones are retried. */
+  public static boolean isDownloadable(int status)
+  {
+    return status == CountryItem.STATUS_DOWNLOADABLE || status == CountryItem.STATUS_UPDATABLE
+ || status == CountryItem.STATUS_FAILED;
+  }
+
+  public static boolean isInProgress(int status)
+  {
+    return status == CountryItem.STATUS_PROGRESS || status == CountryItem.STATUS_ENQUEUED
+ || status == CountryItem.STATUS_APPLYING;
   }
 
   @NonNull

@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">Prapa</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">Anulo</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Fshi</string>
+    <string name="download_maps">Shkarko Harta</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">Duke shkarkuar…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Kërko</string>
     <!-- Location services are disabled by user alert - message -->
@@ -55,12 +62,16 @@
     <string name="downloader_download_map">Shkarko hartën</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">Riprovo</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Fshi Hartën</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">Kategoritë</string>
     <string name="search_not_found">Ups, nuk u gjetën rezultate.</string>
     <string name="search_history_text">Shikoni kërkimet tuaja të fundit.</string>
     <string name="p2p_start">Fillo</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Tjetra</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Gjithë Ditën (24 orë)</string>
     <string name="editor_time_open">Hapur</string>
@@ -71,6 +82,11 @@
     <string name="opens_in">Hapet në %s</string>
     <string name="closes_in">Mbyllet në %s</string>
     <string name="closed">Mbyllur</string>
+    <string name="downloader_delete_map_dialog">Të gjitha ndryshimet e hartës suaj do të fshihen së bashku me hartën.</string>
+    <string name="downloader_search_field_hint">Gjej hartën</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d nga %2$d</string>
+    <string name="downloader_no_downloaded_maps_title">Nuk keni shkarkuar asnjë hartë</string>
     <string name="big_font">Rrit madhësinë për etiketat e hartës</string>
     <string name="transliteration_title">Translitero në alfabetin latin</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +123,8 @@
     <string name="aa_request_permission_activity_text">Organic Maps në Android Auto ka nevojë për leje vendndodhjeje për të punuar me efikasitet</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Jepni Lejet</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Harta</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +135,10 @@
     <string name="navigate_track_start">Fillimi i gjurmës</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Fundi i gjurmës</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">Hartat e mia</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">Përditësime</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">Të gjitha hartat janë të përditësuara</string>
 </resources>

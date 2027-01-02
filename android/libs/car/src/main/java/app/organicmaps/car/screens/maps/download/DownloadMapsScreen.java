@@ -1,4 +1,4 @@
-package app.organicmaps.car.screens.download;
+package app.organicmaps.car.screens.maps.download;
 
 import androidx.annotation.NonNull;
 import androidx.car.app.model.Action;
@@ -101,20 +101,66 @@ public abstract class DownloadMapsScreen extends BaseScreen
         .build();
   }
 
+  /** Whether the maps can be downloaded now. Checked on confirmation and while the downloader is shown. */
+  protected boolean canDownload()
+  {
+    return true;
+  }
+
+  /** The maps to download on confirmation, their statuses may have changed since this screen was opened. */
+  @NonNull
+  protected List<CountryItem> getMapsToDownload()
+  {
+    return mMissingMaps;
+  }
+
   private void onDownload()
   {
-    getScreenManager().pushForResult(new DownloaderScreen(getCarContext(), getOrganicMapsContext(), mMissingMaps,
-                                                          mIsCancelActionDisabled, shouldDownloadTerrain()),
-                                     result -> {
-                                       setResult(result);
-                                       finish();
-                                     });
+    // A repeated tap reaches this screen while the downloader is already shown.
+    if (getScreenManager().getTop() != this)
+      return;
+    final List<CountryItem> maps = canDownload() ? getMapsToDownload() : List.of();
+    if (maps.isEmpty())
+    {
+      finish();
+      return;
+    }
+    if (!sameSelection(mMissingMaps, maps) || getDownloadSize(mMissingMaps) != getDownloadSize(maps))
+    {
+      mMissingMaps.clear();
+      mMissingMaps.addAll(maps);
+      invalidate();
+      return;
+    }
+    getScreenManager().pushForResult(
+        new DownloaderScreen(getCarContext(), getOrganicMapsContext(), maps, mIsCancelActionDisabled,
+                             shouldDownloadTerrain(), this::canDownload),
+        result -> {
+          setResult(result);
+          finish();
+        });
+  }
+
+  private static boolean sameSelection(@NonNull List<CountryItem> expected, @NonNull List<CountryItem> actual)
+  {
+    if (expected.size() != actual.size())
+      return false;
+    for (int i = 0; i < expected.size(); ++i)
+    {
+      if (!expected.get(i).id.equals(actual.get(i).id))
+        return false;
+    }
+    return true;
+  }
+
+  protected long getDownloadSize(@NonNull final List<CountryItem> countries)
+  {
+    return DownloaderHelpers.getMapsSize(countries, shouldDownloadTerrain());
   }
 
   @NonNull
   private String getMapsSize(@NonNull final List<CountryItem> countries)
   {
-    return StringUtils.getFileSizeString(getCarContext(),
-                                         DownloaderHelpers.getMapsSize(countries, shouldDownloadTerrain()));
+    return StringUtils.getFileSizeString(getCarContext(), getDownloadSize(countries));
   }
 }

@@ -441,6 +441,8 @@
     <!-- OSM explanation on Android login screen -->
     <string name="login_osm_presentation">OpenStreetMap.org (OSM) je projekt zajednice za izradu slobodne i otvorene karte. To je glavni izvor kartnih podataka u Organic Mapsu i funkcionira slično kao Wikipedia. Možete dodavati ili uređivati mjesta i ona postaju dostupna milijunima korisnika diljem svijeta. Pridružite se zajednici i pomozite u izradi bolje karte za sve!</string>
     <string name="login_to_make_edits_visible">Kreirajte OpenStreetMap račun ili se prijavite kako biste objavili svoje izmjene karte svijetu.</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d od %2$d</string>
     <string name="download_over_mobile_header">Preuzimanje putem mobilne mreže?</string>
     <string name="download_over_mobile_message">Ovo može biti znatno skupo s nekim tarifama ili ako ste u roamingu.</string>
     <string name="error_enter_correct_house_number">Unesite važeći broj zgrade</string>

@@ -553,7 +553,7 @@
 
 /* login text field */
 "email_or_username" = "Señes o nome d’usuariu";
-"downloader_delete_map_dialog" = "All of your map edits will be deleted with the map.";
+"downloader_delete_map_dialog" = "Al desaniciar el mapa tamién se desaniciarán toles tos ediciones.";
 "downloader_update_maps" = "Anovar mapes";
 "downloader_search_field_hint" = "Find map";
 "common_check_internet_connection_dialog" = "Please make sure your device is connected to the Internet.";

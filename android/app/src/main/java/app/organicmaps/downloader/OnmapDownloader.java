@@ -24,8 +24,6 @@ import java.util.List;
 
 public class OnmapDownloader
 {
-  private static boolean sAutodownloadLocked;
-
   private final Context mContext;
   private final View mFrame;
   private final TextView mParent;
@@ -155,7 +153,7 @@ public class OnmapDownloader
           {
             sizeText = StringUtils.getFileSizeString(mContext, mCurrentCountry.downloadSize);
 
-            if (shouldAutoDownload && Config.isAutodownloadEnabled() && !sAutodownloadLocked && !failed
+            if (shouldAutoDownload && Config.isAutodownloadEnabled() && !MapManager.isAutoDownloadLocked() && !failed
                 && ConnectionState.INSTANCE.isWifiConnected())
             {
               Location loc = MwmApplication.from(mContext).getLocationHelper().getSavedLocation();
@@ -235,6 +233,6 @@ public class OnmapDownloader
 
   public static void setAutodownloadLocked(boolean locked)
   {
-    sAutodownloadLocked = locked;
+    MapManager.setAutoDownloadLocked(locked);
   }
 }

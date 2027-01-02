@@ -421,7 +421,7 @@
     <string name="level_value_generic">Nivel: %s</string>
     <string name="downloader_delete_map_dialog">Todas las ediciones hechas al mapa se eliminarán junto con este.</string>
     <string name="downloader_update_maps">Actualizar mapas</string>
-    <string name="downloader_search_field_hint">Buscar en el mapa</string>
+    <string name="downloader_search_field_hint">Buscar mapa</string>
     <string name="common_check_internet_connection_dialog">Revise la configuración y asegúrese de que su dispositivo esté conectado a Internet.</string>
     <string name="downloader_no_space_title">No hay suficiente espacio</string>
     <!-- Message shown when there is not enough space to download maps -->

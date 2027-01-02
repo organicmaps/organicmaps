@@ -9,7 +9,7 @@ import androidx.lifecycle.DefaultLifecycleObserver;
 import app.organicmaps.car.screens.FreeDriveScreen;
 import app.organicmaps.car.screens.MapScreen;
 import app.organicmaps.car.screens.NavigationScreen;
-import app.organicmaps.car.screens.download.DownloadMapsScreenBuilder;
+import app.organicmaps.car.screens.maps.download.DownloadMapsScreenBuilder;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.downloader.CountryItem;
@@ -101,7 +101,7 @@ final class CarRegionDownloadPrompt
       return;
     mLastOfferedCountryId = countryId;
     final Screen offer = new DownloadMapsScreenBuilder(mCarContext, mOrganicMapsContext)
-                             .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.View)
+                             .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.OnMap)
                              .setMissingMaps(new String[] {countryId})
                              .build();
     screens.pushForResult(offer, ignored -> {

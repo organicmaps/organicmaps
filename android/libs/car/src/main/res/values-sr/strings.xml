@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">Назад</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">Одустани</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Обриши</string>
+    <string name="download_maps">Преузми мапе</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">Преузимање…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Претрага</string>
     <!-- Location services are disabled by user alert - message -->
@@ -55,12 +62,16 @@
     <string name="downloader_download_map">Преузми мапу</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">Покушај поново</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Обриши мапу</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">Категорије</string>
     <string name="search_not_found">Упс, нема резултата.</string>
     <string name="search_history_text">Погледајте ваше недавне претраге.</string>
     <string name="p2p_start">Крени</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Даље</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Нон-стоп (24 сата)</string>
     <string name="editor_time_open">Отворено</string>
@@ -71,6 +82,11 @@
     <string name="opens_in">Отвара се за %s</string>
     <string name="closes_in">Затвара се за %s</string>
     <string name="closed">Затворено</string>
+    <string name="downloader_delete_map_dialog">Све ваше промене на мапи ће бити обрисане заједно са мапом.</string>
+    <string name="downloader_search_field_hint">Пронађи мапу</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d од %2$d</string>
+    <string name="downloader_no_downloaded_maps_title">Нисте преузели ниједну мапу</string>
     <string name="big_font">Увећана слова на мапи</string>
     <string name="transliteration_title">Транслитерација у латиницу</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +123,8 @@
     <string name="aa_request_permission_activity_text">Organic Maps у Android Auto-у је потребна дозвола за локацију да ефикасно раде</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Одобри дозволе</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Мапа</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +135,10 @@
     <string name="navigate_track_start">Почетак путање</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Крај путање</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">Моје мапе</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">Ажурирања</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">Све мапе су ажурне</string>
 </resources>

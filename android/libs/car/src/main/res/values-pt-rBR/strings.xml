@@ -2,6 +2,11 @@
 <resources>
 
     <!-- SECTION: Strings -->
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Apagar</string>
+    <string name="download_maps">Baixar mapas</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">Baixando…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Buscar</string>
     <!-- Location services are disabled by user alert - message -->
@@ -36,14 +41,21 @@
     <string name="downloader_download_map">Baixar o mapa</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">Tentar novamente</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Apagar mapa</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="search_not_found">Sinto muito, nenhum resultado foi encontrado.</string>
     <string name="search_history_text">Visualizar as buscas recentes.</string>
     <string name="p2p_start">Início</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Próximo</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">O dia todo (24 horas)</string>
     <string name="twentyfour_seven">24/7</string>
+    <string name="downloader_delete_map_dialog">Todas as edições no mapa serão excluídas juntamente com o mapa.</string>
+    <string name="downloader_search_field_hint">Localizar mapa</string>
+    <string name="downloader_no_downloaded_maps_title">Você não fez o download de nenhum mapa</string>
     <string name="big_font">Aumentar o tamanho dos rótulos dos mapas</string>
     <string name="transliteration_title">Transliterar para alfabeto latino</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

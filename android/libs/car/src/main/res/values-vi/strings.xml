@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">Quay lại</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">Huỷ bỏ</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Xóa</string>
+    <string name="download_maps">Tải xuống Bản đồ</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">Đang tải xuống…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Tìm kiếm</string>
     <!-- Location services are disabled by user alert - message -->
@@ -55,12 +62,16 @@
     <string name="downloader_download_map">Tải về bản đồ</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">Lặp lại</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Xóa Bản đồ</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">Thể loại</string>
     <string name="search_not_found">Xin lỗi, tôi không tìm thấy kết quả nào.</string>
     <string name="search_history_text">Truy cập nhanh chóng đến câu hỏi tìm kiếm gần đây.</string>
     <string name="p2p_start">Bắt đầu</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Tiếp theo</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Cả ngày (24 giờ)</string>
     <string name="editor_time_open">Mở cửa</string>
@@ -71,6 +82,11 @@
     <string name="opens_in">Mở trong %s</string>
     <string name="closes_in">Đóng trong %s</string>
     <string name="closed">Đã đóng</string>
+    <string name="downloader_delete_map_dialog">Tất cả những thay đổi của bản đồ sẽ bị xóa cùng với bản đồ đó.</string>
+    <string name="downloader_search_field_hint">Tìm bản đồ</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d trên %2$d</string>
+    <string name="downloader_no_downloaded_maps_title">Bạn chưa tải về bất kỳ bản đồ nào</string>
     <string name="big_font">Tăng kích cỡ phông chữ trên bản đồ</string>
     <string name="transliteration_title">Chuyển ngữ sang chữ Latinh</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +123,8 @@
     <string name="aa_request_permission_activity_text">Organic Maps trên Android Auto cần quyền truy cập vị trí để hoạt động hiệu quả</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Cấp quyền</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Bản đồ</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +135,10 @@
     <string name="navigate_track_start">Điểm đầu hành trình</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Điểm cuối hành trình</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">Bản đồ của tôi</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">Cập nhật</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">Tất cả bản đồ đã được cập nhật</string>
 </resources>

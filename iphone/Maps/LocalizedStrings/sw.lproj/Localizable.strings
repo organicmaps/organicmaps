@@ -4,7 +4,7 @@
 
 
 /* Button text (should be short) */
-"cancel" = "Futa";
+"cancel" = "Ghairi";
 
 /* Button which deletes downloaded country */
 "delete" = "Futa";
@@ -577,7 +577,7 @@
 "login_to_make_edits_visible" = "Fungua akaunti ya OpenStreetMap au ingia ili kuchapisha mabadiliko yako ya ramani kwa ulimwengu.";
 
 /* Downloaded 10 **of** 20 <- it is that "of" */
-"downloader_of" = "%1$d of %2$d";
+"downloader_of" = "%1$d kati ya %2$d";
 "download_over_mobile_header" = "Pakua kupitia muunganisho wa mtandao wa selula?";
 "download_over_mobile_message" = "Hii inaweza kuwa ghali sana kwa baadhi ya mipango au ikiwa uko kwenye roaming.";
 "error_enter_correct_house_number" = "Weka nambari halali ya jengo";

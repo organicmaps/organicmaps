@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">뒤로</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">취소하기</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">삭제하기</string>
+    <string name="download_maps">지도 다운로드받기</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">다운로드 중…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">검색하기</string>
     <!-- Location services are disabled by user alert - message -->
@@ -55,12 +62,16 @@
     <string name="downloader_download_map">지도 다운로드</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">반복</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">지도 삭제</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">범주</string>
     <string name="search_not_found">죄송합니다. 아무것도 찾지 못했습니다.</string>
     <string name="search_history_text">최근 검색 쿼리에 신속하게 액세스할 수 있습니다.</string>
     <string name="p2p_start">시작</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">다음</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">종일 영업(24시간)</string>
     <string name="editor_time_open">개점</string>
@@ -71,6 +82,11 @@
     <string name="opens_in">%s에서 열립니다</string>
     <string name="closes_in">%s로 마감</string>
     <string name="closed">닫음</string>
+    <string name="downloader_delete_map_dialog">모든 지도의 변경 사항은 지도와 함께 삭제됩니다.</string>
+    <string name="downloader_search_field_hint">지도 찾기</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%2$d중의 %1$d</string>
+    <string name="downloader_no_downloaded_maps_title">지도를 다운로드하지 않았습니다</string>
     <string name="big_font">지도에서 글꼴 크기 늘리기</string>
     <string name="transliteration_title">라틴어로 음역</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +123,8 @@
     <string name="aa_request_permission_activity_text">Organic Maps Android Auto에서 이 앱이 제대로 작동하려면 위치 권한이 필요합니다</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">권한 부여</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">지도</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +135,10 @@
     <string name="navigate_track_start">트랙 시작점</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">트랙 도착점</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">내 지도</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">업데이트</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">모든 지도가 최신 상태입니다</string>
 </resources>

@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">Atpakaļ</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">Atcelt</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Dzēst</string>
+    <string name="download_maps">Lejupielādēt kartes</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">Lejupielādē…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Meklēt</string>
     <!-- Location services are disabled by user alert - message -->
@@ -55,12 +62,16 @@
     <string name="downloader_download_map">Lejupielādēt karti</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">Mēģināt vēlreiz</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Dzēst karti</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">Kategorijas</string>
     <string name="search_not_found">Nekas nav atrasts.</string>
     <string name="search_history_text">Apskatiet meklēšanas vēsturi.</string>
     <string name="p2p_start">Sākt</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Tālāk</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Visu dienu (24 stundas)</string>
     <string name="editor_time_open">Atvērts</string>
@@ -71,6 +82,11 @@
     <string name="opens_in">Atveras pēc %s</string>
     <string name="closes_in">Slēgts pēc %s</string>
     <string name="closed">Slēgts</string>
+    <string name="downloader_delete_map_dialog">Kopā ar karti dzēsīsies visas jūsu veiktās kartes izmaiņas.</string>
+    <string name="downloader_search_field_hint">Atrast karti</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d no %2$d</string>
+    <string name="downloader_no_downloaded_maps_title">Ierīcē nav lejupielādētu karšu</string>
     <string name="big_font">Palielināt fonta lielumu kartē</string>
     <string name="transliteration_title">Transliterācija uz latīņu alfabētu</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +123,8 @@
     <string name="aa_request_permission_activity_text">Organic Maps lietotnei ir nepieciešama atrašanās vietas atļauja sekmīgai Android Auto darbībai</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Atļaut piekļuvi</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Karte</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +135,10 @@
     <string name="navigate_track_start">Pēdojuma sākums</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Pēdojuma beigas</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">Manas kartes</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">Atjauninājumi</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">Visas kartes ir atjauninātas</string>
 </resources>

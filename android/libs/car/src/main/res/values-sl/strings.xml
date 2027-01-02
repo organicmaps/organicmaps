@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">Nazaj</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">Prekliči</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Izbriši</string>
+    <string name="download_maps">Prenesi zemljevide</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">Prenašanje…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Iskanje</string>
     <!-- Location services are disabled by user alert - message -->
@@ -55,12 +62,16 @@
     <string name="downloader_download_map">Prenesi zemljevid</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">Poskusi znova</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Izbriši zemljevid</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">Kategorije</string>
     <string name="search_not_found">Ups, ni bilo najdenih rezultatov.</string>
     <string name="search_history_text">Oglejte si svoja nedavna iskanja.</string>
     <string name="p2p_start">Začetek</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Naprej</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">Ves dan (24 ur)</string>
     <string name="editor_time_open">Odprto</string>
@@ -71,6 +82,11 @@
     <string name="opens_in">Odpira se čez %s</string>
     <string name="closes_in">Zapira se čez %s</string>
     <string name="closed">Zaprto</string>
+    <string name="downloader_delete_map_dialog">Vsa vaša urejanja zemljevida bodo izbrisana skupaj z zemljevidom.</string>
+    <string name="downloader_search_field_hint">Najdi zemljevid</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d od %2$d</string>
+    <string name="downloader_no_downloaded_maps_title">Niste prenesli nobenega zemljevida</string>
     <string name="big_font">Povečaj velikost oznak na zemljevidu</string>
     <string name="transliteration_title">Transliteriraj v latinico</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +123,8 @@
     <string name="aa_request_permission_activity_text">Organic Maps v Android Auto potrebuje dovoljenja za lokacijo za učinkovito delovanje</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Podeli dovoljenja</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Zemljevid</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +135,10 @@
     <string name="navigate_track_start">Začetek sledi</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Konec sledi</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">Moji zemljevidi</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">Posodobitve</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">Vsi zemljevidi so posodobljeni</string>
 </resources>

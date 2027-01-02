@@ -1,4 +1,4 @@
-package app.organicmaps.car.screens.download;
+package app.organicmaps.car.screens.maps.download;
 
 import android.location.Location;
 import android.text.TextUtils;
@@ -10,7 +10,7 @@ import app.organicmaps.car.util.UserActionRequired;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
 
-class DownloadMapsForFirstLaunchScreen extends DownloadMapsScreen implements UserActionRequired
+final class DownloadMapsForFirstLaunchScreen extends DownloadMapsScreen implements UserActionRequired
 {
   DownloadMapsForFirstLaunchScreen(@NonNull final DownloadMapsScreenBuilder builder)
   {

@@ -3,7 +3,14 @@
 
     <!-- SECTION: Strings -->
     <!-- Button text (should be short) -->
+    <string name="back">Back</string>
+    <!-- Button text (should be short) -->
     <string name="cancel">Cancel</string>
+    <!-- Button which deletes downloaded country -->
+    <string name="delete">Delete</string>
+    <string name="download_maps">Download Maps</string>
+    <!-- Settings/Downloader - info for country which started downloading -->
+    <string name="downloading">Downloading…</string>
     <!-- View and button titles for accessibility. Also used in iPhone home screen quick actions. -->
     <string name="search">Search</string>
     <!-- Location services are disabled by user alert - message -->
@@ -55,12 +62,16 @@
     <string name="downloader_download_map">Download map</string>
     <!-- Item status in downloader. -->
     <string name="downloader_retry">Retry</string>
+    <!-- Item in context menu. -->
+    <string name="downloader_delete_map">Delete Map</string>
 
     <!-- SECTION: Strings for downloading map from search -->
     <string name="categories">Categories</string>
     <string name="search_not_found">Oops, no results found.</string>
     <string name="search_history_text">View your recent searches.</string>
     <string name="p2p_start">Start</string>
+    <!-- Edit open hours/set time and minutes dialog -->
+    <string name="next_button">Next</string>
     <!-- Text for allday switch. -->
     <string name="editor_time_allday">All Day (24 hours)</string>
     <string name="editor_time_open">Open</string>
@@ -71,6 +82,11 @@
     <string name="opens_in">Opens in %s</string>
     <string name="closes_in">Closes in %s</string>
     <string name="closed">Closed</string>
+    <string name="downloader_delete_map_dialog">All of your map edits will be deleted with the map.</string>
+    <string name="downloader_search_field_hint">Find map</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d of %2$d</string>
+    <string name="downloader_no_downloaded_maps_title">You haven\'t downloaded any maps</string>
     <string name="big_font">Increase size for map labels</string>
     <string name="transliteration_title">Transliterate into Latin alphabet</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->
@@ -107,6 +123,8 @@
     <string name="aa_request_permission_activity_text">Organic Maps in Android Auto needs location permissions to work effectively</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Grant Permissions</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Map</string>
 
     <!-- SECTION: gps strings -->
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
@@ -117,4 +135,10 @@
     <string name="navigate_track_start">Track Start</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Track Finish</string>
+    <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
+    <string name="my_maps">My Maps</string>
+    <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
+    <string name="updatable_maps">Updates</string>
+    <!-- Android Auto maps downloader message when no downloaded maps need an update -->
+    <string name="up_to_date">All maps are up to date</string>
 </resources>
