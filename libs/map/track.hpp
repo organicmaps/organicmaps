@@ -26,6 +26,8 @@ public:
 
   bool IsDirty() const override { return m_isDirty; }
   void ResetChanges() const override { m_isDirty = false; }
+  virtual void SetDirty();
+  virtual void SetDirty(bool updateTimestamp);
 
   kml::TrackData const & GetData() const { return m_data; }
 

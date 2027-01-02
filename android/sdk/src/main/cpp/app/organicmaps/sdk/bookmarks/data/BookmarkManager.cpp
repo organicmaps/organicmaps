@@ -622,4 +622,15 @@ Java_app_organicmaps_sdk_widget_placepage_PlacePageButtonFactory_nativeHasRecent
 {
   return frm()->GetBookmarkManager().HasRecentlyDeletedBookmark();
 }
+
+JNIEXPORT jstring JNICALL Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeGetCategorySyncId(JNIEnv * env,
+                                                                                                          jclass,
+                                                                                                          jlong catId)
+{
+  auto const & bm = frm()->GetBookmarkManager();
+  auto const & catData = bm.GetCategoryData(static_cast<kml::MarkGroupId>(catId));
+  std::string const syncId = kml::GetSyncId(catData.m_properties);
+  return jni::ToJavaString(env, syncId);
+}
+
 }  // extern "C"

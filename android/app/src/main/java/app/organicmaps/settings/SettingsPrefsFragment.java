@@ -117,6 +117,10 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     updateVoiceInstructionsPrefsSummary();
     updateRoutingSettingsPrefsSummary();
     updateMapLanguageCodeSummary();
+
+    androidx.appcompat.widget.Toolbar toolbar = requireActivity().findViewById(R.id.toolbar);
+    if (toolbar != null)
+      toolbar.setTitle(R.string.settings);
   }
 
   @Override
@@ -153,6 +157,11 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
         LanguagesFragment langFragment = (LanguagesFragment) getSettingsActivity().stackFragment(
             LanguagesFragment.class, getString(R.string.change_map_locale), null);
         langFragment.setListener(this);
+      }
+      else if (key.equals(getString(R.string.storage_profiles)))
+      {
+        getSettingsActivity().stackFragment(StorageProfilesFragment.class, getString(R.string.prefs_storage_profiles),
+                                            null);
       }
     }
     return super.onPreferenceTreeClick(preference);

@@ -73,4 +73,8 @@
   <string name="telegram" translatable="false">Telegram</string>
   <string name="twitter" translatable="false">X (Twitter)</string>
   <string name="vk" translatable="false">VK</string>
+
+  <!-- External storage -->
+  <string name="external_storages_category" translatable="false">external_storages_category</string>
+  <string name="storage_profiles" translatable="false">storage_profiles</string>
 </resources>

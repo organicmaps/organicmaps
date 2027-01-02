@@ -92,6 +92,12 @@
 [submodule "3party/unordered_dense"]
 	path = 3party/unordered_dense
 	url = https://github.com/martinus/unordered_dense.git
+[submodule "3party/mbedtls"]
+	path = 3party/mbedtls
+	url = https://github.com/Mbed-TLS/mbedtls.git
+[submodule "3party/libssh2"]
+	path = 3party/libssh2
+	url = https://github.com/libssh2/libssh2.git
 [submodule "3party/zstd"]
 	path = 3party/zstd
 	url = https://github.com/facebook/zstd.git
