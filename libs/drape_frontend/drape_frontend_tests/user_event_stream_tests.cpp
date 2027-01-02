@@ -772,6 +772,33 @@ UNIT_CLASS_TEST(CameraAnimationFixture, CenterAnimatesPanAndZoomTogether)
   TEST(!m_animations.IsCameraMoving(), ());
 }
 
+UNIT_CLASS_TEST(CameraAnimationFixture, CenterStaysInsideTheWorldNearThePole)
+{
+  // Centering a point near the pole in a low visible viewport would move the view beyond the pole: the view stops at
+  // the pole, with the point centered horizontally.
+  m2::RectD const visibleViewport(0.0, 1728.0, 1080.0, 1944.0);
+  m2::PointD const target = mercator::FromLatLon(85.06, 12.5);
+  int constexpr kZoom = 15;
+
+  AddEvent<df::ResizeEvent>(1080, 2160);
+  AddEvent<df::SetVisibleViewportEvent>(visibleViewport);
+  for (int const zoom : {kZoom, df::kDoNotChangeZoom})
+  {
+    for (bool const isAnim : {false, true})
+    {
+      Process(AddEvent<df::SetCenterEvent>(mercator::FromLatLon(-40.5, 100.5), kZoom, false, false));
+      auto const time = AddEvent<df::SetCenterEvent>(target, zoom, isAnim, false);
+      Process(time);
+      auto const & screen = Process(time + 5s);
+      TEST(!m_animations.IsCameraMoving(), (zoom, isAnim));
+      TEST_ALMOST_EQUAL_ABS(screen.GetScale(), df::GetScreenScale(kZoom), 1e-12, (zoom, isAnim));
+      TEST_ALMOST_EQUAL_ABS(screen.ClipRect().maxY(), df::GetWorldRect().maxY(), 1e-6, (zoom, isAnim));
+      double const centerX = screen.PtoG(screen.P3dtoP(visibleViewport.Center())).x;
+      TEST_ALMOST_EQUAL_ABS(mercator::NearestWrapX(target.x, centerX), centerX, 1e-6, (zoom, isAnim));
+    }
+  }
+}
+
 UNIT_CLASS_TEST(CameraAnimationFixture, NearbyCenterMovesWithoutZoomingOut)
 {
   ScreenBase const start = m_stream.GetCurrentScreen();
