@@ -299,7 +299,11 @@ public class EditorHostFragment
 
   private void showSearchControls(boolean showSearch)
   {
-    ((SearchToolbarController) getToolbarController()).showSearchControls(showSearch);
+    final SearchToolbarController toolbar = (SearchToolbarController) getToolbarController();
+    toolbar.showSearchControls(showSearch);
+    // Focus the field and open the keyboard right away, like the main search screen does.
+    if (showSearch)
+      toolbar.activate();
     if (mToolbarInnerLayout != null && mSave != null)
     {
       // Make room for the toolbar title if the search controls are hidden.
