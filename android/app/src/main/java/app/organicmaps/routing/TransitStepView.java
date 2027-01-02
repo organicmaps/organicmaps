@@ -43,6 +43,8 @@ public class TransitStepView extends View implements MultilineLayoutManager.Sque
   private final Paint mBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   @NonNull
   private final TextPaint mTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+  @ColorInt
+  private int mTextColor;
   private int mBackgroundCornerRadius;
   @Nullable
   private String mText;
@@ -71,10 +73,8 @@ public class TransitStepView extends View implements MultilineLayoutManager.Sque
     mBackgroundCornerRadius = getResources().getDimensionPixelSize(R.dimen.routing_transit_step_corner_radius);
     TypedArray a = getContext().obtainStyledAttributes(attrs, R.styleable.TransitStepView);
     float textSize = a.getDimensionPixelSize(R.styleable.TransitStepView_android_textSize, 0);
-    @ColorInt
-    int textColor = a.getColor(R.styleable.TransitStepView_android_textColor, Color.BLACK);
+    mTextColor = a.getColor(R.styleable.TransitStepView_android_textColor, Color.BLACK);
     mTextPaint.setTextSize(textSize);
-    mTextPaint.setColor(textColor);
     mDrawable = a.getDrawable(R.styleable.TransitStepView_android_drawable);
     mFitParentWidth = a.getBoolean(R.styleable.TransitStepView_fitParentWidth, false);
     if (mDrawable != null)
@@ -92,6 +92,8 @@ public class TransitStepView extends View implements MultilineLayoutManager.Sque
   public void setTransitStepInfo(@NonNull TransitStepInfo info, @Nullable String number)
   {
     mStepType = info.getType();
+    mTextPaint.setColor(mTextColor);
+    mDrawableBounds.setEmpty();
     mBackgroundPaint.setColor(getBackgroundColor(getContext(), info));
     if (mStepType == TransitStepType.INTERMEDIATE_POINT)
     {
@@ -109,18 +111,22 @@ public class TransitStepView extends View implements MultilineLayoutManager.Sque
       mDrawable = ResourcesCompat.getDrawable(getResources(), mStepType.getDrawable(), null);
       mText = number;
     }
-    setContentDescription(getAccessibilityText(getContext(), mStepType, mText));
+    setContentDescription(getAccessibilityText(getContext(), info, mText));
     invalidate();
     requestLayout();
   }
 
   @Nullable
-  private static String getAccessibilityText(@NonNull Context context, @NonNull TransitStepType type,
+  private static String getAccessibilityText(@NonNull Context context, @NonNull TransitStepInfo info,
                                              @Nullable String text)
   {
+    if (info.getType() == TransitStepType.INTERMEDIATE_POINT)
+      return context.getString(R.string.transit_waypoint_label, info.getIntermediateIndex() + 1);
+
     @StringRes
-    final int typeName = switch (type)
+    final int typeName = switch (info.getType())
     {
+      case PEDESTRIAN -> R.string.routing_options_walking;
       case SUBWAY -> R.string.button_layer_subway;
       case TRAIN -> R.string.transit_type_train;
       case TRAM, CABLE_TRAM -> R.string.transit_type_tram;
@@ -177,14 +183,9 @@ public class TransitStepView extends View implements MultilineLayoutManager.Sque
                          .toString();
       final int computedTextWidth = (int) (textStart + mTextPaint.measureText(mDrawnText));
 
+      width += computedTextWidth;
       if (mStepType == TransitStepType.INTERMEDIATE_POINT)
-      {
-        // Make the background a round/pill shape for intermediate points to mimic the map icons
-        width = Math.max(width + computedTextWidth, height);
-        mBackgroundCornerRadius = width / 2;
-      }
-      else
-        width += computedTextWidth;
+        width = Math.max(width, height);
     }
     mBackgroundBounds.set(0, 0, width, height);
     setMeasuredDimension(width, height);
@@ -229,7 +230,10 @@ public class TransitStepView extends View implements MultilineLayoutManager.Sque
   {
     if (getBackground() == null)
     {
-      canvas.drawRoundRect(mBackgroundBounds, mBackgroundCornerRadius, mBackgroundCornerRadius, mBackgroundPaint);
+      // Numbered waypoints use the same pill shape as their map markers.
+      final float radius =
+          mStepType == TransitStepType.INTERMEDIATE_POINT ? mBackgroundBounds.height() / 2 : mBackgroundCornerRadius;
+      canvas.drawRoundRect(mBackgroundBounds, radius, radius, mBackgroundPaint);
     }
 
     if (mDrawable != null)

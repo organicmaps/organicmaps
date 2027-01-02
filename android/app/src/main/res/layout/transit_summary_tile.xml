@@ -26,7 +26,7 @@
       android:id="@+id/pedestrian_icon"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:contentDescription="@null"
+      android:contentDescription="@string/routing_options_walking"
       app:srcCompat="@drawable/ic_20px_route_planning_walk"
       app:tint="?iconTint" />
 

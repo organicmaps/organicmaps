@@ -70,22 +70,10 @@ class TransitDetailsAdapterTest {
         assertFalse(adapter.isSameStopTransfer(2))
     }
 
-    private fun walk() = step(TransitStepType.PEDESTRIAN, null, null, null)
+    private fun walk() = transitStep(TransitStepType.PEDESTRIAN)
 
     private fun ride(number: String, startStop: String? = null, endStop: String? = null) =
-        step(TransitStepType.SUBWAY, number, startStop, endStop)
+        transitStep(TransitStepType.SUBWAY, number, startStop, endStop)
 
     private fun intermediate(index: Int) = TransitStepInfo.intermediatePoint(index)
-
-    // TransitStepInfo's constructor is private (JNI-only); build test instances reflectively rather
-    // than widening the production API.
-    private fun step(type: TransitStepType, number: String?, startStop: String?, endStop: String?): TransitStepInfo {
-        val ctor = TransitStepInfo::class.java.getDeclaredConstructor(
-            Int::class.javaPrimitiveType, String::class.java, String::class.java, Int::class.javaPrimitiveType,
-            String::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java,
-            String::class.java, Int::class.javaPrimitiveType, Array<String>::class.java, String::class.java,
-        )
-        ctor.isAccessible = true
-        return ctor.newInstance(type.ordinal, null, null, 0, number, 0, 0, startStop, endStop, 0, null, number)
-    }
 }

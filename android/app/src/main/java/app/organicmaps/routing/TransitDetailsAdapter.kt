@@ -161,9 +161,11 @@ class TransitDetailsAdapter(
         private val label: TextView = itemView.findViewById(R.id.intermediate_label)
 
         fun bind(info: TransitStepInfo, name: String?) {
-            // The badge shows the waypoint number (index + 1), matching the summary strip.
             badge.setTransitStepInfo(info)
-            label.text = name ?: itemView.context.getString(R.string.transit_waypoint_label, info.intermediateIndex + 1)
+            // The label speaks for both views so the stop number is announced once.
+            val stop = badge.contentDescription
+            label.text = name ?: stop
+            label.contentDescription = name?.let { "$stop, $it" }
         }
     }
 

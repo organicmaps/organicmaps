@@ -47489,7 +47489,7 @@ zh-Hans = 出行详情
 zh-Hant = 行程詳情
 
 [transit_waypoint_label]
-comment = Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1).
+comment = Label for a stop added by the user. Shown in public transport details and spoken for numbered stops in public transport and ruler previews. %1$d is the stop number, starting at 1.
 tags = android-app
 en = Stop %1$d
 af = Tussenstop %1$d
