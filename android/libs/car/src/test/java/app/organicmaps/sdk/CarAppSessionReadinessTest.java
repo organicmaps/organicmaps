@@ -1,6 +1,8 @@
 package app.organicmaps.sdk;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -324,6 +326,43 @@ public class CarAppSessionReadinessTest
     // cancel() notifies while the core still follows the track. The screen shows its trip finished message.
     when(mRouting.isNavigating()).thenReturn(false);
     when(mRouting.isVehicleNavigation()).thenReturn(false);
+    listener.onNavigationStateChanged(false);
+    verifyNoScreenChange();
+    verify(navigation, never()).finish();
+  }
+
+  @Test
+  public void roadNavigationStartsAndReturnsToPlaceScreenWithoutAutoStart()
+  {
+    final RoutingController.NavigationStateListener listener = navigationStateListener();
+    when(mRouting.isPlanning()).thenReturn(true);
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class)));
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    clearInvocations(mManager);
+
+    // Starting road navigation opens NavigationScreen through the session listener.
+    navigateByCar();
+    listener.onNavigationStateChanged(true);
+    verify(mManager).popTo(NavigationScreen.MARKER);
+    verify(mManager).push(any(NavigationScreen.class));
+
+    // route_overview / show_directions_list returns to planning: pop NavigationScreen and push PlaceScreen.
+    final Screen navigation = navigationScreen();
+    when(mManager.getScreenStack()).thenReturn(List.of(mock(Screen.class), navigation));
+    when(mManager.getTop()).thenReturn(navigation);
+    clearInvocations(mManager);
+    returnToPreview();
+    listener.onNavigationStateChanged(false);
+    final ArgumentCaptor<Screen> pushed = ArgumentCaptor.forClass(Screen.class);
+    verify(mManager).popToRoot();
+    verify(mManager).push(pushed.capture());
+    assertTrue(pushed.getValue() instanceof PlaceScreen);
+    assertFalse(org.robolectric.util.ReflectionHelpers.getField(pushed.getValue(), "mAutoStart"));
+
+    // Cancelling road navigation notifies with neither navigating nor planning set; the screen closes itself.
+    clearInvocations(mManager);
+    when(mRouting.isPlanning()).thenReturn(false);
     listener.onNavigationStateChanged(false);
     verifyNoScreenChange();
     verify(navigation, never()).finish();

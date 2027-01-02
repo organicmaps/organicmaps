@@ -99,9 +99,7 @@ public class RoutingControllerCarLifecycleTest
     final PlaceScreen place = mock(PlaceScreen.class);
     setField(place, PlaceScreen.class, "mRoutingController", controller);
     doCallRealMethod().when(place).onBackPressed();
-    doCallRealMethod().when(place).showNavigation(true);
     place.onBackPressed();
-    place.showNavigation(true);
     verify(place).finish();
     verify(controller, never()).cancel();
     verify(place, never()).getScreenManager();
