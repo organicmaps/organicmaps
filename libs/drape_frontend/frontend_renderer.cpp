@@ -493,8 +493,8 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
         auto bbox = m_selectionShape->GetSelectionGeometryBoundingBox();
         CHECK(bbox.IsValid(), ());
         bbox.Scale(kBoundingBoxScale);
-        AddUserEvent(make_unique_dp<SetRectEvent>(bbox, true /* rotate */, kDoNotChangeZoom, true /* isAnim */,
-                                                  true /* useVisibleViewport */));
+        AddUserEvent(
+            make_unique_dp<SetRectEvent>(bbox, true /* rotate */, true /* isAnim */, true /* useVisibleViewport */));
       }
     }
     break;
@@ -2707,8 +2707,8 @@ void FrontendRenderer::ChangeModelView(double azimuth, std::optional<ArrowPose> 
 
 void FrontendRenderer::ChangeModelView(m2::RectD const & rect, std::optional<ArrowPose> const & arrowTarget)
 {
-  AddUserEvent(make_unique_dp<SetRectEvent>(rect, true /* rotate */, kDoNotChangeZoom, true /* isAnim */,
-                                            false /* useVisibleViewport */, arrowTarget));
+  AddUserEvent(make_unique_dp<SetRectEvent>(rect, true /* rotate */, true /* isAnim */, false /* useVisibleViewport */,
+                                            arrowTarget));
 }
 
 void FrontendRenderer::ChangeModelView(m2::PointD const & userPos, double azimuth, m2::PointD const & pxZero,

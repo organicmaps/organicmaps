@@ -190,11 +190,10 @@ private:
 class SetRectEvent : public UserEvent
 {
 public:
-  SetRectEvent(m2::RectD const & rect, bool rotate, int zoom, bool isAnim, bool useVisibleViewport,
+  SetRectEvent(m2::RectD const & rect, bool rotate, bool isAnim, bool useVisibleViewport,
                std::optional<ArrowPose> const & arrowTarget = std::nullopt)
     : m_rect(rect)
     , m_applyRotation(rotate)
-    , m_zoom(zoom)
     , m_isAnim(isAnim)
     , m_useVisibleViewport(useVisibleViewport)
     , m_arrowTarget(arrowTarget)
@@ -204,7 +203,6 @@ public:
 
   m2::RectD const & GetRect() const { return m_rect; }
   bool GetApplyRotation() const { return m_applyRotation; }
-  int GetZoom() const { return m_zoom; }
   bool IsAnim() const { return m_isAnim; }
   bool UseVisibleViewport() const { return m_useVisibleViewport; }
   std::optional<ArrowPose> const & GetArrowTarget() const { return m_arrowTarget; }
@@ -212,7 +210,6 @@ public:
 private:
   m2::RectD m_rect;      // destination mercator rect
   bool m_applyRotation;  // if true, current rotation will be apply to m_rect
-  int m_zoom;            // if zoom == -1, then zoom level will'n change
   bool m_isAnim;
   bool m_useVisibleViewport;
   std::optional<ArrowPose> m_arrowTarget;
@@ -451,7 +448,7 @@ private:
   void OnScroll(ref_ptr<ScrollEvent> scrollEvent);
 
   void SetAngle(double azimuth, bool isAnim, std::optional<ArrowPose> const & arrowTarget = std::nullopt);
-  void SetRect(m2::RectD rect, int zoom, bool applyRotation, bool isAnim, bool useVisibleViewport,
+  void SetRect(m2::RectD rect, bool applyRotation, bool isAnim, bool useVisibleViewport,
                std::optional<ArrowPose> const & arrowTarget = std::nullopt);
   void SetRect(m2::AnyRectD const & rect, bool isAnim, bool fitInViewport, bool useVisibleViewport,
                std::optional<ArrowPose> const & arrowTarget = std::nullopt);

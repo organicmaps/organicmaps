@@ -465,8 +465,8 @@ void RoutingManager::OnBuildRouteReady(RoutesResult const & result, RouterResult
   {
     m2::RectD routeRect = active.GetLimitRect();
     routeRect.Scale(kRouteScaleMultiplier);
-    m_drapeEngine.SafeCall(&df::DrapeEngine::SetModelViewRect, routeRect, true /* applyRotation */, -1 /* zoom */,
-                           true /* isAnim */, true /* useVisibleViewport */);
+    m_drapeEngine.SafeCall(&df::DrapeEngine::SetModelViewRect, routeRect, true /* applyRotation */, true /* isAnim */,
+                           true /* useVisibleViewport */);
   }
 
   if (followsTrack && std::exchange(m_followSession->m_startWhenReady, false))
