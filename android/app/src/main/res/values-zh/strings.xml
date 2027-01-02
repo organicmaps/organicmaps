@@ -526,7 +526,6 @@
     <string name="route_add_destination">添加目的地</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">添加途经点</string>
-    <string name="drag_to_reorder">重新排序</string>
     <!-- Move a route point one position up in the list. -->
     <string name="move_up">上移</string>
     <!-- Move a route point one position down in the list. -->

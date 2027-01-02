@@ -524,7 +524,6 @@
     <string name="route_add_destination">Ongeza marudio</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Ongeza kituo</string>
-    <string name="drag_to_reorder">Panga upya</string>
     <!-- Move a route point one position up in the list. -->
     <string name="move_up">Sogeza juu</string>
     <!-- Move a route point one position down in the list. -->

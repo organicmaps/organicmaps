@@ -526,7 +526,6 @@
     <string name="route_add_destination">Ychwanegu cyrchfan</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Ychwanegu pwynt aros</string>
-    <string name="drag_to_reorder">Aildrefnu</string>
     <!-- Move a route point one position up in the list. -->
     <string name="move_up">Symud i fyny</string>
     <!-- Move a route point one position down in the list. -->

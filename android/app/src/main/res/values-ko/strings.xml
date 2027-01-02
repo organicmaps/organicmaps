@@ -526,7 +526,6 @@
     <string name="route_add_destination">목적지 추가</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">경유지 추가</string>
-    <string name="drag_to_reorder">순서 변경</string>
     <!-- Move a route point one position up in the list. -->
     <string name="move_up">위로 이동</string>
     <!-- Move a route point one position down in the list. -->
