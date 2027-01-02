@@ -99,6 +99,22 @@
     style="@style/PlacePageItemFrame.EditorAction"
     android:text="@string/placepage_add_place_button" />
 
+  <TextView
+    android:id="@+id/update_map_description"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/margin_base"
+    android:paddingTop="@dimen/margin_base"
+    android:paddingEnd="@dimen/margin_base"
+    android:gravity="center"
+    android:textAppearance="@style/MwmTextAppearance.Body1.Secondary"
+    android:visibility="gone" />
+
+  <TextView
+    android:id="@+id/update_map_for_editing"
+    style="@style/PlacePageItemFrame.EditorAction"
+    android:text="@string/contribute_to_osm_update_map" />
+
   <android.widget.Space
     android:layout_width="match_parent"
     android:layout_height="@dimen/place_page_buttons_height"/>

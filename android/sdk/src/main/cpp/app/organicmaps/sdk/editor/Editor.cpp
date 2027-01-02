@@ -190,6 +190,21 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_editor_Editor_nativeCanEditPlace(JNI
   return g_framework->GetPlacePageInfo().CanEditPlace();
 }
 
+JNIEXPORT jboolean Java_app_organicmaps_sdk_editor_Editor_nativeNeedsMapForEditing(JNIEnv *, jclass)
+{
+  if (!frm()->HasPlacePageInfo())
+    return false;
+
+  auto const & info = g_framework->GetPlacePageInfo();
+  // Country and state labels can represent a group of maps, not a single editing region.
+  return info.NeedsMapForEditing() && frm()->GetStorage().IsLeaf(info.GetCountryId());
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_editor_Editor_nativeRefreshPlaceAfterMapUpdate(JNIEnv *, jclass)
+{
+  frm()->RefreshPlacePageAfterMapUpdate();
+}
+
 JNIEXPORT jintArray Java_app_organicmaps_sdk_editor_Editor_nativeGetEditableProperties(JNIEnv * env, jclass clazz)
 {
   auto const & editable = g_editableMapObject.GetEditableProperties();
