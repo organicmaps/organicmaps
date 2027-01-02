@@ -31,6 +31,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.Observer;
@@ -337,6 +338,10 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Loc
     mTvCuisine = mFrame.findViewById(R.id.tv__place_cuisine);
     mEntrance = mFrame.findViewById(R.id.ll__place_entrance);
     mTvEntrance = mEntrance.findViewById(R.id.tv__place_entrance);
+    // Read each icon label and its value together without making the row clickable.
+    ViewCompat.setScreenReaderFocusable(mCuisine, true);
+    ViewCompat.setScreenReaderFocusable(mEntrance, true);
+    ViewCompat.setScreenReaderFocusable(mWifi, true);
     mRouteRef = mFrame.findViewById(R.id.ll__place_route_ref);
     mFrame.findViewById(R.id.ll__place_route_ref_content).setOnClickListener(this);
     mTvRouteRef = mFrame.findViewById(R.id.tv__place_route_ref);
