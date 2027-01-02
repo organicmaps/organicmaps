@@ -6,6 +6,7 @@ import android.util.AttributeSet
 import android.view.Gravity
 import androidx.appcompat.widget.AppCompatRadioButton
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.withTranslation
 import androidx.core.widget.CompoundButtonCompat
 import app.organicmaps.R
 
@@ -29,9 +30,8 @@ class RoutingToolbarButton @JvmOverloads constructor(
         val shift = (width - drawable.intrinsicWidth) / 2
         if (shift <= 0) return super.onDraw(canvas)
         val dx = if (layoutDirection == LAYOUT_DIRECTION_RTL) -shift else shift
-        canvas.save()
-        canvas.translate(dx.toFloat(), 0f)
-        super.onDraw(canvas)
-        canvas.restore()
+        canvas.withTranslation(x = dx.toFloat()) {
+            super.onDraw(canvas)
+        }
     }
 }
