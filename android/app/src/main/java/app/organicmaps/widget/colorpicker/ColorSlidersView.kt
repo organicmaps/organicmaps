@@ -16,6 +16,7 @@ import androidx.annotation.ColorInt
 import androidx.annotation.StringRes
 import androidx.core.widget.doAfterTextChanged
 import app.organicmaps.R
+import app.organicmaps.sdk.util.StringUtils
 import app.organicmaps.util.ThemeUtils
 
 class ColorSlidersView @JvmOverloads constructor(
@@ -79,6 +80,7 @@ class ColorSlidersView @JvmOverloads constructor(
         redSlider.onValueChangedListener = sliderListener
         greenSlider.onValueChangedListener = sliderListener
         blueSlider.onValueChangedListener = sliderListener
+        updateUI(updateSliders = true)
     }
 
     private fun isUserAdjusting() =
@@ -89,6 +91,7 @@ class ColorSlidersView @JvmOverloads constructor(
         val r = Color.red(color)
         val g = Color.green(color)
         val b = Color.blue(color)
+        // A replayed color must not replace a partially entered hex value.
         if (r == red && g == green && b == blue) return
         red = r
         green = g
@@ -128,11 +131,11 @@ class ColorSlidersView @JvmOverloads constructor(
         redSlider.setGradient(Color.rgb(0, green, blue), Color.rgb(255, green, blue))
         greenSlider.setGradient(Color.rgb(red, 0, blue), Color.rgb(red, 255, blue))
         blueSlider.setGradient(Color.rgb(red, green, 0), Color.rgb(red, green, 255))
-        redValue.text = red.toString()
-        greenValue.text = green.toString()
-        blueValue.text = blue.toString()
+        redValue.text = StringUtils.formatUsingSystemLocale("%d", red)
+        greenValue.text = StringUtils.formatUsingSystemLocale("%d", green)
+        blueValue.text = StringUtils.formatUsingSystemLocale("%d", blue)
         if (!isEditingHex) {
-            hexInput.setText("%02X%02X%02X".format(red, green, blue))
+            hexInput.setText(StringUtils.formatUsingUsLocale("%06X", currentColor and 0xFFFFFF))
         }
         updatingFromCode = false
     }
