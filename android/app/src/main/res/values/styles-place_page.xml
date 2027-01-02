@@ -47,16 +47,18 @@
     <item name="android:visibility">gone</item>
   </style>
 
+  <style name="PlacePageItemFrame.EditorAction">
+    <item name="android:focusable">true</item>
+    <item name="android:gravity">center</item>
+    <item name="android:textAllCaps">true</item>
+    <item name="android:textAppearance">@style/MwmTextAppearance.PlacePage</item>
+    <item name="android:textColor">@color/place_page_editor_action</item>
+  </style>
+
   <style name="PlacePageMetadataText">
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">wrap_content</item>
     <item name="android:textAppearance">@style/MwmTextAppearance.PlacePage</item>
-  </style>
-
-  <style name="PlacePageMetadataText.Button">
-    <item name="android:textAllCaps">true</item>
-    <item name="android:gravity">center_vertical</item>
-    <item name="android:textAppearance">@style/MwmTextAppearance.PlacePage.Accent</item>
   </style>
 
   <style name="PlacePageMetadataIcon">

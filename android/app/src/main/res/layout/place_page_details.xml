@@ -84,11 +84,20 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"/>
 
-  <include android:visibility="gone" layout="@layout/place_page_editor"/>
+  <TextView
+    android:id="@+id/tv__place_editor"
+    style="@style/PlacePageItemFrame.EditorAction"
+    android:text="@string/edit_place" />
 
-  <include android:visibility="gone" layout="@layout/place_page_add_business"/>
+  <TextView
+    android:id="@+id/tv__add_organisation"
+    style="@style/PlacePageItemFrame.EditorAction"
+    android:text="@string/placepage_add_business_button" />
 
-  <include android:visibility="gone" layout="@layout/place_page_add"/>
+  <TextView
+    android:id="@+id/tv__place_add"
+    style="@style/PlacePageItemFrame.EditorAction"
+    android:text="@string/placepage_add_place_button" />
 
   <android.widget.Space
     android:layout_width="match_parent"
