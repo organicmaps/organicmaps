@@ -88,12 +88,11 @@ def check(source, packed_path, baseline_source, baseline_packed_path, minimum_ar
     current, clips = packed_datasets(packed_path, bounds_format)
     LOG.info("Reading baseline packed geometry: %s", baseline_packed_path)
     old, old_clips = packed_datasets(baseline_packed_path, baseline_bounds_format)
-    if set(current.names) != set(current_source.names):
-        missing_files = ", ".join(set(current.names) - set(current_source.names))
-        extra_files = ", ".join(set(current_source.names) - set(current.names))
-        raise ValueError(f"Packed names must match the current .poly filenames. Missing files: {missing_files}. Extra files: {extra_files}")
-    if set(old.names) != set(old_source.names):
-        raise ValueError("Baseline packed names must match the baseline .poly filenames")
+    for label, packed, borders in (("Current", current, current_source), ("Baseline", old, old_source)):
+        packed_names, source_names = set(packed.names), set(borders.names)
+        if packed_names != source_names:
+            raise ValueError(f"{label} borders: packed only {sorted(packed_names - source_names)}, "
+                             f"source only {sorted(source_names - packed_names)}")
     LOG.info("Comparing source geometry against baseline")
     source_report = compare(current_source, old_source, minimum_area)
     LOG.info("Comparing packed outer paths against baseline")
