@@ -46,6 +46,7 @@
     <string name="twentyfour_seven">24/7</string>
     <string name="midnight">Medianueche</string>
     <string name="noon">Mediudía</string>
+    <string name="downloader_delete_map_dialog">Al desaniciar el mapa tamién se desaniciarán toles tos ediciones.</string>
     <!-- Downloaded 10 **of** 20 <- it is that "of" -->
     <string name="downloader_of">%1$d de %2$d</string>
     <string name="driving_options_title">Opciones d’encaminamientu</string>

@@ -83,7 +83,7 @@
     <string name="closes_in">Cierra en %s</string>
     <string name="closed">Cerrado</string>
     <string name="downloader_delete_map_dialog">Todas las ediciones hechas al mapa se eliminarán junto con este.</string>
-    <string name="downloader_search_field_hint">Buscar en el mapa</string>
+    <string name="downloader_search_field_hint">Buscar mapa</string>
     <!-- Downloaded 10 **of** 20 <- it is that "of" -->
     <string name="downloader_of">%1$d de %2$d</string>
     <string name="downloader_no_downloaded_maps_title">No ha descargado ningún mapa</string>

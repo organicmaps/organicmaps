@@ -85,7 +85,7 @@
     <string name="downloader_delete_map_dialog">سيتم حذف جميع التغييرات بالخريطة بالإضافة إلى حذف الخريطة نفسها.</string>
     <string name="downloader_search_field_hint">ابحث عن خريطة</string>
     <!-- Downloaded 10 **of** 20 <- it is that "of" -->
-    <string name="downloader_of">%1$d من%2$d</string>
+    <string name="downloader_of">%1$d من %2$d</string>
     <string name="downloader_no_downloaded_maps_title">لم تقم بتنزيل أية خرائط</string>
     <string name="big_font">زيادة حجم الخط على الخريطة</string>
     <string name="transliteration_title">ترجمة حرفية إلى الأبجدية اللاتينية</string>

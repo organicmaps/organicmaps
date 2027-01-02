@@ -82,7 +82,7 @@
     <string name="opens_in">در %s باز می‌شود</string>
     <string name="closes_in">در %s بسته می‌شود</string>
     <string name="closed">تعطیل</string>
-    <string name="downloader_delete_map_dialog">تمام ویرایش‌های که بر روی نقشه انجام داده اید به همراه نقشه حذف شد.</string>
+    <string name="downloader_delete_map_dialog">تمام ویرایش‌های شما روی نقشه همراه با خود نقشه حذف خواهند شد.</string>
     <string name="downloader_search_field_hint">یافتن نقشه</string>
     <!-- Downloaded 10 **of** 20 <- it is that "of" -->
     <string name="downloader_of">%1$d از %2$d</string>

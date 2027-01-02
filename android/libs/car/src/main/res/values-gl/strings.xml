@@ -82,7 +82,7 @@
     <string name="opens_in">Abre en %s</string>
     <string name="closes_in">Pecha en %s</string>
     <string name="closed">Pechado</string>
-    <string name="downloader_delete_map_dialog">Todas as edicións feitas ao mapa eliminaranse xunto con leste.</string>
+    <string name="downloader_delete_map_dialog">Todas as edicións feitas ao mapa eliminaranse xunto con el.</string>
     <string name="downloader_search_field_hint">Buscar o mapa</string>
     <!-- Downloaded 10 **of** 20 <- it is that "of" -->
     <string name="downloader_of">%1$d de %2$d</string>
