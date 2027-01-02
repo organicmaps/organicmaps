@@ -67,14 +67,10 @@
     <string name="navigate_track_start">Entamu del trayeutu</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Final del trayeutu</string>
-    <!-- Android Auto maps downloader tab with all maps. Must be short -->
-    <string name="all_maps">Tolos mapes</string>
     <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
     <string name="my_maps">Los mios mapes</string>
     <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
     <string name="updatable_maps">Anovamientos</string>
     <!-- Android Auto maps downloader message when no downloaded maps need an update -->
     <string name="up_to_date">Tolos mapes tán anovaos</string>
-    <!-- Android Auto maps downloader list section with the back and page buttons -->
-    <string name="controls">Controles</string>
 </resources>

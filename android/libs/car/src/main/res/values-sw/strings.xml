@@ -56,7 +56,6 @@
     <string name="pref_tts_unavailable">Haipatikani</string>
     <!-- Text in menu -->
     <string name="help">Msaada</string>
-    <string name="downloader_near_me_subtitle">Karibu nami</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">Ramani</string>
     <!-- Context menu item for downloader. -->
@@ -134,14 +133,10 @@
     <string name="navigate_track_start">Mwanzo wa njia</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Mwisho wa njia</string>
-    <!-- Android Auto maps downloader tab with all maps. Must be short -->
-    <string name="all_maps">Ramani zote</string>
     <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
     <string name="my_maps">Ramani zangu</string>
     <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
     <string name="updatable_maps">Masasisho</string>
     <!-- Android Auto maps downloader message when no downloaded maps need an update -->
     <string name="up_to_date">Ramani zote zimesasishwa</string>
-    <!-- Android Auto maps downloader list section with the back and page buttons -->
-    <string name="controls">Vidhibiti</string>
 </resources>

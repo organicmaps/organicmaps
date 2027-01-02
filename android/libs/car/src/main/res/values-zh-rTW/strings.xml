@@ -56,7 +56,6 @@
     <string name="pref_tts_unavailable">無法使用</string>
     <!-- Text in menu -->
     <string name="help">幫助</string>
-    <string name="downloader_near_me_subtitle">在我附近</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">地圖</string>
     <!-- Context menu item for downloader. -->
@@ -136,14 +135,10 @@
     <string name="navigate_track_start">軌跡起點</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">軌跡終點</string>
-    <!-- Android Auto maps downloader tab with all maps. Must be short -->
-    <string name="all_maps">所有地圖</string>
     <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
     <string name="my_maps">我的地圖</string>
     <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
     <string name="updatable_maps">更新</string>
     <!-- Android Auto maps downloader message when no downloaded maps need an update -->
     <string name="up_to_date">所有地圖皆為最新</string>
-    <!-- Android Auto maps downloader list section with the back and page buttons -->
-    <string name="controls">控制</string>
 </resources>

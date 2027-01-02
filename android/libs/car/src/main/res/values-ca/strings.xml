@@ -56,7 +56,6 @@
     <string name="pref_tts_unavailable">No disponible</string>
     <!-- Text in menu -->
     <string name="help">Ajuda</string>
-    <string name="downloader_near_me_subtitle">A prop meu</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">Mapes</string>
     <!-- Context menu item for downloader. -->
@@ -136,14 +135,10 @@
     <string name="navigate_track_start">Inici del recorregut</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Final del recorregut</string>
-    <!-- Android Auto maps downloader tab with all maps. Must be short -->
-    <string name="all_maps">Tots els mapes</string>
     <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
     <string name="my_maps">Els meus mapes</string>
     <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
     <string name="updatable_maps">Actualitzacions</string>
     <!-- Android Auto maps downloader message when no downloaded maps need an update -->
     <string name="up_to_date">Tots els mapes estan actualitzats</string>
-    <!-- Android Auto maps downloader list section with the back and page buttons -->
-    <string name="controls">Controls</string>
 </resources>

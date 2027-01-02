@@ -56,7 +56,6 @@
     <string name="pref_tts_unavailable">Mhux disponibbli</string>
     <!-- Text in menu -->
     <string name="help">Għajnuna</string>
-    <string name="downloader_near_me_subtitle">Ħdejja</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">Mappep</string>
     <!-- Context menu item for downloader. -->
@@ -136,14 +135,10 @@
     <string name="navigate_track_start">Bidu tat-traċċa</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Tmiem tat-traċċa</string>
-    <!-- Android Auto maps downloader tab with all maps. Must be short -->
-    <string name="all_maps">Il-mapep kollha</string>
     <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
     <string name="my_maps">Il-mapep tiegħi</string>
     <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
     <string name="updatable_maps">Aġġornamenti</string>
     <!-- Android Auto maps downloader message when no downloaded maps need an update -->
     <string name="up_to_date">Il-mapep kollha huma aġġornati</string>
-    <!-- Android Auto maps downloader list section with the back and page buttons -->
-    <string name="controls">Kontrolli</string>
 </resources>

@@ -56,7 +56,6 @@
     <string name="pref_tts_unavailable">Nie je k dispozícii</string>
     <!-- Text in menu -->
     <string name="help">Nápoveda</string>
-    <string name="downloader_near_me_subtitle">Neďaleko mňa</string>
     <!-- In maps downloader and country place page shows how many maps are downloaded / to download, e.g. "Maps: 3 of 10" -->
     <string name="downloader_status_maps">Mapy</string>
     <!-- Context menu item for downloader. -->
@@ -136,14 +135,10 @@
     <string name="navigate_track_start">Začiatok stopy</string>
     <!-- Track finish point label. -->
     <string name="navigate_track_finish">Koniec stopy</string>
-    <!-- Android Auto maps downloader tab with all maps. Must be short -->
-    <string name="all_maps">Všetky mapy</string>
     <!-- Android Auto maps downloader tab with the downloaded maps. Must be short -->
     <string name="my_maps">Moje mapy</string>
     <!-- Android Auto maps downloader tab with the maps that can be updated. Must be short -->
     <string name="updatable_maps">Aktualizácie</string>
     <!-- Android Auto maps downloader message when no downloaded maps need an update -->
     <string name="up_to_date">Všetky mapy sú aktuálne</string>
-    <!-- Android Auto maps downloader list section with the back and page buttons -->
-    <string name="controls">Ovládanie</string>
 </resources>
