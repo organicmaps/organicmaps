@@ -60,10 +60,7 @@
     <item name="buttonDialogTextColor">@color/base_accent</item>
 
     <item name="accentButtonBackground">@drawable/button_accent</item>
-    <item name="accentButtonTextColor">@color/button_accent_text</item>
-    <!-- TODO: remove accentButtonTextColorDisabled attribute and use everywhere
-               accentButtonTextColor selector -->
-    <item name="accentButtonTextColorDisabled">@color/button_accent_text_disabled</item>
+    <item name="accentButtonTextColor">@color/button_text_accent</item>
 
     <item name="redButtonBackground">@drawable/button_red</item>
     <item name="redButtonTextColor">@color/button_red_text</item>
