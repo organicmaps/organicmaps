@@ -14,7 +14,7 @@ import app.organicmaps.sdk.util.GeoUtils;
 @SuppressWarnings("unused")
 public class BookmarkInfo
 {
-  private final long mCategoryId;
+  private long mCategoryId;
   private final long mBookmarkId;
   @NonNull
   private String mTitle;
@@ -141,6 +141,7 @@ public class BookmarkInfo
 
   public void changeCategory(@IntRange(from = 0) long newCategoryId)
   {
-    Bookmark.nativeChangeCategory(mCategoryId, newCategoryId, mBookmarkId);
+    BookmarkManager.INSTANCE.moveBookmark(mBookmarkId, newCategoryId);
+    mCategoryId = newCategoryId;
   }
 }

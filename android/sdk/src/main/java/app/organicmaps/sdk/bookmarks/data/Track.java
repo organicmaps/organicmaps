@@ -77,12 +77,8 @@ public final class Track extends MapObject
 
   public void setCategoryId(long categoryId)
   {
-    if (categoryId == mCategoryId)
-      return;
-
-    final long oldCatId = mCategoryId;
+    BookmarkManager.INSTANCE.moveTrack(mId, categoryId);
     mCategoryId = categoryId;
-    nativeChangeCategory(oldCatId, mCategoryId, mId);
   }
 
   @NonNull
@@ -200,7 +196,6 @@ public final class Track extends MapObject
 
   private static native void nativeSetParams(long id, @NonNull String name, @ColorInt int color, @NonNull String descr);
   private static native void nativeChangeColor(long id, @ColorInt int color);
-  private static native void nativeChangeCategory(long oldCatId, long newCatId, long trackId);
 
   private static native double nativeGetElevationCurPositionDistance(long trackId);
   private static native double nativeGetElevationActivePointDistance(long trackId);

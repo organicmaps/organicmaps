@@ -29,8 +29,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Edits a new cafe in [EditorActivity]. CI doesn't run app instrumentation tests, so run it by hand;
- * it is skipped unless a downloaded map covers [LAT], [LON].
+ * Edits a new cafe in [EditorActivity]. Run this test manually with a downloaded map covering [LAT], [LON].
+ * CI runs selected app tests and skips this one.
  */
 @RunWith(AndroidJUnit4::class)
 class EditorFragmentTest {

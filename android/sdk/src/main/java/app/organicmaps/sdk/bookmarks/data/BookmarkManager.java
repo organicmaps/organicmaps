@@ -26,6 +26,7 @@ public enum BookmarkManager {
   INSTANCE;
 
   private static final String[] BOOKMARKS_EXTENSIONS = Framework.nativeGetBookmarksFilesExts();
+  private static final long[] NO_IDS = {};
 
   private static final String TAG = BookmarkManager.class.getSimpleName();
 
@@ -314,6 +315,16 @@ public enum BookmarkManager {
   public void deleteBookmarksAndTracks(@NonNull long[] bookmarkIds, @NonNull long[] trackIds, @NonNull long[] areaIds)
   {
     nativeDeleteBookmarksAndTracks(bookmarkIds, trackIds, areaIds);
+  }
+
+  void moveBookmark(long bookmarkId, long newCategoryId)
+  {
+    moveBookmarksAndTracks(new long[] {bookmarkId}, NO_IDS, NO_IDS, newCategoryId);
+  }
+
+  void moveTrack(long trackId, long newCategoryId)
+  {
+    moveBookmarksAndTracks(NO_IDS, new long[] {trackId}, NO_IDS, newCategoryId);
   }
 
   /**

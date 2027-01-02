@@ -2549,6 +2549,15 @@ void BookmarkManager::GetBookmarkGroupsInfo(MarksChangesTracker::GroupMarkIdSet 
 
 void BookmarkManager::SendBookmarksChanges(MarksChangesTracker const & changesTracker)
 {
+  // Search tracks one group per bookmark. On a move, detach before updating the index or attaching to the new group.
+  std::vector<BookmarkGroupInfo> groupsInfo;
+  if (m_callbacks.m_detachedBookmarksCallback != nullptr)
+  {
+    GetBookmarkGroupsInfo(changesTracker.GetDetachedBookmarks(), groupsInfo);
+    if (!groupsInfo.empty())
+      m_callbacks.m_detachedBookmarksCallback(groupsInfo);
+  }
+
   std::vector<BookmarkInfo> bookmarksInfo;
 
   if (m_callbacks.m_createdBookmarksCallback != nullptr)
@@ -2565,20 +2574,11 @@ void BookmarkManager::SendBookmarksChanges(MarksChangesTracker const & changesTr
       m_callbacks.m_updatedBookmarksCallback(bookmarksInfo);
   }
 
-  std::vector<BookmarkGroupInfo> groupsInfo;
-
   if (m_callbacks.m_attachedBookmarksCallback != nullptr)
   {
     GetBookmarkGroupsInfo(changesTracker.GetAttachedBookmarks(), groupsInfo);
     if (!groupsInfo.empty())
       m_callbacks.m_attachedBookmarksCallback(groupsInfo);
-  }
-
-  if (m_callbacks.m_detachedBookmarksCallback != nullptr)
-  {
-    GetBookmarkGroupsInfo(changesTracker.GetDetachedBookmarks(), groupsInfo);
-    if (!groupsInfo.empty())
-      m_callbacks.m_detachedBookmarksCallback(groupsInfo);
   }
 
   if (m_callbacks.m_deletedBookmarksCallback != nullptr)

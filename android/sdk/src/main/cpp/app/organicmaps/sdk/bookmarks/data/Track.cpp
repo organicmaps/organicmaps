@@ -149,13 +149,6 @@ JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_Track_nativeChangeColor(J
   g_framework->ChangeTrackColor(static_cast<kml::TrackId>(id), dp::Color::FromARGB(static_cast<uint32_t>(color)));
 }
 
-JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_Track_nativeChangeCategory(JNIEnv *, jclass, jlong oldCat,
-                                                                                  jlong newCat, jlong trackId)
-{
-  g_framework->MoveTrack(static_cast<kml::TrackId>(trackId), static_cast<kml::MarkGroupId>(oldCat),
-                         static_cast<kml::MarkGroupId>(newCat));
-}
-
 JNIEXPORT jdouble Java_app_organicmaps_sdk_bookmarks_data_Track_nativeGetElevationCurPositionDistance(JNIEnv *, jclass,
                                                                                                       jlong trackId)
 {

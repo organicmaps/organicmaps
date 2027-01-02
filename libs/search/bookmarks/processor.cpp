@@ -163,12 +163,8 @@ void Processor::EraseFromIndex(Id const & id)
 
 void Processor::AttachToGroup(Id const & id, GroupId const & group)
 {
-  auto const it = m_idToGroup.find(id);
-  if (it != m_idToGroup.end())
-    LOG(LWARNING, ("Tried to attach bookmark", id, "to group", group, "but it already belongs to group", it->second));
-
-  m_idToGroup[id] = group;
-  m_bookmarksInGroup[group].insert(id);
+  VERIFY(m_idToGroup.emplace(id, group).second, (id, group));
+  VERIFY(m_bookmarksInGroup[group].insert(id).second, (id, group));
   if (m_indexableGroups.count(group) > 0)
     AddToIndex(id);
 }
@@ -176,28 +172,18 @@ void Processor::AttachToGroup(Id const & id, GroupId const & group)
 void Processor::DetachFromGroup(Id const & id, GroupId const & group)
 {
   auto const it = m_idToGroup.find(id);
-  if (it == m_idToGroup.end())
-  {
-    LOG(LWARNING, ("Tried to detach bookmark", id, "from group", group, "but it does not belong to any group"));
-    return;
-  }
+  ASSERT(it != m_idToGroup.end(), (id, group));
+  ASSERT_EQUAL(it->second, group, (id));
 
-  if (it->second != group)
-  {
-    LOG(LWARNING, ("Tried to detach bookmark", id, "from group", group, "but it only belongs to group", it->second));
-    return;
-  }
-
+  auto const groupIt = m_bookmarksInGroup.find(group);
+  ASSERT(groupIt != m_bookmarksInGroup.end(), (id, group));
+  VERIFY(groupIt->second.erase(id) == 1, (id, group));
+  if (groupIt->second.empty())
+    m_bookmarksInGroup.erase(groupIt);
   m_idToGroup.erase(it);
-  m_bookmarksInGroup[group].erase(id);
 
   if (m_indexableGroups.count(group) > 0)
     EraseFromIndex(id);
-
-  auto const groupIt = m_bookmarksInGroup.find(group);
-  CHECK(groupIt != m_bookmarksInGroup.end(), (group, m_bookmarksInGroup));
-  if (groupIt->second.size() == 0)
-    m_bookmarksInGroup.erase(groupIt);
 }
 
 void Processor::Search(Params const & params) const

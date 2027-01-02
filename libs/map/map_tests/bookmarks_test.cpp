@@ -1,6 +1,7 @@
 #include "testing/testing.hpp"
 
 #include "map/bookmark_helpers.hpp"
+#include "map/bookmarks_search_params.hpp"
 #include "map/framework.hpp"
 #include "map/track_mark.hpp"
 
@@ -250,7 +251,7 @@ FileType GetActiveFileType()
   return FileType::Kml;
 }
 
-class AreasTestFixture : public Runner
+class ScopedGuiQueue
 {
   class GuiQueue final : public base::TaskLoop
   {
@@ -273,7 +274,7 @@ class AreasTestFixture : public Runner
   };
 
 public:
-  AreasTestFixture()
+  ScopedGuiQueue()
   {
     // Pump only this fixture's callbacks, leaving unrelated Qt callbacks untouched.
     auto queue = std::make_unique<GuiQueue>();
@@ -281,13 +282,18 @@ public:
     GetPlatform().SetGuiThread(std::move(queue));
   }
 
-  ~AreasTestFixture() { GetPlatform().SetGuiThread(std::make_unique<platform::GuiThread>()); }
+  ~ScopedGuiQueue() { GetPlatform().SetGuiThread(std::make_unique<platform::GuiThread>()); }
 
   void RunNextGuiTask() { m_gui->RunNext(); }
 
 private:
   GuiQueue * m_gui;
 };
+
+class AreasTestFixture
+  : public Runner
+  , public ScopedGuiQueue
+{};
 
 // Areas come only from files: a translucent red square with a blue outline and an unfilled triangle.
 kml::MarkGroupId CreateAreasCategory(BookmarkManager & manager, std::string const & name,
@@ -2017,6 +2023,70 @@ UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_BatchMove)
   bmManager.GetEditSession().MoveBookmarksAndTracks({bm2}, {} /* trackIds */, {} /* areaIds */, cat2);
   TEST_EQUAL(bmManager.GetUserMarkIds(cat1).size(), 1, ());
   TEST_EQUAL(bmManager.GetBookmark(bm2)->GetGroupId(), cat1, ());
+}
+
+UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_SearchAfterMove)
+{
+  ScopedBookmarksDir scopedDir;
+  ScopedGuiQueue gui;
+  Framework fm(kFrameworkParams, false /* loadMaps */);
+  auto & manager = fm.GetBookmarkManager();
+  manager.EnableTestMode(true);
+  auto & api = fm.GetSearchAPI();
+  api.OnViewportChanged(m2::RectD(-1, -1, 1, 1));
+
+  using Params = search::BookmarksSearchParams;
+  auto const checkSearch = [&](kml::MarkGroupId group, string const & query, Params::Results const & expected)
+  {
+    bool done = false;
+    auto const onResults = [&](Params::Results const & results, Params::Status status)
+    {
+      if (status == Params::Status::InProgress)
+        return;
+      TEST_EQUAL(status, Params::Status::Completed, ());
+      TEST_EQUAL(results, expected, (group, query));
+      done = true;
+    };
+    TEST(api.SearchInBookmarks({.m_query = query, .m_groupId = group, .m_onResults = onResults}), ());
+    while (!done)
+      gui.RunNextGuiTask();
+  };
+
+  auto const from = manager.CreateBookmarkCategory("From", false /* autoSave */);
+  auto const to = manager.CreateBookmarkCategory("To", false /* autoSave */);
+  kml::BookmarkData data{};
+  kml::SetDefaultStr(data.m_customName, "Warehouse");
+  auto const id = manager.GetEditSession().CreateBookmark(std::move(data), from)->GetId();
+  manager.PrepareForSearch(from);
+  checkSearch(from, "Warehouse", {id});
+
+  // Rename in a separate edit while the destination is still unindexed.
+  manager.GetEditSession().MoveBookmarksAndTracks({id}, {}, {}, to);
+  manager.GetEditSession().GetBookmarkForEdit(id)->SetCustomName("Observatory");
+  manager.PrepareForSearch(to);
+  checkSearch(to, "Warehouse", {});
+  checkSearch(to, "Observatory", {id});
+
+  // Move again, now from an indexed list to an unindexed one.
+  auto const third = manager.CreateBookmarkCategory("Third", false /* autoSave */);
+  manager.GetEditSession().MoveBookmarksAndTracks({id}, {}, {}, third);
+  TEST_EQUAL(manager.GetBookmark(id)->GetGroupId(), third, ());
+  manager.PrepareForSearch(third);
+  checkSearch(from, "Observatory", {});
+  checkSearch(to, "Observatory", {});
+  checkSearch(third, "Observatory", {id});
+
+  manager.SetNotificationsEnabled(false);
+  manager.GetEditSession().MoveBookmark(id, third, from);
+  manager.GetEditSession().GetBookmarkForEdit(id)->SetCustomName("Library");
+  manager.SetNotificationsEnabled(true);
+  checkSearch(third, "Library", {});
+  checkSearch(from, "Observatory", {});
+  checkSearch(from, "Library", {id});
+  manager.GetEditSession().DeleteBookmark(id);
+  checkSearch(from, "Library", {});
+  manager.GetEditSession().CreateBookmark({}, from);  // Undo the deletion.
+  checkSearch(from, "Library", {id});
 }
 
 UNIT_CLASS_TEST(VisualParamsFixture, Bookmarks_BatchColor)
