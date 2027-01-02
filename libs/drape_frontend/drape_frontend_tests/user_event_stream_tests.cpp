@@ -12,10 +12,13 @@
 #include "indexer/scales.hpp"
 
 #include "geometry/angles.hpp"
+#include "geometry/any_rect2d.hpp"
+#include "geometry/mercator.hpp"
 
 #include "base/scope_guard.hpp"
 #include "base/thread.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -111,8 +114,7 @@ public:
   CameraAnimationFixture()
   {
     AddEvent<df::ResizeEvent>(800, static_cast<int>(kViewportSide));
-    auto const time =
-        AddEvent<df::SetRectEvent>(m2::RectD(-2.0, -2.0, 2.0, 2.0), false, df::kDoNotChangeZoom, false, false);
+    auto const time = AddEvent<df::SetRectEvent>(m2::RectD(-2.0, -2.0, 2.0, 2.0), false, false, false);
     Process(time);
   }
 
@@ -735,8 +737,8 @@ UNIT_CLASS_TEST(CameraAnimationFixture, SelectionTrackingFollowsQueuedCameraMove
   SelectionTrackingListener listener(m_stream, trackStart);
   m_stream.SetListener(make_ref(&listener));
 
-  auto const time = AddEvent<df::SetRectEvent>(track, false /* rotate */, df::kDoNotChangeZoom, true /* isAnim */,
-                                               true /* useVisibleViewport */);
+  auto const time =
+      AddEvent<df::SetRectEvent>(track, false /* rotate */, true /* isAnim */, true /* useVisibleViewport */);
   m2::RectD const panelUp(0.0, 0.0, 800.0, 400.0);
   AddEvent<df::SetVisibleViewportEvent>(panelUp);
   Process(time);
@@ -925,8 +927,7 @@ UNIT_CLASS_TEST(CameraAnimationFixture, SelectionOutlineDuringAFlightKeepsFlying
     destination = point;
     m2::RectD rect(point, point);
     rect.Inflate(400.0 * scale, 300.0 * scale);
-    AddEvent<df::SetRectEvent>(rect, false /* rotate */, df::kDoNotChangeZoom, true /* isAnim */,
-                               false /* useVisibleViewport */);
+    AddEvent<df::SetRectEvent>(rect, false /* rotate */, true /* isAnim */, false /* useVisibleViewport */);
   }, 0.5);
   TEST(m_stream.GetCurrentScreen().GetOrg().EqualDxDy(destination, 1e-9), ());
 }
@@ -1520,6 +1521,276 @@ UNIT_CLASS_TEST(CameraAnimationFixture, FreshSwipeImmediatelyAfterPinchCanFling)
   }
 }
 
+namespace
+{
+/// Checks that the corners of the global rect are drawn inside the pixel rect.
+void TestRectIsVisible(ScreenBase const & screen, m2::RectD const & rect, m2::RectD const & pixelRect)
+{
+  double constexpr kEps = 1.0;
+  m2::RectD inflated = pixelRect;
+  inflated.Inflate(kEps, kEps);
+  for (auto const & corner : {rect.LeftBottom(), rect.LeftTop(), rect.RightTop(), rect.RightBottom()})
+  {
+    m2::PointD const pt = screen.PtoP3d(screen.GtoP(corner));
+    TEST(inflated.IsPointInside(pt), (pt, "outside", pixelRect));
+  }
+}
+
+/// Checks that the rect is not drawn much smaller than it could be: a corner is close to an edge of the pixel rect.
+void TestRectFills(ScreenBase const & screen, m2::RectD const & rect, m2::RectD const & pixelRect)
+{
+  double ratio = 0.0;
+  for (auto const & corner : {rect.LeftBottom(), rect.LeftTop(), rect.RightTop(), rect.RightBottom()})
+  {
+    m2::PointD const offset = screen.PtoP3d(screen.GtoP(corner)) - pixelRect.Center();
+    ratio =
+        std::max({ratio, std::fabs(offset.x) * 2.0 / pixelRect.SizeX(), std::fabs(offset.y) * 2.0 / pixelRect.SizeY()});
+  }
+  TEST_GREATER(ratio, 0.99, ());
+}
+
+void TestPointIsAt(ScreenBase const & screen, m2::PointD const & g, m2::PointD const & expected)
+{
+  double constexpr kEps = 1.0;
+  m2::PointD const pt = screen.PtoP3d(screen.GtoP(g));
+  TEST(pt.EqualDxDy(expected, kEps), (pt, "expected", expected));
+}
+
+m2::RectD RectFromLatLon(double minLat, double minLon, double maxLat, double maxLon)
+{
+  return m2::RectD(mercator::FromLatLon(minLat, minLon), mercator::FromLatLon(maxLat, maxLon));
+}
+}  // namespace
+
+// Shows rects in the visible viewport of the host as the renderer does, frame by frame.
+class ShowRectFixture : public CameraAnimationFixture
+{
+public:
+  ScreenBase const & GetScreen() const { return m_stream.GetCurrentScreen(); }
+
+  void ProcessNow() { Process(df::AnimationClock::now()); }
+
+  void SetRect(m2::RectD const & rect)
+  {
+    AddEvent<df::SetRectEvent>(rect, false /* rotate */, false /* isAnim */, false /* useVisibleViewport */);
+  }
+
+  void SetAnyRect(m2::AnyRectD const & rect)
+  {
+    AddEvent<df::SetAnyRectEvent>(rect, false /* isAnim */, false /* fitInViewport */, false /* useVisibleViewport */);
+  }
+
+  void ShowRect(m2::RectD const & rect, bool isAnim)
+  {
+    double constexpr kFrameSec = 1.0 / 60.0;
+    auto const time = AddEvent<df::SetRectEvent>(rect, false /* rotate */, isAnim, true /* useVisibleViewport */);
+    Process(time);
+    TEST_EQUAL(m_animations.IsCameraMoving(), isAnim, ());
+    for (double elapsed = kFrameSec; m_animations.HasAnimations(); elapsed += kFrameSec)
+    {
+      TEST_LESS(elapsed, df::kMaxFlyTimeSec + 1.0, ());
+      Process(At(time, elapsed));
+    }
+  }
+};
+
+UNIT_CLASS_TEST(ShowRectFixture, ShowRect_FarAnimatedMoveEndsNorthUp)
+{
+  // A flight must also turn the map to the target angle, or the rect ends rotated with its corners outside the visible
+  // viewport.
+  m2::RectD const kVisibleViewport(0.0, 0.0, 1080.0, 1400.0);
+  m2::RectD const italy = RectFromLatLon(36.6, 6.6, 47.1, 18.5);
+  m2::PointD const sanFrancisco = mercator::FromLatLon(37.7749, -122.4194);
+
+  AddEvent<df::ResizeEvent>(1080, 2160);
+  AddEvent<df::SetVisibleViewportEvent>(kVisibleViewport);
+  SetAnyRect(m2::AnyRectD(sanFrancisco, ang::AngleD(math::pi / 4), m2::RectD(-0.05, -0.1, 0.05, 0.1)));
+  ProcessNow();
+  TEST(AlmostEqualAbs(GetScreen().GetAngle(), math::pi / 4, 1e-6), (GetScreen().GetAngle()));
+
+  ShowRect(italy, true /* isAnim */);
+
+  TEST(AlmostEqualAbs(GetScreen().GetAngle(), 0.0, 1e-6), (GetScreen().GetAngle()));
+  TestRectIsVisible(GetScreen(), italy, kVisibleViewport);
+  TestRectFills(GetScreen(), italy, kVisibleViewport);
+  TestPointIsAt(GetScreen(), italy.Center(), kVisibleViewport.Center());
+}
+
+UNIT_CLASS_TEST(ShowRectFixture, ShowRect_PointIsCenteredAtMaxZoom)
+{
+  // A point gets the closest zoom allowed, centered in the visible viewport. The zoom must be limited before the point
+  // is centered, or limiting it later moves the point away from the center, and it must come from the point itself, not
+  // from a rect widened to that zoom, which a narrow visible viewport can't fit.
+  struct Case
+  {
+    uint32_t m_tileSize;
+    m2::RectD m_view;
+    m2::RectD m_visibleViewport;
+  };
+  Case const cases[] = {
+      {512, m2::RectD(0.0, 0.0, 1000.0, 1400.0), m2::RectD(0.0, 0.0, 1000.0, 1000.0)},
+      {1024, m2::RectD(0.0, 0.0, 1080.0, 2160.0), m2::RectD(810.0, 0.0, 1080.0, 2160.0)},
+  };
+  SCOPE_GUARD(restoreParams, []() { df::VisualParams::Init(1.0 /* visualScale */, 1024 /* tileSize */); });
+  m2::PointD const colosseum = mercator::FromLatLon(41.8902, 12.4922);
+  m2::RectD const rect(colosseum, colosseum);
+
+  for (auto const & c : cases)
+  {
+    df::VisualParams::Init(1.0 /* visualScale */, c.m_tileSize);
+    for (bool isAnim : {false, true})
+    {
+      AddEvent<df::ResizeEvent>(static_cast<uint32_t>(c.m_view.SizeX()), static_cast<uint32_t>(c.m_view.SizeY()));
+      AddEvent<df::SetVisibleViewportEvent>(c.m_visibleViewport);
+      SetRect(RectFromLatLon(41.0, 12.0, 42.0, 13.0));
+      ProcessNow();
+
+      ShowRect(rect, isAnim);
+
+      TEST_EQUAL(df::GetDrawTileScale(GetScreen()), scales::GetUpperStyleScale(), ());
+      TestPointIsAt(GetScreen(), colosseum, c.m_visibleViewport.Center());
+    }
+  }
+}
+
+UNIT_CLASS_TEST(ShowRectFixture, ShowRect_FitsInPerspective)
+{
+  // In perspective the near part of the map is drawn larger and the far part smaller than in the map plane, so the
+  // rect fitted in the map plane can be drawn outside the visible viewport, or much smaller than it.
+  struct Case
+  {
+    m2::RectD m_visibleViewport;
+    m2::RectD m_rect;
+    // A scale at which the rect is known to fit, 0 if none.
+    double m_fitScale = 0.0;
+  };
+  Case const cases[] = {
+      // Drawn below the visible viewport.
+      {m2::RectD(0.0, 1360.0, 1080.0, 2160.0), RectFromLatLon(41.8864777627, 12.4872, 41.8939220204, 12.4972)},
+      // A narrow visible viewport.
+      {m2::RectD(0.0, 0.0, 270.0, 2160.0), RectFromLatLon(41.8827553086, 12.4912, 41.8976438239, 12.4932)},
+      // Drawn smaller than the whole view.
+      {m2::RectD(0.0, 0.0, 1080.0, 2160.0), RectFromLatLon(41.8890833516, 12.4907, 41.8913166289, 12.4937)},
+      // A shallow visible viewport, where the scales that fit form two intervals: the closest one must be found.
+      {m2::RectD(0.0, 0.0, 1080.0, 560.0), RectFromLatLon(41.88674, 12.4897, 41.89366, 12.4947)},
+      // The same, where the closest interval is narrower than 1/70 of a zoom level, and the plane fit fills the height.
+      {m2::RectD(0.0, 0.0, 1080.0, 560.0), RectFromLatLon(41.8863075, 12.4897, 41.8940925, 12.4947), 7.33893e-6},
+  };
+
+  for (auto const & c : cases)
+  {
+    for (bool isAnim : {false, true})
+    {
+      AddEvent<df::ResizeEvent>(1080, 2160);
+      AddEvent<df::SetVisibleViewportEvent>(c.m_visibleViewport);
+      SetRect(RectFromLatLon(41.885, 12.488, 41.892, 12.495));
+      AddEvent<df::SetAutoPerspectiveEvent>(true);
+      ProcessNow();
+      TEST(GetScreen().isPerspective(), ());
+
+      ShowRect(c.m_rect, isAnim);
+
+      TEST(GetScreen().isPerspective(), ("The test needs a target in perspective"));
+      TestRectIsVisible(GetScreen(), c.m_rect, c.m_visibleViewport);
+      TestRectFills(GetScreen(), c.m_rect, c.m_visibleViewport);
+      if (c.m_fitScale > 0.0)
+        TEST_LESS_OR_EQUAL(GetScreen().GetScale(), c.m_fitScale, ());
+    }
+  }
+}
+
+UNIT_CLASS_TEST(ShowRectFixture, ShowRect_FitsFlatBeyondTheZoomsInPerspective)
+{
+  // A large rect fits where the automatic perspective is off. Its plane fit can put a corner a rounding error outside
+  // the viewport, which must not make the search fail.
+  m2::RectD const kVisibleViewport(0.0, 0.0, 1080.0, 1400.0);
+  m2::RectD const italy = RectFromLatLon(36.6, 6.6, 47.1, 18.5);
+
+  for (bool isAnim : {false, true})
+  {
+    AddEvent<df::ResizeEvent>(1080, 2160);
+    AddEvent<df::SetVisibleViewportEvent>(kVisibleViewport);
+    SetRect(RectFromLatLon(41.885, 12.488, 41.892, 12.495));
+    AddEvent<df::SetAutoPerspectiveEvent>(true);
+    ProcessNow();
+
+    ShowRect(italy, isAnim);
+
+    TEST(!GetScreen().isPerspective(), ());
+    TestRectIsVisible(GetScreen(), italy, kVisibleViewport);
+    TestRectFills(GetScreen(), italy, kVisibleViewport);
+    TestPointIsAt(GetScreen(), italy.Center(), kVisibleViewport.Center());
+  }
+}
+
+UNIT_CLASS_TEST(ShowRectFixture, ShowRect_FitsInTheDrawnPartOfTheVisibleViewport)
+{
+  // Only the top 60 px of the visible viewport are inside the view.
+  m2::RectD const kVisibleViewport(0.0, 2100.0, 1080.0, 3100.0);
+  m2::RectD const kDrawnViewport(0.0, 2100.0, 1080.0, 2160.0);
+  m2::RectD const rect = RectFromLatLon(41.889, 12.490, 41.892, 12.494);
+
+  for (bool isPerspective : {false, true})
+  {
+    for (bool isAnim : {false, true})
+    {
+      AddEvent<df::ResizeEvent>(1080, 2160);
+      AddEvent<df::SetVisibleViewportEvent>(kVisibleViewport);
+      SetRect(RectFromLatLon(41.885, 12.488, 41.892, 12.495));
+      AddEvent<df::SetAutoPerspectiveEvent>(isPerspective);
+      ProcessNow();
+
+      ShowRect(rect, isAnim);
+
+      TestRectIsVisible(GetScreen(), rect, kDrawnViewport);
+      TestRectFills(GetScreen(), rect, kDrawnViewport);
+    }
+  }
+}
+
+UNIT_CLASS_TEST(ShowRectFixture, ShowRect_StaysInsideTheWorldNearThePole)
+{
+  // Centering a rect near the pole in a low visible viewport would move the view beyond the pole, and stopping it there
+  // would leave the rect under what covers the rest of the view: the map zooms in until the rect's center can stay at
+  // the center of the visible viewport.
+  m2::RectD const kVisibleViewport(0.0, 1728.0, 1080.0, 1944.0);
+  m2::RectD const rect = RectFromLatLon(84.99, 12.49, 85.01, 12.51);
+
+  for (bool isAnim : {false, true})
+  {
+    AddEvent<df::ResizeEvent>(1080, 2160);
+    AddEvent<df::SetVisibleViewportEvent>(kVisibleViewport);
+    SetRect(RectFromLatLon(-41.0, 100.0, -40.0, 101.0));
+    ProcessNow();
+
+    ShowRect(rect, isAnim);
+
+    ScreenBase const & screen = GetScreen();
+    TEST(df::CheckBorders(screen), (screen.ClipRect()));
+    m2::PointD const center(mercator::NearestWrapX(rect.Center().x, screen.GetOrg().x), rect.Center().y);
+    TestPointIsAt(screen, center, kVisibleViewport.Center());
+  }
+}
+
+UNIT_CLASS_TEST(ShowRectFixture, ShowRect_RotationKeepsTheScale)
+{
+  // Turning a map that fills the world to north up hits the world's borders in the frames in between. The animation
+  // must still end at the requested scale, or the rect is cut off.
+  m2::RectD const kViewport(0.0, 0.0, 1080.0, 2160.0);
+  m2::RectD const rect = RectFromLatLon(-40.0, -86.4, 40.0, 86.4);
+
+  AddEvent<df::ResizeEvent>(1080, 2160);
+  AddEvent<df::SetVisibleViewportEvent>(kViewport);
+  SetAnyRect(m2::AnyRectD(m2::PointD::Zero(), ang::AngleD(math::pi / 2), m2::RectD(-86.4, -172.8, 86.4, 172.8)));
+  ProcessNow();
+
+  ShowRect(rect, true /* isAnim */);
+
+  TEST(AlmostEqualAbs(GetScreen().GetAngle(), 0.0, 1e-6), (GetScreen().GetAngle()));
+  TestRectIsVisible(GetScreen(), rect, kViewport);
+  TestRectFills(GetScreen(), rect, kViewport);
+}
+
 UNIT_TEST(MoveDurationGrowsWithTheDistance)
 {
   m2::RectD const viewport(0.0, 0.0, 800.0, kViewportSide);
@@ -1587,8 +1858,8 @@ public:
 
   void SetRect(m2::RectD const & r)
   {
-    m_stream.AddEvent(make_unique_dp<df::SetRectEvent>(r, false /* rotate */, -1, false /* isAnim */,
-                                                       false /* useVisibleViewport */));
+    m_stream.AddEvent(
+        make_unique_dp<df::SetRectEvent>(r, false /* rotate */, false /* isAnim */, false /* useVisibleViewport */));
   }
 
   void AddResizeEvent(uint32_t w, uint32_t h) { m_stream.AddEvent(make_unique_dp<df::ResizeEvent>(w, h)); }
