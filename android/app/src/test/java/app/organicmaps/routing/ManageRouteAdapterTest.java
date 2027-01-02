@@ -81,6 +81,31 @@ public class ManageRouteAdapterTest
   }
 
   @Test
+  public void reusedPointClearsRedundantRoles()
+  {
+    final Context context = trackContext();
+    when(context.getString(R.string.choose_start_location)).thenReturn("Start point");
+    when(context.getString(R.string.choose_destination)).thenReturn("Destination");
+    final ManageRouteAdapter adapter = adapter(context, mock(ManageRouteAdapter.ManageRouteListener.class));
+    final ManageRouteAdapter.ManageRouteViewHolder row = holder();
+    try (MockedStatic<ThemeUtils> theme = mockStatic(ThemeUtils.class);
+         MockedStatic<AppCompatResources> drawables = mockStatic(AppCompatResources.class))
+    {
+      adapter.setTrackPoints(track("", false));
+      adapter.onBindViewHolder(row, 1);
+      adapter.onBindViewHolder(row, 0);
+      adapter.setRoutePoints(new RouteMarkData[] {point("Destination", RouteMarkType.Finish, 0)});
+      adapter.onBindViewHolder(row, 0);
+      adapter.onBindViewHolder(row, 1);
+    }
+
+    final InOrder labels = inOrder(row.mImageViewIcon);
+    labels.verify(row.mImageViewIcon).setContentDescription(null);
+    labels.verify(row.mImageViewIcon).setContentDescription("Start point");
+    labels.verify(row.mImageViewIcon, times(2)).setContentDescription(null);
+  }
+
+  @Test
   public void trackPlanHasThreeFixedRows()
   {
     final ManageRouteAdapter adapter = adapter(trackContext(), mock(ManageRouteAdapter.ManageRouteListener.class));
@@ -203,12 +228,7 @@ public class ManageRouteAdapterTest
           spy(new ManageRouteAdapter(mock(Context.class), points, mock(ManageRouteAdapter.ManageRouteListener.class)));
       doNothing().when(adapter).notifyItemMoved(anyInt(), anyInt());
 
-      final RecyclerView.ViewHolder source = mock(RecyclerView.ViewHolder.class);
-      final RecyclerView.ViewHolder target = mock(RecyclerView.ViewHolder.class);
-      when(source.getBindingAdapterPosition()).thenReturn(move[0]);
-      when(target.getBindingAdapterPosition()).thenReturn(move[1]);
-      adapter.moveRoutePoint(source, target);
-
+      adapter.moveRoutePoint(move[0], move[1]);
       assertEquals(orders.get(caseIndex), adapter.getRoutePoints().stream().map(p -> p.mTitle).toList());
       assertEquals(RouteMarkType.Start, adapter.getRoutePoints().get(0).mPointType);
       assertEquals(RouteMarkType.Finish, adapter.getRoutePoints().get(3).mPointType);

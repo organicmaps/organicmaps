@@ -106,6 +106,17 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
     if (!isReordering() && viewHolder.getBindingAdapterPosition() != RecyclerView.NO_POSITION)
       mTouchHelper.startDrag(viewHolder);
   }
+
+  @Override
+  public boolean movePoint(int from, int to)
+  {
+    if (isReordering() || !RoutingController.get().isPlanning())
+      return false;
+    mManageRouteAdapter.moveRoutePoint(from, to);
+    onRouteOrderChanged(new ArrayList<>(mManageRouteAdapter.getRoutePoints()));
+    return true;
+  }
+
   @Override
   public void onRoutePointDeleted(RecyclerView.ViewHolder viewHolder)
   {
@@ -132,13 +143,9 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
     {
       return;
     }
-    RouteMarkType type = (position == 0)                      ? RouteMarkType.Start
-                       : (position == routePoints.size() - 1) ? RouteMarkType.Finish
-                                                              : RouteMarkType.Intermediate;
-
-    RouteMarkData point = routePoints.get(position);
-    RoutingController.get().waitForPoiReplacement(type,
-                                                  type == RouteMarkType.Intermediate ? point.mIntermediateIndex : 0);
+    final RouteMarkData point = routePoints.get(position);
+    RoutingController.get().waitForPoiReplacement(
+        point.mPointType, point.mPointType == RouteMarkType.Intermediate ? point.mIntermediateIndex : 0);
     mCallback.onOpenRouteSearch();
   }
 
@@ -219,7 +226,7 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
     public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder,
                           @NonNull RecyclerView.ViewHolder target)
     {
-      mManageRouteAdapter.moveRoutePoint(viewHolder, target);
+      mManageRouteAdapter.moveRoutePoint(viewHolder.getBindingAdapterPosition(), target.getBindingAdapterPosition());
       return true;
     }
 

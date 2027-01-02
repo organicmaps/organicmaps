@@ -1,6 +1,7 @@
 package app.organicmaps.routing;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -104,6 +105,21 @@ public class ManageRouteControllerTest
       assertTrue(drag.onMove(recycler, source, pointHolder(1)));
       doReturn(1).when(source).getBindingAdapterPosition();
       return source;
+    }
+  }
+
+  @Test
+  public void singleStepMoveCommitsImmediatelyUnlessDragging() throws ReflectiveOperationException
+  {
+    final DragFixture fixture = new DragFixture();
+    try (MockedStatic<RoutingController> singleton = mockStatic(RoutingController.class))
+    {
+      singleton.when(RoutingController::get).thenReturn(fixture.routing);
+      assertTrue(fixture.controller.movePoint(0, 1));
+      assertEquals("Intermediate", fixture.adapter.getRoutePoints().get(0).mTitle);
+      verify(fixture.controller).onRouteOrderChanged(fixture.adapter.getRoutePoints());
+      fixture.drag.onSelectedChanged(fixture.pointHolder(1), ItemTouchHelper.ACTION_STATE_DRAG);
+      assertFalse(fixture.controller.movePoint(1, 0));
     }
   }
 
