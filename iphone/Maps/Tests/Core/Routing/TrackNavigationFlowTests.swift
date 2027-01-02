@@ -773,6 +773,8 @@ final class TrackNavigationFlowTests: XCTestCase {
     func updateElevationActivePoint(_ distance: Double?) {
       model?.routeElevationActivePointDistance = distance
     }
+
+    func resetNavigationSearch() {}
   }
 
   private final class MockTrackInfo: MWMFollowedTrackInfo {

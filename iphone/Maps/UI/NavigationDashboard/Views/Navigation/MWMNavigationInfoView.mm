@@ -183,6 +183,7 @@ CGFloat ScaledTurnsWidth()
 - (IBAction)searchButtonTouchUpInside:(MWMButton *)sender
 {
   auto const body = ^(NavigationSearchState state) {
+    [self.searchManager close];
     NSString * text = [kSearchButtonRequest.at(state) stringByAppendingString:@" "];
     NSString * locale = [[AppInfo sharedInfo] languageId];
     // Category request from navigation search wheel.

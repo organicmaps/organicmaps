@@ -598,6 +598,11 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
     elevationProfileViewController?.presenter?.updateActivePointDistance(distance ?? 0)
   }
 
+  func resetNavigationSearch() {
+    guard navigationInfoView.searchState != .minimizedNormal else { return }
+    navigationInfoView.setSearchState(.minimizedNormal, animated: true)
+  }
+
   func render(_ viewModel: NavigationDashboard.ViewModel) {
     let isFollowTrackPlanning = viewModel.planningMode == .navigateTrack
     settingsButton.isHidden = isFollowTrackPlanning
@@ -617,9 +622,6 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
 
     case .navigation:
       navigationInfoView.onNavigationInfoUpdated(viewModel.entity)
-      if let navigationSearchState = viewModel.navigationSearchState {
-        navigationInfoView.setSearchState(navigationSearchState, animated: true)
-      }
       navigationControlView.isVisible = true
       navigationControlView.onNavigationInfoUpdated(viewModel.entity)
       navigationControlView.setTrackRecordingState(viewModel.trackRecordingState)

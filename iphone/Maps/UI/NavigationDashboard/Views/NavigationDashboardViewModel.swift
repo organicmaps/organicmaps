@@ -22,7 +22,6 @@ enum NavigationDashboard {
 
     var latestVisiblePresentationStep: NavigationDashboardModalPresentationStep
     var progress: CGFloat
-    var navigationSearchState: NavigationSearchState?
     var canSaveRouteAsTrack: Bool
     var errorMessage: String?
   }
@@ -49,7 +48,6 @@ extension NavigationDashboard.ViewModel {
       presentationStep: .hidden,
       latestVisiblePresentationStep: .compact,
       progress: 0,
-      navigationSearchState: nil,
       canSaveRouteAsTrack: false,
       errorMessage: nil
     )

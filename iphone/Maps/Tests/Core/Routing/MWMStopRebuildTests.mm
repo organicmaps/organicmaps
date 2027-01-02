@@ -4,16 +4,25 @@
 #import "MWMFrameworkObservers.h"
 #import "MWMLocationManager.h"
 #import "MWMMapViewControlsManager.h"
+#import "MWMNavigationDashboardManager+Entity.h"
 #import "MWMNavigationDashboardManager.h"
+#import "MWMNavigationInfoView.h"
 #import "MWMRouter.h"
 #import "MWMRoutingManager.h"
+#import "MWMSearch.h"
 #import "MapViewController.h"
 
 #import <objc/runtime.h>
 
 #include <CoreApi/Framework.h>
 
+#include "map/search_api.hpp"
+#include "map/search_mark.hpp"
+
+#include "routing/following_info.hpp"
 #include "routing/ruler_router.hpp"
+
+#include "search/result.hpp"
 
 #include "platform/settings.hpp"
 
@@ -25,6 +34,39 @@
 - (void)open;
 - (void)close;
 @end
+
+@protocol NavigationSearchSheetTesting
+@property(nonatomic, readonly) UIViewController * viewController;
+- (void)startSearchingWithIsRouting:(BOOL)isRouting;
+- (void)setMapIsDragging;
+- (void)close;
+@end
+
+@interface MWMSearch (Tests)
++ (MWMSearch *)manager;
+- (void)publishEverywhereResults:(search::Results)results;
+@end
+
+namespace
+{
+UIView * FindView(UIView * root, BOOL (^matches)(UIView *))
+{
+  if (matches(root))
+    return root;
+  for (UIView * subview in root.subviews.reverseObjectEnumerator)
+    if (auto * match = FindView(subview, matches))
+      return match;
+  return nil;
+}
+
+MWMNavigationInfoView * FindNavigationInfoView(UIView * view)
+{
+  return (MWMNavigationInfoView *)FindView(view, ^BOOL(UIView * candidate) {
+    return [candidate isKindOfClass:MWMNavigationInfoView.class] &&
+           ((MWMNavigationInfoView *)candidate).state == MWMNavigationInfoViewStateNavigation;
+  });
+}
+}  // namespace
 
 @interface MWMStopRebuildTests : XCTestCase <MWMFrameworkRouteBuilderObserver>
 {
@@ -269,7 +311,16 @@
 - (void)testMapResetOfAPreviewKeepsTheBookmarksOpen
 {
   UINavigationController * navigation = MapViewController.sharedController.navigationController;
+  // UIKit can ignore a stack replacement during another transition.
+  NSPredicate * idle = [NSPredicate predicateWithBlock:^BOOL(UINavigationController * controller, NSDictionary *) {
+    return controller.transitionCoordinator == nil;
+  }];
+  XCTestExpectation * transitionFinished = [self expectationForPredicate:idle
+                                                     evaluatedWithObject:navigation
+                                                                 handler:nil];
+  [self waitForExpectations:@[transitionFinished] timeout:5];
   [navigation setViewControllers:@[MapViewController.sharedController, [MWMViewController new]] animated:NO];
+  XCTAssertEqual(navigation.viewControllers.count, 2U);
   [self waitForRouteResult:routing::RouterResultCode::Cancelled
                      after:^{ GetFramework().GetRoutingManager().ResetRoutingSession(); }];
   XCTAssertEqual(navigation.viewControllers.count, 2U);
@@ -364,6 +415,173 @@
   [self waitForRouteReadyAfter:^{ [MWMRouter rebuildWithBestRouter:YES]; }];
   XCTAssertTrue(MWMRouter.isOnRoute);
   XCTAssertEqual(MWMNavigationDashboardManager.sharedManager.state, MWMNavigationDashboardStateNavigation);
+}
+
+- (id<NavigationSearchSheetTesting>)prepareNavigationSearch
+{
+  self.continueAfterFailure = NO;
+  id<NavigationSearchSheetTesting> sheet = (id)MapViewController.sharedController.searchManager;
+  SearchMode const previousMode = MWMSearch.searchMode;
+  auto const previousViewport = GetFramework().GetCurrentViewport();
+  [MWMSearch clear];
+  [self addTeardownBlock:^{
+    [sheet close];
+    [MWMSearch clear];
+    [MWMSearch setSearchMode:previousMode];
+    GetFramework().GetSearchAPI().OnViewportChanged(previousViewport);
+  }];
+  return sheet;
+}
+
+- (void)updateVehicleFollowingInfo
+{
+  routing::FollowingInfo followingInfo;
+  followingInfo.m_distToTarget = platform::Distance::CreateFormatted(1000);
+  [MWMNavigationDashboardManager.sharedManager updateFollowingInfo:followingInfo
+                                                       routePoints:MWMRouter.points
+                                                              type:MWMRouterTypeVehicle];
+}
+
+- (void)testCategorySearchSurvivesNavigationUpdatesAfterClosingOrdinarySearch
+{
+  id<NavigationSearchSheetTesting> sheet = [self prepareNavigationSearch];
+  [sheet startSearchingWithIsRouting:NO];
+  [sheet close];
+  [self startNavigation];
+  auto * info = FindNavigationInfoView(MapViewController.sharedController.view);
+  XCTAssertNotNil(info);
+
+  auto & framework = GetFramework();
+  auto & search = framework.GetSearchAPI();
+  auto & bookmarks = framework.GetBookmarkManager();
+  auto const markCount = [&] { return bookmarks.GetUserMarkIds(UserMark::Type::SEARCH).size(); };
+  search.OnViewportChanged({0, 0, 2, 2});
+
+  UIButton * mainButton = [info valueForKey:@"searchMainButton"];
+  [mainButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+  for (NSString * outlet in @[@"searchParkingButton", @"searchGasButton"])
+  {
+    XCTAssertEqual(info.searchState, NavigationSearchStateMaximized, @"%@", outlet);
+    UIButton * category = [info valueForKey:outlet];
+    [category sendActionsForControlEvents:UIControlEventTouchUpInside];
+    auto const selected = [outlet isEqualToString:@"searchParkingButton"] ? NavigationSearchStateMinimizedParking
+                                                                          : NavigationSearchStateMinimizedGas;
+    XCTAssertEqual(info.searchState, selected);
+    XCTAssertEqual(MWMSearch.searchMode, SearchModeViewport);
+    XCTAssertTrue(search.IsViewportSearchActive());
+    NSString * query = MWMSearch.query;
+    XCTAssertGreaterThan(query.length, 0U);
+    // Seed a viewport result without relying on downloaded maps or asynchronous search results.
+    {
+      auto session = bookmarks.GetEditSession();
+      session.CreateUserMark<SearchMarkPoint>({1, 1});
+    }
+
+    [self updateVehicleFollowingInfo];
+    XCTAssertEqual(info.searchState, selected, @"%@ after new following info", outlet);
+
+    search.OnViewportChanged({0.5, 0.5, 2.5, 2.5});
+    [MWMNavigationDashboardManager updateNavigationInfoAvailableArea:CGRectOffset(info.availableArea, 0, 1)];
+    XCTAssertEqual(info.searchState, selected, @"%@ after viewport and layout updates", outlet);
+    XCTAssertEqualObjects(MWMSearch.query, query);
+    XCTAssertTrue(search.IsViewportSearchActive());
+    XCTAssertEqual(markCount(), 1U);
+
+    [mainButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+    XCTAssertEqual(info.searchState, NavigationSearchStateMinimizedNormal, @"%@", outlet);
+    XCTAssertEqual(MWMSearch.query.length, 0U);
+    XCTAssertFalse(search.IsViewportSearchActive());
+    XCTAssertEqual(markCount(), 0U);
+
+    [mainButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+    XCTAssertEqual(info.searchState, NavigationSearchStateMaximized);
+    // Start the next category from the same viewport.
+    search.OnViewportChanged({0, 0, 2, 2});
+  }
+
+  [MWMNavigationDashboardManager updateNavigationInfoAvailableArea:CGRectOffset(info.availableArea, 0, 1)];
+  XCTAssertEqual(info.searchState, NavigationSearchStateMaximized, @"After updating the expanded menu layout");
+
+  UIButton * parkingButton = [info valueForKey:@"searchParkingButton"];
+  [parkingButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+  [sheet startSearchingWithIsRouting:YES];
+  XCTAssertEqual(info.searchState, NavigationSearchStateMinimizedNormal, @"When ordinary search opens");
+  [sheet close];
+  XCTAssertEqual(MWMSearch.query.length, 0U);
+  XCTAssertFalse(search.IsViewportSearchActive());
+
+  [mainButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+  [parkingButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+  XCTAssertTrue(search.IsViewportSearchActive());
+  [(id<RouteNavigationControlsDelegate>)MWMNavigationDashboardManager.sharedManager stopRoutingButtonDidTap];
+  XCTAssertEqual(MWMNavigationDashboardManager.sharedManager.state, MWMNavigationDashboardStateClosed);
+  XCTAssertEqual(MWMSearch.query.length, 0U);
+  XCTAssertFalse(search.IsViewportSearchActive());
+}
+
+- (void)testSelectingNavigationCategoryReplacesAnOpenSearchSheet
+{
+  id<NavigationSearchSheetTesting> sheet = [self prepareNavigationSearch];
+  GetFramework().GetSearchAPI().OnViewportChanged({0, 0, 2, 2});
+  [self startNavigation];
+  auto * info = FindNavigationInfoView(MapViewController.sharedController.view);
+  XCTAssertNotNil(info);
+  UIButton * mainButton = [info valueForKey:@"searchMainButton"];
+  UIButton * parkingButton = [info valueForKey:@"searchParkingButton"];
+  [mainButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+  [mainButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+
+  UIViewController * oldSheet = sheet.viewController;
+  XCTAssertNotNil(oldSheet);
+  UISearchBar * searchBar = (UISearchBar *)FindView(
+      oldSheet.view, ^BOOL(UIView * candidate) { return [candidate isKindOfClass:UISearchBar.class]; });
+  XCTAssertNotNil(searchBar);
+  searchBar.text = @"bakery";
+  [searchBar.delegate searchBar:searchBar textDidChange:searchBar.text];
+  [sheet setMapIsDragging];
+  XCTAssertEqualObjects(MWMSearch.query, @"bakery");
+
+  // Populate the results sheet without depending on downloaded maps or worker timing.
+  search::Result pin({1, 1}, "Bakery");
+  pin.SetType(search::Result::Type::Postcode);
+  search::Results results;
+  results.AddResultNoChecks(std::move(pin));
+  [[MWMSearch manager] publishEverywhereResults:std::move(results)];
+  UITableView * table = (UITableView *)FindView(oldSheet.view, ^BOOL(UIView * candidate) {
+    return [candidate isKindOfClass:UITableView.class] && ((UITableView *)candidate).dataSource == (id)oldSheet;
+  });
+  XCTAssertNotNil(table);
+  XCTAssertEqual([table numberOfRowsInSection:0], 1);
+  XCTAssertEqual(MWMSearch.resultsCount, 1U);
+
+  [mainButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+  [parkingButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+  XCTAssertNil(sheet.viewController);
+  XCTAssertEqual(info.searchState, NavigationSearchStateMinimizedParking);
+  XCTAssertTrue(GetFramework().GetSearchAPI().IsViewportSearchActive());
+  XCTAssertEqual(MWMSearch.resultsCount, 0U);
+  XCTAssertNotEqualObjects(MWMSearch.query, @"bakery");
+
+  NSPredicate * detached = [NSPredicate predicateWithBlock:^BOOL(UIViewController * controller, NSDictionary *) {
+    return controller.parentViewController == nil;
+  }];
+  XCTestExpectation * sheetClosed = [self expectationForPredicate:detached evaluatedWithObject:oldSheet handler:nil];
+  [self waitForExpectations:@[sheetClosed] timeout:5];
+
+  [self updateVehicleFollowingInfo];
+  XCTAssertEqual(info.searchState, NavigationSearchStateMinimizedParking);
+  [mainButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+  XCTAssertEqual(info.searchState, NavigationSearchStateMinimizedNormal);
+  XCTAssertEqual(MWMSearch.query.length, 0U);
+  [mainButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+  [mainButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+  UIViewController * newSheet = sheet.viewController;
+  XCTAssertNotNil(newSheet);
+  XCTAssertNotEqual(newSheet, oldSheet);
+  UISearchBar * freshSearchBar = (UISearchBar *)FindView(
+      newSheet.view, ^BOOL(UIView * candidate) { return [candidate isKindOfClass:UISearchBar.class]; });
+  XCTAssertNotNil(freshSearchBar);
+  XCTAssertEqual(freshSearchBar.text.length, 0U);
 }
 
 @end
