@@ -95,6 +95,15 @@ UNIT_TEST(EditorConfig_TypeDescription)
     TEST(desc.IsNameEditable(), ());
     TEST_EQUAL(desc.GetEditableFields(), Fields{}, ());
   }
+  // Specific types should not inherit the fields of the generic tourism-information.
+  for (auto const * type : {"tourism-information-board", "tourism-information-guidepost"})
+  {
+    editor::TypeAggregatedDescription desc;
+    TEST(config.GetTypeDescription({type}, desc), (type));
+    TEST(desc.IsNameEditable(), (type));
+    TEST(!desc.IsAddressEditable(), (type));
+    TEST_EQUAL(desc.GetEditableFields(), Fields{}, (type));
+  }
   // TODO(mgsergio): Test case with priority="high" when there is one on editor.config.
 }
 
@@ -105,6 +114,9 @@ UNIT_TEST(EditorConfig_GetTypesThatCanBeAdded)
   auto const types = config.GetTypesThatCanBeAdded();
   // A sample addable type.
   TEST(find(begin(types), end(types), "amenity-cafe") != end(types), ());
+  // Sample 3-arity types.
+  TEST(find(begin(types), end(types), "tourism-information-board") != end(types), ());
+  TEST(find(begin(types), end(types), "tourism-information-guidepost") != end(types), ());
   // A sample line type.
   TEST(find(begin(types), end(types), "highway-primary") == end(types), ());
   // A sample type marked as can_add="no".

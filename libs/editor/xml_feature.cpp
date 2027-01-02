@@ -90,6 +90,35 @@ void ValidateElement(pugi::xml_node const & nodeOrWay)
   if (!nodeOrWay.attribute(kTimestamp))
     MYTHROW(editor::NoTimestamp, ("Node has no timestamp attribute"));
 }
+
+// Sets OSM tags for 3-arity types, which can't be serialized as a single "k=v" tag.
+// Returns false if the type is not one of the supported complex types.
+bool SetComplexTypeTags(uint32_t type, XMLFeature & toFeature)
+{
+  if (ftypes::IsRecyclingCentreChecker::Instance()(type))
+  {
+    toFeature.SetTagValue("amenity", "recycling");
+    toFeature.SetTagValue("recycling_type", "centre");
+    return true;
+  }
+  if (ftypes::IsRecyclingContainerChecker::Instance()(type))
+  {
+    toFeature.SetTagValue("amenity", "recycling");
+    toFeature.SetTagValue("recycling_type", "container");
+    return true;
+  }
+
+  // tourism-information-board is stored as "tourism=information" + "information=board".
+  string const strType = classif().GetReadableObjectName(type);
+  string_view constexpr kInformationPrefix = "tourism-information-";
+  if (strType.starts_with(kInformationPrefix))
+  {
+    toFeature.SetTagValue("tourism", "information");
+    toFeature.SetTagValue("information", string_view(strType).substr(kInformationPrefix.size()));
+    return true;
+  }
+  return false;
+}
 }  // namespace
 
 XMLFeature::XMLFeature(Type const type)
@@ -741,18 +770,8 @@ XMLFeature ToXML(osm::EditableMapObject const & object, bool serializeType)
       if (ftypes::IsRecyclingTypeChecker::Instance()(type))
         continue;
 
-      if (ftypes::IsRecyclingCentreChecker::Instance()(type))
-      {
-        toFeature.SetTagValue("amenity", "recycling");
-        toFeature.SetTagValue("recycling_type", "centre");
+      if (SetComplexTypeTags(type, toFeature))
         continue;
-      }
-      if (ftypes::IsRecyclingContainerChecker::Instance()(type))
-      {
-        toFeature.SetTagValue("amenity", "recycling");
-        toFeature.SetTagValue("recycling_type", "container");
-        continue;
-      }
 
       string const strType = classif().GetReadableObjectName(type);
       strings::SimpleTokenizer iter(strType, "-");
@@ -794,17 +813,7 @@ XMLFeature TypeToXML(uint32_t type, feature::GeomType geomType, m2::PointD merca
   toFeature.SetCenter(mercator);
 
   // Set Type
-  if (ftypes::IsRecyclingCentreChecker::Instance()(type))
-  {
-    toFeature.SetTagValue("amenity", "recycling");
-    toFeature.SetTagValue("recycling_type", "centre");
-  }
-  else if (ftypes::IsRecyclingContainerChecker::Instance()(type))
-  {
-    toFeature.SetTagValue("amenity", "recycling");
-    toFeature.SetTagValue("recycling_type", "container");
-  }
-  else
+  if (!SetComplexTypeTags(type, toFeature))
   {
     string const strType = classif().GetReadableObjectName(type);
     strings::SimpleTokenizer iter(strType, "-");
