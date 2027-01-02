@@ -25,9 +25,9 @@
     <!-- Settings «Map» category: «Night style» title -->
     <string name="pref_map_style_title">Modo Noturno</string>
     <!-- Generic «Off» string -->
-    <string name="off">Desligar</string>
+    <string name="off">Desativado</string>
     <!-- Generic «On» string -->
-    <string name="on">Em</string>
+    <string name="on">Ativado</string>
     <!-- Generic «Auto» string -->
     <string name="auto">Automotivo</string>
     <!-- Settings «Map» category: «3D buildings» title -->

@@ -13,6 +13,7 @@
 
   <ImageView
     android:id="@+id/bottom_sheet_menu_item_icon"
+    android:importantForAccessibility="no"
     android:layout_width="@dimen/bookmark_icon_size"
     android:layout_height="match_parent"
     android:layout_gravity="center_vertical"

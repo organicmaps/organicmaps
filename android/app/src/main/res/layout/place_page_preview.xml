@@ -233,6 +233,7 @@
 
       <ImageView
         android:id="@+id/item_icon"
+        android:contentDescription="@string/change_color"
         android:layout_width="@dimen/place_page_icon_background_size"
         android:layout_height="@dimen/place_page_icon_background_size"
         android:layout_gravity="center"
@@ -259,6 +260,7 @@
       <ImageView
         android:id="@+id/edit_Bookmark"
         app:tint="?colorAccent"
+        android:contentDescription="@string/edit"
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:paddingHorizontal="@dimen/margin_base"

@@ -12,6 +12,7 @@
     android:id="@+id/iv__place_open_in"
     style="@style/PlacePageMetadataIcon"
     app:srcCompat="@drawable/ic_open_in"
+    android:importantForAccessibility="no"
     app:tint="?colorAccent"/>
 
   <TextView

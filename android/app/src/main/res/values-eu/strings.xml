@@ -526,7 +526,10 @@
     <string name="route_add_destination">Gehitu helmuga</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Gehitu geldialdia</string>
-    <string name="drag_to_reorder">Berrantolatu</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Eraman gora</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Eraman behera</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Hasi saioa OpenStreetMap-en zure mapen aldaketa guztiak automatikoki kargatzeko. Lortu informazio gehiago <a href="https://github.com/organicmaps/organicmaps/issues/6144">hemen</a>.</string>
     <string name="dialog_error_storage_title">Biltegiratze sarbidearen arazoa</string>
@@ -735,7 +738,7 @@
     <string name="translated_om_site_url">https://organicmaps.app/eu/</string>
     <!-- Link to OSM wiki for Editor, Profile and About pages -->
     <string name="osm_wiki_about_url">https://wiki.openstreetmap.org/wiki/About_OpenStreetMap</string>
-    <!-- A number of bookmarks and a number of tracks, separated by comma, like: 1 bookmark, 5 tracks -->
+    <!-- Two related labels separated by a comma, e.g. 1 bookmark, 5 tracks or Download map, Malta. -->
     <string name="comma_separated_pair">%1$s, %2$s</string>
     <!-- App Tip #00 -->
     <string name="app_tip_00">Eskerrik asko gure komunitateak eraikitako mapak erabiltzeagatik!</string>
@@ -855,6 +858,10 @@
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
     <string name="you">Zu</string>
 
+    <!-- SECTION: Qt UI strings -->
+    <!-- Map tool for measuring distance. -->
+    <string name="ruler">Erregela</string>
+
     <!-- SECTION: gps strings -->
     <!-- Editor section title that shows recently used categories (types of objects) when adding a place on the map -->
     <string name="editor_add_select_category_recent_subtitle">Orain dela gutxi erabilitakoa</string>
@@ -876,6 +883,32 @@
     <string name="color_picker_hex_label">sRGB Hex kolorea #</string>
     <!-- Tab label for the grid color picker mode -->
     <string name="color_picker_grid">Sarea</string>
+    <!-- Screen reader label of the maneuver arrow: going straight. -->
+    <string name="wear_turn_straight">Zuzen jarraitu</string>
+    <!-- Screen reader label of the maneuver arrow: a right turn. -->
+    <string name="wear_turn_right">Biratu eskuinera</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp right turn. -->
+    <string name="wear_turn_sharp_right">Eman bira itxia eskuinera</string>
+    <!-- Screen reader label of the maneuver arrow: a slight right turn. -->
+    <string name="wear_turn_slight_right">Mantendu eskuinean</string>
+    <!-- Screen reader label of the maneuver arrow: a left turn. -->
+    <string name="wear_turn_left">Biratu ezkerrera</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp left turn. -->
+    <string name="wear_turn_sharp_left">Eman bira itxia ezkerrera</string>
+    <!-- Screen reader label of the maneuver arrow: a slight left turn. -->
+    <string name="wear_turn_slight_left">Mantendu ezkerrean</string>
+    <!-- Screen reader label of the maneuver arrow: a U-turn. -->
+    <string name="wear_turn_u_turn">Norabidea aldatu</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout with an unknown exit number. -->
+    <string name="wear_turn_roundabout">Sartu biribilgunera</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout, %d is the exit number. -->
+    <string name="wear_turn_roundabout_exit">Biribilgunea, %d. irteera</string>
+    <!-- Screen reader label of the maneuver arrow: the destination. -->
+    <string name="wear_turn_destination">Helmuga</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the left. -->
+    <string name="wear_turn_exit_left">Irteera ezkerrera</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the right. -->
+    <string name="wear_turn_exit_right">Irteera eskuinera</string>
     <!-- Accessibility label for the voice-search mic button in the search bar -->
     <string name="voice_search">Ahots-bilaketa</string>
     <!-- Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair -->
@@ -902,6 +935,10 @@
     <string name="track_recording_finish">Amaitu</string>
     <!-- Accessibility label for the button that reverses the complete planned route, including intermediate stops. -->
     <string name="reverse_route">Ibilbidea alderantzikatu</string>
+    <!-- Elevation above sea level on the chart and in the OpenStreetMap editor. -->
+    <string name="elevation">Altitudea</string>
+    <!-- Apartment numbers served by a building entrance or entered in the address editor. -->
+    <string name="apartment_numbers">Etxebizitza-zenbakiak</string>
     <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
     <string name="transit_details_title">Bidaiaren xehetasunak</string>
     <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->

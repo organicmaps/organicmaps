@@ -260,12 +260,12 @@
 <message id="off">
 <extracomment>Generic «Off» string</extracomment>
 <source>Off</source>
-<translation>Itfi</translation>
+<translation>Mitfi</translation>
 </message>
 <message id="on">
 <extracomment>Generic «On» string</extracomment>
 <source>On</source>
-<translation>Ixgħel</translation>
+<translation>Mixgħul</translation>
 </message>
 <message id="pref_bg_tiles_title">
 <extracomment>Settings: title of the satellite imagery (custom raster tiles) screen</extracomment>
@@ -951,8 +951,9 @@
 <translation>Select mode and use RMB to define selection box</translation>
 </message>
 <message id="ruler">
+<extracomment>Map tool for measuring distance.</extracomment>
 <source>Ruler</source>
-<translation>Ruler</translation>
+<translation>Riga</translation>
 </message>
 <message id="ruler_mouse_shortcuts_tooltip">
 <source>Check this button and use ALT + LMB to set points</source>
@@ -1224,14 +1225,14 @@
 <translation>Internet access</translation>
 </message>
 <message id="elevation">
-<extracomment>Elevation above sea level field in the OpenStreetMap editor.</extracomment>
+<extracomment>Elevation above sea level on the chart and in the OpenStreetMap editor.</extracomment>
 <source>Elevation</source>
-<translation>Elevation</translation>
+<translation>Altitudni</translation>
 </message>
 <message id="apartment_numbers">
-<extracomment>Apartment numbers field in the OpenStreetMap address editor.</extracomment>
+<extracomment>Apartment numbers served by a building entrance or entered in the address editor.</extracomment>
 <source>Apartment numbers</source>
-<translation>Apartment numbers</translation>
+<translation>Numri tal-appartamenti</translation>
 </message>
 <message id="height">
 <extracomment>Object height field in the OpenStreetMap editor.</extracomment>

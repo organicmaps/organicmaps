@@ -19,8 +19,6 @@ import app.organicmaps.util.Utils;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetFragment;
 import app.organicmaps.widget.recycler.SpanningLinearLayoutManager;
 import com.google.android.material.button.MaterialButton;
-import java.util.ArrayList;
-import java.util.List;
 
 public class ToggleMapLayerFragment extends Fragment
 {
@@ -51,31 +49,18 @@ public class ToggleMapLayerFragment extends Fragment
     RecyclerView.LayoutManager layoutManager =
         new SpanningLinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false);
     recycler.setLayoutManager(layoutManager);
-    mAdapter = new LayersAdapter(getLayersItems());
+    mAdapter = new LayersAdapter(LayersUtils.getAvailableLayers(), this::onItemClick);
     recycler.setAdapter(mAdapter);
     recycler.setNestedScrollingEnabled(false);
   }
 
-  private List<LayerBottomSheetItem> getLayersItems()
+  private void onItemClick(@NonNull View v, @NonNull Mode mode)
   {
-    List<Mode> availableLayers = LayersUtils.getAvailableLayers();
-    List<LayerBottomSheetItem> items = new ArrayList<>();
-    for (Mode layer : availableLayers)
-    {
-      items.add(LayerBottomSheetItem.create(requireContext(), layer, this::onItemClick));
-    }
-    return items;
-  }
-
-  private void onItemClick(@NonNull View v, @NonNull LayerBottomSheetItem item)
-  {
-    Mode mode = item.getMode();
     Context context = v.getContext();
     SharedPropertiesUtils.setLayerMarkerShownForLayerMode(mode);
     mode.setEnabled(context, !mode.isEnabled(context));
-    // TODO: dirty hack :(
     if (mode == Mode.OUTDOORS)
-      ThemeSwitcher.INSTANCE.synchronizeMapStyle(v.getContext(), true);
+      ThemeSwitcher.INSTANCE.synchronizeMapStyle(context, true);
     mAdapter.notifyDataSetChanged();
     mMapButtonsController.updateLayerButton();
     if (mode == Mode.ISOLINES && MwmApplication.from(context).getIsolinesManager().shouldShowNotification())

@@ -34,6 +34,7 @@
         android:layout_gravity="start|bottom"
         android:background="@android:color/transparent"
         android:clickable="true"
+        android:focusable="true"
         android:gravity="start|top"
         android:text="@string/category_desc_more"
         android:textColor="?attr/colorAccent"

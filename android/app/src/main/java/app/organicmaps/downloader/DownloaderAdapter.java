@@ -16,6 +16,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.MwmActivity;
@@ -404,21 +405,19 @@ class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolde
     {
       mStatusIcon = new DownloaderStatusIcon(frame.findViewById(R.id.downloader_status_frame)) {
         @Override
-        protected int selectIcon(CountryItem country)
+        protected CharSequence getActionDescription(@StringRes int action)
         {
-          if (country.status == CountryItem.STATUS_DOWNLOADABLE || country.status == CountryItem.STATUS_PARTLY)
-          {
-            return (country.isExpandable() ? (mMyMapsMode ? R.attr.status_folder_done : R.attr.status_folder)
-                                           : R.attr.status_downloadable);
-          }
-
-          return super.selectIcon(country);
+          return mActivity.getString(R.string.comma_separated_pair, super.getActionDescription(action), mItem.name);
         }
 
         @Override
         protected void updateIcon(CountryItem country)
         {
-          super.updateIcon(country);
+          if (country.isExpandable()
+              && (country.status == CountryItem.STATUS_DOWNLOADABLE || country.status == CountryItem.STATUS_PARTLY))
+            setIcon(mMyMapsMode ? R.attr.status_folder_done : R.attr.status_folder, R.string.search_select_map);
+          else
+            super.updateIcon(country);
           mIcon.setFocusable(country.isExpandable() && country.status != CountryItem.STATUS_DONE);
         }
       }.setOnIconClickListener(v -> processClick(true)).setOnCancelClickListener(v -> {
@@ -447,6 +446,9 @@ class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolde
     @Override
     void bind(CountryItem item)
     {
+      if (mItem != item)
+        mStatusIcon.setCancelDescription(
+            mActivity.getString(R.string.comma_separated_pair, mActivity.getText(R.string.cancel), item.name));
       super.bind(item);
 
       String found = null;

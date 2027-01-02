@@ -17,7 +17,6 @@ import com.github.mikephil.charting.highlight.Highlight;
 import com.github.mikephil.charting.listener.OnChartValueSelectedListener;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 public class RouteElevationChartController
@@ -36,8 +35,6 @@ public class RouteElevationChartController
   // The exact distances of the chart points, or null without data.
   @Nullable
   private double[] mDistances;
-  @NonNull
-  private List<Entry> mEntries = Collections.emptyList();
   // The exact distance of the last select(): the chart highlight keeps only its float.
   private double mSelectedDistance = Double.NaN;
 
@@ -124,13 +121,9 @@ public class RouteElevationChartController
   {
     if (mChart == null)
       return;
-    // Only a shown chart is selected, and it is shown with data only.
-    Assert.debug(!mEntries.isEmpty(), "Selecting on an elevation chart without data");
+    Assert.debug(!mChart.isEmpty(), "Selecting on an elevation chart without data");
     mSelectedDistance = distanceMeters;
-    final float x = (float) distanceMeters;
-    final Entry entry = FollowedSection.entryAt(mChart.getData(), x);
-    mChart.highlightValue(
-        entry == null ? ElevationChartUtils.highlightAt(mEntries, x) : new Highlight(x, entry.getY(), 0), false);
+    mChart.highlightValue(mChart.highlightAt((float) distanceMeters), false);
   }
 
   public void setData(@Nullable RouteAltitudeData data)
@@ -151,7 +144,6 @@ public class RouteElevationChartController
 
     if (data == null || data.getSize() == 0)
     {
-      mEntries = Collections.emptyList();
       mChart.clear();
       if (mMaxAltitude != null)
         mMaxAltitude.setText("");
@@ -170,7 +162,6 @@ public class RouteElevationChartController
       chartMin = Math.min(chartMin, altitude);
       chartMax = Math.max(chartMax, altitude);
     }
-    mEntries = values;
 
     // The full chart also shows elevations outside the followed section.
     ElevationChartUtils.configureYAxisBounds(mChart, chartMin, chartMax);

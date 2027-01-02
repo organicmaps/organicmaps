@@ -38,9 +38,9 @@
     <!-- Settings «Map» category: «Night style» title -->
     <string name="pref_map_style_title">Ночной режим</string>
     <!-- Generic «Off» string -->
-    <string name="off">Выключен</string>
+    <string name="off">Выключено</string>
     <!-- Generic «On» string -->
-    <string name="on">Включен</string>
+    <string name="on">Включено</string>
     <!-- Generic «Auto» string -->
     <string name="auto">Автоматически</string>
     <!-- Settings «Map» category: «3D buildings» title -->

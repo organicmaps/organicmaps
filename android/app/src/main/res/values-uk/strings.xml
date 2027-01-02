@@ -526,7 +526,10 @@
     <string name="route_add_destination">Додати пункт призначення</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Додати зупинку</string>
-    <string name="drag_to_reorder">Змінити порядок</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Перемістити вгору</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Перемістити вниз</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Будь ласка увійдіть в акаунт OpenStreetMap.org, щоб автоматично публікувати зміни до мапи. Подробиці за <a href="https://github.com/organicmaps/organicmaps/issues/6144">посиланням</a>.</string>
     <string name="dialog_error_storage_title">Не вдалося отримати доступ до сховища</string>
@@ -744,7 +747,7 @@
     <string name="translated_om_site_url">https://organicmaps.app/uk/</string>
     <!-- Link to OSM wiki for Editor, Profile and About pages -->
     <string name="osm_wiki_about_url">https://wiki.openstreetmap.org/wiki/Uk:Про_проект</string>
-    <!-- A number of bookmarks and a number of tracks, separated by comma, like: 1 bookmark, 5 tracks -->
+    <!-- Two related labels separated by a comma, e.g. 1 bookmark, 5 tracks or Download map, Malta. -->
     <string name="comma_separated_pair">%1$s, %2$s</string>
     <!-- App Tip #00 -->
     <string name="app_tip_00">Дякуємо, що користуєтесь нашими мапами, створеними спільнотою!</string>
@@ -868,6 +871,10 @@
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
     <string name="you">Ви</string>
 
+    <!-- SECTION: Qt UI strings -->
+    <!-- Map tool for measuring distance. -->
+    <string name="ruler">Лінійка</string>
+
     <!-- SECTION: gps strings -->
     <!-- Editor section title that shows recently used categories (types of objects) when adding a place on the map -->
     <string name="editor_add_select_category_recent_subtitle">Нещодавно використані</string>
@@ -889,6 +896,32 @@
     <string name="color_picker_hex_label">Шістнадцятковий колір у форматі sRGB №</string>
     <!-- Tab label for the grid color picker mode -->
     <string name="color_picker_grid">Сітка</string>
+    <!-- Screen reader label of the maneuver arrow: going straight. -->
+    <string name="wear_turn_straight">Рухайтеся прямо</string>
+    <!-- Screen reader label of the maneuver arrow: a right turn. -->
+    <string name="wear_turn_right">Поверніть праворуч</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp right turn. -->
+    <string name="wear_turn_sharp_right">Різко вправо</string>
+    <!-- Screen reader label of the maneuver arrow: a slight right turn. -->
+    <string name="wear_turn_slight_right">Тримайтеся правіше</string>
+    <!-- Screen reader label of the maneuver arrow: a left turn. -->
+    <string name="wear_turn_left">Поверніть ліворуч</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp left turn. -->
+    <string name="wear_turn_sharp_left">Різкий поворот наліво</string>
+    <!-- Screen reader label of the maneuver arrow: a slight left turn. -->
+    <string name="wear_turn_slight_left">Тримайтеся лівіше</string>
+    <!-- Screen reader label of the maneuver arrow: a U-turn. -->
+    <string name="wear_turn_u_turn">Зробіть розворот</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout with an unknown exit number. -->
+    <string name="wear_turn_roundabout">В\'їзд на кільцеву транспортну розв\'язку</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout, %d is the exit number. -->
+    <string name="wear_turn_roundabout_exit">Кільце, з\'їзд %d</string>
+    <!-- Screen reader label of the maneuver arrow: the destination. -->
+    <string name="wear_turn_destination">Пункт призначення</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the left. -->
+    <string name="wear_turn_exit_left">З\'їзд ліворуч</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the right. -->
+    <string name="wear_turn_exit_right">З\'їзд праворуч</string>
     <!-- Accessibility label for the voice-search mic button in the search bar -->
     <string name="voice_search">Голосовий пошук</string>
     <!-- Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair -->
@@ -915,6 +948,10 @@
     <string name="track_recording_finish">Завершити</string>
     <!-- Accessibility label for the button that reverses the complete planned route, including intermediate stops. -->
     <string name="reverse_route">Розвернути маршрут</string>
+    <!-- Elevation above sea level on the chart and in the OpenStreetMap editor. -->
+    <string name="elevation">Висота над рівнем моря</string>
+    <!-- Apartment numbers served by a building entrance or entered in the address editor. -->
+    <string name="apartment_numbers">Номери квартир</string>
     <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
     <string name="transit_details_title">Деталі маршруту</string>
     <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->

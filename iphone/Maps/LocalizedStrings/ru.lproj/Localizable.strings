@@ -220,10 +220,10 @@
 "pref_zoom_title" = "Кнопки «+» и «-» на карте";
 
 /* Generic «Off» string */
-"off" = "Выключен";
+"off" = "Выключено";
 
 /* Generic «On» string */
-"on" = "Включен";
+"on" = "Включено";
 
 /* Generic «Auto» string */
 "auto" = "Автоматически";

@@ -1,9 +1,11 @@
 package app.organicmaps.routing
 
 import android.app.Application
+import android.os.Bundle
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
@@ -13,6 +15,7 @@ import app.organicmaps.sdk.util.Distance
 import app.organicmaps.sdk.util.StringUtils
 import app.organicmaps.widget.placepage.ElevationProfileChart
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -38,6 +41,7 @@ class RouteElevationChartControllerTest {
     private lateinit var chart: ElevationProfileChart
     private lateinit var controller: RouteElevationChartController
     private var deselections = 0
+    private val finished = mutableListOf<Double>()
 
     @Before
     fun showChart() {
@@ -55,9 +59,33 @@ class RouteElevationChartControllerTest {
                     ++deselections
                 }
 
-                override fun onElevationSelectionFinished(distanceMeters: Double) = Unit
+                override fun onElevationSelectionFinished(distanceMeters: Double) {
+                    finished.add(distanceMeters)
+                }
             },
         )
+    }
+
+    private fun setProgress(distance: Float) {
+        val args = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, distance) }
+        assertTrue(
+            chart.performAccessibilityAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, args),
+        )
+    }
+
+    @Test
+    fun accessibilityMovesCommitOnceAndStopAtTheFinish() {
+        controller.setData(profile(0.0, 100.0))
+        controller.select(25.0)
+        assertTrue(chart.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null))
+        assertEquals(30.0, controller.selectedDistance, 0.0)
+        val node = chart.createAccessibilityNodeInfo()
+        assertEquals(30f, node.rangeInfo.current, 0f)
+        assertTrue(checkNotNull(node.stateDescription).contains("30.0"))
+        setProgress(100f)
+        assertFalse(chart.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null))
+        assertEquals(listOf(30.0, 100.0), finished)
+        assertEquals(100.0, controller.selectedDistance, 0.0)
     }
 
     @Test
@@ -115,6 +143,9 @@ class RouteElevationChartControllerTest {
         assertEquals(210f, chart.highlighted.single().y, 0f)
         controller.select(50.0)
         assertEquals(115f, chart.highlighted.single().y, 0f)
+        setProgress(100f)
+        assertEquals(210f, chart.highlighted.single().y, 0f)
+        assertEquals(listOf(100.0), finished)
     }
 
     private fun profile(vararg distances: Double) =

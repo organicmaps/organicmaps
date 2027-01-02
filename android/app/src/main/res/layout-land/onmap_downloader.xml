@@ -69,6 +69,7 @@
           tools:visibility="visible"/>
         <app.organicmaps.widget.WheelProgressView
           android:id="@+id/wheel_downloader_progress"
+          android:contentDescription="@string/cancel"
           android:layout_width="@dimen/downloader_status_size"
           android:layout_height="@dimen/downloader_status_size"
           android:layout_gravity="center"

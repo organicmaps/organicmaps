@@ -38,9 +38,9 @@
     <!-- Settings «Map» category: «Night style» title -->
     <string name="pref_map_style_title">Il-mod ta’ bil-lejl</string>
     <!-- Generic «Off» string -->
-    <string name="off">Itfi</string>
+    <string name="off">Mitfi</string>
     <!-- Generic «On» string -->
-    <string name="on">Ixgħel</string>
+    <string name="on">Mixgħul</string>
     <!-- Generic «Auto» string -->
     <string name="auto">Auto</string>
     <!-- Settings «Map» category: «3D buildings» title -->

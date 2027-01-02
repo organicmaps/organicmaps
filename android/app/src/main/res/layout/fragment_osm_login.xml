@@ -44,6 +44,7 @@
         android:layout_marginBottom="@dimen/margin_base">
         <ImageView
           android:id="@+id/osm_logo"
+          android:importantForAccessibility="no"
           android:layout_width="@dimen/osm_logo"
           android:layout_height="@dimen/osm_logo"
           android:layout_gravity="center"

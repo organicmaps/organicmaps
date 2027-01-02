@@ -52,6 +52,7 @@
             android:layout_height="wrap_content">
             <ImageView
               android:id="@+id/imageView"
+              android:importantForAccessibility="no"
               android:layout_width="@dimen/osm_logo"
               android:layout_height="@dimen/osm_logo"
               android:layout_gravity="center"

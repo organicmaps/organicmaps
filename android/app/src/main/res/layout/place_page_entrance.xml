@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
   android:id="@+id/ll__place_entrance"
-  style="@style/PlacePageItemFrame"
+  style="@style/PlacePageItemFrame.ReadOnly"
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:tools="http://schemas.android.com/tools"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -9,6 +9,7 @@
   tools:visibility="visible">
   <ImageView
     style="@style/PlacePageMetadataIcon"
+    android:contentDescription="@string/apartment_numbers"
     app:srcCompat="@drawable/ic_entrance"/>
 
   <TextView

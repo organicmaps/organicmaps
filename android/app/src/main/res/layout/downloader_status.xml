@@ -8,6 +8,7 @@
   tools:background="#20000FF0">
   <app.organicmaps.widget.WheelProgressView
     android:id="@+id/downloader_progress_wheel"
+    android:contentDescription="@string/cancel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?clickableBackground"
@@ -17,6 +18,7 @@
 
   <ImageView
     android:id="@+id/downloader_status"
+    android:contentDescription="@string/downloader_download_map"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:scaleType="center"

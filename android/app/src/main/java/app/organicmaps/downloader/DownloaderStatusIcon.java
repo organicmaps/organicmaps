@@ -5,6 +5,7 @@ import android.view.View;
 import android.widget.ImageView;
 import androidx.annotation.AttrRes;
 import androidx.annotation.DrawableRes;
+import androidx.annotation.StringRes;
 import app.organicmaps.R;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.util.ThemeUtils;
@@ -38,16 +39,9 @@ public class DownloaderStatusIcon
     return this;
   }
 
-  protected @AttrRes int selectIcon(CountryItem country)
+  void setCancelDescription(String description)
   {
-    return switch (country.status)
-    {
-      case CountryItem.STATUS_DONE -> R.attr.status_done;
-      case CountryItem.STATUS_DOWNLOADABLE, CountryItem.STATUS_PARTLY -> R.attr.status_downloadable;
-      case CountryItem.STATUS_FAILED -> R.attr.status_failed;
-      case CountryItem.STATUS_UPDATABLE -> R.attr.status_updatable;
-      default -> throw new IllegalArgumentException("Inappropriate item status: " + country.status);
-    };
+    mProgress.setContentDescription(description);
   }
 
   private @DrawableRes int resolveIcon(@AttrRes int iconAttr)
@@ -62,14 +56,28 @@ public class DownloaderStatusIcon
     return res;
   }
 
+  protected CharSequence getActionDescription(@StringRes int action)
+  {
+    return mIcon.getContext().getText(action);
+  }
+
+  protected void setIcon(@AttrRes int icon, @StringRes int action)
+  {
+    mIcon.setImageResource(resolveIcon(icon));
+    mIcon.setContentDescription(getActionDescription(action));
+  }
+
   protected void updateIcon(CountryItem country)
   {
-    @AttrRes
-    int iconAttr = selectIcon(country);
-    @DrawableRes
-    int icon = resolveIcon(iconAttr);
-
-    mIcon.setImageResource(icon);
+    switch (country.status)
+    {
+    case CountryItem.STATUS_DONE -> setIcon(R.attr.status_done, R.string.menu);
+    case CountryItem.STATUS_DOWNLOADABLE, CountryItem.STATUS_PARTLY ->
+      setIcon(R.attr.status_downloadable, R.string.downloader_download_map);
+    case CountryItem.STATUS_FAILED -> setIcon(R.attr.status_failed, R.string.downloader_retry);
+    case CountryItem.STATUS_UPDATABLE -> setIcon(R.attr.status_updatable, R.string.downloader_update_map);
+    default -> throw new IllegalArgumentException("Inappropriate item status: " + country.status);
+    }
   }
 
   public void update(CountryItem country)

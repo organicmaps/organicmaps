@@ -22,6 +22,7 @@
     <ImageView
       android:id="@+id/iv__place_route_ref"
       style="@style/PlacePageMetadataIcon"
+      android:contentDescription="@string/type.public_transport"
       app:srcCompat="@drawable/ic_category_bus" />
 
     <TextView
@@ -37,6 +38,7 @@
 
       <ImageView
           android:id="@+id/iv__place_route_ref_arrow"
+          android:importantForAccessibility="no"
           android:layout_width="32dp"
           android:layout_height="32dp"
           android:rotation="-90"

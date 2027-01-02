@@ -127,9 +127,9 @@
     <!-- Settings «Map» category: «Night style» title -->
     <string name="pref_map_style_title">Modo Noturno</string>
     <!-- Generic «Off» string -->
-    <string name="off">Desligar</string>
+    <string name="off">Desativado</string>
     <!-- Generic «On» string -->
-    <string name="on">Em</string>
+    <string name="on">Ativado</string>
     <!-- Generic «Auto» string -->
     <string name="auto">Automotivo</string>
     <!-- Settings «Map» category: «Perspective view» title -->
@@ -610,6 +610,12 @@
     <string name="color_picker_sliders">Controles deslizantes</string>
     <!-- Tab label for the grid color picker mode -->
     <string name="color_picker_grid">Grade</string>
+    <!-- Screen reader label of the maneuver arrow: a U-turn. -->
+    <string name="wear_turn_u_turn">Faça o retorno</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout with an unknown exit number. -->
+    <string name="wear_turn_roundabout">Entre na rotatória</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout, %d is the exit number. -->
+    <string name="wear_turn_roundabout_exit">Rotatória, saída %d</string>
     <!-- Search field hint and full-screen map point picker title shown while replacing an already added intermediate stop of a route. Kept short because shortcut and voice-search buttons narrow the field -->
     <string name="change_stop_along_route">Alterar parada</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->

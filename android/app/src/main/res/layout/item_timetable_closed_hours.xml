@@ -9,6 +9,8 @@
 
   <ImageView
     android:id="@+id/iv__remove_closed"
+    android:contentDescription="@string/delete"
+    android:focusable="true"
     android:layout_width="@dimen/height_block_base"
     android:layout_height="@dimen/height_block_base"
     android:layout_alignParentEnd="true"

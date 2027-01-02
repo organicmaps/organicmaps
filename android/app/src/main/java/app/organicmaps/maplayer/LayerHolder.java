@@ -3,37 +3,32 @@ package app.organicmaps.maplayer;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
-import app.organicmaps.adapter.OnItemClickListener;
 
 class LayerHolder extends RecyclerView.ViewHolder
 {
   @NonNull
-  final ImageView mButton;
+  private final ImageView mIcon;
   @NonNull
-  final TextView mTitle;
+  private final TextView mTitle;
   @NonNull
   final View mNewMarker;
-  @Nullable
-  LayerBottomSheetItem mItem;
-  @Nullable
-  OnItemClickListener<LayerBottomSheetItem> mListener;
 
   LayerHolder(@NonNull View root)
   {
     super(root);
     mTitle = root.findViewById(R.id.name);
     mNewMarker = root.findViewById(R.id.marker);
-    mButton = root.findViewById(R.id.btn);
-    mButton.setOnClickListener(this::onItemClicked);
+    mIcon = root.findViewById(R.id.btn);
   }
 
-  public void onItemClicked(@NonNull View v)
+  void setLayer(@StringRes int title, @DrawableRes int icon)
   {
-    if (mListener != null && mItem != null)
-      mListener.onItemClick(v, mItem);
+    mTitle.setText(title);
+    mIcon.setBackgroundResource(icon);
   }
 }

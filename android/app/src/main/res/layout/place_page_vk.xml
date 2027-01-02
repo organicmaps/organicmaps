@@ -12,6 +12,7 @@
     android:id="@+id/iv__place_vk"
     style="@style/PlacePageMetadataIcon"
     app:srcCompat="@drawable/ic_vk_white"
+    android:contentDescription="@string/vk"
     app:tint="?colorAccent"/>
 
   <TextView

@@ -8,6 +8,7 @@
     android:layout_width="match_parent"
     android:layout_height="@dimen/margin_half"/>
   <ImageView
+    android:importantForAccessibility="no"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     app:srcCompat="@drawable/shadow_card"

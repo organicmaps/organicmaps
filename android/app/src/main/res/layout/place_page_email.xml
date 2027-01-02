@@ -12,6 +12,7 @@
     android:id="@+id/iv__place_email"
     style="@style/PlacePageMetadataIcon"
     app:srcCompat="@drawable/ic_email"
+    android:contentDescription="@string/email"
     app:tint="?colorAccent" />
 
   <TextView

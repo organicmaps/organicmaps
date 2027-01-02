@@ -12,6 +12,7 @@
     android:id="@+id/iv__place_website_menu"
     style="@style/PlacePageMetadataIcon"
     app:srcCompat="@drawable/ic_website_menu"
+    android:importantForAccessibility="no"
     app:tint="?colorAccent"/>
 
   <LinearLayout

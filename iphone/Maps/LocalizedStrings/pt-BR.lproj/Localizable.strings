@@ -220,10 +220,10 @@
 "pref_zoom_title" = "Botões \"+\" e \"-\" no mapa";
 
 /* Generic «Off» string */
-"off" = "Desligar";
+"off" = "Desativado";
 
 /* Generic «On» string */
-"on" = "Em";
+"on" = "Ativado";
 
 /* Generic «Auto» string */
 "auto" = "Automotivo";

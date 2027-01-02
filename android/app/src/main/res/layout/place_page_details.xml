@@ -7,7 +7,6 @@
   android:background="?panel"
   android:orientation="vertical">
 
-
   <include
     android:id="@+id/details_top_space"
     layout="@layout/place_page_fat_shadow" />
@@ -30,8 +29,6 @@
         android:layout_height="wrap_content"
         tools:layout="@layout/place_page_wikipedia_fragment" />
     </LinearLayout>
-
-    <include layout="@layout/place_page_placename"/>
 
     <include layout="@layout/place_page_cuisine"/>
 
@@ -62,9 +59,6 @@
     <include layout="@layout/place_page_self_service" />
 
     <include layout="@layout/place_page_outdoor_seating"/>
-
-
-    <!-- ToDo: Address is missing compared with iOS. It's shown in title but anyway .. -->
 
     <include layout="@layout/place_page_latlon"/>
 

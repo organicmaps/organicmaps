@@ -6,12 +6,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
 import app.organicmaps.sdk.editor.data.FeatureCategory;
 import app.organicmaps.sdk.util.StringUtils;
-import app.organicmaps.util.UiUtils;
 import app.organicmaps.widget.recycler.DividerBehavior;
 import com.google.android.material.textfield.TextInputEditText;
 
@@ -21,14 +19,9 @@ public class FeatureCategoryAdapter extends RecyclerView.Adapter<RecyclerView.Vi
   private static final int TYPE_FOOTER = 1;
   private static final int TYPE_SECTION = 2;
 
-  private static final int SECTION_RECENT = 0;
-  private static final int SECTION_ALL = 1;
-  private static final int INVALID_SECTION_POSITION = -1;
-
   private FeatureCategory[] mCategories;
   private FeatureCategory[] mRecentCategories;
   private final FeatureCategoryFragment mFragment;
-  private final FeatureCategory mSelectedCategory;
 
   public interface FooterListener
   {
@@ -37,12 +30,11 @@ public class FeatureCategoryAdapter extends RecyclerView.Adapter<RecyclerView.Vi
   }
 
   public FeatureCategoryAdapter(@NonNull FeatureCategoryFragment host, @NonNull FeatureCategory[] categories,
-                                @NonNull FeatureCategory[] recentCategories, @Nullable FeatureCategory category)
+                                @NonNull FeatureCategory[] recentCategories)
   {
     mFragment = host;
     mCategories = categories;
     mRecentCategories = recentCategories;
-    mSelectedCategory = category;
   }
 
   public void setCategories(@NonNull FeatureCategory[] categories, @NonNull FeatureCategory[] recentCategories)
@@ -52,63 +44,12 @@ public class FeatureCategoryAdapter extends RecyclerView.Adapter<RecyclerView.Vi
     notifyDataSetChanged();
   }
 
-  private boolean hasRecentSection()
-  {
-    return mRecentCategories.length > 0;
-  }
-
-  private int getSectionPosition(int section)
-  {
-    if (!hasRecentSection())
-      return INVALID_SECTION_POSITION;
-    return section == SECTION_RECENT ? 0 : (mRecentCategories.length + 1);
-  }
-
-  private int getFooterPosition()
-  {
-    if (hasRecentSection())
-      return mRecentCategories.length + 1 + mCategories.length + 1;
-    else
-      return mCategories.length;
-  }
-
-  @Nullable
-  private FeatureCategory getCategoryAtPosition(int position)
-  {
-    if (hasRecentSection())
-    {
-      int recentHeaderPos = getSectionPosition(SECTION_RECENT);
-      int allHeaderPos = getSectionPosition(SECTION_ALL);
-      if (position == recentHeaderPos || position == allHeaderPos)
-        return null;
-      if (position > recentHeaderPos && position < allHeaderPos)
-      {
-        int recentIndex = position - recentHeaderPos - 1;
-        if (recentIndex >= 0 && recentIndex < mRecentCategories.length)
-          return mRecentCategories[recentIndex];
-        return null;
-      }
-      // All categories: after all header
-      int categoryIndex = position - allHeaderPos - 1;
-      if (categoryIndex >= 0 && categoryIndex < mCategories.length)
-        return mCategories[categoryIndex];
-      return null;
-    }
-    else
-    {
-      // No recent section, direct mapping
-      if (position < mCategories.length)
-        return mCategories[position];
-      return null;
-    }
-  }
-
   @Override
   public int getItemViewType(int position)
   {
-    if (position == getFooterPosition())
+    if (position == getItemCount() - 1)
       return TYPE_FOOTER;
-    if (position == getSectionPosition(SECTION_RECENT) || position == getSectionPosition(SECTION_ALL))
+    if (mRecentCategories.length > 0 && (position == 0 || position == mRecentCategories.length + 1))
       return TYPE_SECTION;
     return TYPE_CATEGORY;
   }
@@ -117,84 +58,54 @@ public class FeatureCategoryAdapter extends RecyclerView.Adapter<RecyclerView.Vi
   public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType)
   {
     final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-    switch (viewType)
+    return switch (viewType)
     {
-    case TYPE_CATEGORY ->
-    {
-      return new FeatureViewHolder(inflater.inflate(R.layout.item_feature_category, parent, false));
-    }
-    case TYPE_FOOTER ->
-    {
-      return new FooterViewHolder(inflater.inflate(R.layout.item_feature_category_footer, parent, false),
-                                  (FooterListener) mFragment);
-    }
-    case TYPE_SECTION ->
-    {
-      return new SectionHeaderViewHolder(inflater.inflate(R.layout.item_category_title, parent, false));
-    }
-    default ->
-    {
-      throw new IllegalArgumentException("Unsupported viewType: " + viewType);
-    }
-    }
+      case TYPE_CATEGORY -> new FeatureViewHolder(inflater.inflate(R.layout.item_feature_category, parent, false));
+      case TYPE_FOOTER ->
+        new FooterViewHolder(inflater.inflate(R.layout.item_feature_category_footer, parent, false), mFragment);
+      case TYPE_SECTION -> new SectionHeaderViewHolder(inflater.inflate(R.layout.item_category_title, parent, false));
+      default -> throw new AssertionError(viewType);
+    };
   }
 
   @Override
   public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position)
   {
-    if (holder instanceof FeatureViewHolder)
+    if (holder instanceof FooterViewHolder footer)
+      footer.bind(mFragment.getPendingNoteText());
+    else if (holder instanceof SectionHeaderViewHolder header)
+      header.bind(position == 0);
+    else
     {
-      FeatureCategory category = getCategoryAtPosition(position);
-      if (category != null)
-        ((FeatureViewHolder) holder).bind(category);
-    }
-    else if (holder instanceof FooterViewHolder)
-    {
-      ((FooterViewHolder) holder).bind(mFragment.getPendingNoteText());
-    }
-    else if (holder instanceof SectionHeaderViewHolder)
-    {
-      boolean isRecentHeader = position == getSectionPosition(SECTION_RECENT);
-      ((SectionHeaderViewHolder) holder).bind(isRecentHeader);
+      final int recent = mRecentCategories.length;
+      final FeatureCategory category = recent == 0        ? mCategories[position]
+                                     : position <= recent ? mRecentCategories[position - 1]
+                                                          : mCategories[position - recent - 2];
+      ((FeatureViewHolder) holder).bind(category);
     }
   }
 
   @Override
   public int getItemCount()
   {
-    if (hasRecentSection())
-      // Recent header + recent items + All header + all categories + footer
-      return 1 + mRecentCategories.length + 1 + mCategories.length + 1;
-    else
-      return mCategories.length + 1;
+    // When recent categories are shown, each section has a heading.
+    return mCategories.length + (mRecentCategories.length == 0 ? 0 : mRecentCategories.length + 2) + 1;
   }
 
-  protected class FeatureViewHolder extends RecyclerView.ViewHolder implements DividerBehavior
+  private class FeatureViewHolder extends RecyclerView.ViewHolder implements DividerBehavior
   {
-    @NonNull
-    private final TextView mName;
-    @NonNull
-    private final View mSelected;
     private FeatureCategory mCategory;
 
     FeatureViewHolder(@NonNull View itemView)
     {
       super(itemView);
-      mName = itemView.findViewById(R.id.name);
-      mSelected = itemView.findViewById(R.id.selected);
-      UiUtils.hide(mSelected);
-      itemView.setOnClickListener(v -> {
-        if (mCategory != null)
-          mFragment.selectCategory(mCategory);
-      });
+      itemView.setOnClickListener(v -> mFragment.selectCategory(mCategory));
     }
 
-    public void bind(@NonNull FeatureCategory category)
+    void bind(@NonNull FeatureCategory category)
     {
       mCategory = category;
-      mName.setText(category.getLocalizedTypeName());
-      boolean showCondition = mSelectedCategory != null && category.getType().equals(mSelectedCategory.getType());
-      UiUtils.showIf(showCondition, mSelected);
+      ((TextView) itemView).setText(category.getLocalizedTypeName());
     }
 
     @Override
@@ -204,7 +115,7 @@ public class FeatureCategoryAdapter extends RecyclerView.Adapter<RecyclerView.Vi
     }
   }
 
-  public static class SectionHeaderViewHolder extends RecyclerView.ViewHolder implements DividerBehavior
+  private static class SectionHeaderViewHolder extends RecyclerView.ViewHolder implements DividerBehavior
   {
     @NonNull
     private final TextView mTitle;
@@ -215,7 +126,7 @@ public class FeatureCategoryAdapter extends RecyclerView.Adapter<RecyclerView.Vi
       mTitle = itemView.findViewById(R.id.text);
     }
 
-    public void bind(boolean isRecentHeader)
+    void bind(boolean isRecentHeader)
     {
       if (isRecentHeader)
         mTitle.setText(R.string.editor_add_select_category_recent_subtitle);
@@ -230,7 +141,7 @@ public class FeatureCategoryAdapter extends RecyclerView.Adapter<RecyclerView.Vi
     }
   }
 
-  protected static class FooterViewHolder extends RecyclerView.ViewHolder implements DividerBehavior
+  static class FooterViewHolder extends RecyclerView.ViewHolder implements DividerBehavior
   {
     private final TextInputEditText mNoteEditText;
     private final View mSendNoteButton;
@@ -253,7 +164,8 @@ public class FeatureCategoryAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         }
       });
     }
-    public void bind(String pendingNoteText)
+
+    void bind(String pendingNoteText)
     {
       if (!mNoteEditText.getText().toString().equals(pendingNoteText))
       {

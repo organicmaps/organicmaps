@@ -4,11 +4,12 @@
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   android:id="@+id/ll__place_cuisine"
-  style="@style/PlacePageItemFrame"
+  style="@style/PlacePageItemFrame.ReadOnly"
   tools:visibility="visible"
   tools:ignore="UseCompoundDrawables">
 
   <ImageView
+    android:contentDescription="@string/cuisine"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_marginEnd="@dimen/margin_base"

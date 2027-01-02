@@ -220,10 +220,10 @@
 "pref_zoom_title" = "Vifungo vya \"+\" na \"-\" kwenye ramani";
 
 /* Generic «Off» string */
-"off" = "Imewezwa";
+"off" = "Imezimwa";
 
 /* Generic «On» string */
-"on" = "Wakati";
+"on" = "Imewashwa";
 
 /* Generic «Auto» string */
 "auto" = "Auto";
@@ -256,7 +256,7 @@
 "pref_bg_tiles_disclaimer" = "Vyanzo vya vigae maalum vinatolewa na wewe. Tumia tu huduma ambazo unaruhusiwa kuzifikia. Wewe ndiye unayehusika na utoaji sifa, masharti ya leseni, funguo za API, mgao na vikomo vya matumizi.";
 
 /* Settings «Route» category: «Tts enabled» title */
-"pref_tts_enable_title" = "Tangaza Majina ya Mitaa";
+"pref_tts_enable_title" = "Maelekezo ya sauti";
 
 /* Settings «Route» category: «Tts announce street names» title */
 "pref_tts_street_names_title" = "Tangaza Majina ya Mitaa";

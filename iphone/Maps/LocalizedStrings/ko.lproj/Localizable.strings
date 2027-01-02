@@ -220,10 +220,10 @@
 "pref_zoom_title" = "지도에서 + 및 - 버튼";
 
 /* Generic «Off» string */
-"off" = "끄기";
+"off" = "꺼짐";
 
 /* Generic «On» string */
-"on" = "켜기";
+"on" = "켜짐";
 
 /* Generic «Auto» string */
 "auto" = "자동";

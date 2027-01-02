@@ -3,10 +3,12 @@ package app.organicmaps.routing;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -22,6 +24,7 @@ import app.organicmaps.util.ThemeUtils;
 import app.organicmaps.util.UiUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Objects;
 
 public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 {
@@ -34,6 +37,7 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
   public interface ManageRouteListener
   {
     void startDrag(RecyclerView.ViewHolder viewHolder);
+    boolean movePoint(int from, int to);
     void onRoutePointDeleted(RecyclerView.ViewHolder viewHolder);
     void onAddStopButtonClicked();
     void onRoutePointClicked(int position);
@@ -46,17 +50,6 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     return mRoutePoints.size() < 2;
   }
 
-  private boolean isPlaceholderAt(int position)
-  {
-    if (!isPartial())
-      return false;
-    if (mRoutePoints.isEmpty())
-      return true;
-    final RouteMarkType realType = mRoutePoints.get(0).mPointType;
-    final RouteMarkType slotType = (position == 0) ? RouteMarkType.Start : RouteMarkType.Finish;
-    return realType != slotType;
-  }
-
   public ManageRouteAdapter(Context context, RouteMarkData[] routeMarkData, ManageRouteListener listener)
   {
     mContext = context;
@@ -64,6 +57,7 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     mManageRouteListener = listener;
   }
 
+  @SuppressLint("ClickableViewAccessibility")
   @NonNull
   @Override
   public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType)
@@ -71,7 +65,45 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
     if (viewType == TYPE_ADD_BUTTON)
       return new AddStopViewHolder(inflater.inflate(R.layout.manage_route_add_stop_item, parent, false));
-    return new ManageRouteViewHolder(inflater.inflate(R.layout.manage_route_list_item, parent, false));
+
+    final var holder = new ManageRouteViewHolder(inflater.inflate(R.layout.manage_route_list_item, parent, false));
+    holder.mImageViewDrag.setOnTouchListener((v, event) -> {
+      if (event.getAction() == MotionEvent.ACTION_DOWN)
+      {
+        mManageRouteListener.startDrag(holder);
+        return true;
+      }
+      return false;
+    });
+    holder.itemView.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+      @Override
+      public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info)
+      {
+        super.onInitializeAccessibilityNodeInfo(host, info);
+        final int position = holder.getBindingAdapterPosition();
+        if (position == RecyclerView.NO_POSITION || mTrackRoute || isPartial())
+          return;
+        if (position > 0)
+          info.addAction(
+              new AccessibilityNodeInfo.AccessibilityAction(R.id.move_up, mContext.getText(R.string.move_up)));
+        if (position < mRoutePoints.size() - 1)
+          info.addAction(
+              new AccessibilityNodeInfo.AccessibilityAction(R.id.move_down, mContext.getText(R.string.move_down)));
+      }
+
+      @Override
+      public boolean performAccessibilityAction(View host, int action, Bundle args)
+      {
+        if (action != R.id.move_up && action != R.id.move_down)
+          return super.performAccessibilityAction(host, action, args);
+        final int from = holder.getBindingAdapterPosition();
+        final int to = from + (action == R.id.move_up ? -1 : 1);
+        if (from == RecyclerView.NO_POSITION || mTrackRoute || isPartial() || to < 0 || to >= mRoutePoints.size())
+          return false;
+        return mManageRouteListener.movePoint(from, to);
+      }
+    });
+    return holder;
   }
 
   @Override
@@ -82,17 +114,15 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     return (position == mRoutePoints.size()) ? TYPE_ADD_BUTTON : TYPE_POINT;
   }
 
-  @SuppressLint("ClickableViewAccessibility")
   @Override
   public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position)
   {
     if (holder instanceof AddStopViewHolder)
     {
-      holder.itemView.setOnClickListener((v) -> { mManageRouteListener.onAddStopButtonClicked(); });
+      holder.itemView.setOnClickListener(v -> mManageRouteListener.onAddStopButtonClicked());
       return;
     }
-    if (!(holder instanceof ManageRouteViewHolder pointHolder))
-      return;
+    final var pointHolder = (ManageRouteViewHolder) holder;
 
     pointHolder.mImageViewDelete.setOnClickListener(v -> mManageRouteListener.onRoutePointDeleted(pointHolder));
     if (isPartial())
@@ -101,37 +131,7 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
       return;
     }
 
-    int iconId;
-    switch (mRoutePoints.get(position).mPointType)
-    {
-    case Start:
-      if (mRoutePoints.get(position).mIsMyPosition)
-        iconId = R.drawable.ic_location_arrow_blue;
-      else
-        iconId = R.drawable.route_point_start;
-      break;
-    case Intermediate:
-      TypedArray iconArray = mContext.getResources().obtainTypedArray(R.array.route_stop_icons);
-      // The last item is the generic marker for stops beyond the numbered drawables.
-      final int stopIndex = Math.min(mRoutePoints.get(position).mIntermediateIndex, iconArray.length() - 1);
-      iconId = iconArray.getResourceId(stopIndex, R.drawable.route_point_20);
-      iconArray.recycle();
-      break;
-    case Finish: iconId = R.drawable.route_point_finish; break;
-    default: iconId = R.drawable.warning_icon; break;
-    }
-    pointHolder.mImageViewIcon.setImageDrawable(AppCompatResources.getDrawable(mContext, iconId));
-    String title;
-    if (mRoutePoints.get(position).mIsMyPosition)
-    {
-      title = mContext.getString(app.organicmaps.sdk.R.string.core_my_position);
-    }
-    else
-    {
-      title = mRoutePoints.get(position).mTitle;
-    }
-    pointHolder.mTextViewTitle.setText(title);
-    pointHolder.mTextViewTitle.setTextColor(ThemeUtils.getColor(mContext, android.R.attr.textColorPrimary));
+    bindPoint(pointHolder, mRoutePoints.get(position));
     UiUtils.showIf(!mTrackRoute, pointHolder.mImageViewDrag, pointHolder.mImageViewDelete);
     pointHolder.itemView.setOnClickListener(v -> {
       if (!mTrackRoute)
@@ -139,51 +139,67 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     });
     // After the listener, which makes the view clickable: a recycled track row must not show a ripple.
     pointHolder.itemView.setClickable(!mTrackRoute);
+  }
 
-    // touch listener on drag handle to initiate drag !
-    pointHolder.mImageViewDrag.setOnTouchListener((v, event) -> {
-      if (event.getAction() == MotionEvent.ACTION_DOWN)
-      {
-        mManageRouteListener.startDrag(pointHolder);
-        return true;
-      }
-      return false;
-    });
+  private void bindPoint(ManageRouteViewHolder pointHolder, RouteMarkData point)
+  {
+    final int iconId;
+    final String role;
+    switch (point.mPointType)
+    {
+    case Start:
+      role = mContext.getString(R.string.choose_start_location);
+      iconId = !isPartial() && point.mIsMyPosition ? R.drawable.ic_location_arrow_blue : R.drawable.route_point_start;
+      break;
+    case Intermediate:
+      role = mTrackRoute ? mContext.getString(R.string.navigate_track_entry)
+                         : mContext.getString(R.string.transit_waypoint_label, point.mIntermediateIndex + 1);
+      TypedArray iconArray = mContext.getResources().obtainTypedArray(R.array.route_stop_icons);
+      // The last item is the generic marker for stops beyond the numbered drawables.
+      final int stopIndex = Math.min(point.mIntermediateIndex, iconArray.length() - 1);
+      iconId = iconArray.getResourceId(stopIndex, R.drawable.route_point_20);
+      iconArray.recycle();
+      break;
+    case Finish:
+      role = mContext.getString(R.string.choose_destination);
+      iconId = R.drawable.route_point_finish;
+      break;
+    default: throw new AssertionError(point.mPointType);
+    }
+    pointHolder.mImageViewIcon.setImageDrawable(AppCompatResources.getDrawable(mContext, iconId));
+    final String title =
+        point.mIsMyPosition ? mContext.getString(app.organicmaps.sdk.R.string.core_my_position) : point.mTitle;
+    pointHolder.mImageViewIcon.setContentDescription(Objects.equals(role, title) ? null : role);
+    pointHolder.mTextViewTitle.setText(title);
+    if (!mTrackRoute)
+    {
+      final String target = title == null || title.isEmpty() ? role : title;
+      pointHolder.mImageViewDelete.setContentDescription(
+          mContext.getString(R.string.comma_separated_pair, mContext.getText(R.string.delete), target));
+    }
+    pointHolder.mTextViewTitle.setTextColor(ThemeUtils.getColor(mContext, android.R.attr.textColorPrimary));
   }
 
   private void bindPartialSlot(@NonNull ManageRouteViewHolder pointHolder, int position)
   {
     final RouteMarkType slotType = (position == 0) ? RouteMarkType.Start : RouteMarkType.Finish;
-    final boolean isPlaceholder = isPlaceholderAt(position);
-    final int iconId = (slotType == RouteMarkType.Start) ? R.drawable.route_point_start : R.drawable.route_point_finish;
-    pointHolder.mImageViewIcon.setImageDrawable(AppCompatResources.getDrawable(mContext, iconId));
-
-    final String title;
-    if (isPlaceholder)
-    {
-      title = mContext.getString(slotType == RouteMarkType.Start ? R.string.p2p_from_here : R.string.p2p_to_here);
-    }
-    else
-    {
-      final RouteMarkData point = mRoutePoints.get(0);
-      title = point.mIsMyPosition ? mContext.getString(app.organicmaps.sdk.R.string.core_my_position) : point.mTitle;
-    }
-    pointHolder.mTextViewTitle.setText(title);
-    final int titleColorAttr = isPlaceholder ? android.R.attr.textColorSecondary : android.R.attr.textColorPrimary;
-    pointHolder.mTextViewTitle.setTextColor(ThemeUtils.getColor(mContext, titleColorAttr));
-
+    final boolean isPlaceholder = mRoutePoints.isEmpty() || mRoutePoints.get(0).mPointType != slotType;
     UiUtils.hide(pointHolder.mImageViewDrag);
-    pointHolder.mImageViewDrag.setOnTouchListener(null);
     UiUtils.showIf(!isPlaceholder, pointHolder.mImageViewDelete);
-
     if (isPlaceholder)
     {
+      final boolean start = slotType == RouteMarkType.Start;
+      pointHolder.mImageViewIcon.setImageDrawable(AppCompatResources.getDrawable(
+          mContext, start ? R.drawable.route_point_start : R.drawable.route_point_finish));
+      pointHolder.mImageViewIcon.setContentDescription(null);
+      pointHolder.mTextViewTitle.setText(mContext.getString(start ? R.string.p2p_from_here : R.string.p2p_to_here));
+      pointHolder.mTextViewTitle.setTextColor(ThemeUtils.getColor(mContext, android.R.attr.textColorSecondary));
       pointHolder.itemView.setOnClickListener(v -> mManageRouteListener.onPartialSlotClicked(slotType));
     }
     else
     {
-      final RouteMarkType realType = mRoutePoints.get(0).mPointType;
-      pointHolder.itemView.setOnClickListener(v -> mManageRouteListener.onPartialSlotReplaceClicked(realType));
+      bindPoint(pointHolder, mRoutePoints.get(0));
+      pointHolder.itemView.setOnClickListener(v -> mManageRouteListener.onPartialSlotReplaceClicked(slotType));
     }
   }
 
@@ -195,26 +211,21 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     return mTrackRoute ? mRoutePoints.size() : mRoutePoints.size() + 1;
   }
 
-  public void moveRoutePoint(@NonNull RecyclerView.ViewHolder draggedItem, @NonNull RecyclerView.ViewHolder targetItem)
+  void moveRoutePoint(int from, int to)
   {
-    final int draggedItemIndex = draggedItem.getBindingAdapterPosition();
-    final int targetIndex = targetItem.getBindingAdapterPosition();
-    if (draggedItemIndex == targetIndex) // Dragged to the same spot, nothing to reorder.
+    if (from == to)
       return;
-    mRoutePoints.add(targetIndex, mRoutePoints.remove(draggedItemIndex));
+    mRoutePoints.add(to, mRoutePoints.remove(from));
     updateRoutePointsData();
-    notifyItemMoved(draggedItemIndex, targetIndex);
+    notifyItemMoved(from, to);
   }
 
   private void updateRoutePointsData()
   {
     Assert.debug(mRoutePoints.size() >= 2, "There must be at least two route points");
 
-    // Set starting point.
     mRoutePoints.get(0).mPointType = RouteMarkType.Start;
-    // Set finish point.
     mRoutePoints.get(mRoutePoints.size() - 1).mPointType = RouteMarkType.Finish;
-    // Set intermediate point(s).
     for (int pos = 1; pos < mRoutePoints.size() - 1; pos++)
     {
       mRoutePoints.get(pos).mPointType = RouteMarkType.Intermediate;

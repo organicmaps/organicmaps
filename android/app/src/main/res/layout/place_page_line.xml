@@ -11,6 +11,7 @@
     android:id="@+id/iv__place_line"
     style="@style/PlacePageMetadataIcon"
     app:srcCompat="@drawable/ic_line_white"
+    android:contentDescription="@string/line"
     app:tint="?colorAccent"/>
 
   <TextView

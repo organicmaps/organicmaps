@@ -200,9 +200,9 @@
     <!-- Settings «Map» category: «Night style» title -->
     <string name="pref_map_style_title">나이트 모드</string>
     <!-- Generic «Off» string -->
-    <string name="off">끄기</string>
+    <string name="off">꺼짐</string>
     <!-- Generic «On» string -->
-    <string name="on">켜기</string>
+    <string name="on">켜짐</string>
     <!-- Generic «Auto» string -->
     <string name="auto">자동</string>
     <!-- Settings «Map» category: «Perspective view» title -->
@@ -526,7 +526,10 @@
     <string name="route_add_destination">목적지 추가</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">경유지 추가</string>
-    <string name="drag_to_reorder">순서 변경</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">위로 이동</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">아래로 이동</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">모든 지도 편집 내용을 자동으로 업로드하려면 오픈스트리트맵에 로그인하세요. 자세히 알아보기 <a href="https://github.com/organicmaps/organicmaps/issues/6144">여기</a>.</string>
     <string name="dialog_error_storage_title">저장소 액세스 문제</string>
@@ -724,7 +727,7 @@
     <string name="splash_subtitle">OpenStreetMap의 지도 데이터</string>
     <!-- Link to OSM wiki for Editor, Profile and About pages -->
     <string name="osm_wiki_about_url">https://wiki.openstreetmap.org/wiki/Ko:OpenStreetMap_소개</string>
-    <!-- A number of bookmarks and a number of tracks, separated by comma, like: 1 bookmark, 5 tracks -->
+    <!-- Two related labels separated by a comma, e.g. 1 bookmark, 5 tracks or Download map, Malta. -->
     <string name="comma_separated_pair">%1$s, %2$s</string>
     <!-- App Tip #00 -->
     <string name="app_tip_00">커뮤니티에서 제작한 지도를 이용해 주셔서 감사합니다!</string>
@@ -842,6 +845,10 @@
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->
     <string name="you">나의 위치</string>
 
+    <!-- SECTION: Qt UI strings -->
+    <!-- Map tool for measuring distance. -->
+    <string name="ruler">자</string>
+
     <!-- SECTION: gps strings -->
     <!-- Editor section title that shows recently used categories (types of objects) when adding a place on the map -->
     <string name="editor_add_select_category_recent_subtitle">최근 사용</string>
@@ -863,6 +870,32 @@
     <string name="color_picker_hex_label">sRGB 16진수 색상 #</string>
     <!-- Tab label for the grid color picker mode -->
     <string name="color_picker_grid">그리드</string>
+    <!-- Screen reader label of the maneuver arrow: going straight. -->
+    <string name="wear_turn_straight">직진입니다</string>
+    <!-- Screen reader label of the maneuver arrow: a right turn. -->
+    <string name="wear_turn_right">우회전하십시오</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp right turn. -->
+    <string name="wear_turn_sharp_right">급우회전</string>
+    <!-- Screen reader label of the maneuver arrow: a slight right turn. -->
+    <string name="wear_turn_slight_right">오른쪽으로 계속 가세요</string>
+    <!-- Screen reader label of the maneuver arrow: a left turn. -->
+    <string name="wear_turn_left">좌회전하십시오</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp left turn. -->
+    <string name="wear_turn_sharp_left">급좌회전</string>
+    <!-- Screen reader label of the maneuver arrow: a slight left turn. -->
+    <string name="wear_turn_slight_left">왼쪽으로 계속 가세요</string>
+    <!-- Screen reader label of the maneuver arrow: a U-turn. -->
+    <string name="wear_turn_u_turn">유턴입니다</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout with an unknown exit number. -->
+    <string name="wear_turn_roundabout">로터리 진입입니다</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout, %d is the exit number. -->
+    <string name="wear_turn_roundabout_exit">로터리, %d번째 출구</string>
+    <!-- Screen reader label of the maneuver arrow: the destination. -->
+    <string name="wear_turn_destination">목적지</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the left. -->
+    <string name="wear_turn_exit_left">왼쪽 출구</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the right. -->
+    <string name="wear_turn_exit_right">오른쪽 출구</string>
     <!-- Accessibility label for the voice-search mic button in the search bar -->
     <string name="voice_search">음성 검색</string>
     <!-- Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair -->
@@ -889,6 +922,10 @@
     <string name="track_recording_finish">종료</string>
     <!-- Accessibility label for the button that reverses the complete planned route, including intermediate stops. -->
     <string name="reverse_route">경로를 반대로 설정</string>
+    <!-- Elevation above sea level on the chart and in the OpenStreetMap editor. -->
+    <string name="elevation">고도</string>
+    <!-- Apartment numbers served by a building entrance or entered in the address editor. -->
+    <string name="apartment_numbers">호수</string>
     <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
     <string name="transit_details_title">경로 세부 정보</string>
     <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->

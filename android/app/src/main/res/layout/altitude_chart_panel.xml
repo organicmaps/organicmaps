@@ -109,6 +109,8 @@
 
       <ImageView
         android:id="@+id/driving_options_btn_img"
+        android:contentDescription="@string/driving_options_title"
+        android:focusable="true"
         android:layout_width="@dimen/margin_double"
         android:layout_height="@dimen/margin_double"
         android:background="?attr/selectableItemBackgroundBorderless"
@@ -118,6 +120,7 @@
       <!-- Layer 2: The Badge (on top of the icon) -->
       <TextView
         android:id="@+id/driving_options_badge"
+        android:importantForAccessibility="no"
         android:layout_width="15dp"
         android:layout_height="15dp"
         android:layout_gravity="top|end"

@@ -22,6 +22,7 @@ import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.maplayer.traffic.TrafficManager;
+import app.organicmaps.sdk.routing.CarDirection;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.util.StringUtils;
@@ -149,15 +150,42 @@ public class NavigationController implements TrafficManager.TrafficCallback
     return bottom;
   }
 
+  static void bindTurn(@NonNull ImageView image, @NonNull CarDirection turn, int exit)
+  {
+    image.setImageResource(turn.getTurnRes(exit));
+    final int label = switch (turn)
+    {
+      case NoTurn, StartAtEndOfStreet -> 0;
+      case GoStraight -> R.string.wear_turn_straight;
+      case TurnRight -> R.string.wear_turn_right;
+      case TurnSharpRight -> R.string.wear_turn_sharp_right;
+      case TurnSlightRight -> R.string.wear_turn_slight_right;
+      case TurnLeft -> R.string.wear_turn_left;
+      case TurnSharpLeft -> R.string.wear_turn_sharp_left;
+      case TurnSlightLeft -> R.string.wear_turn_slight_left;
+      case UTurnLeft, UTurnRight -> R.string.wear_turn_u_turn;
+      case EnterRoundAbout -> exit > 0 ? R.string.wear_turn_roundabout_exit : R.string.wear_turn_roundabout;
+      case LeaveRoundAbout, StayOnRoundAbout ->
+        exit > 0 ? R.string.wear_turn_roundabout_exit : app.organicmaps.sdk.R.string.type_junction_roundabout;
+      case ReachedYourDestination -> R.string.wear_turn_destination;
+      case ExitHighwayToLeft -> R.string.wear_turn_exit_left;
+      case ExitHighwayToRight -> R.string.wear_turn_exit_right;
+    };
+    if (label == R.string.wear_turn_roundabout_exit)
+      image.setContentDescription(image.getResources().getString(label, exit));
+    else
+      image.setContentDescription(label == 0 ? null : image.getResources().getText(label));
+  }
+
   private void updateVehicle(@NonNull RoutingInfo info)
   {
     mNextTurnDistance.setText(Utils.formatDistance(mFrame.getContext(), info.distToTurn));
-    mNextTurnImage.setImageResource(info.carDirection.getTurnRes(info.exitNum));
+    bindTurn(mNextTurnImage, info.carDirection, info.exitNum);
 
     final boolean showNextNextTurn = info.hasNextNextTurn();
     UiUtils.showIf(showNextNextTurn, mNextNextTurnFrame);
     if (showNextNextTurn)
-      mNextNextTurnImage.setImageResource(info.nextCarDirection.getTurnRes());
+      bindTurn(mNextNextTurnImage, info.nextCarDirection, 0);
 
     mLanesView.setLanes(info.lanes);
 
@@ -167,7 +195,15 @@ public class NavigationController implements TrafficManager.TrafficCallback
   private void updatePedestrian(@NonNull RoutingInfo info)
   {
     mNextTurnDistance.setText(Utils.formatDistance(mFrame.getContext(), info.distToTurn));
-    mNextTurnImage.setImageResource(info.pedestrianDirection.getTurnRes());
+    final CarDirection turn = switch (info.pedestrianDirection)
+    {
+      case NoTurn, GoStraight -> info.distToTurn.mDistanceStr.isEmpty() ? CarDirection.NoTurn : CarDirection.GoStraight;
+      case TurnRight -> CarDirection.TurnRight;
+      case TurnLeft -> CarDirection.TurnLeft;
+      case ReachedYourDestination -> CarDirection.ReachedYourDestination;
+    };
+    bindTurn(mNextTurnImage, turn, 0);
+    UiUtils.hide(mNextNextTurnFrame);
   }
 
   public void update(@Nullable RoutingInfo info)

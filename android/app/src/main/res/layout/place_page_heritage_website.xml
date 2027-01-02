@@ -12,6 +12,7 @@
     android:id="@+id/iv__place_heritage_website"
     style="@style/PlacePageMetadataIcon"
     app:srcCompat="@drawable/ic_website"
+    android:contentDescription="@string/website"
     app:tint="?colorAccent"/>
 
   <TextView

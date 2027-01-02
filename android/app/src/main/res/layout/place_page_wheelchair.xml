@@ -11,6 +11,7 @@
   <ImageView
     android:id="@+id/iv__place_wheelchair"
     style="@style/PlacePageMetadataIcon"
+    android:importantForAccessibility="no"
     app:srcCompat="@drawable/ic_wheelchair_white" />
 
   <TextView
