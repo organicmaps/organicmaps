@@ -802,15 +802,11 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
 
   float const vs = static_cast<float>(VisualParams::Instance().GetVisualScale());
   auto const zoomFactor = static_cast<float>(kLineWidthZoomFactor[tileKey.m_zoomLevel - 1]);
-  bool const simplify = tileKey.m_zoomLevel <= 15;
 
-  // This var is used only if simplify == true.
-  double minSegmentSqrLength = 1.0;
-  if (simplify)
-    minSegmentSqrLength = math::Pow2(4.0 * vs * GetScreenScale(tileKey.m_zoomLevel));
-
-  m2::RectD const tileRect = tileKey.GetWrappedDataRect();
   double const pixelToGlobalScale = GetScreenScale(tileKey.m_zoomLevel);
+  double const globalToPixelScale = 1.0 / pixelToGlobalScale;
+  double const minSegmentSqrLength = tileKey.m_zoomLevel <= 15 ? math::Pow2(4.0 * vs * pixelToGlobalScale) : 0;
+  m2::RectD const tileRect = tileKey.GetWrappedDataRect();
 
   source.ForEachUniqueTrack(tileKey.m_zoomLevel, renderParams, [&](UserLineRenderParams const & renderInfo)
   {
@@ -855,14 +851,14 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
       arrows.m_placementLength = kTrackArrowLength * vs * arrowScale;
       arrows.m_maxPathDeviation = 0.5f * (trackWidth - arrowHeight);
       arrows.m_searchRadius = kTrackArrowSearchRadius * vs;
-      arrows.m_baseGtoPScale = 1.0 / pixelToGlobalScale;
+      arrows.m_baseGtoPScale = globalToPixelScale;
     }
     auto const & lineLayers = selected ? selectedLayers : renderInfo.m_layers;
 
     // Spline is a shared_ptr here, can reassign later.
     for (auto spline : renderInfo.m_splines)
     {
-      if (simplify)
+      if (minSegmentSqrLength > 0)
         spline = SimplifySpline(spline, minSegmentSqrLength);
 
       if (spline->GetSize() < 2)
@@ -880,7 +876,7 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
         {
           LineViewParams params;
           params.m_tileCenter = tileRect.Center();
-          params.m_baseGtoPScale = 1.0f;
+          params.m_baseGtoPScale = globalToPixelScale;
           params.m_cap = dp::RoundCap;
           params.m_join = dp::RoundJoin;
           params.m_color = layer.m_color;

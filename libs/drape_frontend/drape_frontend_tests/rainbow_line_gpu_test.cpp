@@ -2,10 +2,16 @@
 
 #include "drape_frontend/drape_frontend_tests/shape_test_fixture.hpp"
 #include "drape_frontend/line_shape.hpp"
+#include "drape_frontend/tile_key.hpp"
 
 #include "drape/color.hpp"
 
+#include "coding/point_coding.hpp"
+
 #include "geometry/point2d.hpp"
+
+#include <utility>
+#include <vector>
 
 namespace rainbow_line_gpu_test
 {
@@ -92,4 +98,66 @@ UNIT_TEST(RainbowLineGpuTest)
       f.AddShape(make_unique_dp<df::LineShape>(spline, params));
     }
   });
+}
+
+UNIT_TEST(LineShape_GpuCloseVerticesAreKeptAtHighZooms)
+{
+  using namespace rainbow_line_gpu_test;
+
+  // A pixel of a 1024 px tile on zoom 20, where the sides of the angles are shorter than the MWM point accuracy.
+  double const pixel = df::TileKey(0, 0, 20).GetGlobalRect(false /* clipByDataMaxZoom */).SizeX() / 1024;
+  TEST_LESS(12 * pixel, kMwmPointAccuracy, ());
+
+  // A solid right angle to the left of the image center and a dashed one to the right.
+  std::pair<int, dp::PenPatternT> const angles[] = {{-40, dp::PenPatternT{}}, {40, dp::PenPatternT{64, 1}}};
+
+  df::test_support::ShapeTestFixture fixture;
+  fixture.SetWorldToPixelScale(static_cast<float>(1 / pixel));
+  fixture.Render("Line angles on zoom 20", 256, 256, [&](df::test_support::ShapeTestFixture & f)
+  {
+    for (auto const & [x, pattern] : angles)
+    {
+      auto params = MakeLineParams(dp::Color::Black(), 4);
+      params.m_pattern = pattern;
+      params.m_baseGtoPScale = 1 / pixel;
+      std::vector<m2::PointD> path = {{x - 6.0, -6.0}, {x + 6.0, -6.0}, {x + 6.0, 6.0}};
+      for (auto & p : path)
+        p *= pixel;
+      f.AddShape(make_unique_dp<df::LineShape>(MakeSpline(path), params));
+    }
+  });
+
+  for (auto const & [x, pattern] : angles)
+  {
+    // The bottom side of the angle is drawn, not a diagonal through its center instead of both sides.
+    auto color = fixture.GetLastImage().pixelColor(128 + x, 128 + 6);
+    TEST(color == QColor(Qt::black), (x, color.red(), color.green(), color.blue()));
+    color = fixture.GetLastImage().pixelColor(128 + x, 128);
+    TEST(color == QColor(Qt::white), (x, color.red(), color.green(), color.blue()));
+  }
+}
+
+UNIT_TEST(LineShape_GpuCollapsedTailHasEndCap)
+{
+  using namespace rainbow_line_gpu_test;
+
+  // A pixel of a 512 px tile on zoom 19. The tail points are too close to the end of the only section,
+  // and the last of them returns to it.
+  double const pixel = df::TileKey(0, 0, 19).GetGlobalRect(false /* clipByDataMaxZoom */).SizeX() / 512;
+  std::vector<m2::PointD> path = {{-20, 0}, {0, 0}, {0, 1}, {-1, 1}, {0, 0}};
+  for (auto & p : path)
+    p *= pixel;
+
+  df::test_support::ShapeTestFixture fixture;
+  fixture.SetWorldToPixelScale(static_cast<float>(1 / pixel));
+  fixture.Render("Line with a collapsed tail", 64, 32, [&](df::test_support::ShapeTestFixture & f)
+  {
+    auto params = MakeLineParams(dp::Color::Black(), 8);
+    params.m_baseGtoPScale = 1 / pixel;
+    f.AddShape(make_unique_dp<df::LineShape>(MakeSpline(path), params));
+  });
+
+  // In the round cap, 2 pixels beyond the end of the line. The cap edge is antialiased.
+  auto const color = fixture.GetLastImage().pixelColor(32 + 2, 16);
+  TEST(color != QColor(Qt::white), (color.red(), color.green(), color.blue()));
 }
