@@ -121,5 +121,10 @@ private:
   ftypes::IsOneWayChecker const & m_isOneWay = ftypes::IsOneWayChecker::Instance();
   ftypes::IsIsolineChecker const & m_isIsoline = ftypes::IsIsolineChecker::Instance();
   ftypes::IsCoastlineChecker const & m_isCoastline = ftypes::IsCoastlineChecker::Instance();
+
+  struct IsCliffChecker : ftypes::BaseCheckerEx
+  {
+    IsCliffChecker() : ftypes::BaseCheckerEx({{"natural", "cliff"}}) {}
+  } m_isCliff;
 };
 }  // namespace df

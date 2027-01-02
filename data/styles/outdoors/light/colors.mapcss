@@ -35,9 +35,26 @@
 @cycleway: #534DEB; /* slightly darker than in main */
 
 @construction: #ABAB9A;
+@track: #4A3525;
+@tertiary: #E69F35;
+@residential: #6B7280;
+@road_casing: #3B2F2F;
 
 /* 5.5 Transport */
 
 @railway: #818071;
 @railway_dark: #767566;
 @railway_dash: #F5F5F5;
+
+/* 9. ISOLINES */
+@isoline10: #C27E38;
+@isoline50: #A65E1E;
+@isoline100: #8F4910;
+@isoline500: #783706;
+@isoline1000: #632A00;
+
+@label_isoline10: #A65E1E;
+@label_isoline50: #8F4910;
+@label_isoline100: #783706;
+@label_isoline500: #632A00;
+@label_isoline1000: #4F2000;

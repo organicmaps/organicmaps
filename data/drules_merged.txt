@@ -5440,6 +5440,10 @@ type highway-footway-tunnel
     line width=10.4 color=#4D808080 join=round cap=butt dash=[2,2] priority=153
     path_text primary[height=10 color=#00333333 stroke=#33FFFFFF] priority=2950
 type highway-ford
+  z11
+    line width=1 color=#00F2F2F2 join=round cap=butt dash=[2,1] priority=200
+  z12
+    line width=1 color=#00F2F2F2 join=round cap=butt dash=[2,1] priority=200
   z13
     line width=1 color=#00F2F2F2 join=round cap=butt dash=[2,1] priority=200
   z14
@@ -6596,6 +6600,8 @@ type highway-raceway
     line width=4 color=#33635730 join=round cap=round priority=180
     path_text primary[height=10 color=#00333333 stroke=#33FFFFFF] priority=3050
 type highway-residential
+  z11
+    line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z12
     line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z13
@@ -6629,6 +6635,8 @@ type highway-residential
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=3000
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2955 min_distance=350
 type highway-residential-area
+  z11
+    line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z12
     line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z13
@@ -6662,6 +6670,8 @@ type highway-residential-area
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=3000
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2955 min_distance=350
 type highway-residential-bridge
+  z11
+    line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z12
     line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z13
@@ -6709,6 +6719,8 @@ type highway-residential-bridge
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=3000
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2955 min_distance=350
 type highway-residential-tunnel
+  z11
+    line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z12
     line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z13
@@ -6776,6 +6788,10 @@ type highway-rest_area
     symbol name=picnic-m priority=3800
     caption primary[height=11 color=#00444444 dy=1 optional] priority=-6200
 type highway-road
+  z10
+    line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
+  z11
+    line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z12
     line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z13
@@ -6802,6 +6818,10 @@ type highway-road
     line width=8.2 color=#00F2F2F2 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=3000
 type highway-road-bridge
+  z10
+    line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
+  z11
+    line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z12
     line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z13
@@ -6838,6 +6858,10 @@ type highway-road-bridge
     line width=8.2 color=#00F2F2F2 join=round cap=round priority=230
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=3000
 type highway-road-tunnel
+  z10
+    line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
+  z11
+    line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z12
     line width=0.7 color=#00F2F2F2 join=bevel cap=butt priority=230
   z13
@@ -7097,6 +7121,10 @@ type highway-secondary_link-tunnel
     line width=8.2 color=#4DFFBF52 join=round cap=round priority=224
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=3000
 type highway-service
+  z11
+    line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
+  z12
+    line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
   z13
     line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
   z14
@@ -7119,6 +7147,10 @@ type highway-service
     line width=4 color=#00F2F2F2 join=round cap=round priority=190
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=2770
 type highway-service-area
+  z11
+    line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
+  z12
+    line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
   z13
     line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
   z14
@@ -7141,6 +7173,10 @@ type highway-service-area
     line width=4 color=#00F2F2F2 join=round cap=round priority=190
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=2770
 type highway-service-bridge
+  z11
+    line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
+  z12
+    line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
   z13
     line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
   z14
@@ -7173,6 +7209,18 @@ type highway-service-bridge
     line width=4 color=#00F2F2F2 join=round cap=round priority=190
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=2770
 type highway-service-driveway
+  z11
+    line width=1.6 color=#00F2F2F2 join=round cap=round priority=190
+    path_text primary[height=10 color=#00333333 stroke=#00FFFFFF] priority=2770
+  z12
+    line width=1.6 color=#00F2F2F2 join=round cap=round priority=190
+    path_text primary[height=10 color=#00333333 stroke=#00FFFFFF] priority=2770
+  z13
+    line width=1.6 color=#00F2F2F2 join=round cap=round priority=190
+    path_text primary[height=10 color=#00333333 stroke=#00FFFFFF] priority=2770
+  z14
+    line width=1.6 color=#00F2F2F2 join=round cap=round priority=190
+    path_text primary[height=10 color=#00333333 stroke=#00FFFFFF] priority=2770
   z15
     line width=1.6 color=#00F2F2F2 join=round cap=round priority=190
     path_text primary[height=10 color=#00333333 stroke=#00FFFFFF] priority=2770
@@ -7192,6 +7240,12 @@ type highway-service-driveway
     line width=4 color=#00F2F2F2 join=round cap=round priority=190
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=2770
 type highway-service-parking_aisle
+  z11
+    line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
+  z12
+    line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
+  z13
+    line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
   z14
     line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
   z15
@@ -7212,6 +7266,10 @@ type highway-service-parking_aisle
     line width=4 color=#00F2F2F2 join=round cap=round priority=190
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=2770
 type highway-service-tunnel
+  z11
+    line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
+  z12
+    line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
   z13
     line width=1.2 color=#00F2F2F2 join=round cap=butt priority=190
   z14
@@ -7381,6 +7439,8 @@ type highway-steps-tunnel
     line width=12 color=#4D808080 join=round cap=butt dash=[2,2] priority=153
     path_text primary[height=10 color=#00333333 stroke=#33FFFFFF] priority=2810
 type highway-tertiary
+  z10
+    line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z11
     line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z12
@@ -7419,6 +7479,8 @@ type highway-tertiary
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=3150
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2960 min_distance=350
 type highway-tertiary-bridge
+  z10
+    line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z11
     line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z12
@@ -7471,6 +7533,8 @@ type highway-tertiary-bridge
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=3150
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2960 min_distance=350
 type highway-tertiary-tunnel
+  z10
+    line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z11
     line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z12
@@ -8094,6 +8158,8 @@ type highway-trunk_link-tunnel
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=6150
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=350
 type highway-unclassified
+  z10
+    line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z11
     line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z12
@@ -8123,6 +8189,8 @@ type highway-unclassified
     line width=11.6 color=#00F7F7F7 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=3100
 type highway-unclassified-area
+  z10
+    line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z11
     line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z12
@@ -8152,6 +8220,8 @@ type highway-unclassified-area
     line width=11.6 color=#00F7F7F7 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=3100
 type highway-unclassified-bridge
+  z10
+    line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z11
     line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z12
@@ -8195,6 +8265,8 @@ type highway-unclassified-bridge
     line width=11.6 color=#00F7F7F7 join=round cap=round priority=250
     path_text primary[height=12 color=#00333333 stroke=#00FFFFFF] priority=3100
 type highway-unclassified-tunnel
+  z10
+    line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z11
     line width=0.8 color=#00F7F7F7 join=bevel cap=butt priority=250
   z12
@@ -9127,6 +9199,14 @@ type hwtag-oneway
   z20
     line width=0 color=#00000000 join=round cap=round pathsym=arrow-m step=74 offset=90 priority=330
 type isoline-step_10
+  z11
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
+  z12
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
+  z13
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
+  z14
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
   z15
     line width=0.8 color=#CC567556 join=round cap=butt priority=60
   z16
@@ -9144,6 +9224,8 @@ type isoline-step_10
     line width=0.8 color=#99567556 join=round cap=round priority=60
     path_text primary[height=9 color=#00567556] priority=1000
 type isoline-step_100
+  z10
+    line width=0.8 color=#CC496149 join=bevel cap=butt priority=60
   z11
     line width=0.8 color=#CC496149 join=bevel cap=butt priority=60
   z12
@@ -9206,6 +9288,12 @@ type isoline-step_1000
     line width=1.2 color=#80496149 join=round cap=round priority=60
     path_text primary[height=9 color=#00496149] priority=3400
 type isoline-step_50
+  z10
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
+  z11
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
+  z12
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
   z13
     line width=0.8 color=#CC567556 join=round cap=butt priority=60
   z14
@@ -9260,6 +9348,18 @@ type isoline-step_500
     line width=1.2 color=#80496149 join=round cap=round priority=60
     path_text primary[height=9 color=#00496149] priority=3350
 type isoline-zero
+  z11
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
+    path_text primary[height=9 color=#00567556] priority=1000
+  z12
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
+    path_text primary[height=9 color=#00567556] priority=1000
+  z13
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
+    path_text primary[height=9 color=#00567556] priority=1000
+  z14
+    line width=0.8 color=#CC567556 join=round cap=butt priority=60
+    path_text primary[height=9 color=#00567556] priority=1000
   z15
     line width=0.8 color=#CC567556 join=round cap=butt priority=60
     path_text primary[height=9 color=#00567556] priority=1000
