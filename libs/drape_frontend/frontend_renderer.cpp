@@ -2299,9 +2299,9 @@ void FrontendRenderer::OnRotated()
   m_myPositionController->Rotated();
 }
 
-void FrontendRenderer::OnScrolled(m2::PointD const & distance)
+void FrontendRenderer::OnUserPan()
 {
-  m_myPositionController->Scrolled(distance);
+  m_myPositionController->Panned();
 }
 
 void FrontendRenderer::CorrectScalePoint(m2::PointD & pt) const

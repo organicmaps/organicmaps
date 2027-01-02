@@ -3,14 +3,49 @@
 #include "drape_frontend/screen_operations.hpp"
 #include "visual_params.hpp"
 
+#include "base/logging.hpp"
+#include "base/math.hpp"
+
 #include <algorithm>
+#include <cmath>
 
 namespace df
+{
+namespace
 {
 double CalculateKineticMaxSpeed(ScreenBase const & screen)
 {
   return InterpolateDouble(kKineticMaxSpeedStart, kKineticMaxSpeedEnd, GetNormalizedZoomLevel(screen.GetScale()));
 }
+
+// Both touch and host flings supply a unit Mercator direction and a speed in map-plane pixels per second.
+std::optional<MapAnimation> CreateAnimation(ScreenBase const & modelView, m2::PointD const & direction, double speed,
+                                            AnimationClock::time_point now)
+{
+  double const vs = VisualParams::Instance().GetVisualScale();
+  if (speed < kInstantVelocityThreshold * vs || direction.IsAlmostZero())
+    return {};
+
+  ASSERT(std::abs(direction.SquaredLength() - 1.0) < 1e-6, (direction));
+  double const velocity = std::min(speed, CalculateKineticMaxSpeed(modelView) * vs);
+
+  // The visible map stops at a pole and keeps its horizontal travel.
+  m2::PointD travel = direction * (kKineticAcceleration * velocity * modelView.GetScale());
+  auto const & clip = modelView.ClipRect();
+  auto const & world = GetWorldRect();
+  travel.y = std::clamp(travel.y, std::min(0.0, world.minY() - clip.minY()), std::max(0.0, world.maxY() - clip.maxY()));
+  if (travel.IsAlmostZero())
+    return {};
+
+  auto const center = modelView.GetOrg();
+  MapAnimation::Stage stage;
+  stage.m_path = MapAnimation::Stage::Path::Fling;
+  stage.m_start = {center, modelView.GetScale(), modelView.GetAngle()};
+  stage.m_end = {center + travel, modelView.GetScale(), modelView.GetAngle()};
+  stage.m_moveDuration = kKineticDuration;
+  return MapAnimation(MapAnimation::Type::Fling, stage, now);
+}
+}  // namespace
 
 void KineticScroller::Init(ScreenBase const & modelView, AnimationClock::time_point now)
 {
@@ -58,14 +93,11 @@ std::pair<m2::PointD, double> KineticScroller::GetDirectionAndVelocity(ScreenBas
 
   m2::PointD const delta = modelView.GetOrg() - m_points.front().first;
   double const length = delta.Length();
-  double const elapsedSec = std::max(kMinDragTimeSec, GetDurationSeconds(now, m_points.front().second));
-  double const vs = VisualParams::Instance().GetVisualScale();
-
-  double const velocity = length / modelView.GetScale() / elapsedSec;
-  if (velocity < kInstantVelocityThreshold * vs)
+  if (length == 0.0)
     return {{}, 0};
 
-  return {delta / length, std::min(velocity, CalculateKineticMaxSpeed(modelView) * vs)};
+  double const elapsedSec = std::max(kMinDragTimeSec, GetDurationSeconds(now, m_points.front().second));
+  return {delta / length, length / modelView.GetScale() / elapsedSec};
 }
 
 void KineticScroller::Cancel()
@@ -76,27 +108,36 @@ void KineticScroller::Cancel()
 std::optional<MapAnimation> KineticScroller::CreateKineticAnimation(ScreenBase const & modelView,
                                                                     AnimationClock::time_point now)
 {
-  auto const [dir, velocity] = GetDirectionAndVelocity(modelView, now);
+  auto const [direction, speed] = GetDirectionAndVelocity(modelView, now);
   Cancel();
-  if (velocity == 0.0)
+  return CreateAnimation(modelView, direction, speed, now);
+}
+
+std::optional<MapAnimation> KineticScroller::CreateFlingAnimation(ScreenBase const & modelView, double velocityX,
+                                                                  double velocityY, AnimationClock::time_point now)
+{
+  m2::PointD const viewportVelocity(velocityX, velocityY);
+  double const speed = viewportVelocity.Length();
+  if (!math::is_finite(speed))
+  {
+    LOG(LWARNING, ("Ignoring non-finite fling speed for viewport velocity", viewportVelocity));
+    return {};
+  }
+  if (speed == 0.0)
     return {};
 
-  // The velocity is in pixels, the travel is in mercator.
-  m2::PointD const center = modelView.GetOrg();
-  double const glbLength = kKineticAcceleration * velocity * modelView.GetScale();
-  // The visible map stops at a pole and keeps its horizontal travel.
-  m2::PointD travel = dir * glbLength;
-  auto const & clip = modelView.ClipRect();
-  auto const & world = df::GetWorldRect();
-  travel.y = std::clamp(travel.y, std::min(0.0, world.minY() - clip.minY()), std::max(0.0, world.maxY() - clip.maxY()));
-  if (travel.IsAlmostZero())
-    return {};
+  auto planeVelocity = viewportVelocity;
+  if (modelView.isPerspective())
+  {
+    // The host gives no touch position. Deproject a one-pixel step at the center of the rendering surface
+    // to get the local direction and scale in map-plane pixels.
+    auto const anchor = modelView.PixelRectIn3d().Center();
+    planeVelocity = (modelView.P3dtoP(anchor + viewportVelocity / speed) - modelView.P3dtoP(anchor)) * speed;
+  }
 
-  MapAnimation::Stage stage;
-  stage.m_path = MapAnimation::Stage::Path::Fling;
-  stage.m_start = {center, modelView.GetScale(), modelView.GetAngle()};
-  stage.m_end = {center + travel, modelView.GetScale(), modelView.GetAngle()};
-  stage.m_moveDuration = kKineticDuration;
-  return MapAnimation(MapAnimation::Type::Fling, stage, now);
+  // The map's center moves opposite to the finger.
+  auto const center = modelView.GetOrg();
+  auto const direction = (modelView.PtoG(modelView.GtoP(center) - planeVelocity) - center).Normalize();
+  return CreateAnimation(modelView, direction, planeVelocity.Length(), now);
 }
 }  // namespace df

@@ -628,6 +628,9 @@ public:
 
   void Scroll(double distanceX, double distanceY);
 
+  /// Starts a kinetic fling from finger velocity in viewport pixels per second (+X right, +Y down).
+  void Fling(double velocityX, double velocityY);
+
   void Rotate(double azimuth, bool isAnim);
 
   void TouchEvent(df::TouchEvent const & touch);

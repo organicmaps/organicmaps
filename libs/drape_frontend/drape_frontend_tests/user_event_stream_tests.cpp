@@ -5,6 +5,7 @@
 #include "drape_frontend/animation/show_hide_animation.hpp"
 #include "drape_frontend/animation_system.hpp"
 #include "drape_frontend/drape_frontend_tests/visual_params_fixture.hpp"
+#include "drape_frontend/my_position_controller.hpp"
 #include "drape_frontend/screen_operations.hpp"
 #include "drape_frontend/selection_tracking.hpp"
 #include "drape_frontend/user_event_stream.hpp"
@@ -16,6 +17,7 @@
 #include "base/scope_guard.hpp"
 #include "base/thread.hpp"
 
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -84,13 +86,16 @@ struct ListenerStub : df::UserEventStream::Listener
   void OnDragEnded(m2::PointD const &) override {}
   void OnScaleStarted() override {}
   void OnRotated() override {}
-  void OnScrolled(m2::PointD const &) override {}
+  void OnUserPan() override { ++m_panCount; }
   void CorrectScalePoint(m2::PointD &) const override {}
   void CorrectGlobalScalePoint(m2::PointD &) const override {}
   void CorrectScalePoint(m2::PointD &, m2::PointD &) const override {}
   void OnScaleEnded() override {}
   void OnScaleRequested() override {}
   void OnTouchMapAction(df::TouchEvent::ETouchType, bool) override {}
+  bool OnNewVisibleViewport(m2::RectD const &, m2::RectD const &, bool, m2::PointD &) override { return false; }
+
+  int m_panCount = 0;
 };
 
 // Zooms around the user position as MyPositionController does in the follow modes.
@@ -1480,6 +1485,152 @@ UNIT_CLASS_TEST(CameraAnimationFixture, FlingStopsAtThePole)
   TEST_GREATER(settled.GetOrg().x - released.GetOrg().x, 2.0 * (settled.GetOrg().y - released.GetOrg().y), ());
 }
 
+UNIT_CLASS_TEST(CameraAnimationFixture, HostFlingRespectsKineticScrollPolicy)
+{
+  ListenerStub listener;
+  m_stream.SetListener(make_ref(&listener));
+  auto const origin = m_stream.GetCurrentScreen().GetOrg();
+  m_stream.SetKineticScrollEnabled(false);
+  auto time = AddEvent<df::FlingEvent>(1500.0, 0.0);
+  TEST_EQUAL(Process(At(time, 0.1)).GetOrg(), origin, ());
+  TEST(!m_animations.HasMapAnimation(df::MapAnimation::Type::Fling), ());
+
+  m_stream.SetKineticScrollEnabled(true);
+  // Construct infinity and NaN without floating-point constant folding under fast-math.
+  for (double speed : {0.0, df::kInstantVelocityThreshold / 2.0, std::bit_cast<double>(0x7ff0000000000000ULL),
+                       std::bit_cast<double>(0x7ff8000000000000ULL)})
+  {
+    time = AddEvent<df::FlingEvent>(speed, 0.0);
+    TEST_EQUAL(Process(time).GetOrg(), origin, ());
+    TEST(!m_animations.HasMapAnimation(df::MapAnimation::Type::Fling), ());
+  }
+  TEST_EQUAL(listener.m_panCount, 0, ());
+
+  time = AddEvent<df::FlingEvent>(1500.0, 0.0);
+  TEST_LESS(Process(At(time, 0.1)).GetOrg().x, origin.x, ());
+  TEST(m_animations.HasMapAnimation(df::MapAnimation::Type::Fling), ());
+  TEST_EQUAL(listener.m_panCount, 1, ());
+
+  auto const scrollTime = AddEvent<df::ScrollEvent>(50.0, 0.0);
+  auto const stopped = Process(scrollTime).GetOrg();
+  TEST(!m_animations.HasMapAnimation(df::MapAnimation::Type::Fling), ());
+  TEST_EQUAL(Process(At(scrollTime, df::kKineticDuration)).GetOrg(), stopped, ());
+  TEST_EQUAL(listener.m_panCount, 2, ());
+  Process(AddEvent<df::ScrollEvent>(0.0, 0.0));
+  TEST_EQUAL(listener.m_panCount, 2, ());
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, HostFlingReleasesTrackedBookmark)
+{
+  m2::PointD const bookmark(0.5, 0.0);
+  Process(AddEvent<df::SetCenterEvent>(bookmark, df::kDoNotChangeZoom, false, true));
+  auto const release = AddEvent<df::FlingEvent>(1500.0, 0.0);
+  auto const moved = Process(At(release, 0.1)).GetOrg();
+
+  auto const layout = AddEvent<df::SetVisibleViewportEvent>(m2::RectD(0.0, 0.0, 800.0, 420.0));
+  Process(At(layout, 0.15));
+  TEST(m_animations.HasMapAnimation(df::MapAnimation::Type::Fling), ());
+  TEST_LESS(Process(At(release, df::kKineticDuration)).GetOrg().x, moved.x, ());
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, StandaloneHostFlingStopsLocationFollowing)
+{
+  struct PanListener : ListenerStub
+  {
+    explicit PanListener(df::MyPositionController & controller) : m_controller(controller) {}
+    void OnUserPan() override { m_controller.Panned(); }
+    df::MyPositionController & m_controller;
+  };
+
+  for (auto const mode : {location::Follow, location::FollowAndRotate})
+  {
+    df::MyPositionController controller({mode, 0.0, {}, false, false, {}}, nullptr, m_animations);
+    auto const & screen = m_stream.GetCurrentScreen();
+    controller.OnUpdateScreen(screen);
+    location::GpsInfo fix;
+    fix.m_latitude = 47.0;
+    fix.m_longitude = 8.0;
+    fix.m_horizontalAccuracy = 5.0;
+    fix.m_timestamp = 1.0;
+    controller.OnLocationUpdate(fix, false, screen);
+    TEST_EQUAL(controller.GetCurrentMode(), mode, ());
+
+    PanListener listener(controller);
+    m_stream.SetListener(make_ref(&listener));
+    Process(AddEvent<df::FlingEvent>(1500.0, 0.0));
+    TEST_EQUAL(controller.GetCurrentMode(), location::NotFollow, ());
+    TEST(m_animations.HasMapAnimation(df::MapAnimation::Type::Fling), ());
+    m_stream.SetListener(nullptr);
+  }
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, HostFlingSpeedLimitsFollowZoomAndDensity)
+{
+  auto & params = df::VisualParams::Instance();
+  double const scale = params.GetVisualScale();
+  SCOPE_GUARD(restoreScale, [&] { params.SetVisualScale(scale); });
+  params.SetVisualScale(2.0);
+  auto const time = df::AnimationClock::now();
+  for (int zoom : {5, 17})
+  {
+    ScreenBase screen = m_stream.GetCurrentScreen();
+    screen.SetScale(df::GetScreenScale(zoom));
+    TEST(!df::KineticScroller::CreateFlingAnimation(screen, 1.5 * df::kInstantVelocityThreshold, 0.0, time), (zoom));
+    TEST(df::KineticScroller::CreateFlingAnimation(screen, 2.5 * df::kInstantVelocityThreshold, 0.0, time), (zoom));
+
+    auto fling = df::KineticScroller::CreateFlingAnimation(screen, 3.0 * df::kKineticMaxSpeedEnd, 0.0, time);
+    TEST(fling.has_value(), (zoom));
+    auto const origin = screen.GetOrg();
+    fling->ApplyTarget(screen);
+    double const t = df::GetNormalizedZoomLevel(screen.GetScale());
+    double const cap = df::kKineticMaxSpeedStart * (1.0 - t) + df::kKineticMaxSpeedEnd * t;
+    TEST_ALMOST_EQUAL_ABS((origin.x - screen.GetOrg().x) / screen.GetScale(), 2.0 * cap * df::kKineticAcceleration,
+                          1e-6, (zoom));
+  }
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, HostFlingPreservesViewportDirection)
+{
+  AddEvent<df::ResizeEvent>(1920, 720);
+  for (bool perspective : {false, true})
+  {
+    AddEvent<df::SetCenterEvent>(m2::PointD::Zero(), 17, false, false);
+    auto const mode = AddEvent<df::SetAutoPerspectiveEvent>(perspective);
+    TEST_EQUAL(Process(mode).isPerspective(), perspective, ());
+    auto const rotation = AddEvent<df::RotateEvent>(0.3, false);
+    ScreenBase const start = Process(rotation);
+    auto const anchor = start.PixelRectIn3d().Center();
+    auto const point = start.PtoG(start.P3dtoP(anchor));
+    auto const time = AddEvent<df::FlingEvent>(1500.0, 1500.0);
+
+    auto const & moving = Process(At(time, 0.1));
+    auto const offset = moving.PtoP3d(moving.GtoP(point)) - anchor;
+    TEST_GREATER(offset.x, 10.0, (perspective, offset));
+    TEST_ALMOST_EQUAL_ABS(offset.y / offset.x, 1.0, 1e-4, (perspective, offset));
+    TEST(m_animations.HasMapAnimation(df::MapAnimation::Type::Fling), ());
+    Process(At(time, df::kKineticDuration + 0.001));
+    TEST(!m_animations.IsCameraMoving(), ());
+  }
+}
+
+UNIT_CLASS_TEST(CameraAnimationFixture, HostFlingWrapsXAndClampsYWithoutZooming)
+{
+  auto const & world = df::GetWorldRect();
+  ScreenBase screen = m_stream.GetCurrentScreen();
+  double const scale = screen.GetScale();
+  screen.SetOrg({world.maxX() - 50.0 * scale, world.maxY() - (screen.PixelRect().SizeY() / 2.0 + 50.0) * scale});
+  auto const start = df::AnimationClock::now();
+  // Finger down and left moves the camera north and east.
+  auto fling = df::KineticScroller::CreateFlingAnimation(screen, -1500.0, 1500.0, start);
+  TEST(fling.has_value(), ());
+  fling->Advance(At(start, df::kKineticDuration + 0.001));
+  fling->Apply(screen);
+
+  TEST_GREATER(screen.GetOrg().x, world.maxX(), ());
+  TEST_ALMOST_EQUAL_ABS(screen.ClipRect().maxY(), world.maxY(), 1e-9, ());
+  TEST_EQUAL(screen.GetScale(), scale, ());
+}
+
 UNIT_CLASS_TEST(CameraAnimationFixture, FreshSwipeImmediatelyAfterPinchCanFling)
 {
   auto const pinch = [&](df::TouchEvent::ETouchType type, float secondX)
@@ -1568,7 +1719,7 @@ public:
   void OnDragStarted() override {}
   void OnDragEnded(m2::PointD const & /* distance */) override {}
   void OnRotated() override {}
-  void OnScrolled(m2::PointD const & distance) override {}
+  void OnUserPan() override {}
 
   void OnScaleStarted() override {}
   void CorrectScalePoint(m2::PointD & pt) const override {}

@@ -89,7 +89,7 @@ public:
 
   void Rotated();
 
-  void Scrolled(m2::PointD const & distance);
+  void Panned();
 
   void ResetRoutingNotFollowTimer(bool blockTimer = false);
   void ResetBlockAutoZoomTimer();
