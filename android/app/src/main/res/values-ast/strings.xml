@@ -47,8 +47,8 @@
     <string name="maps_storage">Guardar mapes en</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">Esbilla la carpeta onde tienen de baxase los mapes.</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">Mapes baxaos</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">Mapes baxaos: %s</string>
     <!-- Measurement units title in settings activity -->
     <string name="measurement_units">Unidaes de midida</string>
 
