@@ -567,6 +567,46 @@ d5
   TEST_EQUAL("qqq", dataFromText.m_bookmarksData[4].m_description.at(kml::kDefaultLang), ());
 }
 
+UNIT_TEST(Gpx_Waypoint_Links)
+{
+  std::string const input = R"(<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1">
+ <metadata><link href="https://metadata.org"/><author><link href="https://author.org"/></author></metadata>
+ <wpt lat="1" lon="2"><name>1</name><desc>d1</desc><link href="https://a.org/?x=1&amp;y=2"></link></wpt>
+ <wpt lat="1" lon="2"><name>2</name><link href=" https://b.org "><text>Title</text><type>text/html</type></link></wpt>
+ <wpt lat="1" lon="2"><name>3</name><cmt>c3</cmt><desc>d3</desc><link href="https://c.org/1"/><link href="https://c.org/2"/></wpt>
+ <wpt lat="1" lon="2"><name>4</name><desc><![CDATA[<b>d4</b>]]></desc><link href="https://d.org/?x=1&amp;y=2"/></wpt>
+ <wpt lat="1" lon="2"><name>5</name><link href=""/><link/><extensions><link href="https://e.org"/></extensions></wpt>
+ <trk>
+  <name>6</name><desc>d6</desc><link href="https://f.org"/>
+  <trkseg>
+   <trkpt lat="1" lon="2"><link href="https://g.org"/></trkpt>
+   <trkpt lat="3" lon="4"/>
+  </trkseg>
+ </trk>
+</gpx>
+)";
+  kml::FileData const data = LoadGpxFromString(input);
+  auto const & bookmarks = data.m_bookmarksData;
+  TEST_EQUAL(bookmarks.size(), 5, ());
+  TEST_EQUAL("d1\n\nhttps://a.org/?x=1&y=2", bookmarks[0].m_description.at(kml::kDefaultLang), ());
+  TEST_EQUAL("https://b.org", bookmarks[1].m_description.at(kml::kDefaultLang), ());
+  TEST_EQUAL("d3\n\nc3\n\nhttps://c.org/1\n\nhttps://c.org/2", bookmarks[2].m_description.at(kml::kDefaultLang), ());
+  TEST_EQUAL("<b>d4</b><br><br><a href=\"https://d.org/?x=1&amp;y=2\">https://d.org/?x=1&amp;y=2</a>",
+             bookmarks[3].m_description.at(kml::kDefaultLang), ());
+  TEST(bookmarks[4].m_description.empty(), ());
+
+  // Only links of waypoints are imported.
+  TEST_EQUAL(data.m_tracksData.size(), 1, ());
+  TEST_EQUAL("d6", data.m_tracksData[0].m_description.at(kml::kDefaultLang), ());
+
+  // Links survive export and import as a part of the description.
+  auto const reimported = LoadGpxFromString(Serialize(data));
+  TEST_EQUAL(reimported.m_bookmarksData.size(), bookmarks.size(), ());
+  for (size_t i = 0; i < bookmarks.size(); ++i)
+    TEST_EQUAL(reimported.m_bookmarksData[i].m_description, bookmarks[i].m_description, (i));
+}
+
 UNIT_TEST(OpentracksColor)
 {
   kml::FileData dataFromFile = LoadGpxFromFile("test_data/gpx/opentracks_color.gpx");

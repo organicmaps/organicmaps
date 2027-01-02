@@ -36,6 +36,7 @@ std::string_view constexpr kMetadata = "metadata";
 std::string_view constexpr kEle = "ele";
 std::string_view constexpr kCmt = "cmt";
 std::string_view constexpr kTime = "time";
+std::string_view constexpr kLink = "link";
 
 std::string_view constexpr kGpxHeader = R"(<?xml version="1.0"?>
 <gpx version="1.1" creator="Organic Maps" xmlns="http://www.topografix.com/GPX/1/1"
@@ -47,6 +48,22 @@ std::string_view constexpr kGpxHeader = R"(<?xml version="1.0"?>
 std::string_view constexpr kGpxFooter = "</gpx>";
 
 int constexpr kInvalidColor = 0;
+
+std::string ToHtmlLink(std::string_view url)
+{
+  std::string escaped;
+  for (char const c : url)
+  {
+    switch (c)
+    {
+    case '&': escaped += "&amp;"; break;
+    case '<': escaped += "&lt;"; break;
+    case '"': escaped += "&quot;"; break;
+    default: escaped += c;
+    }
+  }
+  return "<a href=\"" + escaped + "\">" + escaped + "</a>";
+}
 }  // namespace
 
 GpxParser::GpxParser(FileData & data) : m_data{data}, m_globalColor{kInvalidColor}
@@ -59,6 +76,7 @@ void GpxParser::ResetPoint()
   m_name.clear();
   m_description.clear();
   m_comment.clear();
+  m_links.clear();
   m_org = {};
   m_color = kInvalidColor;
   m_geometry.Clear();
@@ -141,6 +159,13 @@ void GpxParser::AddAttr(std::string_view attr, char const * value)
       LOG(LERROR, ("Bad gpx latitude:", value));
     else if (attr == "lon" && !strings::to_double(value, m_lon))
       LOG(LERROR, ("Bad gpx longitude:", value));
+  }
+  else if (attr == "href" && m_tags.size() > 1 && GetTagFromEnd(0) == gpx::kLink && GetTagFromEnd(1) == gpx::kWpt)
+  {
+    std::string link = value;
+    strings::Trim(link);
+    if (!link.empty())
+      m_links.push_back(std::move(link));
   }
 }
 
@@ -260,7 +285,7 @@ void GpxParser::Pop(std::string_view tag)
         BookmarkData data;
         if (!m_name.empty())
           data.m_name[kDefaultLang] = std::move(m_name);
-        if (!m_description.empty() || !m_comment.empty())
+        if (!m_description.empty() || !m_comment.empty() || !m_links.empty())
           data.m_description[kDefaultLang] = BuildDescription();
         // A colored waypoint imports as an explicit custom color (forced opaque); a colorless
         // one gets the default preset. See NormalizeBookmarkColorData.
@@ -391,11 +416,19 @@ void GpxParser::ParseAltitude(std::string const & value)
 
 std::string GpxParser::BuildDescription() const
 {
-  if (m_description.empty())
-    return m_comment;
-  else if (m_comment.empty() || m_description == m_comment)
-    return m_description;
-  return m_description + "\n\n" + m_comment;
+  std::string result = m_description.empty() ? m_comment : m_description;
+  if (!m_comment.empty() && m_comment != result)
+    result += "\n\n" + m_comment;
+
+  // The UI makes URLs clickable in plain text only, HTML needs explicit anchors.
+  bool const isHtml = strings::IsHTML(result);
+  for (auto const & link : m_links)
+  {
+    if (!result.empty())
+      result += isHtml ? "<br><br>" : "\n\n";
+    result += isHtml ? ToHtmlLink(link) : link;
+  }
+  return result;
 }
 
 namespace
