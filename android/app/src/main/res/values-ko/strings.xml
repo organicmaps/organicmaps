@@ -863,6 +863,32 @@
     <string name="color_picker_hex_label">sRGB 16진수 색상 #</string>
     <!-- Tab label for the grid color picker mode -->
     <string name="color_picker_grid">그리드</string>
+    <!-- Screen reader label of the maneuver arrow: going straight. -->
+    <string name="wear_turn_straight">직진입니다</string>
+    <!-- Screen reader label of the maneuver arrow: a right turn. -->
+    <string name="wear_turn_right">우회전하십시오</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp right turn. -->
+    <string name="wear_turn_sharp_right">급우회전</string>
+    <!-- Screen reader label of the maneuver arrow: a slight right turn. -->
+    <string name="wear_turn_slight_right">오른쪽으로 계속 가세요</string>
+    <!-- Screen reader label of the maneuver arrow: a left turn. -->
+    <string name="wear_turn_left">좌회전하십시오</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp left turn. -->
+    <string name="wear_turn_sharp_left">급좌회전</string>
+    <!-- Screen reader label of the maneuver arrow: a slight left turn. -->
+    <string name="wear_turn_slight_left">왼쪽으로 계속 가세요</string>
+    <!-- Screen reader label of the maneuver arrow: a U-turn. -->
+    <string name="wear_turn_u_turn">유턴입니다</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout with an unknown exit number. -->
+    <string name="wear_turn_roundabout">로터리 진입입니다</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout, %d is the exit number. -->
+    <string name="wear_turn_roundabout_exit">로터리, %d번째 출구</string>
+    <!-- Screen reader label of the maneuver arrow: the destination. -->
+    <string name="wear_turn_destination">목적지</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the left. -->
+    <string name="wear_turn_exit_left">왼쪽 출구</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the right. -->
+    <string name="wear_turn_exit_right">오른쪽 출구</string>
     <!-- Accessibility label for the voice-search mic button in the search bar -->
     <string name="voice_search">음성 검색</string>
     <!-- Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair -->

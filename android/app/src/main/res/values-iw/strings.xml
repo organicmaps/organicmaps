@@ -867,6 +867,32 @@
     <string name="color_picker_hex_label">צבע sRGB הקסדצימלי #</string>
     <!-- Tab label for the grid color picker mode -->
     <string name="color_picker_grid">רשת</string>
+    <!-- Screen reader label of the maneuver arrow: going straight. -->
+    <string name="wear_turn_straight">המשך ישר</string>
+    <!-- Screen reader label of the maneuver arrow: a right turn. -->
+    <string name="wear_turn_right">פנה ימינה</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp right turn. -->
+    <string name="wear_turn_sharp_right">פנה פניה חדה ימינה</string>
+    <!-- Screen reader label of the maneuver arrow: a slight right turn. -->
+    <string name="wear_turn_slight_right">היצמד לימין</string>
+    <!-- Screen reader label of the maneuver arrow: a left turn. -->
+    <string name="wear_turn_left">פנה שמאלה</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp left turn. -->
+    <string name="wear_turn_sharp_left">פנה פניה חדה שמאלה</string>
+    <!-- Screen reader label of the maneuver arrow: a slight left turn. -->
+    <string name="wear_turn_slight_left">היצמד לשמאל</string>
+    <!-- Screen reader label of the maneuver arrow: a U-turn. -->
+    <string name="wear_turn_u_turn">פנה פניית פרסה</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout with an unknown exit number. -->
+    <string name="wear_turn_roundabout">היכנס לכיכר</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout, %d is the exit number. -->
+    <string name="wear_turn_roundabout_exit">כיכר, יציאה %d</string>
+    <!-- Screen reader label of the maneuver arrow: the destination. -->
+    <string name="wear_turn_destination">יעד</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the left. -->
+    <string name="wear_turn_exit_left">יציאה שמאלה</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the right. -->
+    <string name="wear_turn_exit_right">יציאה ימינה</string>
     <!-- Accessibility label for the voice-search mic button in the search bar -->
     <string name="voice_search">חיפוש קולי</string>
     <!-- Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair -->
