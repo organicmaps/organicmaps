@@ -6,7 +6,6 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static app.organicmaps.sdk.util.Constants.Vendor.XIAOMI;
 
 import android.app.ForegroundServiceStartNotAllowedException;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
@@ -187,6 +186,7 @@ public class NavigationService extends Service implements LocationListener
 
     mNotificationBuilder = new NotificationCompat.Builder(appContext, CHANNEL_ID)
                                .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+                               .setPriority(NotificationCompat.PRIORITY_LOW)
                                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                                .setOngoing(true)
                                .setShowWhen(false)
@@ -195,9 +195,6 @@ public class NavigationService extends Service implements LocationListener
                                .addAction(0, context.getString(R.string.navigation_stop_button), exitPendingIntent)
                                .setColorized(isColorizedSupported())
                                .setColor(ContextCompat.getColor(context, R.color.notification));
-
-    if (Build.VERSION.SDK_INT >= 24)
-      mNotificationBuilder.setPriority(NotificationManager.IMPORTANCE_LOW);
 
     if (sOpenAppPendingIntent != null)
       mNotificationBuilder.setContentIntent(sOpenAppPendingIntent);
