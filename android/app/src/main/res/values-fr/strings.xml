@@ -84,8 +84,8 @@
     <string name="maps_storage">Enregistrer les cartes dans</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">Sélectionner l\'emplacement où les cartes seront téléchargées.</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">Cartes téléchargées</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">Cartes téléchargées : %s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">%1$s libres sur %2$s</string>
     <!-- Question dialog for transferring maps from one storage to another -->
