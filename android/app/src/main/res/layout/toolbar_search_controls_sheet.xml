@@ -10,7 +10,8 @@
   android:gravity="center_vertical"
   android:background="@android:color/transparent"
   android:layout_margin="0dp"
-  android:paddingStart="@dimen/margin_half">
+  android:paddingStart="@dimen/margin_half"
+  android:paddingEnd="0dp">
   <LinearLayout
     android:id="@+id/picker_actions"
     android:layout_width="wrap_content"
@@ -18,6 +19,7 @@
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:paddingStart="@dimen/margin_half"
+    android:paddingEnd="0dp"
     android:layout_marginTop="@dimen/margin_base"
     android:layout_marginBottom="@dimen/margin_half_plus"
     android:visibility="gone"
@@ -68,44 +70,36 @@
       tools:src="@drawable/ic_down"
       android:contentDescription="@string/back"
       app:tint="?attr/textSearchField" />
-    <LinearLayout
-      android:id="@+id/search_content"
+    <com.google.android.material.textfield.TextInputLayout
+      android:id="@+id/query_input_layout"
       android:layout_width="0dp"
-      android:layout_height="match_parent"
-      android:orientation="horizontal"
+      android:layout_height="wrap_content"
       android:layout_weight="1"
-      android:gravity="center_vertical">
-      <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/query_input_layout"
+      android:layout_gravity="center_vertical"
+      android:minHeight="@dimen/place_page_icon_size"
+      android:gravity="center_vertical"
+      app:endIconMode="custom"
+      app:endIconDrawable="@drawable/ic_close_rounded"
+      app:endIconTint="?attr/textSearchField"
+      style="@style/MwmTextAppearance.Toolbar.Search"
+      app:boxBackgroundMode="none"
+      app:hintEnabled="false">
+      <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/query"
+        style="@style/MwmTextAppearance.Toolbar.SearchSheet"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:layout_gravity="center_vertical"
-        android:minHeight="@dimen/place_page_icon_size"
-        android:gravity="center_vertical"
-        app:endIconMode="custom"
-        app:endIconDrawable="@drawable/ic_close_rounded"
-        app:endIconTint="?attr/textSearchField"
-        style="@style/MwmTextAppearance.Toolbar.Search"
-        app:boxBackgroundMode="none"
-        app:hintEnabled="false">
-        <com.google.android.material.textfield.TextInputEditText
-          android:id="@+id/query"
-          style="@style/MwmTextAppearance.Toolbar.SearchSheet"
-          android:layout_width="match_parent"
-          android:layout_height="match_parent"
-          android:minHeight="0dp"
-          android:saveEnabled="false"
-          android:hint="@string/search"
-          android:imeOptions="actionSearch|flagNoExtractUi"
-          android:inputType="text"
-          android:singleLine="true"
-          android:background="@null"
-          android:paddingStart="@dimen/margin_half"
-          android:paddingEnd="0dp"
-          android:gravity="center_vertical" />
-      </com.google.android.material.textfield.TextInputLayout>
-    </LinearLayout>
+        android:layout_height="match_parent"
+        android:minHeight="0dp"
+        android:saveEnabled="false"
+        android:hint="@string/search"
+        android:imeOptions="actionSearch|flagNoExtractUi"
+        android:inputType="text"
+        android:singleLine="true"
+        android:background="@null"
+        android:paddingStart="@dimen/margin_half"
+        android:paddingEnd="0dp"
+        android:gravity="center_vertical" />
+    </com.google.android.material.textfield.TextInputLayout>
   </LinearLayout>
   <ImageView
     android:id="@+id/close_search"

@@ -9,48 +9,41 @@
   android:paddingStart="@dimen/routing_plan_horizontal_padding"
   android:paddingEnd="@dimen/routing_plan_horizontal_padding">
 
-  <FrameLayout
+  <RadioGroup
+    android:id="@+id/route_type"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:layout_gravity="center_vertical"
     android:layout_weight="1"
+    android:orientation="horizontal"
     android:background="@drawable/routing_toolbar_pill_bg"
     android:padding="@dimen/routing_toolbar_pill_padding">
+    <app.organicmaps.widget.RoutingToolbarButton
+      android:id="@+id/vehicle"
+      style="@style/MwmWidget.RoutingToolbarCell"
+      android:button="@drawable/ic_car"
+      android:checked="true" />
 
-    <RadioGroup
-      android:id="@+id/route_type"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:orientation="horizontal">
+    <app.organicmaps.widget.RoutingToolbarButton
+      android:id="@+id/pedestrian"
+      style="@style/MwmWidget.RoutingToolbarCell"
+      android:button="@drawable/ic_pedestrian" />
 
-      <app.organicmaps.widget.RoutingToolbarButton
-        android:id="@+id/vehicle"
-        style="@style/MwmWidget.RoutingToolbarCell"
-        android:button="@drawable/ic_car"
-        android:checked="true" />
+    <app.organicmaps.widget.RoutingToolbarButton
+      android:id="@+id/transit"
+      style="@style/MwmWidget.RoutingToolbarCell"
+      android:button="@drawable/ic_transit" />
 
-      <app.organicmaps.widget.RoutingToolbarButton
-        android:id="@+id/pedestrian"
-        style="@style/MwmWidget.RoutingToolbarCell"
-        android:button="@drawable/ic_pedestrian" />
+    <app.organicmaps.widget.RoutingToolbarButton
+      android:id="@+id/bicycle"
+      style="@style/MwmWidget.RoutingToolbarCell"
+      android:button="@drawable/ic_bike" />
 
-      <app.organicmaps.widget.RoutingToolbarButton
-        android:id="@+id/transit"
-        style="@style/MwmWidget.RoutingToolbarCell"
-        android:button="@drawable/ic_transit" />
-
-      <app.organicmaps.widget.RoutingToolbarButton
-        android:id="@+id/bicycle"
-        style="@style/MwmWidget.RoutingToolbarCell"
-        android:button="@drawable/ic_bike" />
-
-      <app.organicmaps.widget.RoutingToolbarButton
-        android:id="@+id/ruler"
-        style="@style/MwmWidget.RoutingToolbarCell"
-        android:button="@drawable/ic_ruler_route" />
-    </RadioGroup>
-
-  </FrameLayout>
+    <app.organicmaps.widget.RoutingToolbarButton
+      android:id="@+id/ruler"
+      style="@style/MwmWidget.RoutingToolbarCell"
+      android:button="@drawable/ic_ruler_route" />
+  </RadioGroup>
 
   <ImageButton
     android:id="@+id/back"
