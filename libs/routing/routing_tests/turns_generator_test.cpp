@@ -320,4 +320,72 @@ UNIT_TEST(GetNextRoutePointIndex)
                                false /* forward */, nextIndex),
        ());
 }
+
+UNIT_TEST(GetPrevInSegmentRoutePointBendNearJunction)
+{
+  m2::PointD const junction = mercator::FromLatLon(0.0, 0.0);
+
+  auto makeSegment = [&](double bendXM, double bendYM)
+  {
+    TUnpackedPathSegments pathSegments(1, LoadedPathSegment());
+    pathSegments[0].m_path = {
+        {mercator::GetSmPoint(junction, 0.0, 100.0), 0},
+        {mercator::GetSmPoint(junction, 0.0, 20.0), 0},
+        {mercator::GetSmPoint(junction, bendXM, bendYM), 0},
+        {junction, 0},
+    };
+    return pathSegments;
+  };
+
+  RoutePointIndex nextIndex;
+
+  // A sharp bend ~10 m before the junction must not stop the backward walk.
+  TUnpackedPathSegments const nearSegments = makeSegment(8.0, 6.0);
+  RoutingResultTest nearResult(nearSegments);
+  TEST(GetNextRoutePointIndex(nearResult, RoutePointIndex({0 /* m_segmentIndex */, 2 /* m_pathIndex */}), NumMwmIds(),
+                              false /* forward */, nextIndex),
+       ());
+  TEST_EQUAL(nextIndex, RoutePointIndex({0 /* m_segmentIndex */, 1 /* m_pathIndex */}), ());
+
+  // A sharp bend 30 m before the junction still stops the backward walk.
+  TUnpackedPathSegments const farSegments = makeSegment(24.0, 18.0);
+  RoutingResultTest farResult(farSegments);
+  TEST(!GetNextRoutePointIndex(farResult, RoutePointIndex({0 /* m_segmentIndex */, 2 /* m_pathIndex */}), NumMwmIds(),
+                               false /* forward */, nextIndex),
+       ());
+}
+
+UNIT_TEST(CheckUTurnOnRouteBentApproach)
+{
+  m2::PointD const junction = mercator::FromLatLon(0.0, 0.0);
+
+  TUnpackedPathSegments pathSegments(2, LoadedPathSegment());
+  for (auto & segment : pathSegments)
+  {
+    segment.m_roadNameInfo = {"A road"};
+    segment.m_highwayClass = ftypes::HighwayClass::Trunk;
+    segment.m_onRoundabout = false;
+    segment.m_isLink = false;
+  }
+
+  // Ingoing one-way way with a sharp bend near the junction, then a wide
+  // u-turn onto the parallel outgoing one-way way.
+  pathSegments[0].m_path = {
+      {mercator::GetSmPoint(junction, -2.0, 100.0), 0},
+      {mercator::GetSmPoint(junction, -2.0, 20.0), 0},
+      {mercator::GetSmPoint(junction, 6.0, 5.0), 0},
+      {junction, 0},
+  };
+  pathSegments[1].m_path = {
+      {junction, 0},
+      {mercator::GetSmPoint(junction, 2.0, 10.0), 0},
+      {mercator::GetSmPoint(junction, 2.0, 100.0), 0},
+  };
+
+  RoutingResultTest resultTest(pathSegments);
+  RoutingSettings const vehicleSettings = GetRoutingSettings(VehicleType::Car);
+  TurnItem turn;
+  TEST_EQUAL(CheckUTurnOnRoute(resultTest, 1 /* outgoingSegmentIndex */, NumMwmIds(), vehicleSettings, turn), 1, ());
+  TEST_EQUAL(turn.m_turn, CarDirection::UTurnLeft, ());
+}
 }  // namespace turn_generator_test

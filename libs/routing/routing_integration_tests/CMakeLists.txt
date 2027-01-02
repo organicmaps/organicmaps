@@ -17,6 +17,7 @@ set(SRC
   generated_map_test.hpp
   get_altitude_test.cpp
   guides_tests.cpp
+  median_turns_test.cpp
   pedestrian_route_test.cpp
   road_graph_tests.cpp
   roundabouts_tests.cpp
@@ -31,7 +32,7 @@ set(SRC
   turn_test.cpp
 )
 
-omim_add_test(${PROJECT_NAME} ${SRC} REQUIRE_SERVER)
+omim_add_test(${PROJECT_NAME} ${SRC} REQUIRE_SERVER REQUIRE_QT)
 
 target_link_libraries(${PROJECT_NAME}
   PRIVATE
