@@ -1,5 +1,6 @@
 countries-strings
 fonts
+sound-strings
 symbols
 welcome.html
 categories.txt
