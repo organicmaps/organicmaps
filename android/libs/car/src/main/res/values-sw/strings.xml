@@ -13,8 +13,6 @@
     <string name="close">Funga</string>
     <string name="download">Pakua</string>
     <string name="download_resources">Kabla ya kuanza kutumia programu, tafadhali pakua ramani ya muhtasari wa dunia kwenye kifaa chako.  Itatumia %s ya hifadhi.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Alamisho</string>
     <!-- Settings button in system menu -->
     <string name="settings">Mipangilio</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Inafunguka katika %s</string>
     <string name="closes_in">Inakaribia kwa %s</string>
     <string name="closed">Imefungwa</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">dak</string>
     <string name="big_font">Ongeza ukubwa wa lebo za ramani</string>
     <string name="transliteration_title">Tafsiri kwa lugha ya Kilatini</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

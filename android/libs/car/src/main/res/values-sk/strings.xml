@@ -13,8 +13,6 @@
     <string name="close">Zavrieť</string>
     <string name="download">Stiahnuť</string>
     <string name="download_resources">Skôr ako začnete, bude treba stiahnuť základnú mapu sveta.\nZaberie to %s.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Záložky</string>
     <!-- Settings button in system menu -->
     <string name="settings">Nastavenia</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Otvoria o %s</string>
     <string name="closes_in">Zatvoria o %s</string>
     <string name="closed">Zatvorené</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
     <string name="big_font">Zväčšiť veľkosť písma na mape</string>
     <string name="transliteration_title">Prepis do latinky</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

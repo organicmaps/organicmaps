@@ -41,8 +41,14 @@ namespace succinct { namespace mapper {
     public:
         mappable_vector(mappable_vector const &) = delete;
         mappable_vector & operator=(mappable_vector const &) = delete;
-        mappable_vector(mappable_vector &&) = default;
-        mappable_vector & operator=(mappable_vector &&) = default;
+        // A move frees the old data of the target and leaves |other| empty.
+        mappable_vector(mappable_vector && other) : mappable_vector() { swap(other); }
+        mappable_vector & operator=(mappable_vector && other)
+        {
+            clear();
+            swap(other);
+            return *this;
+        }
 
         typedef T value_type;
         // The same kind of vector for another element type.

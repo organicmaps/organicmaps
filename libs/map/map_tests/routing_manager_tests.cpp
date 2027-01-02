@@ -1050,10 +1050,7 @@ UNIT_TEST(RoutingManager_WaterOnlyProjectsSelectedWaterways)
     manager.AddRoutePoint(MakeRoutePoint(RouteMarkType::Intermediate, 0, 2), false);
 
     TEST_EQUAL(manager.GetRoutePoints()[0].m_position, m2::PointD(1, 1), ());
-    auto const transaction = manager.OpenRoutePointsTransaction();
     manager.SetRouter(routing::RouterType::Water);
-    TEST_EQUAL(manager.GetRoutePoints()[0].m_position, m2::PointD(1, 1.001), ());
-    manager.CancelRoutePointsTransaction(transaction);
     auto const points = manager.GetRoutePoints();
     TEST_EQUAL(points.size(), 3, ());
     TEST_EQUAL(points[0].m_position, m2::PointD(1, 1.001), ());
@@ -1623,24 +1620,32 @@ UNIT_TEST(RoutingManager_SetRouterReplacesTrackRouter)
     auto & bookmarks = fixture.m_framework.GetBookmarkManager();
     if (pendingStart)
       manager.SetRouter(routing::RouterType::Ruler);
+    AddTestRoute(manager, {});
+    TEST_EQUAL(manager.GetRoutePointsCount(), 2, ());
     auto const id = CreateTestTrack(bookmarks, "pedestrian");
     auto const start = bookmarks.GetTrack(id)->GetPoint(0.0);
     bookmarks.SetTrackSelectionInfo({id, start, 0.0}, false);
     fixture.SetGpsPosition(start);
     TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Ok, ());
+    TEST_EQUAL(manager.GetRoutePointsCount(), 0, ("Opening a track preview clears the planned route"));
     if (!pendingStart)
       fixture.WaitForBuildResult();
+
+    TestAssertion([&] { manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.001), false); });
+    TestAssertion([&]
+    { manager.ReplaceRoutePoint(RouteMarkType::Finish, 0, MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.001)); });
+    TEST_EQUAL(manager.GetRoutePointsCount(), 0, ("A track preview rejects road point edits"));
+
     manager.FollowRoute();
     TEST_EQUAL(manager.IsStartingFollowedTrack(), pendingStart, ());
     TEST_EQUAL(manager.IsRoutingFollowing(), !pendingStart, ());
-
     TestAssertion([&] { manager.BuildRoute(); });
     TEST_EQUAL(manager.GetFollowedTrackInfo()->m_id, id, ());
     TEST_EQUAL(manager.IsStartingFollowedTrack(), pendingStart, ());
+
     manager.SetRouter(routing::RouterType::Ruler);
     TEST(!manager.IsFollowingTrack() && !manager.IsRoutingActive(), ());
-    manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Start, 0, 0.002), false);
-    manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.004), false);
+    AddTestRoute(manager, {});
     manager.BuildRoute();
     fixture.WaitForBuildResult();
     TEST(!manager.RoutingSession().GetRoute()->IsTrack(), ());
@@ -1877,38 +1882,6 @@ UNIT_TEST(RoutingManager_TrackPreviewEditsReplacePendingBuild)
   TEST_ALMOST_EQUAL_ABS(GetFollowedTrackLengthMeters(manager), bookmarks.GetTrack(id)->GetLengthMeters() - 600.0, 0.01,
                         ());
   TEST(!manager.IsRoutingFollowing() && !manager.IsStartingFollowedTrack(), ());
-}
-
-UNIT_TEST(RoutingManager_FollowingRetiresRoadPointTransactions)
-{
-  AsyncBuildFixture fixture;
-  auto & manager = fixture.m_framework.GetRoutingManager();
-  auto & bookmarks = fixture.m_framework.GetBookmarkManager();
-  manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Start, 0, 0.0), false);
-  manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.001), false);
-  auto const oldTransaction = manager.OpenRoutePointsTransaction();
-  auto const id = CreateTestTrack(bookmarks, "pedestrian");
-  bookmarks.SetTrackSelectionInfo({id, bookmarks.GetTrack(id)->GetPoint(0.0), 0.0}, false);
-  TEST_EQUAL(manager.NavigateTrack(id), FollowTrackResult::Ok, ());
-  fixture.WaitForBuildResult();
-  manager.CancelRoutePointsTransaction(oldTransaction);
-  TEST_EQUAL(manager.GetRoutePointsCount(), 0, ("Old planning callbacks cannot restore marks into a followed track"));
-  TestAssertion([&] { manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.001), false); });
-  TestAssertion([&]
-  { manager.ReplaceRoutePoint(RouteMarkType::Finish, 0, MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.001)); });
-  TestAssertion([&] { manager.OpenRoutePointsTransaction(); });
-  TEST_EQUAL(manager.GetRoutePointsCount(), 0, ());
-  manager.CloseRouting(true);
-
-  manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Start, 0, 0.0), false);
-  manager.AddRoutePoint(MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.001), false);
-  auto const newTransaction = manager.OpenRoutePointsTransaction();
-  TEST_NOT_EQUAL(newTransaction, oldTransaction, ());
-  manager.ReplaceRoutePoint(RouteMarkType::Finish, 0, MakeRoutePointOnXAxis(RouteMarkType::Finish, 0, 0.002));
-  manager.CancelRoutePointsTransaction(oldTransaction);
-  TEST_EQUAL(manager.GetRoutePoints().back().m_position, m2::PointD(0.002, 0.0), ());
-  manager.CancelRoutePointsTransaction(newTransaction);
-  TEST_EQUAL(manager.GetRoutePoints().back().m_position, m2::PointD(0.001, 0.0), ());
 }
 
 UNIT_TEST(RoutingManager_TrackStartRefreshesGpsWithoutChangingEntry)

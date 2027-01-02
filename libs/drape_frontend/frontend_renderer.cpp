@@ -638,30 +638,10 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     break;
   }
 
-  case Message::Type::AddRoutePreviewSegment:
+  case Message::Type::SetRoutePreview:
   {
-    ref_ptr<AddRoutePreviewSegmentMessage> const msg = message;
-    RouteRenderer::PreviewInfo info;
-    info.m_startPoint = msg->GetStartPoint();
-    info.m_finishPoint = msg->GetFinishPoint();
-    m_routeRenderer->AddPreviewSegment(msg->GetSegmentId(), std::move(info));
-    break;
-  }
-
-  case Message::Type::RemoveRoutePreviewSegment:
-  {
-    ref_ptr<RemoveRoutePreviewSegmentMessage> const msg = message;
-    if (msg->NeedRemoveAll())
-      m_routeRenderer->RemoveAllPreviewSegments();
-    else
-      m_routeRenderer->RemovePreviewSegment(msg->GetSegmentId());
-    break;
-  }
-
-  case Message::Type::SetSubrouteVisibility:
-  {
-    ref_ptr<SetSubrouteVisibilityMessage> const msg = message;
-    m_routeRenderer->SetSubrouteVisibility(msg->GetSubrouteId(), msg->IsVisible());
+    ref_ptr<SetRoutePreviewMessage> const msg = message;
+    m_routeRenderer->SetPreview(msg->AcceptPoints());
     break;
   }
 

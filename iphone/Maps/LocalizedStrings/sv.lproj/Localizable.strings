@@ -781,9 +781,9 @@
 "avoid_motorways" = "Undvik motorvägen";
 "unable_to_calc_alert_title" = "Det går inte att hitta rutt";
 "unable_to_calc_alert_subtitle" = "Tyvärr kunde vi inte hitta en rutt. Detta kan bero på dina ruttpreferenser eller ofullständigt kartunderlag i OpenStreetMap. Ändra gärna dina val och försök igen.";
-"toll_road" = "Betalväg";
-"unpaved_road" = "Oasfalterad väg";
-"ferry_crossing" = "Färjetrafik";
+"road_warning_toll" = "Betalväg";
+"road_warning_unpaved" = "Oasfalterad väg";
+"road_warning_ferry" = "Färjetrafik";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Trappa";

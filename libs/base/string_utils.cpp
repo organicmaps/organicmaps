@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <iterator>
 #include <string>
-#include <string_view>
 
 #include <boost/algorithm/string/trim.hpp>
 
@@ -284,14 +283,17 @@ bool IsASCIIString(std::string_view sv)
   return true;
 }
 
-bool StartsWith(UniString const & s, UniString const & prefix)
+bool StartsWith(UniString const & s, UniString const & p)
 {
-  return std::u32string_view{s}.starts_with(std::u32string_view{prefix});
+  return StartsWith(s.begin(), s.end(), p.begin(), p.end());
 }
 
-bool EndsWith(UniString const & s, UniString const & suffix)
+bool EndsWith(UniString const & s1, UniString const & s2)
 {
-  return std::u32string_view{s}.ends_with(std::u32string_view{suffix});
+  if (s1.size() < s2.size())
+    return false;
+
+  return std::equal(s1.end() - s2.size(), s1.end(), s2.begin());
 }
 
 bool EatPrefix(std::string & s, std::string const & prefix)

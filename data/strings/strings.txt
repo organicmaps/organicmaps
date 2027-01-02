@@ -2296,7 +2296,7 @@ zh-Hant = 書籤列表名稱
 
 [bookmarks]
 comment = Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied.
-tags = android-app,android-libs-car,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Bookmarks
 af = Boekmerke
 ar = الإشارات المرجعية
@@ -2766,63 +2766,63 @@ zh-Hans = 选择下载地图的文件夹。
 zh-Hant = 選擇下載地圖的資料夾。
 
 [maps_storage_downloaded]
-comment = E.g. "Downloaded maps: 500Mb" in Maps Storage settings
+comment = Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB
 tags = android-app
-en = Downloaded maps
-af = Afgelaaide kaarte
-ar = الخرائط المنزلة
-ast = Mapes baxaos
-az = Yüklənmiş xəritələr
-be = Спампаваныя мапы
-bg = Карти
-ca = Mapes baixats
-cs = Mapy
-cy = Mapiau wedi'u lawrlwytho
-da = Downloadede kort
-de = Heruntergeladene Karten
-el = Κατεβασμένοι Χάρτες
-es = Mapas descargados
-et = Allalaaditud kaardid
-eu = Deskargatutako mapak
-fa = نقشه‌ها
-fi = Ladatut kartat
-fr = Cartes téléchargées
-gl = Mapas descargados
-he = מפות שהורדו
-hi = मानचित्र डाउनलोड किए गए
-hr = Preuzete karte
-hu = Letöltött térképek
-hy = Ներբեռնված քարտեզներ
-id = Peta
-is = Sótt kort
-it = Mappe scaricate
-ja = マップ
-ko = 지도
-lo = ແຜນທີ່ທີ່ດາວໂຫລດແລ້ວ
-lt = Atsiųsti žemėlapiai
-lv = Lejupielādētās kartes
-mr = डाउनलोड केलेले नकाशे
-mt = Mapep imniżżla
-nb = Kart
-nl = Kaarten
-pa = ਡਾਊਨਲੋਡ ਕੀਤੇ ਨਕਸ਼ੇ
-pl = Mapy
-pt = Mapas
-pt-BR = Mapas baixados
-ro = Hărți
-ru = Загруженные карты
-sk = Mapy
-sl = Preneseni zemljevidi
-sq = Hartat e shkarkuara
-sr = Преузете мапе
-sv = Nedladdade kartor
-sw = Ramani zilizopakuliwa
-th = แผนที่
-tr = Haritalar
-uk = Завантаженні мапи
-vi = Bản đồ
-zh-Hans = 已下载的地图
-zh-Hant = 已下載的地圖
+en = Downloaded maps: %@
+af = Afgelaaide kaarte: %@
+ar = الخرائط المنزلة: %@
+ast = Mapes baxaos: %@
+az = Yüklənmiş xəritələr: %@
+be = Спампаваныя мапы: %@
+bg = Карти: %@
+ca = Mapes baixats: %@
+cs = Mapy: %@
+cy = Mapiau wedi'u lawrlwytho: %@
+da = Downloadede kort: %@
+de = Heruntergeladene Karten: %@
+el = Κατεβασμένοι Χάρτες: %@
+es = Mapas descargados: %@
+et = Allalaaditud kaardid: %@
+eu = Deskargatutako mapak: %@
+fa = نقشه‌ها: %@
+fi = Ladatut kartat: %@
+fr = Cartes téléchargées : %@
+gl = Mapas descargados: %@
+he = מפות שהורדו: %@
+hi = मानचित्र डाउनलोड किए गए: %@
+hr = Preuzete karte: %@
+hu = Letöltött térképek: %@
+hy = Ներբեռնված քարտեզներ՝ %@
+id = Peta: %@
+is = Sótt kort: %@
+it = Mappe scaricate: %@
+ja = マップ：%@
+ko = 지도: %@
+lo = ແຜນທີ່ທີ່ດາວໂຫລດແລ້ວ: %@
+lt = Atsiųsti žemėlapiai: %@
+lv = Lejupielādētās kartes: %@
+mr = डाउनलोड केलेले नकाशे: %@
+mt = Mapep imniżżla: %@
+nb = Kart: %@
+nl = Kaarten: %@
+pa = ਡਾਊਨਲੋਡ ਕੀਤੇ ਨਕਸ਼ੇ: %@
+pl = Mapy: %@
+pt = Mapas: %@
+pt-BR = Mapas baixados: %@
+ro = Hărți: %@
+ru = Загруженные карты: %@
+sk = Mapy: %@
+sl = Preneseni zemljevidi: %@
+sq = Hartat e shkarkuara: %@
+sr = Преузете мапе: %@
+sv = Nedladdade kartor: %@
+sw = Ramani zilizopakuliwa: %@
+th = แผนที่: %@
+tr = Haritalar: %@
+uk = Завантажені мапи: %@
+vi = Bản đồ: %@
+zh-Hans = 已下载的地图：%@
+zh-Hant = 已下載的地圖：%@
 
 [maps_storage_free_size]
 comment = Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB"
@@ -3970,7 +3970,7 @@ zh-Hant = 旅遊景點
 
 [category_entertainment]
 comment = Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type.
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Entertainment
 af = Vermaak
 ar = تسلية
@@ -4588,7 +4588,7 @@ zh-Hant = 回收
 
 [category_water]
 comment = Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type.
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Water
 af = Water
 ar = ماء
@@ -6096,7 +6096,7 @@ zh-Hant = 您確定要登出您的 OpenStreetMap 帳戶嗎？
 
 [tracks_title]
 comment = Title for tracks category in bookmarks manager
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Tracks
 af = Paaie
 ar = المسارات
@@ -6155,7 +6155,7 @@ zh-Hant = 軌跡
 
 [areas_title]
 comment = Title for the section of imported polygon areas (zones or regions) in a bookmark list
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Areas
 af = Gebiede
 ar = المناطق
@@ -20611,7 +20611,7 @@ zh-Hant = 目前位置未知。
 
 [kilometers_per_hour]
 comment = abbreviation for kilometers per hour
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = km/h
 af = km/h
 ar = كم/ساعة
@@ -20668,7 +20668,7 @@ zh-Hant = 公里每小時
 
 [miles_per_hour]
 comment = Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = mph
 af = mph
 ar = ميل/ساعة
@@ -20725,7 +20725,7 @@ zh-Hant = 英哩每小時
 
 [hour]
 comment = Short label for hours (time unit), placed after a number
-tags = android-app,android-wear,apple-maps,qt
+tags = android-sdk,android-wear,apple-maps,qt
 en = h
 af = h
 ar = س
@@ -20782,7 +20782,7 @@ zh-Hant = 小時
 
 [minute]
 comment = Short label for minutes (time unit), placed after a number
-tags = android-app,android-libs-car,android-wear,apple-maps,qt
+tags = android-sdk,android-wear,apple-maps,qt
 en = min
 af = min
 ar = د
@@ -20839,7 +20839,7 @@ zh-Hant = 分鐘
 
 [day]
 comment = Short label for days (time unit), placed after a number
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = d
 af = d
 ar = يوم
@@ -20897,7 +20897,7 @@ zh-Hant = 天
 
 [second]
 comment = Short label for seconds (time unit), placed after a number
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = s
 af = s
 ar = ث
@@ -23534,64 +23534,6 @@ uk = Транслітерувати латиницею
 vi = Chuyển ngữ sang chữ Latinh
 zh-Hans = 拉丁字母音译
 zh-Hant = 拉丁字母音譯
-
-[learn_more]
-tags = android-app
-en = Learn more
-af = Meer inligting
-ar = معرفة المزيد
-ast = Deprende más
-az = Ətraflı öyrən
-be = Даведацца больш
-bg = Научете повече
-ca = Més informació
-cs = Zjistit více
-cy = Dysgu mwy
-da = Flere oplysninger
-de = Weitere Informationen
-el = Μάθετε περισσότερα
-es = Conocer más
-es-MX = Más información
-et = Lisateave
-eu = Irakurri gehiago
-fa = بیشتر بدانید
-fi = Lisätietoja
-fr = En savoir plus
-gl = Coñecer máis
-he = למידע נוסף
-hr = Saznajte više
-hi = और जानें
-hu = Tudjon meg többet
-hy = Իմանալ ավելին
-id = Pelajari selengkapnya
-is = Kanna nánar
-it = Scopri di più
-ja = 詳細情報
-ko = 자세히 알아보기
-lo = ຮຽນຮູ້ເພີ່ມເຕີມ
-lt = Išsamesnė informacija
-lv = Uzzināt vairāk
-mr = अधिक जाणून घ्या
-mt = Tgħallem iktar
-nb = Finn ut mer
-nl = Meer informatie
-pl = Dowiedz się więcej
-pt = Saber mais
-pt-BR = Saiba mais
-ro = Mai multe
-ru = Узнать больше
-sk = Zistiť viac
-sl = Več o tem
-sq = Mëso më shumë
-sr = Сазнај више
-sv = Läs mer
-sw = Jua mengi zaidi
-th = ศึกษาเพิ่มเติม
-tr = Daha fazla bilgi edinin
-uk = Докладніше
-vi = Tìm hiểu thêm
-zh-Hans = 了解更多信息
-zh-Hant = 瞭解更多資訊
 
 [placepage_remove_stop]
 tags = android-app,apple-maps
@@ -28534,8 +28476,8 @@ vi = Rất tiếc, chúng không thể tạo tuyến đường với những tù
 zh-Hans = 找不到路线。这可能是由于您的绕行设置或 OpenStreetMap 数据不完整造成的。请更改设置，然后重试。
 zh-Hant = 很遺憾，我們無法使用所選的繞行設定規劃路線。請更改設定，然後重試。
 
-[toll_road]
-tags = android-app,apple-maps,qt
+[road_warning_toll]
+tags = android-sdk,apple-maps,qt
 en = Toll road
 af = Tolpaaie
 ar = طريق برسوم مرور
@@ -28591,8 +28533,8 @@ vi = Đường trả phí
 zh-Hans = 收费公路
 zh-Hant = 收費公路
 
-[unpaved_road]
-tags = android-app,apple-maps,qt
+[road_warning_unpaved]
+tags = android-sdk,apple-maps,qt
 en = Unpaved road
 af = Grondpaaie
 ar = طريق غير معبد
@@ -28648,8 +28590,8 @@ vi = Đường đất
 zh-Hans = 未铺砌道路
 zh-Hant = 未鋪面道路
 
-[ferry_crossing]
-tags = android-app,apple-maps,qt
+[road_warning_ferry]
+tags = android-sdk,apple-maps,qt
 en = Ferry crossing
 af = Veerbootkruisings
 ar = استخدام عبّارة
@@ -28707,7 +28649,7 @@ zh-Hant = 渡輪
 
 [road_warning_steps]
 comment = Route warning shown on the map for this obstacle type.
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Stairs
 af = Trap
 ar = درج
@@ -28759,7 +28701,7 @@ zh-Hant = 階梯
 
 [road_warning_gate]
 comment = Route warning shown on the map for this obstacle type.
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Gate
 af = Hek
 ar = بوابة
@@ -28810,7 +28752,7 @@ zh-Hant = 門
 
 [road_warning_lift_gate]
 comment = Route warning shown on the map for this obstacle type.
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Lift Gate
 af = Valboom
 ar = حاجز بوابة
@@ -29716,7 +29658,7 @@ zh-Hans = 按名称
 zh-Hant = 按名字
 
 [week_ago_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = A week ago
 af = 'n week gelede
 ar = منذ أسبوع
@@ -29772,7 +29714,7 @@ zh-Hans = 一周前
 zh-Hant = 一週前
 
 [month_ago_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = A month ago
 af = ’n Maand gelede
 ar = منذ شهر
@@ -29828,7 +29770,7 @@ zh-Hans = 一个月前
 zh-Hant = 一個月前
 
 [moremonth_ago_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = More than a month ago
 af = Meer as ’n maand gelede
 ar = منذ أكثر من شهر
@@ -29884,7 +29826,7 @@ zh-Hans = 一个多月前
 zh-Hant = 一個多月前
 
 [moreyear_ago_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = More than a year ago
 af = Meer as ’n jaar gelede
 ar = منذ أكثر من سنة
@@ -29940,7 +29882,7 @@ zh-Hans = 一年多以前
 zh-Hant = 一年多以前
 
 [near_me_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Near me
 af = Naby my
 ar = قريب مني
@@ -29997,7 +29939,7 @@ zh-Hans = 在我附近
 zh-Hant = 在我附近
 
 [others_sorttype]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Others
 af = Ander
 ar = أخرى
@@ -35047,7 +34989,7 @@ zh-Hant = 按名稱分類
 [[Bookmark types used for sorting]]
 
 [food_places]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Food
 af = Kos
 ar = طعام
@@ -35105,7 +35047,7 @@ zh-Hans = 美食
 zh-Hant = 食物
 
 [tourist_places]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Sights
 af = Besienswaardighede
 ar = أماكن سياحية
@@ -35162,7 +35104,7 @@ zh-Hans = 旅游景点
 zh-Hant = 旅遊景點
 
 [museums]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Museums
 af = Museums
 ar = متاحف
@@ -35218,7 +35160,7 @@ zh-Hans = 博物馆
 zh-Hant = 博物館
 
 [parks]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Parks
 af = Parke
 ar = حدائق
@@ -35274,7 +35216,7 @@ zh-Hans = 公园
 zh-Hant = 公園
 
 [swim_places]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Swim
 af = Swem
 ar = سباحة
@@ -35331,7 +35273,7 @@ zh-Hans = 游泳
 zh-Hant = 游泳
 
 [mountains]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Mountains
 af = Berge
 ar = جبال
@@ -35387,7 +35329,7 @@ zh-Hans = 山峰
 zh-Hant = 山峰
 
 [animals]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Animals
 af = Diere
 ar = حيوانات
@@ -35443,7 +35385,7 @@ zh-Hans = 动物
 zh-Hant = 動物
 
 [hotels]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Hotels
 af = Hotelle
 ar = فنادق
@@ -35499,7 +35441,7 @@ zh-Hans = 酒店
 zh-Hant = 旅館
 
 [buildings]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Buildings
 af = Geboue
 ar = أبنية
@@ -35556,7 +35498,7 @@ zh-Hans = 建筑物
 zh-Hant = 建築物
 
 [money]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Money
 af = Geld
 ar = نقود
@@ -35612,7 +35554,7 @@ zh-Hans = 货币
 zh-Hant = 貨幣
 
 [shops]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Shops
 af = Winkels
 ar = متاجر
@@ -35669,7 +35611,7 @@ zh-Hans = 商店
 zh-Hant = 商店
 
 [parkings]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Parking
 af = Parkeerplekke
 ar = مواقف سيارات
@@ -35727,7 +35669,7 @@ zh-Hans = 停车场
 zh-Hant = 停車場
 
 [fuel_places]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Gas Stations
 af = Vulstasies
 ar = محطات وقود
@@ -35786,7 +35728,7 @@ zh-Hans = 加油站
 zh-Hant = 加油站
 
 [medicine]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Medicine
 af = Geneeskunde
 ar = دواء
@@ -35899,7 +35841,7 @@ zh-Hans = 在列表中搜索
 zh-Hant = 在列表中搜尋
 
 [religious_places]
-tags = android-app,apple-maps,qt
+tags = android-sdk,apple-maps,qt
 en = Religious places
 af = Plekke van aanbidding
 ar = أماكن دينية

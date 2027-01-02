@@ -13,8 +13,6 @@
     <string name="close">Fechar</string>
     <string name="download">Descarregar</string>
     <string name="download_resources">Antes de começar, é recomendável descarregar a visão geral mundial para o seu dispositivo.\nÉ necessário %s de espaço disponível.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Favoritos</string>
     <!-- Settings button in system menu -->
     <string name="settings">Configurações</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Abre em %s</string>
     <string name="closes_in">Fecha em %s</string>
     <string name="closed">Fechado</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
     <string name="big_font">Aumentar tamanho da fonte no mapa</string>
     <string name="transliteration_title">Transliteração para o alfabeto latino</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

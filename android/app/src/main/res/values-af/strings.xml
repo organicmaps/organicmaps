@@ -70,8 +70,6 @@
     <string name="add_new_set">Voeg ’n nuwe lys toe</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Boekmerklysnaam</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Boekmerke</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Boekmerke en paaie</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -86,8 +84,8 @@
     <string name="maps_storage">Bewaar kaarte in</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">Kies die vouer om kaarte na af te laai.</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">Afgelaaide kaarte</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">Afgelaaide kaarte: %s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">%1$s van %2$s beskikbaar</string>
     <!-- Question dialog for transferring maps from one storage to another -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Besienswaardighede</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Vermaak</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">OTM</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Polisie</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Herwinning</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Water</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Karavaanfasiliteite</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMap-data: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Is jy seker jy wil by jou OpenStreetMap-rekening afmeld?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Paaie</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Gebiede</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Geen naam</string>
     <!-- Length of track in cell that describes route -->
@@ -478,18 +468,6 @@
     <string name="downloader_no_downloaded_maps_title">U het geen kaarte afgelaai nie</string>
     <string name="downloader_no_downloaded_maps_message">Laai kaarte af om die ligging te soek en vanlyn te navigeer.</string>
     <string name="current_location_unknown_error_title">Huidige ligging is onbekend.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">h</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Meer</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Wysig boekmerk</string>
@@ -543,7 +521,6 @@
     <string name="prefs_languages_information_off">Vir sommige tale sal u ’n spraaksintetiseerder of bykomende taalpakket vanaf die toepwinkel (Google Play, Galaxy Store, App Gallery, FDroid) moet installeer.\nOpen u toestel se instellings → Taal en toevoer → Spraak → Teks na spraak afvoer.\nHier kan u instellings vir spraaksintetisering bestuur (bv. laai taalpakket vir vanlyn gebruik af) en kies ’n ander teks-na-spraak-enjin.</string>
     <string name="prefs_languages_information_off_link">Sien hierdie gids vir meer inligting</string>
     <string name="transliteration_title">Transliterasie in Latynse alfabet</string>
-    <string name="learn_more">Meer inligting</string>
     <string name="placepage_remove_stop">Verwyder stop</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Voeg bestemming by</string>
@@ -665,15 +642,6 @@
     <string name="avoid_motorways">Vermy snelweë</string>
     <string name="unable_to_calc_alert_title">Kan nie ’n roete bereken nie</string>
     <string name="unable_to_calc_alert_subtitle">’n Roete kon nie gevind word nie. Dit kan deur ’n ompadopsies of onvolledige OpenStreetMap-data veroorsaak word. Verander u omwegopsies en probeer weer.</string>
-    <string name="toll_road">Tolpaaie</string>
-    <string name="unpaved_road">Grondpaaie</string>
-    <string name="ferry_crossing">Veerbootkruisings</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Trap</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Hek</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Valboom</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Ja</string>
     <!-- A generic "No" button in dialogs -->
@@ -702,12 +670,6 @@
     <string name="by_date">Volgens datum</string>
     <!-- Android -->
     <string name="by_name">Op Naam</string>
-    <string name="week_ago_sorttype">\'n week gelede</string>
-    <string name="month_ago_sorttype">’n Maand gelede</string>
-    <string name="moremonth_ago_sorttype">Meer as ’n maand gelede</string>
-    <string name="moreyear_ago_sorttype">Meer as ’n jaar gelede</string>
-    <string name="near_me_sorttype">Naby my</string>
-    <string name="others_sorttype">Ander</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Navigasie kon nie begin nie. Probeer asseblief weer.</string>
     <!-- Failed planning route message in navigation view -->
@@ -722,22 +684,7 @@
     <string name="placepage_replace_stop">Vervang Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Kos</string>
-    <string name="tourist_places">Besienswaardighede</string>
-    <string name="museums">Museums</string>
-    <string name="parks">Parke</string>
-    <string name="swim_places">Swem</string>
-    <string name="mountains">Berge</string>
-    <string name="animals">Diere</string>
-    <string name="hotels">Hotelle</string>
-    <string name="buildings">Geboue</string>
-    <string name="money">Geld</string>
-    <string name="shops">Winkels</string>
-    <string name="parkings">Parkeerplekke</string>
-    <string name="fuel_places">Vulstasies</string>
-    <string name="medicine">Geneeskunde</string>
     <string name="search_in_the_list">Soek in die lys</string>
-    <string name="religious_places">Plekke van aanbidding</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Kies</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

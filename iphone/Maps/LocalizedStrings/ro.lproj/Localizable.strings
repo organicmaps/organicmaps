@@ -781,9 +781,9 @@
 "avoid_motorways" = "Evitați autostrăzile";
 "unable_to_calc_alert_title" = "Nu poate fi creat un traseu";
 "unable_to_calc_alert_subtitle" = "Din păcate, nu putem elabora un traseu cu opțiunile alese. Modifică-le și încearcă din nou.";
-"toll_road" = "Drum cu plată";
-"unpaved_road" = "Drum neasfaltat";
-"ferry_crossing" = "Trecere cu bac";
+"road_warning_toll" = "Drum cu plată";
+"road_warning_unpaved" = "Drum neasfaltat";
+"road_warning_ferry" = "Trecere cu bac";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Scări";

@@ -11,9 +11,6 @@
 
   <dimen name="start_button_width">128dp</dimen>
 
-  <!--About Fragment -->
-  <dimen name="about_max_button_width">310dp</dimen>
-
   <item name="place_page_bottom_sheet_width_ratio" type="fraction">0.65</item>
   <item type="dimen" name="bottom_sheet_widths">380dp</item>
 

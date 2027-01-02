@@ -539,15 +539,15 @@
 <source>Walking</source>
 <translation>पैदल</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
 <translation>शुल्क मार्ग</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
 <translation>अनपक्की सड़क</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>फेरी क्रॉसिंग</translation>
 </message>

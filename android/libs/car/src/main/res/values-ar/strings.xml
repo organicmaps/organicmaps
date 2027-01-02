@@ -13,8 +13,6 @@
     <string name="close">إغلاق</string>
     <string name="download">تنزيل</string>
     <string name="download_resources">قبل البدء في استخدام التطبيق، يرجى تنزيل خريطة نظرة عامة على العالم على جهازك.\nسيستخدم %s من مساحة التخزين.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">الإشارات المرجعية</string>
     <!-- Settings button in system menu -->
     <string name="settings">الإعدادات</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">يفتح بعد %s</string>
     <string name="closes_in">يغلق في غضون %s</string>
     <string name="closed">مغلق</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">د</string>
     <string name="big_font">زيادة حجم الخط على الخريطة</string>
     <string name="transliteration_title">ترجمة حرفية إلى الأبجدية اللاتينية</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

@@ -879,9 +879,9 @@ std::string RoadWarningMark::GetLocalizedRoadWarningType(RoadWarningMarkType typ
   switch (type)
   {
     using enum RoadWarningMarkType;
-  case Toll: return platform::GetLocalizedString("toll_road");
-  case Ferry: return platform::GetLocalizedString("ferry_crossing");
-  case Dirty: return platform::GetLocalizedString("unpaved_road");
+  case Toll: return platform::GetLocalizedString("road_warning_toll");
+  case Ferry: return platform::GetLocalizedString("road_warning_ferry");
+  case Dirty: return platform::GetLocalizedString("road_warning_unpaved");
   case Steps: return platform::GetLocalizedString("road_warning_steps");
   case Gate: return platform::GetLocalizedString("road_warning_gate");
   case LiftGate: return platform::GetLocalizedString("road_warning_lift_gate");

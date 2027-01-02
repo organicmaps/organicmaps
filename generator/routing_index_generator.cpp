@@ -187,7 +187,7 @@ public:
   RouteWeight GetCrossBorderPenalty(NumMwmId mwmId1, NumMwmId mwmId2) { return RouteWeight(0); }
   /// @}
 
-  ms::LatLon const & GetPoint(Segment const & s, bool forward) { return m_graph.GetPoint(s, forward); }
+  ms::LatLon GetPoint(Segment const & s, bool forward) { return m_graph.GetPoint(s, forward); }
 
   using SegmentEdgeListT = IndexGraph::SegmentEdgeListT;
   using EdgeListT = SegmentEdgeListT;

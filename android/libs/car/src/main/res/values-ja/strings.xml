@@ -13,8 +13,6 @@
     <string name="close">閉じる</string>
     <string name="download">ダウンロード</string>
     <string name="download_resources">利用を開始する前におおまかな世界地図をダウンロードします。\nこれには%sの空き容量が必要です。</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">ブックマーク</string>
     <!-- Settings button in system menu -->
     <string name="settings">設定</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">あと %s に営業</string>
     <string name="closes_in">あと %s に閉店</string>
     <string name="closed">閉店</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">分</string>
     <string name="big_font">地図上のフォントサイズを大きくする</string>
     <string name="transliteration_title">ラテン文字への翻字</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

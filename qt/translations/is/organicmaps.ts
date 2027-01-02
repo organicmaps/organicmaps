@@ -539,15 +539,15 @@
 <source>Walking</source>
 <translation>Ganga</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
 <translation>Vegur með gjaldskyldu</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
 <translation>Óbundið slitlag</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>Þverun með ferju</translation>
 </message>

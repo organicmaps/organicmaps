@@ -1,6 +1,7 @@
 package app.organicmaps.widget.placepage.sections;
 
 import static app.organicmaps.editor.data.TimeFormatUtils.formatWeekdaysRange;
+import static app.organicmaps.sdk.util.StringUtils.formatOpeningHoursInterval;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -326,8 +327,10 @@ public class PlacePageOpeningHoursFragment extends Fragment implements Observer<
         DateFormat dateFormat = android.text.format.DateFormat.getTimeFormat(requireContext());
 
         if (timeLeftMinutes < 3 * 60) // Less than 3 hours
-          descriptionString = getString(R.string.closes_in, getTimeIntervalString(timeLeftMinutes)) + " • "
-                            + dateFormat.format(closeDate);
+        {
+          final String time = formatOpeningHoursInterval(getResources(), timeLeftMinutes);
+          descriptionString = getString(R.string.closes_in, time) + " • " + dateFormat.format(closeDate);
+        }
         else if (timeLeftMinutes < 24 * 60) // Less than 24 hours
           descriptionString = getString(R.string.closes_at, dateFormat.format(closeDate));
         else
@@ -361,8 +364,10 @@ public class PlacePageOpeningHoursFragment extends Fragment implements Observer<
                              && nowCal.get(Calendar.YEAR) == openCal.get(Calendar.YEAR);
 
         if (timeLeftMinutes < 3 * 60) // Less than 3 hours
-          descriptionString = getString(R.string.opens_in, getTimeIntervalString(timeLeftMinutes)) + " • "
-                            + dateFormat.format(openDate);
+        {
+          final String time = formatOpeningHoursInterval(getResources(), timeLeftMinutes);
+          descriptionString = getString(R.string.opens_in, time) + " • " + dateFormat.format(openDate);
+        }
         else if (willOpenToday) // Today
           descriptionString = getString(R.string.opens_at, dateFormat.format(openDate));
         else if (timeLeftMinutes < 24 * 60) // Less than 24 hours
@@ -381,26 +386,6 @@ public class PlacePageOpeningHoursFragment extends Fragment implements Observer<
       mTvSchedulePreviewOpenIndicator.setTextColor(ContextCompat.getColor(requireContext(), R.color.base_red));
 
       UiUtils.setTextAndHideIfEmpty(mTvSchedulePreviewDescription, descriptionString);
-    }
-  }
-
-  private String getTimeIntervalString(long minutes)
-  {
-    if (minutes >= 60)
-    {
-      if (minutes % 60 != 0)
-      {
-        return String.format("%d %s %d %s", minutes / 60, getString(R.string.hour), minutes % 60,
-                             getString(R.string.minute));
-      }
-      else
-      {
-        return String.format("%d %s", minutes / 60, getString(R.string.hour));
-      }
-    }
-    else
-    {
-      return String.format("%d %s", minutes % 60, getString(R.string.minute));
     }
   }
 }

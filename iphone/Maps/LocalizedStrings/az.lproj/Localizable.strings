@@ -781,9 +781,9 @@
 "avoid_motorways" = "Avtomagistrallardan yayın";
 "unable_to_calc_alert_title" = "Marşrutu hesablamaq mümkün deyil";
 "unable_to_calc_alert_subtitle" = "Marşrut tapılmadı. Buna marşrut tənzimləmələri və ya OpenStreetMap məlumatlarının natamam olması səbəb ola bilər. Tənzimləmələri dəyişib yenidən cəhd edin.";
-"toll_road" = "Ödənişli yol";
-"unpaved_road" = "Örtüksüz yol";
-"ferry_crossing" = "Bərə keçidi";
+"road_warning_toll" = "Ödənişli yol";
+"road_warning_unpaved" = "Örtüksüz yol";
+"road_warning_ferry" = "Bərə keçidi";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Pilləkənlər";

@@ -781,9 +781,9 @@
 "avoid_motorways" = "避開高速公路";
 "unable_to_calc_alert_title" = "無法規劃路線";
 "unable_to_calc_alert_subtitle" = "很遺憾，我們無法使用所選的繞行設定規劃路線。請更改設定，然後重試。";
-"toll_road" = "收費公路";
-"unpaved_road" = "未鋪面道路";
-"ferry_crossing" = "渡輪";
+"road_warning_toll" = "收費公路";
+"road_warning_unpaved" = "未鋪面道路";
+"road_warning_ferry" = "渡輪";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "階梯";

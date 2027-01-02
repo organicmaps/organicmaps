@@ -1,10 +1,7 @@
 package app.organicmaps.widget;
 
 import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.AttributeSet;
-import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
@@ -12,6 +9,8 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.HapticFeedbackConstantsCompat;
+import androidx.core.view.ViewCompat;
 import app.organicmaps.BuildConfig;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
@@ -21,11 +20,9 @@ public class DonationView extends FrameLayout
   @Nullable
   private Runnable mOnDonateClickListener;
 
-  private final Handler mHandler = new Handler(Looper.getMainLooper());
-
-  private View mCardRoot;
-  private View mHighlightOverlay;
-  private View mActionButton;
+  private final View mCardRoot;
+  private final View mHighlightOverlay;
+  private final View mActionButton;
 
   private boolean mAnimating;
 
@@ -49,28 +46,15 @@ public class DonationView extends FrameLayout
   public DonationView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr)
   {
     super(context, attrs, defStyleAttr);
-    init(context);
-  }
-
-  private void init(@NonNull Context context)
-  {
     LayoutInflater.from(context).inflate(R.layout.view_donation, this, true);
-  }
-
-  @Override
-  protected void onFinishInflate()
-  {
-    super.onFinishInflate();
-
-    View descriptionText = findViewById(R.id.donation_description);
-    mActionButton = findViewById(R.id.donation_actionButton);
+    mCardRoot = findViewById(R.id.donationRoot);
     mHighlightOverlay = findViewById(R.id.donation_highlightOverlay);
-    mCardRoot = findViewById(R.id.donationRoot); // root MaterialCardView
-
-    mActionButton.setOnClickListener(v -> runDonateAnimationAndThen(this::runDonate));
+    mActionButton = findViewById(R.id.donation_actionButton);
+    mActionButton.setOnClickListener(v -> animateDonation());
 
     if (BuildConfig.DEBUG)
     {
+      final View descriptionText = findViewById(R.id.donation_description);
       descriptionText.setOnLongClickListener(v -> {
         Framework.nativeResetDonations();
         Toast.makeText(getContext(), "Donations statistics reset", Toast.LENGTH_SHORT).show();
@@ -84,77 +68,55 @@ public class DonationView extends FrameLayout
     mOnDonateClickListener = listener;
   }
 
-  private void runDonate()
-  {
-    if (mOnDonateClickListener != null)
-      mOnDonateClickListener.run();
-  }
-
-  private void runDonateAnimationAndThen(@NonNull Runnable after)
+  private void animateDonation()
   {
     if (mAnimating || mOnDonateClickListener == null)
       return;
 
-    final View target = (mCardRoot != null) ? mCardRoot : this;
-
-    if (target.getWidth() == 0 || target.getHeight() == 0)
-    {
-      target.post(() -> runDonateAnimationAndThen(after));
-      return;
-    }
-
     mAnimating = true;
+    mCardRoot.animate().cancel();
+    mHighlightOverlay.animate().cancel();
+    mHighlightOverlay.setAlpha(0f);
+    mActionButton.drawableHotspotChanged(mActionButton.getWidth() * 0.2f, mActionButton.getHeight() * 0.2f);
+    mActionButton.setPressed(true);
+    mActionButton.postDelayed(() -> mActionButton.setPressed(false), 80);
 
-    target.animate().cancel();
-    if (mHighlightOverlay != null)
-      mHighlightOverlay.animate().cancel();
-
-    if (mHighlightOverlay != null)
-      mHighlightOverlay.setAlpha(0f);
-
-    target.setPivotX(target.getWidth() * 0.5f);
-    target.setPivotY(target.getHeight() * 0.5f);
-
-    if (mActionButton != null)
-    {
-      mActionButton.drawableHotspotChanged(mActionButton.getWidth() * 0.2f, mActionButton.getHeight() * 0.2f);
-      mActionButton.setPressed(true);
-      mActionButton.postDelayed(() -> mActionButton.setPressed(false), 80);
-    }
-
-    target.animate()
+    mCardRoot.animate()
         .scaleX(PULSE_SCALE)
         .scaleY(PULSE_SCALE)
         .setDuration(PULSE_MS)
         .setInterpolator(mInterpolator)
-        .withEndAction(() -> {
-          target.animate()
-              .scaleX(PRESS_SCALE)
-              .scaleY(PRESS_SCALE)
-              .setDuration(PRESS_MS)
-              .setInterpolator(mInterpolator)
-              .withStartAction(() -> {
-                target.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
-                if (mHighlightOverlay != null)
-                  mHighlightOverlay.animate().alpha(1f).setDuration(PRESS_MS).start();
-              })
-              .withEndAction(() -> {
-                after.run();
-                target.animate().scaleX(1f).scaleY(1f).setDuration(RELEASE_MS).start();
-                if (mHighlightOverlay != null)
-                  mHighlightOverlay.animate().alpha(0f).setDuration(RELEASE_MS).start();
-
-                mAnimating = false;
-              })
-              .start();
-        })
+        .withEndAction(this::pressCard)
         .start();
+  }
+
+  private void pressCard()
+  {
+    ViewCompat.performHapticFeedback(mCardRoot, HapticFeedbackConstantsCompat.CONTEXT_CLICK);
+    mHighlightOverlay.animate().alpha(1f).setDuration(PRESS_MS).start();
+    mCardRoot.animate()
+        .scaleX(PRESS_SCALE)
+        .scaleY(PRESS_SCALE)
+        .setDuration(PRESS_MS)
+        .withEndAction(this::releaseCard)
+        .start();
+  }
+
+  private void releaseCard()
+  {
+    mCardRoot.animate().scaleX(1f).scaleY(1f).setDuration(RELEASE_MS).start();
+    mHighlightOverlay.animate().alpha(0f).setDuration(RELEASE_MS).start();
+    mAnimating = false;
+    if (mOnDonateClickListener != null)
+      mOnDonateClickListener.run();
   }
 
   @Override
   protected void onDetachedFromWindow()
   {
+    // Cancelling the card animator prevents its end actions from running after detach.
+    mCardRoot.animate().cancel();
+    mHighlightOverlay.animate().cancel();
     super.onDetachedFromWindow();
-    mHandler.removeCallbacksAndMessages(null);
   }
 }

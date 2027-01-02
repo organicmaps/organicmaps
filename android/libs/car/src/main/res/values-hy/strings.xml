@@ -13,8 +13,6 @@
     <string name="close">Փակել</string>
     <string name="download">Ներբեռնել</string>
     <string name="download_resources">Նախքան հավելվածից օգտվելը, խնդրում ենք ներբեռնել աշխարհի ընդհանուր քարտեզը.\nԱյն կզբաղեցնի %s հիշողություն:</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Էջանիշներ</string>
     <!-- Settings button in system menu -->
     <string name="settings">Կարգավորումներ</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Բացվում է %s</string>
     <string name="closes_in">Փակվում է %s</string>
     <string name="closed">Փակ է</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">ր</string>
     <string name="big_font">Մեծացնել քարտեզի գրությունների չափսը</string>
     <string name="transliteration_title">Տառադարձել լատինատառի</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

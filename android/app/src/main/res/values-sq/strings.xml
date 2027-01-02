@@ -70,8 +70,6 @@
     <string name="add_new_set">Shto një Listë të Re</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Emri i Listës së Faqeshënuesve</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Faqeshënuesit</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Faqeshënuesit dhe Gjurmët</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -86,8 +84,8 @@
     <string name="maps_storage">Ruaj hartat në</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">Zgjidhni dosjen ku të shkarkohen hartat.</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">Hartat e shkarkuara</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">Hartat e shkarkuara: %s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">%1$s të lira nga %2$s</string>
     <!-- Question dialog for transferring maps from one storage to another -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Vende turistike</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Argëtim</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Bankomat</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Policia</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Riciklimi</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Ujë</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Objekte për RV</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">Të dhënat OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Jeni i sigurt që dëshironi të dilni nga llogaria juaj OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Gjurmët</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Zonat</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Pa emër</string>
     <!-- Length of track in cell that describes route -->
@@ -478,18 +468,6 @@
     <string name="downloader_no_downloaded_maps_title">Nuk keni shkarkuar asnjë hartë</string>
     <string name="downloader_no_downloaded_maps_message">Shkarkoni harta për të kërkuar dhe lundruar jashtë linje.</string>
     <string name="current_location_unknown_error_title">Vendndodhja aktuale është e panjohur.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">orë</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Më shumë</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Ndrysho Faqeshënuesin</string>
@@ -543,7 +521,6 @@
     <string name="prefs_languages_information_off">Për disa gjuhë, do t\'ju duhet të instaloni një sintetizues të të folurit ose një paketë gjuhësore shtesë nga dyqani i aplikacioneve (Google Play, Galaxy Store, App Gallery, FDroid).\nHapni cilësimet e pajisjes suaj → Gjuha dhe hyrja → Të folurit → Dalja tekst-në-të-folur.\nKëtu mund të menaxhoni cilësimet për sintezën e të folurit (për shembull, shkarkoni paketën gjuhësore për përdorim jashtë linje) dhe zgjidhni një motor tjetër tekst-në-të-folur.</string>
     <string name="prefs_languages_information_off_link">Për më shumë informacion, ju lutemi kontrolloni këtë udhëzues.</string>
     <string name="transliteration_title">Translitero në alfabetin latin</string>
-    <string name="learn_more">Mëso më shumë</string>
     <string name="placepage_remove_stop">Hiq Ndalesën</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Shto destinacion</string>
@@ -656,15 +633,6 @@
     <string name="avoid_motorways">Shmang autostradat</string>
     <string name="unable_to_calc_alert_title">Nuk mund të llogaritet rruga</string>
     <string name="unable_to_calc_alert_subtitle">Rruga nuk mund të gjendej. Kjo mund të shkaktohet nga opsionet tuaja të rrugëtimit ose të dhëna të paplota të OpenStreetMap. Ju lutemi ndryshoni opsionet tuaja të rrugëtimit dhe provoni përsëri.</string>
-    <string name="toll_road">Rrugë me pagesë</string>
-    <string name="unpaved_road">Rrugë e paasfaltuar</string>
-    <string name="ferry_crossing">Kalim me traget</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Shkallë</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Portë</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Tra</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Po</string>
     <!-- A generic "No" button in dialogs -->
@@ -693,12 +661,6 @@
     <string name="by_date">Sipas datës</string>
     <!-- Android -->
     <string name="by_name">Sipas emrit</string>
-    <string name="week_ago_sorttype">Një javë më parë</string>
-    <string name="month_ago_sorttype">Një muaj më parë</string>
-    <string name="moremonth_ago_sorttype">Më shumë se një muaj më parë</string>
-    <string name="moreyear_ago_sorttype">Më shumë se një vit më parë</string>
-    <string name="near_me_sorttype">Pranë meje</string>
-    <string name="others_sorttype">Të tjera</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Nuk mund të fillojë navigimi. Ju lutemi provoni përsëri.</string>
     <!-- Failed planning route message in navigation view -->
@@ -713,22 +675,7 @@
     <string name="placepage_replace_stop">Zëvendëso Ndalesën</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Ushqim</string>
-    <string name="tourist_places">Vende turistike</string>
-    <string name="museums">Muzetë</string>
-    <string name="parks">Parqe</string>
-    <string name="swim_places">Not</string>
-    <string name="mountains">Male</string>
-    <string name="animals">Kafshë</string>
-    <string name="hotels">Hotele</string>
-    <string name="buildings">Ndërtesa</string>
-    <string name="money">Para</string>
-    <string name="shops">Dyqane</string>
-    <string name="parkings">Parkim</string>
-    <string name="fuel_places">Pompa karburanti</string>
-    <string name="medicine">Mjekësi</string>
     <string name="search_in_the_list">Kërko në listë</string>
-    <string name="religious_places">Vende fetare</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Zgjidh</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

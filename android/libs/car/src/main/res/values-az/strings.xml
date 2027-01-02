@@ -13,8 +13,6 @@
     <string name="close">Bağla</string>
     <string name="download">Yüklə</string>
     <string name="download_resources">Tətbiqdən istifadə etməzdən əvvəl dünyanın ümumi xəritəsini cihazınıza yükləyin.\nYaddaşda %s yer tələb olunur.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Əlfəcinlər</string>
     <!-- Settings button in system menu -->
     <string name="settings">Tənzimləmələr</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">%s sonra açılır</string>
     <string name="closes_in">%s sonra bağlanır</string>
     <string name="closed">Bağlıdır</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">dəq</string>
     <string name="big_font">Xəritədəki yazıları böyüt</string>
     <string name="transliteration_title">Latın əlifbasına transliterasiya et</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

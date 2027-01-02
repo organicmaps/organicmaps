@@ -70,8 +70,6 @@
     <string name="add_new_set">Legg til nytt sett</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Bokmerk settnavn</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Bokmerker</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Bokmerker og ruter</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -86,8 +84,8 @@
     <string name="maps_storage">Lagre kart på</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">Velg hvor du vil at kartene skal lastes ned til</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">Kart</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">Kart: %s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">%1$s ledig av %2$s</string>
     <!-- Question dialog for transferring maps from one storage to another -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Hotell</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Severdigheter</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Underholdning</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Minibank</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Politi</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Resirkulering</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Vann</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Bobilanlegg</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMap-data: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Er du sikker på at du vil logge ut av OpenStreetMap-kontoen din?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Ruter</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Områder</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Uten navn</string>
     <!-- Length of track in cell that describes route -->
@@ -478,18 +468,6 @@
     <string name="downloader_no_downloaded_maps_title">Du har ikke lastet ned noen kart</string>
     <string name="downloader_no_downloaded_maps_message">Last ned kart for å finne plasseringen og navigere frakoblet.</string>
     <string name="current_location_unknown_error_title">Gjeldende plassering er ukjent.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/t</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">t</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Mer</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Rediger bokmerke</string>
@@ -543,7 +521,6 @@
     <string name="prefs_languages_information_off">For enkelte språk er det nødvendig å installere en annen talesyntese eller en ekstra språkpakke fra appbutikken (Google Play, Galaxy Store, App Gallery, FDroid).\nGå til enhetens innstillinger → Språk og input → Tale → Tekst til tale output.\nHer kan du administrere innstillingene for talesyntese (for eksempel laste ned språkpakke for offline bruk) og velge en annen tekst-til-tale-motor.</string>
     <string name="prefs_languages_information_off_link">Les denne veiledningen for mer informasjon.</string>
     <string name="transliteration_title">Omskrivning til latin</string>
-    <string name="learn_more">Finn ut mer</string>
     <string name="placepage_remove_stop">Fjern stopp</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Legg til destinasjon</string>
@@ -668,15 +645,6 @@
     <string name="avoid_motorways">Unngå motorveien</string>
     <string name="unable_to_calc_alert_title">Kan ikke beregne rute</string>
     <string name="unable_to_calc_alert_subtitle">Dessverre kunne vi ikke finne en rute sannsynligvis på grunn av dine definerte alternativer. Vennligst endre innstillingene og prøv igjen</string>
-    <string name="toll_road">Bompengevei</string>
-    <string name="unpaved_road">Uasfaltert vei</string>
-    <string name="ferry_crossing">Fergeovergang</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Trapper</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Port</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Bom</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Ja</string>
     <!-- A generic "No" button in dialogs -->
@@ -705,12 +673,6 @@
     <string name="by_date">Etter dato</string>
     <!-- Android -->
     <string name="by_name">Etter navn</string>
-    <string name="week_ago_sorttype">For en uke siden</string>
-    <string name="month_ago_sorttype">For en måned siden</string>
-    <string name="moremonth_ago_sorttype">Mer enn en måned siden</string>
-    <string name="moreyear_ago_sorttype">Mer enn ett år siden</string>
-    <string name="near_me_sorttype">Nær meg</string>
-    <string name="others_sorttype">Andre</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Kan ikke starte navigasjonen. Prøv på nytt.</string>
     <!-- Failed planning route message in navigation view -->
@@ -725,22 +687,7 @@
     <string name="placepage_replace_stop">Erstatt stopp</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Mat</string>
-    <string name="tourist_places">Severdigheter</string>
-    <string name="museums">Museer</string>
-    <string name="parks">Parker</string>
-    <string name="swim_places">Svømming</string>
-    <string name="mountains">Fjell</string>
-    <string name="animals">Dyr</string>
-    <string name="hotels">Hoteller</string>
-    <string name="buildings">Bygninger</string>
-    <string name="money">Penger</string>
-    <string name="shops">Butikker</string>
-    <string name="parkings">Parkeringer</string>
-    <string name="fuel_places">Bensinstasjoner</string>
-    <string name="medicine">Medisin</string>
     <string name="search_in_the_list">Søk på lista</string>
-    <string name="religious_places">Hellige steder</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Velg</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

@@ -9,7 +9,6 @@
 
 #include "base/thread_checker.hpp"
 
-#include <memory>
 #include <queue>
 #include <string>
 #include <vector>
@@ -58,13 +57,13 @@ public:
 
   static Interval GetIntervalByDistToCam(double distanceToCameraMeters, double speedMpS);
 
-  void SetRoute(std::weak_ptr<Route> route) { m_route = std::move(route); }
   void SetSpeedCamShowCallback(SpeedCameraShowCallback && callback) { m_speedCamShowCallback = std::move(callback); }
 
   void SetSpeedCamClearCallback(SpeedCameraClearCallback && callback) { m_speedCamClearCallback = std::move(callback); }
 
   bool Enable() const { return m_mode != SpeedCameraManagerMode::Never; }
-  void OnLocationPositionChanged(location::GpsInfo const & info);
+  /// @param[in] route The followed route. Call Reset() before passing another one: found cameras are cached.
+  void OnLocationPositionChanged(Route const & route, location::GpsInfo const & info);
 
   // See comments in |enum class Interval|
   /// \brief |GenerateNotifications| about |Interval::VoiceNotificationZone|.
@@ -120,7 +119,7 @@ private:
   static uint32_t constexpr kVoiceNotificationNumber = 1;
   static uint32_t constexpr kBeepSignalNumber = 1;
 
-  void FindCamerasOnRouteAndCache(double passedDistanceMeters);
+  void FindCamerasOnRouteAndCache(Route const & route, double passedDistanceMeters);
 
   void PassClosestCameraToUI();
 
@@ -159,7 +158,6 @@ private:
   std::queue<SpeedCameraOnRoute> m_cachedSpeedCameras;
 
   size_t m_firstNotCheckedSpeedCameraIndex;
-  std::weak_ptr<Route> m_route;
   turns::sound::NotificationManager & m_notificationManager;
 
   SpeedCameraShowCallback m_speedCamShowCallback = [](m2::PointD const & /* point */, double /* cameraSpeedKmPH */) {};

@@ -84,7 +84,8 @@ public:
     friend std::string DebugPrint(SpeedCamera const & rhs);
 
     /// @todo Can replace with uint16_t feature node index, assuming that all cameras are placed on nodes.
-    // Сoefficient where camera placed at the segment (number from 0 to 1).
+    // Coefficient where the camera is placed at the segment (from 0 to 1), along the geometry of the road.
+    // The route may follow the road backward.
     double m_coef = 0.0;
     // Max speed
     uint8_t m_maxSpeedKmPH = 0;

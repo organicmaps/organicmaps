@@ -13,8 +13,6 @@
     <string name="close">Sulje</string>
     <string name="download">Lataa</string>
     <string name="download_resources">Ennen aloitusta laitteelle tulee ladata yleinen maailmankartta.\nSe tarvitsee yhteensä %s tilaa.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Kirjanmerkit</string>
     <!-- Settings button in system menu -->
     <string name="settings">Asetukset</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Avautuu %s kuluttua</string>
     <string name="closes_in">Sulkeutuu %s kuluttua</string>
     <string name="closed">Suljettu</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
     <string name="big_font">Suurenna fonttikokoa kartalla</string>
     <string name="transliteration_title">Translitterointi latinalaisiksi aakkosiksi</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

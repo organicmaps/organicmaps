@@ -70,8 +70,6 @@
     <string name="add_new_set">Δημιουργία νέας λίστας</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Όνομα λίστας αγαπημένων</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Αγαπημένα</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Αγαπημένα και διαδρομές</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -86,8 +84,8 @@
     <string name="maps_storage">Αποθήκευση χαρτών σε</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">Επιλέξτε την τοποθεσία λήψης των χαρτών.</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">Κατεβασμένοι Χάρτες</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">Κατεβασμένοι Χάρτες: %s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">%1$s ελεύθερα από τα %2$s</string>
     <!-- Question dialog for transferring maps from one storage to another -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Ξενοδοχείο</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Αξιοθέατα</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Ψυχαγωγία</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ΑΤΜ</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Αστυνομία</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Ανακύκλωση</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Νερό</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Για RV</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">Δεδομένα OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Είστε σίγουροι ότι θέλετε να αποσυνδεθείτε από το λογαριασμό σας στο OpenStreetMap;</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Διαδρομές</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Περιοχές</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Χωρίς όνομα</string>
     <!-- Length of track in cell that describes route -->
@@ -478,18 +468,6 @@
     <string name="downloader_no_downloaded_maps_title">Δεν έχετε κατεβάσει χάρτες</string>
     <string name="downloader_no_downloaded_maps_message">Κατεβάστε χάρτες για να αναζητήσετε μια τοποθεσία και να χρησιμοποιήσετε την πλοήγησης χωρίς σύνδεση.</string>
     <string name="current_location_unknown_error_title">Η τρέχουσα τοποθεσία είναι άγνωστη.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">χμ/ω</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">ώ.</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">λεπ.</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">ημ.</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">δ</string>
     <string name="placepage_more_button">Περισσότερα</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Επεξεργασία αγαπημένου</string>
@@ -543,7 +521,6 @@
     <string name="prefs_languages_information_off">Για μερικές γλώσσες θα χρειαστεί να εγκαταστήσετε συνθεσάιζερ ομιλίας ή κάποιο συμπληρωματικό πακέτο γλώσσας από το app store (Google Play, Galaxy Store, App Gallery, FDroid).\nΑνοίξτε τις Ρυθμίσεις της συσκευής σας → Γλώσσα και εισαγωγή → Ομιλία → Μετατροπή κειμένου σε ομιλία.\nΕδώ μπορείτε να διαχειριστείτε τις ρυθμίσεις της σύνθεσης ομιλίας (για παράδειγμα, μπορείτε να κατεβάσετε πακέτο γλώσσας για χρήση εκτός σύνδεσης) και να επιλέξετε άλλη μηχανή μετατροπής κειμένου σε ομιλία.</string>
     <string name="prefs_languages_information_off_link">Για περισσότερες πληροφορίες δείτε αυτό τον οδηγό.</string>
     <string name="transliteration_title">Μεταγραφή στο λατινικό αλφάβητο</string>
-    <string name="learn_more">Μάθετε περισσότερα</string>
     <string name="placepage_remove_stop">Αφαίρεση στάσης</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Προσθήκη προορισμού</string>
@@ -669,15 +646,6 @@
     <string name="avoid_motorways">Αποφυγή αυτοκινητόδρομων</string>
     <string name="unable_to_calc_alert_title">Δεν ήταν δυνατός ο υπολογισμός διαδρομής</string>
     <string name="unable_to_calc_alert_subtitle">Δυστυχώς, δεν μπορούσαμε να δημιουργήσουμε μια διαδρομή με τις καθορισμένες επιλογές. Αλλάξτε τις ρυθμίσεις και δοκιμάστε πάλι.</string>
-    <string name="toll_road">Δρόμος με διόδια</string>
-    <string name="unpaved_road">Χωματόδρομος</string>
-    <string name="ferry_crossing">Πέρασμα πορθμείου</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Σκαλιά</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Πύλη</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Ανυψούμενη μπάρα</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Ναι</string>
     <!-- A generic "No" button in dialogs -->
@@ -706,12 +674,6 @@
     <string name="by_date">Κατά ημερομηνία</string>
     <!-- Android -->
     <string name="by_name">Με όνομα</string>
-    <string name="week_ago_sorttype">Μια βδομάδα πριν</string>
-    <string name="month_ago_sorttype">Ένα μήνα πριν</string>
-    <string name="moremonth_ago_sorttype">Περισσότερο από έναν μήνα πριν</string>
-    <string name="moreyear_ago_sorttype">Περισσότερο από ένα χρόνο πριν</string>
-    <string name="near_me_sorttype">Δίπλα μου</string>
-    <string name="others_sorttype">Άλλα</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Δεν είναι δυνατή η εκκίνηση της πλοήγησης. Παρακαλώ δοκιμάστε ξανά.</string>
     <!-- Failed planning route message in navigation view -->
@@ -726,22 +688,7 @@
     <string name="placepage_replace_stop">Αντικατάσταση Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Φαγητό</string>
-    <string name="tourist_places">Αξιοθέατα</string>
-    <string name="museums">Μουσεία</string>
-    <string name="parks">Πάρκα</string>
-    <string name="swim_places">Κολύμβηση</string>
-    <string name="mountains">Βουνά</string>
-    <string name="animals">Ζώα</string>
-    <string name="hotels">Διαμονή</string>
-    <string name="buildings">Κτήρια</string>
-    <string name="money">Χρήματα</string>
-    <string name="shops">Καταστήματα</string>
-    <string name="parkings">Χώροι στάθμευσης</string>
-    <string name="fuel_places">Πρατήρια βενζίνης</string>
-    <string name="medicine">Φαρμακεία</string>
     <string name="search_in_the_list">Αναζήτηση στη λίστα</string>
-    <string name="religious_places">Χώροι Λατρείας</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Επιλογή</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

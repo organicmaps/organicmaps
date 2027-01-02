@@ -70,8 +70,6 @@
     <string name="add_new_set">Pievienot jaunu sarakstu</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Grāmatzīmju saraksta nosaukums</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Grāmatzīmes</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Grāmatzīmes un pēdojumi</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -86,8 +84,8 @@
     <string name="maps_storage">Kartes saglabāšanas vieta</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">Norādiet mapi, kurā lejupielādēt kartes.</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">Lejupielādētās kartes</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">Lejupielādētās kartes: %s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">%1$s brīva vieta no %2$s</string>
     <!-- Question dialog for transferring maps from one storage to another -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Viesnīca</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Apskates objekti</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Izklaide</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Bankomāts</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Policija</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Pārstrāde</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Ūdens</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Treileru laukumi</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">„OpenStreetMap“ dati: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Vai tiešām vēlaties izrakstīties no „OpenStreetMap“ konta?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Pēdojumi</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Zonas</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Bez nosaukuma</string>
     <!-- Length of track in cell that describes route -->
@@ -478,18 +468,6 @@
     <string name="downloader_no_downloaded_maps_title">Ierīcē nav lejupielādētu karšu</string>
     <string name="downloader_no_downloaded_maps_message">Lai darbotos nesaistes navigācija un meklēšana, lejupielādējiet kartes.</string>
     <string name="current_location_unknown_error_title">Pašreizējā vieta nav zināma.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">st.</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min.</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Vairāk</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Grāmatzīmes labošana</string>
@@ -543,7 +521,6 @@
     <string name="prefs_languages_information_off">Dažām valodām nepieciešams instalēt runas sintezatoru vai papildu valodas paku, kas parasti atrodama lietotņu veikalā („Google Play“, „Galaxy Store“, „App Gallery“, „FDroid“).\nAtveriet ierīces iestatījumus → Valoda un ievade → Runa → Teksta pārveide runā.\nTe varat pārvaldīt runas sintēzes iestatījumus (piemēram, lejupielādēt valodas paku lietošanai nesaistē, kā arī varat nomainīt dzini teksta pārvēršanai runā.</string>
     <string name="prefs_languages_information_off_link">Vairāk informācijas atradīsiet šajā pamācībā</string>
     <string name="transliteration_title">Transliterācija uz latīņu alfabētu</string>
-    <string name="learn_more">Uzzināt vairāk</string>
     <string name="placepage_remove_stop">Noņemt starppunktu</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Pievienot galamērķi</string>
@@ -672,9 +649,6 @@
     <string name="avoid_motorways">Izvairīties no automaģistrālēm</string>
     <string name="unable_to_calc_alert_title">Neizdevās aprēķināt maršrutu</string>
     <string name="unable_to_calc_alert_subtitle">Maršrutu neatrada. Iespējams, maršruta iestatījumi ir pārāk ierobežojoši vai trūkst „OpenStreetMap“ datu. Mēģiniet mainīt iestatījumus un atkārtot.</string>
-    <string name="toll_road">Maksas ceļš</string>
-    <string name="unpaved_road">Neasfaltēts ceļš</string>
-    <string name="ferry_crossing">Prāmja pārceltuve</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Jā</string>
     <!-- A generic "No" button in dialogs -->
@@ -703,12 +677,6 @@
     <string name="by_date">Pēc datuma</string>
     <!-- Android -->
     <string name="by_name">Pēc nosaukuma</string>
-    <string name="week_ago_sorttype">Pirms nedēļas</string>
-    <string name="month_ago_sorttype">Pirms mēneša</string>
-    <string name="moremonth_ago_sorttype">Vairāk nekā pirms mēneša</string>
-    <string name="moreyear_ago_sorttype">Vairāk nekā pirms gada</string>
-    <string name="near_me_sorttype">Man tuvumā</string>
-    <string name="others_sorttype">Cits</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Nav iespējams sākt navigāciju. Lūdzu, mēģiniet vēlreiz.</string>
     <!-- Failed planning route message in navigation view -->
@@ -723,22 +691,7 @@
     <string name="placepage_replace_stop">Aizstāt Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Ēdiens</string>
-    <string name="tourist_places">Apskates objekti</string>
-    <string name="museums">Muzeji</string>
-    <string name="parks">Parki</string>
-    <string name="swim_places">Peldvietas</string>
-    <string name="mountains">Kalni</string>
-    <string name="animals">Dzīvnieki</string>
-    <string name="hotels">Viesnīcas</string>
-    <string name="buildings">Ēkas</string>
-    <string name="money">Nauda</string>
-    <string name="shops">Veikali</string>
-    <string name="parkings">Autostāvvietas</string>
-    <string name="fuel_places">Degvielas uzpildes stacija</string>
-    <string name="medicine">Medicīna</string>
     <string name="search_in_the_list">Meklēt sarakstā</string>
-    <string name="religious_places">Reliģiskas vietas</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Atlasīt</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

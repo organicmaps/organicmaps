@@ -13,8 +13,6 @@
     <string name="close">Zapri</string>
     <string name="download">Prenesi</string>
     <string name="download_resources">Preden začnete uporabljati aplikacijo, prenesite na svojo napravo pregledni zemljevid sveta.\nUporabil bo %s prostora.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Zaznamki</string>
     <!-- Settings button in system menu -->
     <string name="settings">Nastavitve</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Odpira se čez %s</string>
     <string name="closes_in">Zapira se čez %s</string>
     <string name="closed">Zaprto</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
     <string name="big_font">Povečaj velikost oznak na zemljevidu</string>
     <string name="transliteration_title">Transliteriraj v latinico</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

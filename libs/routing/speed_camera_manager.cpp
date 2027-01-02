@@ -35,16 +35,14 @@ SpeedCameraManager::Interval SpeedCameraManager::GetIntervalByDistToCam(double d
   return Interval::VoiceNotificationZone;
 }
 
-void SpeedCameraManager::OnLocationPositionChanged(location::GpsInfo const & info)
+void SpeedCameraManager::OnLocationPositionChanged(Route const & route, location::GpsInfo const & info)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
-  auto route = m_route.lock();
-  CHECK(route, ());
 
-  auto const passedDistanceMeters = route->GetCurrentDistanceFromBeginMeters();
+  auto const passedDistanceMeters = route.GetCurrentDistanceFromBeginMeters();
 
   // Step 1. Find new cameras and cache them.
-  FindCamerasOnRouteAndCache(passedDistanceMeters);
+  FindCamerasOnRouteAndCache(route, passedDistanceMeters);
 
   double distFromCurrentPosAndClosestCam = -1.0;
   if (m_closestCamera.IsValid())
@@ -163,43 +161,34 @@ std::string SpeedCameraManagerModeForStat(SpeedCameraManagerMode mode)
   UNREACHABLE();
 }
 
-void SpeedCameraManager::FindCamerasOnRouteAndCache(double passedDistanceMeters)
+void SpeedCameraManager::FindCamerasOnRouteAndCache(Route const & route, double passedDistanceMeters)
 {
-  auto route = m_route.lock();
-  CHECK(route, ());
+  auto const & segments = route.GetRouteSegments();
+  // The index starts from 1 and only grows till Reset().
+  ASSERT_GREATER(m_firstNotCheckedSpeedCameraIndex, 0, ());
+  CHECK_LESS_OR_EQUAL(m_firstNotCheckedSpeedCameraIndex, segments.size(), ());
 
-  auto const & segments = route->GetRouteSegments();
-  size_t firstNotChecked = m_firstNotCheckedSpeedCameraIndex;
-  if (firstNotChecked == segments.size())
-    return;
-
-  CHECK_LESS(firstNotChecked, segments.size(), ());
-
-  double distToPrevSegment = segments[firstNotChecked].GetDistFromBeginningMeters();
-  double distFromCurPosToLatestCheckedSegmentM = distToPrevSegment - passedDistanceMeters;
-
-  while (firstNotChecked < segments.size() && distFromCurPosToLatestCheckedSegmentM < kLookAheadDistanceMeters)
+  for (size_t & i = m_firstNotCheckedSpeedCameraIndex; i < segments.size(); ++i)
   {
-    CHECK_GREATER(firstNotChecked, 0, ());
+    auto const & prevSegment = segments[i - 1];
+    auto const & segment = segments[i];
 
-    auto const & lastSegment = segments[firstNotChecked];
-    auto const & prevSegment = segments[firstNotChecked - 1];
+    // A segment keeps the distance to its end, so it starts at the distance of the previous one.
+    double const distToSegment = prevSegment.GetDistFromBeginningMeters();
+    if (distToSegment - passedDistanceMeters >= kLookAheadDistanceMeters)
+      break;
 
-    auto const & endPoint = lastSegment.GetJunction().GetPoint();
-    auto const & startPoint = prevSegment.GetJunction().GetPoint();
-    auto const direction = endPoint - startPoint;
-    double const segmentLength = route->GetSegLenMeters(firstNotChecked);
-
-    for (auto const & speedCam : lastSegment.GetSpeedCams())
-      m_cachedSpeedCameras.emplace(distToPrevSegment + segmentLength * speedCam.m_coef, speedCam.m_maxSpeedKmPH,
-                                   startPoint + direction * speedCam.m_coef);
-
-    distToPrevSegment = lastSegment.GetDistFromBeginningMeters();
-    distFromCurPosToLatestCheckedSegmentM = distToPrevSegment - passedDistanceMeters;
-    ++firstNotChecked;
+    for (auto const & speedCam : segment.GetSpeedCams())
+    {
+      // The coefficient is along the geometry of the road, and the route may follow the road backward.
+      double const coef = segment.GetSegment().IsForward() ? speedCam.m_coef : 1.0 - speedCam.m_coef;
+      auto const & startPoint = prevSegment.GetJunction().GetPoint();
+      auto const & endPoint = segment.GetJunction().GetPoint();
+      double const segmentLength = segment.GetDistFromBeginningMeters() - distToSegment;
+      m_cachedSpeedCameras.emplace(distToSegment + segmentLength * coef, speedCam.m_maxSpeedKmPH,
+                                   startPoint + (endPoint - startPoint) * coef);
+    }
   }
-
-  m_firstNotCheckedSpeedCameraIndex = firstNotChecked;
 }
 
 void SpeedCameraManager::PassClosestCameraToUI()

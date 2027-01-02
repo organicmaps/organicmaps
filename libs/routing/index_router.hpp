@@ -29,6 +29,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace traffic
@@ -125,7 +126,8 @@ private:
                                                   std::vector<Segment> & subroute);
 
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                    RouterDelegate const & delegate, Route & route);
+                                    RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
+                                    Route & route);
   RouterResultCode CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
                                      RouterDelegate const & delegate, std::shared_ptr<AStarProgress> const & progress,
                                      IndexGraphStarter & graph, std::vector<Segment> & subroute,
@@ -249,21 +251,33 @@ private:
   class RoutesCalculator
   {
     std::map<std::pair<Segment, Segment>, RoutingResultT> m_cache;
+    /// The not found legs. The mode is here, because a leg can be found in Joints after JointSingleMwm.
+    std::set<std::tuple<Segment, Segment, WorldGraphMode>> m_failed;
     IndexGraphStarter & m_starter;
     RouterDelegate const & m_delegate;
 
   public:
+    using ProgressPtrT = std::shared_ptr<AStarProgress>;
+
     RoutesCalculator(IndexGraphStarter & starter, RouterDelegate const & delegate)
       : m_starter(starter)
       , m_delegate(delegate)
     {}
 
-    using ProgressPtrT = std::shared_ptr<AStarProgress>;
+    bool IsCancelled() const { return m_delegate.IsCancelled(); }
+
+    /// For a leg which doesn't need the calculation.
+    void TakeProgressShare(ProgressPtrT const & progress, double progressCoef) const;
+
+    /// The failed calculation doesn't take its share of the progress, because it can be retried.
     RoutingResultT const * Calc(Segment const & beg, Segment const & end, ProgressPtrT const & progress,
                                 double progressCoef);
-    // Makes JointSingleMwm first and Joints then, if first attempt was failed.
+    /// Makes JointSingleMwm first and Joints then, if first attempt was failed. Always takes its share of the progress.
     RoutingResultT const * Calc2Times(Segment const & beg, Segment const & end, ProgressPtrT const & progress,
                                       double progressCoef);
+
+  private:
+    void PushAndReportProgress(ProgressPtrT const & progress) const;
   };
 
   // Input route may contains 'leaps': shortcut edges from mwm border enter to exit.

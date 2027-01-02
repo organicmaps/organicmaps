@@ -539,15 +539,15 @@
 <source>Walking</source>
 <translation>เดิน</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
 <translation>ถนนแบบเสียค่าผ่านทาง</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
 <translation>ถนนดิน</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>เรือข้ามฟาก</translation>
 </message>

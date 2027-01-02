@@ -12,8 +12,9 @@ order for Han characters in locales without their own Han ordering.
 
 ICU's collation builder needs `keyTypeData`, which references `timezoneTypes`.
 These tables also map BCP 47 locale extensions such as `de-u-co-phonebk`.
-Use `icu::Locale(tag)` for sorting. The filtered archive omits the alias
-metadata that `Locale::createCanonical()` needs for some tags.
+Use `platform::StringCollator` for locale-aware sorting after ICU data
+initialization. The filtered archive omits the alias metadata that
+`Locale::createCanonical()` needs for some tags.
 
 ## Rebuild the data
 

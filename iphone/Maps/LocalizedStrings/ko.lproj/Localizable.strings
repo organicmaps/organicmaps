@@ -781,9 +781,9 @@
 "avoid_motorways" = "고속도로 피하기";
 "unable_to_calc_alert_title" = "루트를 계산할 수 없습니다";
 "unable_to_calc_alert_subtitle" = "아쉽게도 귀하가 정의한 옵션으로는 루트를 찾을 수가 없습니다. 설정을 바꾸신다음 다시 시도해주세요";
-"toll_road" = "유료 도로";
-"unpaved_road" = "비포장 도로";
-"ferry_crossing" = "여객선 횡단길";
+"road_warning_toll" = "유료 도로";
+"road_warning_unpaved" = "비포장 도로";
+"road_warning_ferry" = "여객선 횡단길";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "계단";

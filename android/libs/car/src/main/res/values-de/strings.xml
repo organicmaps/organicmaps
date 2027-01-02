@@ -13,8 +13,6 @@
     <string name="close">Schließen</string>
     <string name="download">Herunterladen</string>
     <string name="download_resources">Bevor du die App verwendest, lade bitte die weltweite Übersichtskarte herunter.\nEs werden %s Speicherplatz benötigt.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Lesezeichen</string>
     <!-- Settings button in system menu -->
     <string name="settings">Einstellungen</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Öffnet in %s</string>
     <string name="closes_in">Schließt in %s</string>
     <string name="closed">Geschlossen</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
     <string name="big_font">Schrift auf der Karte vergrößern</string>
     <string name="transliteration_title">Transliteration ins lateinische Alphabet</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

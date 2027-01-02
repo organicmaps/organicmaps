@@ -33,8 +33,6 @@
     <string name="continue_button">Siguir</string>
     <!-- "Add new bookmark list" dialog title -->
     <string name="add_new_set">Amestar llista nueva</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Marcadores</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Marcadores y trayeutos</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -49,8 +47,8 @@
     <string name="maps_storage">Guardar mapes en</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">Esbilla la carpeta onde tienen de baxase los mapes.</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">Mapes baxaos</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">Mapes baxaos: %s</string>
     <!-- Measurement units title in settings activity -->
     <string name="measurement_units">Unidaes de midida</string>
 
@@ -61,8 +59,6 @@
     <string name="category_parking">Aparcaderu</string>
     <!-- Search category for places to stay; any changes should be duplicated in categories.txt @category_hotel! -->
     <string name="category_hotel">Hotel</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Arruelu</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Caxeru automáticu</string>
     <!-- Search category for banks; any changes should be duplicated in categories.txt @category_bank! -->
@@ -90,10 +86,6 @@
     <string name="copied_to_clipboard">Copióse nel cartafueyu: %s</string>
     <!-- Used for bookmark editing -->
     <string name="done">Fecho</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Trayeutos</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Árees</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Ensin nome</string>
     <!-- Length of track in cell that describes route -->
@@ -218,18 +210,6 @@
     <string name="editor_zip_code">Códigu postal</string>
     <string name="editor_osm_history">El to historial d’ediciones</string>
     <string name="current_location_unknown_error_title">Desconózse l’allugamientu actual.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">h</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Más</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Editar marcador</string>
@@ -251,7 +231,6 @@
     <string name="mobile_data_option_always">Usar siempres</string>
     <string name="mobile_data_option_today">Namás güei</string>
     <string name="mobile_data_option_ask">Entrugar siempres</string>
-    <string name="learn_more">Deprende más</string>
     <string name="placepage_remove_stop">Desaniciar parada</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Amestar destín</string>
@@ -347,19 +326,7 @@
     <string name="editor_add_select_category_all_subtitle">Toles categoríes</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Comida</string>
-    <string name="museums">Museos</string>
-    <string name="parks">Parques</string>
-    <string name="mountains">Montes</string>
-    <string name="animals">Animales</string>
-    <string name="hotels">Hoteles</string>
-    <string name="buildings">Edificaciones</string>
-    <string name="money">Dineru</string>
-    <string name="shops">Tiendes</string>
-    <string name="parkings">Aparcaderu</string>
-    <string name="fuel_places">Gasolineres</string>
     <string name="search_in_the_list">Guetar na llista</string>
-    <string name="religious_places">Llugares relixosos</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Esbillar</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

@@ -13,8 +13,6 @@
     <string name="close">Luk</string>
     <string name="download">Hent</string>
     <string name="download_resources">Før du begynder at bruge appen, skal du hente oversigtskortet over verden til din enhed.\nDet vil bruge %s lagerplads.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Bogmærker</string>
     <!-- Settings button in system menu -->
     <string name="settings">Indstillinger</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Åbner om %s</string>
     <string name="closes_in">Lukker om %s</string>
     <string name="closed">Lukket</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
     <string name="big_font">Forøg størrelsen på kortetiketter</string>
     <string name="transliteration_title">Translitterer til det latinske alfabet</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

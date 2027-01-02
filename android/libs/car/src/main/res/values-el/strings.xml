@@ -13,8 +13,6 @@
     <string name="close">Κλείσιμο</string>
     <string name="download">Λήψη</string>
     <string name="download_resources">Πριν ξεκινήσετε τη χρήση της εφαρμογής, επιτρέψτε μας να κατεβάσουμε το γενικό παγκόσμιο χάρτη στη συσκευή σας.\nΘα χρησιμοποιήσει %s αποθηκευτικού χώρου.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Αγαπημένα</string>
     <!-- Settings button in system menu -->
     <string name="settings">Ρυθμίσεις</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Ανοίγει σε %s</string>
     <string name="closes_in">Κλείνει σε %s</string>
     <string name="closed">Κλειστό</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">λεπ.</string>
     <string name="big_font">Αύξηση μεγέθους γραμματοσειράς στο χάρτη</string>
     <string name="transliteration_title">Μεταγραφή στο λατινικό αλφάβητο</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

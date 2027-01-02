@@ -70,8 +70,6 @@
     <string name="add_new_set">添加新的书签列表</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">书签列表名称</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">书签</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">书签和轨迹</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -86,8 +84,8 @@
     <string name="maps_storage">将地图保存到</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">选择下载地图的文件夹。</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">已下载的地图</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">已下载的地图：%s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">剩余 %1$s / 总计 %2$s</string>
     <!-- Question dialog for transferring maps from one storage to another -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">酒店</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">旅游景点</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">娱乐</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">自动取款机</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">警察局</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">回收</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">水</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">房车设施</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMap 数据：%s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">是否确定要登出您的 OpenStreetMap 账号？</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">轨迹</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">区域</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">无名称</string>
     <!-- Length of track in cell that describes route -->
@@ -478,18 +468,6 @@
     <string name="downloader_no_downloaded_maps_title">您尚未下载任何地图</string>
     <string name="downloader_no_downloaded_maps_message">下载地图来查找位置和离线浏览。</string>
     <string name="current_location_unknown_error_title">当前位置未知。</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">公里每小时</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">英里每小时</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">小时</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">分钟</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">天</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">秒</string>
     <string name="placepage_more_button">更多</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">编辑书签</string>
@@ -543,7 +521,6 @@
     <string name="prefs_languages_information_off">对于某些语言，您需要从应用商店（例如 Google Play 商店、Galaxy Store）中安装其他语音合成器或语言包。\n打开您的设备的设置 → 语言和输入法 → 语音 → 文字转语音 (TTS) 输出。\n您可以在这里管理语音合成的设置（例如，下载语言包供离线使用）和选择其他文字转语音引擎。</string>
     <string name="prefs_languages_information_off_link">如需了解更多信息，请查阅此指南。</string>
     <string name="transliteration_title">拉丁字母音译</string>
-    <string name="learn_more">了解更多信息</string>
     <string name="placepage_remove_stop">删除站点</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">添加目的地</string>
@@ -668,15 +645,6 @@
     <string name="avoid_motorways">避开高速公路</string>
     <string name="unable_to_calc_alert_title">无法规划路线</string>
     <string name="unable_to_calc_alert_subtitle">找不到路线。这可能是由于您的绕行设置或 OpenStreetMap 数据不完整造成的。请更改设置，然后重试。</string>
-    <string name="toll_road">收费公路</string>
-    <string name="unpaved_road">未铺砌道路</string>
-    <string name="ferry_crossing">轮渡</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">阶梯</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">门</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">道闸</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">是</string>
     <!-- A generic "No" button in dialogs -->
@@ -705,12 +673,6 @@
     <string name="by_date">按时间</string>
     <!-- Android -->
     <string name="by_name">按名称</string>
-    <string name="week_ago_sorttype">一周前</string>
-    <string name="month_ago_sorttype">一个月前</string>
-    <string name="moremonth_ago_sorttype">一个多月前</string>
-    <string name="moreyear_ago_sorttype">一年多以前</string>
-    <string name="near_me_sorttype">在我附近</string>
-    <string name="others_sorttype">其他</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">无法启动导航。请重试。</string>
     <!-- Failed planning route message in navigation view -->
@@ -725,22 +687,7 @@
     <string name="placepage_replace_stop">更换停机坪</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">美食</string>
-    <string name="tourist_places">旅游景点</string>
-    <string name="museums">博物馆</string>
-    <string name="parks">公园</string>
-    <string name="swim_places">游泳</string>
-    <string name="mountains">山峰</string>
-    <string name="animals">动物</string>
-    <string name="hotels">酒店</string>
-    <string name="buildings">建筑物</string>
-    <string name="money">货币</string>
-    <string name="shops">商店</string>
-    <string name="parkings">停车场</string>
-    <string name="fuel_places">加油站</string>
-    <string name="medicine">医疗</string>
     <string name="search_in_the_list">在列表中搜索</string>
-    <string name="religious_places">宗教场所</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">选择</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

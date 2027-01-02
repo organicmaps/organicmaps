@@ -1,20 +1,26 @@
 #pragma once
 
+#include "platform/measurement_utils.hpp"
+
 #include <memory>
 #include <string>
+#include <string_view>
 
-#include "platform/measurement_utils.hpp"
+struct UCollator;
 
 namespace platform
 {
+/// Compares digit runs as integers, so "Day 2" < "Day 10" and "1.5" < "1.25".
+/// Requires Transliteration::Init(). Uses byte order if the ICU data is unavailable.
 class StringCollator
 {
 public:
-  virtual ~StringCollator() = default;
-  virtual bool Less(std::string const & lhs, std::string const & rhs) const = 0;
-};
+  explicit StringCollator(std::string const & locale);
+  bool operator()(std::string_view lhs, std::string_view rhs) const;
 
-std::unique_ptr<StringCollator> CreateStringCollator(std::string const & locale);
+private:
+  std::unique_ptr<UCollator, void (*)(UCollator *)> m_collator;
+};
 
 struct LocalizedUnits
 {

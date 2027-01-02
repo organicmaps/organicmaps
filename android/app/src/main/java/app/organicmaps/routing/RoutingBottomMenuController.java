@@ -7,8 +7,7 @@ import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.text.Spannable;
-import android.text.SpannableStringBuilder;
+import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.AbsoluteSizeSpan;
@@ -89,8 +88,6 @@ final class RoutingBottomMenuController
   @NonNull
   private final TextView mTimeRuler;
 
-  @Nullable
-  private final TextView mArrival;
   @NonNull
   private final DotDividerItemDecoration mTransitViewDecorator;
   @NonNull
@@ -130,11 +127,10 @@ final class RoutingBottomMenuController
     TextView time = chartPanel.findViewById(R.id.time);
     TextView timeVehicle = chartPanel.findViewById(R.id.time_vehicle);
     TextView altitudeDifference = chartPanel.findViewById(R.id.altitude_difference);
-    TextView arrival = (TextView) getViewById(activity, frame, R.id.arrival);
     View saveButton = getViewById(activity, frame, R.id.btn__save);
     return new RoutingBottomMenuController(activity, chartPanel, timeElevationLine, transitTime, rulerTime, error,
                                            start, waterProgressContainer, altitudeChart, time, altitudeDifference,
-                                           timeVehicle, arrival, saveButton, headerAdapter, listener);
+                                           timeVehicle, saveButton, headerAdapter, listener);
   }
 
   @NonNull
@@ -150,8 +146,7 @@ final class RoutingBottomMenuController
                                       @NonNull RoutingProgressButton start, @NonNull View waterProgressContainer,
                                       @NonNull View altitudeChart, @NonNull TextView time,
                                       @NonNull TextView altitudeDifference, @NonNull TextView timeVehicle,
-                                      @Nullable TextView arrival, @NonNull View saveButton,
-                                      @Nullable RecyclerView.Adapter<?> headerAdapter,
+                                      @NonNull View saveButton, @Nullable RecyclerView.Adapter<?> headerAdapter,
                                       @NonNull RoutingBottomMenuListener listener)
   {
     mContext = context;
@@ -188,7 +183,6 @@ final class RoutingBottomMenuController
     mTime = time;
     mAltitudeDifference = altitudeDifference;
     mTimeVehicle = timeVehicle;
-    mArrival = arrival;
     mSaveButton = saveButton;
     mListener = listener;
     int dividerRes = ThemeUtils.getResource(mContext, R.attr.transitStepDivider);
@@ -553,72 +547,24 @@ final class RoutingBottomMenuController
       UiUtils.show(mTimeElevationLine);
       mTime.setText(spanned);
     }
-
-    if (mArrival != null)
-    {
-      String arrivalTime = Utils.formatArrivalTime(mContext, rinfo.totalTimeInSeconds);
-      mArrival.setText(arrivalTime);
-    }
   }
 
   @NonNull
   private static Spanned makeSpannedRoutingDetails(@NonNull Context context, @NonNull RoutingInfo routingInfo)
-
   {
-    String time = StringUtils.nativeFormatRoutingDuration(routingInfo.totalTimeInSeconds);
-
-    SpannableStringBuilder builder = new SpannableStringBuilder();
-    initTimeBuilderSequence(context, time, builder);
-
-    String dot = "\u00A0• ";
-    initDotBuilderSequence(context, dot, builder);
-
-    initDistanceBuilderSequence(context, routingInfo.distToTarget.toString(context), builder);
-
-    return builder;
-  }
-
-  private static void initTimeBuilderSequence(@NonNull Context context, @NonNull CharSequence time,
-                                              @NonNull SpannableStringBuilder builder)
-  {
-    builder.append(time);
-
-    builder.setSpan(new TypefaceSpan(context.getResources().getString(R.string.robotoMedium)), 0, builder.length(),
-                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-    builder.setSpan(
-        new AbsoluteSizeSpan(context.getResources().getDimensionPixelSize(R.dimen.text_size_routing_number)), 0,
-        builder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-    builder.setSpan(new StyleSpan(Typeface.BOLD), 0, builder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-    builder.setSpan(new ForegroundColorSpan(ThemeUtils.getColor(context, android.R.attr.textColorPrimary)), 0,
-                    builder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-  }
-
-  private static void initDotBuilderSequence(@NonNull Context context, @NonNull String dot,
-                                             @NonNull SpannableStringBuilder builder)
-  {
-    builder.append(dot);
-    builder.setSpan(new TypefaceSpan(context.getResources().getString(R.string.robotoMedium)),
-                    builder.length() - dot.length(), builder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-    builder.setSpan(
-        new AbsoluteSizeSpan(context.getResources().getDimensionPixelSize(R.dimen.text_size_routing_number)),
-        builder.length() - dot.length(), builder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-    builder.setSpan(new ForegroundColorSpan(ThemeUtils.getColor(context, R.attr.secondary)),
-                    builder.length() - dot.length(), builder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-  }
-
-  private static void initDistanceBuilderSequence(@NonNull Context context, @NonNull String arrivalTime,
-                                                  @NonNull SpannableStringBuilder builder)
-  {
-    builder.append(arrivalTime);
-    builder.setSpan(new TypefaceSpan(context.getResources().getString(R.string.robotoMedium)),
-                    builder.length() - arrivalTime.length(), builder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-    builder.setSpan(
-        new AbsoluteSizeSpan(context.getResources().getDimensionPixelSize(R.dimen.text_size_routing_number)),
-        builder.length() - arrivalTime.length(), builder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-    builder.setSpan(new StyleSpan(Typeface.NORMAL), builder.length() - arrivalTime.length(), builder.length(),
-                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-    builder.setSpan(new ForegroundColorSpan(ThemeUtils.getColor(context, android.R.attr.textColorPrimary)),
-                    builder.length() - arrivalTime.length(), builder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+    final String time = StringUtils.nativeFormatRoutingDuration(routingInfo.totalTimeInSeconds);
+    final String separator = "\u00A0• ";
+    final var details = new SpannableString(time + separator + routingInfo.distToTarget.toString(context));
+    final int flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
+    final int size = context.getResources().getDimensionPixelSize(R.dimen.text_size_routing_number);
+    details.setSpan(new TypefaceSpan(context.getString(R.string.robotoMedium)), 0, details.length(), flags);
+    details.setSpan(new AbsoluteSizeSpan(size), 0, details.length(), flags);
+    details.setSpan(new StyleSpan(Typeface.BOLD), 0, time.length(), flags);
+    details.setSpan(new ForegroundColorSpan(ThemeUtils.getColor(context, android.R.attr.textColorPrimary)), 0,
+                    details.length(), flags);
+    details.setSpan(new ForegroundColorSpan(ThemeUtils.getColor(context, R.attr.secondary)), time.length(),
+                    time.length() + separator.length(), flags);
+    return details;
   }
 
   private void saveRoute()

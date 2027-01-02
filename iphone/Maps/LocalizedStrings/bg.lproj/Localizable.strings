@@ -781,9 +781,9 @@
 "avoid_motorways" = "Избягвайте магистралата";
 "unable_to_calc_alert_title" = "Не е възможнос изчисляване на маршрут";
 "unable_to_calc_alert_subtitle" = "За съжаление не успяхме да намерим маршрут, вероятно поради избраните от вас параметри. Моля, променете настройките и опитайте отново.";
-"toll_road" = "Път с винетка";
-"unpaved_road" = "Път без настилка";
-"ferry_crossing" = "Преминаване с ферибот";
+"road_warning_toll" = "Път с винетка";
+"road_warning_unpaved" = "Път без настилка";
+"road_warning_ferry" = "Преминаване с ферибот";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Стълби";

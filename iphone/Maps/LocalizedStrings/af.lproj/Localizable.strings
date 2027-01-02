@@ -781,9 +781,9 @@
 "avoid_motorways" = "Vermy snelweë";
 "unable_to_calc_alert_title" = "Kan nie ’n roete bereken nie";
 "unable_to_calc_alert_subtitle" = "’n Roete kon nie gevind word nie. Dit kan deur ’n ompadopsies of onvolledige OpenStreetMap-data veroorsaak word. Verander u omwegopsies en probeer weer.";
-"toll_road" = "Tolpaaie";
-"unpaved_road" = "Grondpaaie";
-"ferry_crossing" = "Veerbootkruisings";
+"road_warning_toll" = "Tolpaaie";
+"road_warning_unpaved" = "Grondpaaie";
+"road_warning_ferry" = "Veerbootkruisings";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Trap";
