@@ -177,7 +177,9 @@ class DownloaderScreen extends BaseScreen
     {
       row.addText(getCarContext().getString(R.string.downloader_loading_ios) + " "
                   + StringUtils.formatPercent(mShownPercent / 100.0, false));
-      if (progress[0] > 0)
+      if (progress[0] == 0)
+        row.addText(StringUtils.getFileSizeString(getCarContext(), progress[1]));
+      else
         row.addText(StringUtils.getFileSizeString(getCarContext(), progress[0]) + " / "
                     + StringUtils.getFileSizeString(getCarContext(), progress[1]));
     }

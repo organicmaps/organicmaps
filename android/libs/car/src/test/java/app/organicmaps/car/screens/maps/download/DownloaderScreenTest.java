@@ -197,7 +197,8 @@ public class DownloaderScreenTest
     FakeStorage.progress = new long[] {0, 40 * MB};
     template = (PaneTemplate) downloader.onGetTemplate();
     row = template.getPane().getRows().get(0);
-    assertEquals("Zero downloaded bytes are not rounded up to 1 MB", List.of("Downloading 0%"), texts(row));
+    assertEquals("Show the total without rounding zero downloaded bytes up to 1 MB",
+                 List.of("Downloading 0%", size(40 * MB)), texts(row));
 
     FakeStorage.progress = new long[] {10 * MB, 40 * MB};
     template = (PaneTemplate) downloader.onGetTemplate();
