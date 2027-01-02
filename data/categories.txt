@@ -962,10 +962,45 @@ zh-Hant:1匯率|理財|外幣|兌換|貨幣|換錢
 
 amenity-studio
 en:Studio
+ar:استوديو
+be:Студыя
+bg:Студио
+cs:Studio
 cy:Stiwdio
+da:Studie
+de:Studio
+el:Στούντιο
+es:Estudio
+et:Stuudio
+eu:Estudio
+fa:استودیو
+fi:Studio
+fr:Studio
+he:אולפן
+hu:Stúdió
+id:Studio
+it:Studio
+ja:スタジオ
+ko:스튜디오
 lt:5Studija|5Ateljė
+lv:Studija
+mr:स्टुडिओ
+nb:Studio
+nl:Studio
+pl:Studio
+pt:Estúdio
+ro:Studio
+ru:Студия
+sk:Štúdio
 sl:4Studio|Atelje
 sv:Studio
+sw:Studio
+th:สตูดิโอ
+tr:Stüdyo
+uk:Студія
+vi:Phòng thu
+zh-Hans:录音室|演播室
+zh-Hant:錄音室|攝影棚
 
 amenity-bar|amenity-pub|@category_eat|@category_nightlife
 en:2Bar|2pub|beer|drink|tavern|bars and pubs|brew pub|cocktail lounge|U+1F37A|U+1F37B|U+1F376
@@ -2824,145 +2859,467 @@ zh-Hant:1買衣服|衣服|購物
 # Add at least one lang not to be skipped.
 shop-clothes|@clothes|@category_shopping|@shop
 en:Clothes|clothes shop
+ar:ملابس|متجر ملابس
+be:Адзенне|крама адзення
+bg:Дрехи|магазин за дрехи
+cs:Oblečení|obchod s oblečením
 cy:Dillad|siop ddillad
+da:Tøj|tøjbutik
+de:Kleidung|bekleidungsgeschäft
+el:Ρούχα|κατάστημα ρούχων
+es:Ropa|tienda de ropa
+et:Riided|rõivapood
+eu:Arropa|arropa-denda
+fa:پوشاک|فروشگاه لباس
+fi:Vaatteet|vaatekauppa
+fr:Vêtements|magasin de vêtements
+he:בגדים|חנות בגדים
+hu:Ruházat|ruhabolt
+id:Pakaian|toko pakaian
+it:Abbigliamento|negozio di abbigliamento
+ja:衣料品|衣料品店
+ko:의류|옷 가게
+lt:Drabužiai|drabužių parduotuvė
+lv:Apģērbi|apģērbu veikals
+mr:कपडे|कपड्यांचे दुकान
+nb:Klær|klesbutikk
+nl:Kleding|kledingwinkel
+pl:Odzież|sklep odzieżowy
+pt:Roupas|loja de roupas
+ro:Îmbrăcăminte|magazin de haine
+ru:Одежда|магазин одежды
+sk:Oblečenie|obchod s oblečením
+sl:Oblačila|trgovina z oblačili
+sv:Kläder|klädbutik
+sw:Nguo|duka la nguo
+th:เสื้อผ้า|ร้านเสื้อผ้า
+tr:Giyim|giyim mağazası
+uk:Одяг|магазин одягу
+vi:Quần áo|cửa hàng quần áo
+zh-Hans:服装|服装店
+zh-Hant:服裝|服裝店
 
 shop-clothes-women|@clothes|@category_shopping|@shop
 en:3Women Clothes|women fashion
+ar:ملابس نسائية|أزياء نسائية
+be:Жаночае адзенне|жаночая мода
+bg:Дамски дрехи|дамска мода
+cs:Dámské oblečení|dámská móda
 cy:3Dillad Merched|ffasiwn merched|dillad menywod|Siop Ddillad Merched
+da:Dametøj|damemode
 de:Damenbekleidung|damenmode|damenbekleidungsgeschäft
+el:Γυναικεία ρούχα|γυναικεία μόδα
 es:Ropa de mujer|moda femenina
+et:Naisterõivad|naistemood
+eu:Emakumeen arropa|emakumeen moda
+fa:لباس زنانه|مد زنانه
+fi:Naisten vaatteet|naisten muoti
 fr:Vêtements femme|mode femme
+he:בגדי נשים|אופנת נשים
+hu:Női ruházat|női divat
+id:Pakaian wanita|busana wanita
 it:Abbigliamento donna
+ja:婦人服|レディースファッション
+ko:여성 의류|여성복
+lt:Moteriški drabužiai|moterų mada
+lv:Sieviešu apģērbi|sieviešu mode
+mr:महिलांचे कपडे|महिला फॅशन
+nb:Dameklær|damemote
+nl:Dameskleding|damesmode
 pl:Odzież damska
+pt:Roupas femininas|moda feminina
+ro:Îmbrăcăminte pentru femei|modă feminină
 ru:3Женская одежда
+sk:Dámske oblečenie|dámska móda
+sl:Ženska oblačila|ženska moda
 sv:3Damkläder|dammode
+sw:Nguo za wanawake|mitindo ya wanawake
+th:เสื้อผ้าสตรี|เสื้อผ้าผู้หญิง|แฟชั่นผู้หญิง
 tr:Kadın giyim|bayan giyim
 uk:Жіночий одяг
+vi:Quần áo nữ|thời trang nữ
 zh-Hans:女装|女装店
+zh-Hant:女裝|女裝店
 
 shop-clothes-underwear|@clothes|@category_shopping|@shop
 en:4Underwear|lingerie|underwear shop
+ar:ملابس داخلية|متجر ملابس داخلية
+be:Бялізна|ніжняя бялізна
+bg:Бельо|дамско бельо
+cs:Spodní prádlo|prodejna spodního prádla
 cy:4Dillad isaf|siop ddillad isaf
+da:Undertøj|lingeri|undertøjsbutik
 de:Unterwäsche|lingerie|dessousgeschäft
+el:Εσώρουχα|κατάστημα εσωρούχων
 es:Ropa interior|lencería
+et:Aluspesu|pesupood
+eu:Barruko arropa|lentzeria
+fa:لباس زیر|فروشگاه لباس زیر
+fi:Alusvaatteet|alusvaateliike
 fr:Sous-vêtements|lingerie
+he:הלבשה תחתונה|תחתונים
+hu:Fehérnemű|fehérneműbolt
+id:Pakaian dalam|toko pakaian dalam
 it:Biancheria intima|lingerie
+ja:下着|ランジェリー|下着店
+ko:속옷|란제리|속옷 가게
+lt:Apatinis trikotažas|apatiniai drabužiai
+lv:Apakšveļa|apakšveļas veikals
+mr:अंतर्वस्त्रे|अंतर्वस्त्रांचे दुकान
+nb:Undertøy|undertøysbutikk
+nl:Ondergoed|lingerie|lingeriewinkel
 pl:Bielizna
+pt:Roupa íntima|roupa interior|lingerie
+ro:Lenjerie intimă|magazin de lenjerie
 ru:4Нижнее бельё|трусы
+sk:Spodná bielizeň|predajňa spodnej bielizne
+sl:Spodnje perilo|trgovina s spodnjim perilom
 sv:4Underkläder|lingeri|underklädesbutik
+sw:Nguo za ndani|duka la nguo za ndani
+th:ชุดชั้นใน|ร้านชุดชั้นใน
 tr:Iç çamaşırı|lingeri
 uk:Нижня білизна
+vi:Đồ lót|nội y|cửa hàng đồ lót
+zh-Hans:内衣|内衣店
+zh-Hant:內衣|內衣店
 
 shop-clothes-men|@clothes|@category_shopping|@shop
 en:3Men Clothes|men fashion
+ar:ملابس رجالية|أزياء رجالية
+be:Мужчынскае адзенне|мужчынская мода
+bg:Мъжки дрехи|мъжка мода
+cs:Pánské oblečení|pánská móda
 cy:3Dillad Dynion|ffasiwn dynion|Siop Ddillad Dynion
+da:Herretøj|herremode
 de:Herrenbekleidung|herrenmode|herrenbekleidungsgeschäft
+el:Ανδρικά ρούχα|ανδρική μόδα
 es:Ropa de hombre|moda masculina
+et:Meesterõivad|meestemood
+eu:Gizonen arropa|gizonen moda
+fa:لباس مردانه|مد مردانه
+fi:Miesten vaatteet|miesten muoti
 fr:Vêtements homme|mode homme
+he:בגדי גברים|אופנת גברים
+hu:Férfi ruházat|férfi divat
+id:Pakaian pria|busana pria
 it:Abbigliamento uomo
+ja:紳士服|メンズファッション
+ko:남성 의류|남성복
+lt:Vyriški drabužiai|vyrų mada
+lv:Vīriešu apģērbi|vīriešu mode
+mr:पुरुषांचे कपडे|पुरुष फॅशन
+nb:Herreklær|herremote
+nl:Herenkleding|herenmode
 pl:Odzież męska
+pt:Roupas masculinas|moda masculina
+ro:Îmbrăcăminte pentru bărbați|modă masculină
 ru:3Мужская одежда
+sk:Pánske oblečenie|pánska móda
+sl:Moška oblačila|moška moda
 sv:3Herrkläder|herrmode
+sw:Nguo za wanaume|mitindo ya wanaume
+th:เสื้อผ้าบุรุษ|เสื้อผ้าผู้ชาย|แฟชั่นผู้ชาย
 tr:Erkek giyim
 uk:Чоловічий одяг
+vi:Quần áo nam|thời trang nam
 zh-Hans:男装|男装店
+zh-Hant:男裝|男裝店
 
 shop-clothes-children|@clothes|@category_shopping|@shop
 en:4Children Clothes|baby clothes|kids clothes
+ar:ملابس أطفال|ملابس رضع
+be:Дзіцячае адзенне|адзенне для нованароджаных
+bg:Детски дрехи|бебешки дрехи
+cs:Dětské oblečení|kojenecké oblečení
 cy:4Dillad Plant|dillad babi|Siop Ddillad Plant
+da:Børnetøj|babytøj
 de:Kinderbekleidung|kindermode|babykleidung|kinderbekleidungsgeschäft
+el:Παιδικά ρούχα|βρεφικά ρούχα
 es:Ropa infantil|ropa de niños|ropa bebé
+et:Lasteriided|beebiriided
+eu:Haurren arropa|haurtxoen arropa
+fa:لباس کودک|لباس نوزاد
+fi:Lastenvaatteet|vauvanvaatteet
 fr:Vêtements enfants|vêtements bébé
+he:בגדי ילדים|בגדי תינוקות
+hu:Gyerekruha|babaruha
+id:Pakaian anak|pakaian bayi
 it:Abbigliamento bambini
+ja:子供服|ベビー服
+ko:아동복|유아복
+lt:Vaikiški drabužiai|kūdikių drabužiai
+lv:Bērnu apģērbi|zīdaiņu apģērbi
+mr:मुलांचे कपडे|बाळाचे कपडे
+nb:Barneklær|babyklær
+nl:Kinderkleding|babykleding
 pl:Odzież dziecięca
+pt:Roupas infantis|roupas de bebé|roupas de bebê
+ro:Îmbrăcăminte pentru copii|haine pentru bebeluși
 ru:4Детская одежда|Для новорожденных
+sk:Detské oblečenie|oblečenie pre bábätká
+sl:Otroška oblačila|oblačila za dojenčke
 sv:4Barnkläder|babykläder|barnmode
+sw:Nguo za watoto|nguo za watoto wachanga
+th:เสื้อผ้าเด็ก|เสื้อผ้าทารก
 tr:Çocuk giyim|bebek giyim
 uk:Дитячий одяг
+vi:Quần áo trẻ em|quần áo em bé
 zh-Hans:童装|童装店
+zh-Hant:童裝|童裝店
 
 shop-clothes-wedding|@clothes|@category_shopping|@shop
 en:4Wedding Clothes|bridal shop|wedding dress
+ar:ملابس زفاف|فستان زفاف
+be:Вясельнае адзенне|вясельны салон|вясельная сукенка
+bg:Сватбени дрехи|сватбен салон|булчинска рокля
+cs:Svatební oblečení|svatební salon|svatební šaty
 cy:4Dillad Priodas|siop briodas|ffrog briodas|Siop Ddillad Priodas
+da:Bryllupstøj|brudesalon|brudekjole
 de:Hochzeitsbekleidung|brautmode|brautmodengeschäft
+el:Ρούχα γάμου|νυφικά
 es:Ropa de boda|vestidos de novia
+et:Pulmarõivad|pulmasalong|pulmakleit
+eu:Ezkontzako arropa|ezkontza-soinekoak
+fa:لباس عروسی|مزون عروس
+fi:Hääpuvut|morsiuspuvut|morsiusliike
 fr:Vêtements de mariée|robe de mariée
+he:בגדי חתונה|שמלות כלה
+hu:Esküvői ruha|menyasszonyi ruha|esküvői ruhaszalon
+id:Pakaian pernikahan|gaun pengantin
 it:Abiti da sposa
+ja:ウェディングドレス|婚礼衣装
+ko:웨딩드레스|웨딩숍
+lt:Vestuviniai drabužiai|vestuvių salonas|vestuvinės suknelės
+lv:Kāzu apģērbi|kāzu salons|kāzu kleitas
+mr:लग्नाचे कपडे|वधूचे कपडे
+nb:Bryllupsklær|brudesalong|brudekjole
+nl:Bruidskleding|bruidswinkel|trouwjurken
 pl:Suknie ślubne
+pt:Roupas de casamento|vestidos de noiva
+ro:Îmbrăcăminte de nuntă|rochii de mireasă
 ru:4Свадебная одежда|Свадебный салон
+sk:Svadobné oblečenie|svadobný salón|svadobné šaty
+sl:Poročna oblačila|poročni salon|poročne obleke
 sv:4Bröllopskläder|brudbutik|brudklänning
+sw:Nguo za harusi|gauni la harusi
+th:ชุดแต่งงาน|ร้านชุดแต่งงาน|ชุดเจ้าสาว
 tr:Gelinlik|düğün kıyafeti|gelinlik mağazası
 uk:Весільний одяг|Весільний салон
+vi:Trang phục cưới|váy cưới|cửa hàng áo cưới
+zh-Hans:婚纱|婚纱店
+zh-Hant:婚紗|婚紗店
 
 shop-clothes-sports|@clothes|@category_shopping|@shop
 en:4Sports Clothes|sportswear
+ar:ملابس رياضية
+be:Спартыўнае адзенне
+bg:Спортни дрехи|спортно облекло
+cs:Sportovní oblečení
 cy:4Dillad Chwaraeon|Siop Ddillad Chwaraeon
+da:Sportstøj|træningstøj
 de:Sportbekleidung|sportbekleidungsgeschäft
+el:Αθλητικά ρούχα|αθλητική ένδυση
 es:Ropa deportiva
+et:Spordiriided|spordirõivad
+eu:Kirol-arropa
+fa:لباس ورزشی|پوشاک ورزشی
+fi:Urheiluvaatteet|treenivaatteet
 fr:Vêtements de sport
+he:בגדי ספורט
+hu:Sportruházat|sportruha
+id:Pakaian olahraga
 it:Abbigliamento sportivo
+ja:スポーツウェア
+ko:스포츠 의류|운동복
+lt:Sportiniai drabužiai|sportinė apranga
+lv:Sporta apģērbi
+mr:क्रीडा कपडे|स्पोर्ट्सवेअर
+nb:Sportsklær|treningsklær
+nl:Sportkleding
 pl:Odzież sportowa
+pt:Roupas desportivas|roupas esportivas
+ro:Îmbrăcăminte sport|haine sport
 ru:4Спортивная одежда
+sk:Športové oblečenie
+sl:Športna oblačila
 sv:4Sportkläder|träningskläder
+sw:Nguo za michezo
+th:ชุดกีฬา|เสื้อผ้ากีฬา
 tr:Spor giyim
 uk:Спортивний одяг
+vi:Quần áo thể thao|đồ thể thao
+zh-Hans:运动服|运动服装店
+zh-Hant:運動服|運動服裝店
 
 shop-clothes-suits|@clothes|@category_shopping|@shop
 en:4Suits|suit shop|suits shop
+ar:بدلات|متجر بدلات
+be:Касцюмы|дзелавое адзенне|крама касцюмаў
+bg:Костюми|магазин за костюми
+cs:Obleky|prodejna obleků
 cy:4Siwtiau|siop siwtiau
+da:Jakkesæt|habitter
 de:Anzüge|Anzuggeschäft
+el:Κοστούμια|κατάστημα κοστουμιών
 es:Trajes|Sastrería
+et:Ülikonnad|ülikonnapood
+eu:Trajeak|traje-denda
+fa:کت و شلوار|فروشگاه کت و شلوار
+fi:Puvut|pukuliike
 fr:Costumes|tailleurs
+he:חליפות|חנות חליפות
+hu:Öltönyök|öltönybolt
+id:Setelan jas|toko jas
 it:Abiti|vestiti|sartoria
+ja:スーツ|スーツ店
+ko:정장|양복점
+lt:Kostiumai|kostiumų parduotuvė
+lv:Uzvalki|uzvalku veikals
+mr:सूट|सूटचे दुकान
+nb:Dresser|dressbutikk
+nl:Pakken|kostuums|pakkenwinkel
 pl:Garnitury
+pt:Fatos|ternos|loja de ternos
+ro:Costume|magazin de costume
 ru:4Костюмы|деловая одежда|магазин костюмов
+sk:Obleky|predajňa oblekov
+sl:Moške obleke|trgovina z moškimi oblekami
 sv:4Kostymer|kostymbutik
+sw:Suti|duka la suti
+th:ชุดสูท|ร้านสูท
 tr:Takım elbise
 uk:Костюми|діловий одяг|магазин костюмів
+vi:Com lê|âu phục|cửa hàng vest
+zh-Hans:西装|西装店
+zh-Hant:西裝|西裝店
 
 shop-clothes-hats|@clothes|@category_shopping|@shop
 en:Hats|Hat shop|Caps
+ar:قبعات|متجر قبعات
+be:Капелюшы|шапкі|галаўныя ўборы
+bg:Шапки|магазин за шапки
+cs:Klobouky|čepice|kloboučnictví
 cy:Hetiau|siop hetiau|capiau
+da:Hatte|hattebutik|kasketter
 de:Hüte|mützen|kopfbedeckungen|hutgeschäft
+el:Καπέλα|κατάστημα καπέλων
 es:Sombreros|gorras|sombrerería
+et:Mütsid|kübarad|peakatted
+eu:Kapelak|txanoak|kapela-denda
+fa:کلاه|فروشگاه کلاه
+fi:Hatut|lakit|hattukauppa
 fr:Chapeaux|casquettes|chapellerie
+he:כובעים|חנות כובעים
+hu:Kalapok|sapkák|kalapbolt
+id:Topi|toko topi
 it:Cappelli|cappelleria
+ja:帽子|帽子店
+ko:모자|모자 가게
+lt:Skrybėlės|kepurės|galvos apdangalai
+lv:Cepures|cepuru veikals|galvassegas
+mr:टोप्या|टोपीचे दुकान
+nb:Hatter|hattebutikk|capser
+nl:Hoeden|petten|hoedenwinkel
 pl:Czapki|kapelusze
+pt:Chapéus|bonés|chapelaria
+ro:Pălării|șepci|magazin de pălării
 ru:Шапки|головные уборы
+sk:Klobúky|čiapky|klobučníctvo
+sl:Klobuki|kape|klobučarstvo
 sv:Hattar|hattbutik|kepsar
+sw:Kofia|duka la kofia
+th:หมวก|ร้านหมวก
 tr:Şapka|bere|şapka mağazası
 uk:Капелюхи|головні убори
+vi:Mũ|nón|cửa hàng mũ
+zh-Hans:帽子|帽子店
+zh-Hant:帽子|帽子店
 
 shop-clothes-fashion|@clothes|@category_shopping|@shop
 en:4Fashion|Fashion boutique
+ar:أزياء|بوتيك أزياء
+be:Мода|буцік|модны буцік
+bg:Мода|моден бутик
+cs:Móda|módní butik
 cy:4Ffasiwn|bwtîc ffasiwn
+da:Mode|modebutik
 de:Mode|Modeboutique
+el:Μόδα|μπουτίκ μόδας
 es:Moda|Boutique de moda
+et:Mood|moebutiik
+eu:Moda|moda-boutiquea
+fa:مد|بوتیک
+fi:Muoti|muotiputiikki
 fr:Mode|Boutique de mode
+he:אופנה|בוטיק אופנה
+hu:Divat|divatbutik
+id:Busana|butik
 it:Moda|boutique
+ja:ファッション|ブティック
+ko:패션|부티크
+lt:Mada|mados butikas
+lv:Mode|modes veikals
+mr:फॅशन|फॅशन बुटीक
+nb:Mote|motebutikk
+nl:Mode|modeboetiek
 pl:Moda|butik modowy
+pt:Moda|boutique de moda
+ro:Modă|butic de modă
 ru:Мода|Бутик
+sk:Móda|módny butik
+sl:Moda|modni butik
 sv:4Mode|modebutik
+sw:Mitindo|duka la mitindo
+th:แฟชั่น|บูติก
 tr:Moda|butik|moda butik
 uk:Мода|бутик|модний бутик
+vi:Thời trang|cửa hàng thời trang
+zh-Hans:时装|时装店
+zh-Hant:時裝|時裝店
 
 shop-caravan|@category_rv|@shop
 en:2RV dealership|4Caravan dealership|Motorhome dealership
+ar:معرض كرفانات|بيع الكرفانات
 be:Аўтадом|Продаж аўтадамоў
+bg:Продажба на каравани|продажба на кемпери
 ca:Venda de caravanas|venda de autocaravanas|venda de motorhomes
+cs:Prodej karavanů|prodej obytných vozů
 cy:2Gwerthwr carafanau|4Carafanau|cartrefi modur
+da:Campingvognsforhandler|autocamperforhandler
 de:5Wohnmobilhändler|5Wohnwagenhändler
+el:Πώληση τροχόσπιτων|πώληση αυτοκινούμενων
 es:Venta de caravanas|venta de autocaravanas|venta de motorhomes
 et:Haagiselamute müük
+eu:Karabana-salmenta|autokarabana-salmenta
+fa:فروش کاروان|فروش خودروی کمپر
+fi:Matkailuautomyynti|asuntovaunumyynti
 fr:Concessionnaire de caravanes et camping-cars
-lt:5Automobilinių namų pardavimas|5kemperiai
+he:מכירת קרוואנים|סוכנות קרוואנים
 hi:4कैंपर डीलर
+hu:Lakókocsi-kereskedés|lakóautó-kereskedés
+id:Dealer karavan|dealer motorhome
+it:Vendita camper|vendita roulotte|concessionaria camper
+ja:キャンピングカー販売店|キャンピングカー
+ko:캠핑카 판매점|카라반 판매점
+lt:5Automobilinių namų pardavimas|5kemperiai
 lv:5kemperu veikals|5treileru veikals
+mr:कॅराव्हॅन विक्रेता|मोटरहोम विक्रेता
+nb:Bobilforhandler|campingvognforhandler
+nl:Camperdealer|caravandealer
+pl:Sprzedaż kamperów|sprzedaż przyczep kempingowych
+pt:Venda de caravanas|venda de autocaravanas|venda de motorhomes
+ro:Vânzare rulote|vânzare autorulote
 ru:Автодом|Продажа автодомов
+sk:Predaj karavanov|predaj obytných áut
 sl:4Avtodomi|5prodaja avtodomov|4kampirci|prodajalna avtodomov
 sv:4Husbilshandlare|4Husvagnshandlare|husbilar|husvagnar
+sw:Muuzaji wa karavani
+th:ตัวแทนจำหน่ายรถบ้าน|รถบ้าน
 tr:Karavan galerisi|karavan bayiliği
 uk:Продаж автобудинків
+vi:Đại lý xe cắm trại|nhà xe di động
+zh-Hans:房车经销商|房车销售
+zh-Hant:露營車經銷商|露營車銷售
 
 shop-car|@shop
 en:3Car Dealership|Auto Dealer|U+1F697|U+1F698|U+1F699
@@ -5374,10 +5731,45 @@ zh-Hant:陵墓
 
 man_made-cross
 en:Cross
+ar:صليب
+be:Крыж
+bg:Кръст
+cs:Kříž
 cy:Croes
+da:Kors
+de:Kreuz
+el:Σταυρός
+es:Cruz
+et:Rist
+eu:Gurutze
+fa:صلیب
+fi:Risti
+fr:Croix
+he:צלב
+hu:Kereszt
+id:Salib
+it:Croce
+ja:十字架
+ko:십자가
 lt:5Kryžius
+lv:Krusts
+mr:क्रॉस
+nb:Kors
+nl:Kruis
+pl:Krzyż
+pt:Cruz
+ro:Cruce
+ru:Крест
+sk:Kríž
 sl:4Križ
 sv:Kors
+sw:Msalaba
+th:ไม้กางเขน
+tr:Haç
+uk:Хрест
+vi:Thánh giá
+zh-Hans:十字架
+zh-Hant:十字架
 
 historic-wayside_cross
 en:Wayside cross
