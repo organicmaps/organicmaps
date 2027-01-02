@@ -21,6 +21,25 @@ namespace qt
 {
 class DrawWidget;
 
+inline QString HighlightedSearchTitle(search::Result const & result)
+{
+  // Highlight offsets refer to the unescaped title.
+  auto const name = QString::fromStdString(result.GetString());
+  QString html;
+  int pos = 0;
+  for (size_t i = 0; i < result.GetHighlightRangesCount(); ++i)
+  {
+    auto const [start, length] = result.GetHighlightRange(i);
+    html += name.mid(pos, start - pos).toHtmlEscaped();
+    html += "<font color=\"green\">";
+    html += name.mid(start, length).toHtmlEscaped();
+    html += "</font>";
+    pos = start + length;
+  }
+  html += name.mid(pos).toHtmlEscaped();
+  return html;
+}
+
 class SearchPanel : public QWidget
 {
   DrawWidget * m_pDrawWidget;
@@ -37,6 +56,7 @@ class SearchPanel : public QWidget
 
   search::Mode m_mode;
   uint64_t m_timestamp;
+  bool m_fitWhenReady = false;
 
   ThreadChecker m_threadChecker;
 
@@ -52,7 +72,6 @@ private:
 
   void RunSearch();
   void ClearTable();
-  void ClearResults();
 
   void StartBusyIndicator();
   void StopBusyIndicator();

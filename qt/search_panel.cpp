@@ -4,7 +4,6 @@
 
 #include "search/search_params.hpp"
 
-#include "map/bookmark_manager.hpp"
 #include "map/framework.hpp"
 
 #include "base/assert.hpp"
@@ -50,6 +49,7 @@ SearchPanel::SearchPanel(DrawWidget * drawWidget, QWidget * parent)
 
   m_pClearButton = new QPushButton(this);
   connect(m_pClearButton, &QAbstractButton::pressed, this, &SearchPanel::OnClearButton);
+  m_pClearButton->setFlat(true);
   m_pClearButton->setVisible(false);
   m_pClearButton->setFocusPolicy(Qt::NoFocus);
   m_pAnimationTimer = new QTimer(this);
@@ -100,20 +100,10 @@ void SearchPanel::ClearTable()
   m_pTable->setRowCount(0);
 }
 
-void SearchPanel::ClearResults()
-{
-  ClearTable();
-  m_results.Clear();
-  GetFramework().GetBookmarkManager().GetEditSession().ClearGroup(UserMark::Type::SEARCH);
-}
-
 void SearchPanel::StartBusyIndicator()
 {
   if (!m_pAnimationTimer->isActive())
     m_pAnimationTimer->start(200 /* milliseconds */);
-
-  m_pClearButton->setFlat(true);
-  m_pClearButton->setVisible(true);
 }
 
 void SearchPanel::StopBusyIndicator()
@@ -135,24 +125,11 @@ void SearchPanel::OnEverywhereSearchResults(uint64_t timestamp, search::Results 
 
   for (auto const & res : m_results)
   {
-    QString const name = QString::fromStdString(res.GetString());
-    QString strHigh;
-    int pos = 0;
-    for (size_t r = 0; r < res.GetHighlightRangesCount(); ++r)
-    {
-      std::pair<uint16_t, uint16_t> const & range = res.GetHighlightRange(r);
-      strHigh.append(name.mid(pos, range.first - pos));
-      strHigh.append("<font color=\"green\">");
-      strHigh.append(name.mid(range.first, range.second));
-      strHigh.append("</font>");
-
-      pos = range.first + range.second;
-    }
-    strHigh.append(name.mid(pos));
-
     int const rowCount = m_pTable->rowCount();
     m_pTable->insertRow(rowCount);
-    m_pTable->setCellWidget(rowCount, 1, new QLabel(strHigh));
+    auto * title = new QLabel(HighlightedSearchTitle(res));
+    title->setTextFormat(Qt::RichText);
+    m_pTable->setCellWidget(rowCount, 1, title);
     m_pTable->setItem(rowCount, 2, CreateItem(res.GetAddress()));
 
     bool showDistance = true;
@@ -174,7 +151,12 @@ void SearchPanel::OnEverywhereSearchResults(uint64_t timestamp, search::Results 
   GetFramework().FillSearchResultsMarks(true /* clear */, m_results);
 
   if (m_results.IsEndMarker())
+  {
     StopBusyIndicator();
+    if (m_fitWhenReady && m_results.IsEndedNormal())
+      GetFramework().UpdateViewport(m_results);
+    m_fitWhenReady = false;
+  }
 }
 
 bool SearchPanel::Try3dModeCmd(std::string const & str)
@@ -223,34 +205,30 @@ std::string SearchPanel::GetCurrentInputLocale()
 
 void SearchPanel::OnSearchTextChanged(QString const & str)
 {
-  // Pass input query as-is without any normalization.
-  // Otherwise № -> No, and it's unexpectable for the search index.
-  // QString const normalized = str.normalized(QString::NormalizationForm_KC);
-  std::string const normalized = str.toStdString();
+  using namespace search;
+  auto const timestamp = ++m_timestamp;
+  m_fitWhenReady = false;
 
-  if (Try3dModeCmd(normalized))
+  // A debug command can finish without starting a replacement search or sending a callback.
+  auto & api = GetFramework().GetSearchAPI();
+  api.CancelSearch(Mode::Everywhere);
+  api.CancelSearch(Mode::Viewport);
+  ClearTable();
+  m_results.Clear();
+  StopBusyIndicator();
+  m_pClearButton->setVisible(!str.isEmpty());
+
+  // Compatibility normalization would turn № into No before tokenization.
+  auto const query = str.toStdString();
+  if (query.empty() || Try3dModeCmd(query) || TryTrafficSimplifiedColorsCmd(query))
     return;
-  if (TryTrafficSimplifiedColorsCmd(normalized))
-    return;
-
-  ClearResults();
-
-  if (normalized.empty())
-  {
-    GetFramework().GetSearchAPI().CancelAllSearches();
-
-    // hide X button
-    m_pClearButton->setVisible(false);
-    return;
-  }
 
   bool const isCategory = m_isCategory->isChecked();
-  auto const timestamp = ++m_timestamp;
 
-  using namespace search;
-  if (m_mode == Mode::Everywhere)
+  // ?edits returns a global list without starting a viewport search. Draw its pins with the list results.
+  if (m_mode == Mode::Everywhere || query == "?edits")
   {
-    EverywhereSearchParams params{normalized,
+    EverywhereSearchParams params{query,
                                   GetCurrentInputLocale(),
                                   {} /* timeout */,
                                   isCategory,
@@ -258,38 +236,44 @@ void SearchPanel::OnSearchTextChanged(QString const & str)
                                   [this, timestamp](Results results)
     { OnEverywhereSearchResults(timestamp, std::move(results)); }};
 
-    if (GetFramework().GetSearchAPI().SearchEverywhere(std::move(params)))
+    if (api.SearchEverywhere(std::move(params)))
       StartBusyIndicator();
   }
   else if (m_mode == Mode::Viewport)
   {
-    ViewportSearchParams params{normalized,
-                                GetCurrentInputLocale(),
-                                {} /* timeout */,
-                                isCategory,
-                                // m_onStarted
-                                [this]() { StartBusyIndicator(); },
-                                // m_onCompleted
-                                [this](search::Results results)
+    ViewportSearchParams params;
+    params.m_query = query;
+    params.m_inputLocale = GetCurrentInputLocale();
+    params.m_isCategory = isCategory;
+    params.m_onStarted = [this, timestamp]
     {
-      // |m_pTable| is not updated here because the OnResults callback is recreated within
-      // SearchAPI when the viewport is changed. Thus a single call to SearchInViewport may
-      // initiate an arbitrary amount of actual search requests with different viewports, and
-      // clearing the table would require additional care (or, most likely, we would need a better
-      // API). This is similar to the Android and iOS clients where we do not show the list of
-      // results in the viewport search mode.
-      GetFramework().FillSearchResultsMarks(true /* clear */, results);
-      StopBusyIndicator();
-    }};
-
-    GetFramework().GetSearchAPI().SearchInViewport(std::move(params));
+      if (timestamp == m_timestamp)
+        StartBusyIndicator();
+    };
+    // ViewportSearchCallback already updates the pins as batches arrive.
+    params.m_onCompleted = [this, timestamp](Results const &)
+    {
+      if (timestamp == m_timestamp)
+        StopBusyIndicator();
+    };
+    api.SearchInViewport(std::move(params));
   }
 }
 
 void SearchPanel::OnReturnPressed()
 {
-  // The same as the search button on mobile: apply the search results viewport policy.
-  GetFramework().UpdateViewport(m_results);
+  if (m_mode != search::Mode::Everywhere || m_pEditor->text().isEmpty())
+    return;
+
+  if (m_results.IsEndedNormal())
+  {
+    GetFramework().UpdateViewport(m_results);
+    return;
+  }
+
+  if (m_results.IsEndedCancelled())
+    RunSearch();
+  m_fitWhenReady = true;
 }
 
 void SearchPanel::OnSearchModeChanged(int mode)
@@ -311,14 +295,13 @@ void SearchPanel::OnSearchModeChanged(int mode)
 
 void SearchPanel::RunSearch()
 {
-  auto const text = m_pEditor->text();
-  m_pEditor->setText(QString());
-  m_pEditor->setText(text);
+  OnSearchTextChanged(m_pEditor->text());
 }
 
 void SearchPanel::OnSearchPanelItemClicked(int row, int)
 {
   ASSERT_EQUAL(m_results.GetCount(), static_cast<size_t>(m_pTable->rowCount()), ());
+  m_fitWhenReady = false;
 
   if (m_results[row].IsSuggest())
   {
@@ -335,6 +318,17 @@ void SearchPanel::OnSearchPanelItemClicked(int row, int)
 
 void SearchPanel::hideEvent(QHideEvent *)
 {
+  if (m_mode != search::Mode::Everywhere)
+    return;
+
+  m_fitWhenReady = false;
+  // Enter can arrive after reopening the dock but before the cancellation callback.
+  if (!m_results.IsEndMarker())
+  {
+    ++m_timestamp;
+    m_results.SetEndMarker(true /* cancelled */);
+    StopBusyIndicator();
+  }
   GetFramework().GetSearchAPI().CancelSearch(search::Mode::Everywhere);
 }
 
