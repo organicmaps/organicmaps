@@ -42931,7 +42931,7 @@ zh-Hans = 添加地点
 zh-Hant = 新增地點
 
 [contribute_to_osm_update_map]
-tags = apple-maps
+tags = android-app,apple-maps
 en = Update the Map to Contribute
 af = Werk die Kaart By om By te Dra
 ar = قم بتحديث الخريطة للمساهمة
@@ -42987,7 +42987,7 @@ zh-Hans = 更新地图以贡献
 zh-Hant = 更新地圖以貢獻
 
 [contribute_to_osm_update_map_description]
-tags = apple-maps
+tags = android-app,apple-maps
 en = You need to update the %@ map to the latest version before you can contribute to the OpenStreetMap data
 af = Jy moet die %@ kaart na die nuutste weergawe bywerk voordat jy tot die OpenStreetMap-data kan bydra
 ar = يجب عليك تحديث خريطة %@ إلى أحدث إصدار قبل أن تتمكن من المساهمة في بيانات OpenStreetMap

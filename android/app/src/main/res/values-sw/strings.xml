@@ -837,6 +837,8 @@
     <string name="show_area">Onyesha eneo</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">Ramani</string>
+    <string name="contribute_to_osm_update_map">Sasisha ramani ili kuchangia</string>
+    <string name="contribute_to_osm_update_map_description">Unahitaji kusasisha ramani ya %s hadi toleo jipya zaidi kabla ya kuchangia kwenye data ya OpenStreetMap</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

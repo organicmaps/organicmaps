@@ -75,6 +75,10 @@ public final class Editor
   public static native boolean nativeShouldShowAddBusiness();
   public static native boolean nativeShouldShowAddPlace();
   public static native boolean nativeCanEditPlace();
+  /** Whether the selected place is editable once its regional map is available. */
+  public static native boolean nativeNeedsMapForEditing();
+  public static native void nativeRefreshPlaceAfterMapUpdate();
+
   @NonNull
   public static native int[] nativeGetEditableProperties();
 

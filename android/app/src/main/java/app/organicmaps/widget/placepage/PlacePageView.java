@@ -40,8 +40,6 @@ import app.organicmaps.MwmActivity;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.bookmarks.BookmarksSharingHelper;
-import app.organicmaps.downloader.DownloaderStatusIcon;
-import app.organicmaps.downloader.MapManagerHelper;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.bookmarks.data.Bookmark;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
@@ -53,15 +51,9 @@ import app.organicmaps.sdk.bookmarks.data.Metadata;
 import app.organicmaps.sdk.bookmarks.data.Track;
 import app.organicmaps.sdk.bookmarks.data.TrackRecording;
 import app.organicmaps.sdk.bookmarks.data.TrackSelectionCandidate;
-import app.organicmaps.sdk.downloader.CountryItem;
-import app.organicmaps.sdk.downloader.MapManager;
-import app.organicmaps.sdk.editor.Editor;
 import app.organicmaps.sdk.location.LocationCompatExtractor;
 import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.location.SensorListener;
-import app.organicmaps.sdk.routing.RoutingController;
-import app.organicmaps.sdk.util.StringUtils;
-import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.widget.placepage.CoordinatesFormatEntry;
 import app.organicmaps.sdk.widget.placepage.RouteInfo;
 import app.organicmaps.util.SharingUtils;
@@ -152,10 +144,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   private boolean mEducationalPopupScheduled;
   @Nullable
   private Runnable mEducationalPopupRunnable;
-  private View mEditPlace;
-  private View mAddOrganisation;
-  private View mAddPlace;
-  private View mEditTopSpace;
+  private PlacePageMapActions mMapActions;
   private View mDetailsTopSpace;
   private ImageView mColorIcon;
   private TextView mTvCategory;
@@ -170,41 +159,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   // Data
   // Stable id of the user-selected coordinate format (see place_page::CoordinatesFormat / native).
   private int mCoordsFormatId = Framework.COORDINATES_FORMAT_DECIMAL;
-  // Downloader`s stuff
-  private DownloaderStatusIcon mDownloaderIcon;
-  private TextView mDownloaderInfo;
   private ActivityResultLauncher<SharingUtils.SharingIntent> shareLauncher;
-  private int mStorageCallbackSlot;
-  @Nullable
-  private CountryItem mCurrentCountry;
-  private final MapManager.StorageCallback mStorageCallback = new MapManager.StorageCallback() {
-    @Override
-    public void onStatusChanged(List<MapManager.StorageCallbackData> data)
-    {
-      if (mCurrentCountry == null)
-        return;
-
-      for (MapManager.StorageCallbackData item : data)
-        if (mCurrentCountry.id.equals(item.countryId))
-        {
-          updateDownloader();
-          return;
-        }
-    }
-
-    @Override
-    public void onProgress(String countryId, MapManager.Progress progress)
-    {
-      if (progress.getTotalBytes() == 0)
-        return;
-
-      if (mCurrentCountry != null && mCurrentCountry.id.equals(countryId))
-      {
-        mCurrentCountry.updateProgress(progress);
-        updateDownloader(mCurrentCountry);
-      }
-    }
-  };
   private PlacePageViewListener mPlacePageViewListener;
 
   private PlacePageViewModel mViewModel;
@@ -232,13 +187,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     }
     else
       metaLayout.setVisibility(GONE);
-  }
-
-  private static boolean isInvalidDownloaderStatus(int status)
-  {
-    return (status != CountryItem.STATUS_DOWNLOADABLE && status != CountryItem.STATUS_ENQUEUED
-            && status != CountryItem.STATUS_FAILED && status != CountryItem.STATUS_PARTLY
-            && status != CountryItem.STATUS_PROGRESS && status != CountryItem.STATUS_APPLYING);
   }
 
   @Nullable
@@ -354,13 +302,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     mFrame.findViewById(R.id.ll__place_route_ref_content).setOnClickListener(this);
     mTvRouteRef = mFrame.findViewById(R.id.tv__place_route_ref);
     mIvRouteRef = mFrame.findViewById(R.id.iv__place_route_ref);
-    mEditPlace = mFrame.findViewById(R.id.tv__place_editor);
-    mEditPlace.setOnClickListener(this);
-    mAddOrganisation = mFrame.findViewById(R.id.tv__add_organisation);
-    mAddOrganisation.setOnClickListener(this);
-    mAddPlace = mFrame.findViewById(R.id.tv__place_add);
-    mAddPlace.setOnClickListener(this);
-    mEditTopSpace = mFrame.findViewById(R.id.edit_top_space);
+    mMapActions = new PlacePageMapActions(mFrame, this);
     mDetailsTopSpace = mFrame.findViewById(R.id.details_top_space);
     latlon.setOnLongClickListener(this);
     address.setOnLongClickListener(this);
@@ -373,10 +315,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     mDriveThrough.setOnLongClickListener(this);
     mSelfService.setOnLongClickListener(this);
     mOutdoorSeating.setOnLongClickListener(this);
-
-    mDownloaderIcon = new DownloaderStatusIcon(mPreview.findViewById(R.id.downloader_status_frame));
-
-    mDownloaderInfo = mPreview.findViewById(R.id.tv__downloader_details);
   }
 
   @Override
@@ -405,17 +343,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     mViewModel.getMapObject().removeObserver(this);
     MwmApplication.from(requireContext()).getLocationHelper().removeListener(this);
     MwmApplication.from(requireContext()).getSensorHelper().removeListener(this);
-    detachCountry();
-  }
-
-  private void setCurrentCountry()
-  {
-    String country = MapManager.nativeGetSelectedCountry();
-    if (mCurrentCountry != null && mCurrentCountry.id.equals(country))
-      return;
-    detachCountry();
-    if (country != null && !RoutingController.get().isNavigating())
-      attachCountry(country);
+    mMapActions.detach();
   }
 
   private void refreshViews()
@@ -717,23 +645,8 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
         mIvRouteRef.setImageResource(R.drawable.ic_category_bus);
     }
 
-    if (RoutingController.get().isNavigating() || RoutingController.get().isPlanning())
-    {
-      UiUtils.hide(mEditPlace, mAddOrganisation, mAddPlace, mEditTopSpace);
-    }
-    else
-    {
-      UiUtils.showIf(Editor.nativeShouldShowEditPlace(), mEditPlace);
-      UiUtils.showIf(Editor.nativeShouldShowAddBusiness(), mAddOrganisation);
-      UiUtils.showIf(Editor.nativeShouldShowAddPlace(), mAddPlace);
-      final boolean canEdit = Editor.nativeCanEditPlace();
-      mEditPlace.setEnabled(canEdit);
-      mAddOrganisation.setEnabled(canEdit);
-      mAddPlace.setEnabled(canEdit);
-      UiUtils.showIf(
-          UiUtils.isVisible(mEditPlace) || UiUtils.isVisible(mAddOrganisation) || UiUtils.isVisible(mAddPlace),
-          mEditTopSpace);
-    }
+    mMapActions.refresh();
+
     final boolean isTrackOrRecording = mMapObject.isTrack() || mMapObject.isTrackRecording();
     final boolean isRelationTrack = mMapObject.isTrack() && ((Track) mMapObject).isRelationTrack();
     UiUtils.hideIf(mMapObject.isTrackRecording() || isRelationTrack, mShareButton);
@@ -1035,69 +948,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     return true;
   }
 
-  private void updateDownloader(CountryItem country)
-  {
-    if (isInvalidDownloaderStatus(country.status))
-    {
-      if (mStorageCallbackSlot != 0)
-        UiThread.runLater(() -> {
-          if (mCurrentCountry == country && isInvalidDownloaderStatus(country.status))
-            detachCountry();
-        });
-      return;
-    }
-
-    mDownloaderIcon.update(country);
-
-    StringBuilder sb =
-        new StringBuilder(StringUtils.getFileSizeString(requireContext(), country.getDisplaySize(false)));
-    if (country.isExpandable())
-      sb.append(StringUtils.formatUsingUsLocale(
-          "  •  %s: %d", requireContext().getString(R.string.downloader_status_maps), country.totalChildCount));
-
-    mDownloaderInfo.setText(sb.toString());
-  }
-
-  private void updateDownloader()
-  {
-    if (mCurrentCountry == null)
-      return;
-
-    mCurrentCountry.update();
-    updateDownloader(mCurrentCountry);
-  }
-
-  private void attachCountry(String country)
-  {
-    CountryItem map = CountryItem.fill(country);
-    if (isInvalidDownloaderStatus(map.status))
-      return;
-
-    mCurrentCountry = map;
-    if (mStorageCallbackSlot == 0)
-      mStorageCallbackSlot = MapManager.nativeSubscribe(mStorageCallback);
-
-    mDownloaderIcon
-        .setOnIconClickListener((v) -> MapManagerHelper.warn3gAndDownload(requireActivity(), mCurrentCountry.id, null))
-        .setOnCancelClickListener((v) -> MapManager.cancel(mCurrentCountry.id));
-    mDownloaderIcon.show(true);
-    UiUtils.show(mDownloaderInfo);
-    updateDownloader(mCurrentCountry);
-  }
-
-  private void detachCountry()
-  {
-    if (mStorageCallbackSlot == 0 || mCurrentCountry == null)
-      return;
-
-    MapManager.nativeUnsubscribe(mStorageCallbackSlot);
-    mStorageCallbackSlot = 0;
-    mCurrentCountry = null;
-    mDownloaderIcon.setOnIconClickListener(null).setOnCancelClickListener(null);
-    mDownloaderIcon.show(false);
-    UiUtils.hide(mDownloaderInfo);
-  }
-
   @Override
   public void onChanged(@Nullable MapObject mapObject)
   {
@@ -1110,8 +960,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     // guard in onShareTrackSelected.
     if (mMapObject != null && !mapObject.sameAs(mMapObject))
       dismissTrackShareMenu();
-    setCurrentCountry();
-
     mMapObject = mapObject;
 
     refreshViews();

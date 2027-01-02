@@ -855,6 +855,8 @@
     <string name="show_area">Terület megjelenítése</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">Térkép</string>
+    <string name="contribute_to_osm_update_map">Frissítse a térképet a hozzájáruláshoz</string>
+    <string name="contribute_to_osm_update_map_description">A hozzájáruláshoz frissítenie kell a %s térképet a legújabb verzióra az OpenStreetMap adataihoz</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

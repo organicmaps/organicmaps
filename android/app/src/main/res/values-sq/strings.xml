@@ -824,6 +824,8 @@
     <string name="show_area">Shfaq zonën</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">Harta</string>
+    <string name="contribute_to_osm_update_map">Përditësoni Hartën për të Kontribuar</string>
+    <string name="contribute_to_osm_update_map_description">Ju duhet të përditësoni hartën %s në versionin më të fundit para se të mund të kontribuoni në të dhënat OpenStreetMap</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

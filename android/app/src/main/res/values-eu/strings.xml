@@ -850,6 +850,8 @@
     <string name="show_area">Erakutsi eremua</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">Mapa</string>
+    <string name="contribute_to_osm_update_map">Eguneratu mapa laguntzeko</string>
+    <string name="contribute_to_osm_update_map_description">OpenStreetMap datuetan lagundu ahal izateko, %s mapa azken bertsiora eguneratu behar duzu</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

@@ -108,9 +108,10 @@ void SelectionProcessor::FillInfoFromFeatureType(FeatureType & ft, place_page::I
 
   FillDescriptions(ft, info);
 
-  bool const isMapVersionEditable = CanEditMapForPosition(info.GetMercator());
-  bool const canEditOrAdd = featureStatus != FeatureStatus::Obsolete && isMapVersionEditable;
-  info.SetCanEditOrAdd(canEditOrAdd);
+  if (featureStatus == FeatureStatus::Obsolete)
+    info.DisableEditing();
+  else
+    info.SetCanEditOrAdd(CanEditMapForPosition(info.GetMercator()));
 
   auto const locType = IsLocalityChecker::Instance().GetType(info.GetTypes());
   if (locType == LocalityType::State || locType == LocalityType::Country)

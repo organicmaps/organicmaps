@@ -836,6 +836,8 @@
     <string name="show_area">แสดงพื้นที่</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">แผนที่</string>
+    <string name="contribute_to_osm_update_map">อัปเดตแผนที่เพื่อมีส่วนร่วม</string>
+    <string name="contribute_to_osm_update_map_description">คุณต้องอัปเดตแผนที่ %s เป็นเวอร์ชันล่าสุดก่อนจึงจะสามารถมีส่วนร่วมกับข้อมูล OpenStreetMap ได้</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

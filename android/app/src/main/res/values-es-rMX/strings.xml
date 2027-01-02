@@ -452,6 +452,8 @@
     <string name="edit_track">Editar pista</string>
     <!-- Title of the bottom sheet when sharing the track -->
     <string name="share_track">Compartir pista</string>
+    <string name="contribute_to_osm_update_map">Actualiza el mapa para contribuir</string>
+    <string name="contribute_to_osm_update_map_description">Debe actualizar el mapa %s a la última versión antes de poder contribuir a los datos de OpenStreetMap</string>
 
     <!-- SECTION: gps strings -->
     <!-- Label for the hex color input field in the color picker -->

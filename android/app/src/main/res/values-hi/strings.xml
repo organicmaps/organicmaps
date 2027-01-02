@@ -837,6 +837,8 @@
     <string name="show_area">क्षेत्र दिखाएँ</string>
     <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
     <string name="map">नक्शा</string>
+    <string name="contribute_to_osm_update_map">योगदान करने के लिए मानचित्र अपडेट करें</string>
+    <string name="contribute_to_osm_update_map_description">आपको OpenStreetMap डेटा में योगदान करने से पहले %s मानचित्र को नवीनतम संस्करण में अपडेट करना होगा</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

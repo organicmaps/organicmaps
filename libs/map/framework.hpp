@@ -368,6 +368,8 @@ public:
   void SwitchFullScreen();
   /// Used to "refresh" UI in some cases (e.g. feature editing).
   void UpdatePlacePageInfoForCurrentSelection(std::optional<place_page::BuildInfo> const & overrideInfo = {});
+  /// Resolve the selected feature against the replacement map before editing it.
+  void RefreshPlacePageAfterMapUpdate();
 
   struct PlacePageEvent
   {
