@@ -15,6 +15,10 @@ if (GEOCLUE2_LOCATION_SERVICE)
       LABELS omim-test ENVIRONMENT "GTK_USE_PORTAL=1;G_DEBUG=fatal-criticals")
   endif()
 else()
+  if (NOT APPLE_LOCATION_SERVICE)
+    # Without a provider, as on Windows, the factory returns the fallback.
+    list(APPEND SRC unavailable_location_service_tests.cpp)
+  endif()
   # The Qt adapter is used on Sailfish OS, which builds no tests. Test it where Qt 6 Positioning is installed
   # next to the Qt found above. Not together with GeoClue2: those tests run the GLib main context themselves.
   find_package(Qt6 QUIET OPTIONAL_COMPONENTS Positioning)

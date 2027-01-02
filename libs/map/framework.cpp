@@ -292,6 +292,10 @@ void Framework::OnUserPositionChanged(m2::PointD const & position, bool hasPosit
   if (m_currentPlacePageInfo && m_currentPlacePageInfo->GetTrackId() != kml::kInvalidTrackId)
     GetBookmarkManager().UpdateElevationMyPosition(m_currentPlacePageInfo->GetTrackId());
 
+  // A lost position is not a fix: routing would rebuild a restored route from it.
+  if (!hasPosition)
+    return;
+
   m_routingManager.SetUserCurrentPosition(position);
   m_trafficManager.UpdateMyPosition(TrafficManager::MyPosition(position));
 }

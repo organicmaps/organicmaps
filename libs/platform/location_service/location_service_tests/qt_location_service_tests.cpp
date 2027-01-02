@@ -100,6 +100,19 @@ UNIT_TEST(QtLocationService_StopBeforeFirstFix)
   TEST_EQUAL(state.stops, 1, ());
 }
 
+UNIT_TEST(QtLocationService_StartWithoutProviderReportsNotSupported)
+{
+  Observer observer;
+  QtLocationService service(observer, nullptr);
+  for (int attempt = 1; attempt <= 2; ++attempt)
+  {
+    service.Start();
+    TEST_EQUAL(observer.errors, attempt, ());
+    TEST_EQUAL(observer.lastError, location::ENotSupported, ());
+    service.Stop();
+  }
+}
+
 UNIT_TEST(QtLocationService_StartIsIdempotent)
 {
   ProviderState state;
