@@ -5,7 +5,6 @@ import static android.Manifest.permission.POST_NOTIFICATIONS;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
 import android.app.Notification;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
@@ -134,7 +133,7 @@ public class TrackRecordingService
     mNotificationBuilder =
         new NotificationCompat.Builder(context, TRACK_REC_CHANNEL_ID)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .setPriority(NotificationManager.IMPORTANCE_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_SECRET)
             .setOngoing(true)
             .setShowWhen(true)
@@ -261,7 +260,7 @@ public class TrackRecordingService
     final NotificationCompat.Builder builder =
         new NotificationCompat.Builder(this, TRACK_REC_CHANNEL_ID)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .setPriority(NotificationManager.IMPORTANCE_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setShowWhen(true)

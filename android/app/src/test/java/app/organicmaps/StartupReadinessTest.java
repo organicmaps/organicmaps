@@ -1,5 +1,7 @@
 package app.organicmaps;
 
+import static android.Manifest.permission.ACCESS_COARSE_LOCATION;
+import static android.Manifest.permission.ACCESS_FINE_LOCATION;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -41,6 +43,7 @@ import org.junit.runner.RunWith;
 import org.mockito.MockedStatic;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
@@ -180,17 +183,25 @@ public class StartupReadinessTest
   }
 
   @Test
-  public void carPermissionActivityRequestsPermissionWhileMapsLoad()
+  public void carPermissionActivityRequestsPreciseLocationWhileMapsLoad()
   {
+    final Application application = RuntimeEnvironment.getApplication();
+    shadowOf(application).grantPermissions(ACCESS_COARSE_LOCATION);
+    shadowOf(application).denyPermissions(ACCESS_FINE_LOCATION);
     try (ActivityController<RequestPermissionsActivity> host =
              Robolectric.buildActivity(RequestPermissionsActivity.class))
     {
       host.get().setTheme(R.style.MwmTheme);
-      host.create();
+      host.create().start().resume();
       assertFalse(host.get().isFinishing());
       assertEquals("android.content.pm.action.REQUEST_PERMISSIONS",
                    shadowOf(host.get()).getNextStartedActivity().getAction());
       assertNotNull(shadowOf(host.get()).getLastRequestedPermission());
+
+      host.pause();
+      shadowOf(application).grantPermissions(ACCESS_FINE_LOCATION);
+      host.resume();
+      assertTrue(host.get().isFinishing());
     }
   }
 

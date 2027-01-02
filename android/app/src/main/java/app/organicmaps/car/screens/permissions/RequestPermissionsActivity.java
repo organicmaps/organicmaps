@@ -66,7 +66,7 @@ public class RequestPermissionsActivity extends BaseMwmFragmentActivity
 
   private void closeIfPermissionsGranted()
   {
-    if (!LocationUtils.checkLocationPermission(this))
+    if (!LocationUtils.checkFineLocationPermission(this))
       return;
 
     NotificationManagerCompat.from(this).cancel(RequestPermissionsScreenWithNotification.NOTIFICATION_ID);
