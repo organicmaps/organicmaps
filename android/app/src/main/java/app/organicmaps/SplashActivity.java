@@ -20,7 +20,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import app.organicmaps.downloader.DownloaderActivity;
 import app.organicmaps.intent.Factory;
-import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationUtils;
 import app.organicmaps.sdk.util.Config;
@@ -86,9 +85,7 @@ public class SplashActivity extends AppCompatActivity
 
   private void resumeStartup()
   {
-    final DisplayManager displayManager = MwmApplication.from(this).getDisplayManager();
-
-    if (displayManager.isCarDisplayUsed() && MwmApplication.from(this).getOrganicMaps().arePlatformAndCoreInitialized())
+    if (MwmApplication.from(this).getDisplayManager().isCarDisplayUsed())
     {
       // Keep the original request, its URI grants and its result recipient in this activity.
       mDisplayChoice.launch(new Intent(this, MapPlaceholderActivity.class));

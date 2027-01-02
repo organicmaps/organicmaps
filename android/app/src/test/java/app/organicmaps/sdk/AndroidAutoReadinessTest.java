@@ -1,12 +1,19 @@
 package app.organicmaps.sdk;
 
+import static app.organicmaps.sdk.util.Config.isFirstLaunch;
+import static app.organicmaps.sdk.util.Config.setFirstStartDialogSeen;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -18,13 +25,19 @@ import android.os.Looper;
 import androidx.car.app.AppManager;
 import androidx.car.app.CarContext;
 import androidx.car.app.HandshakeInfo;
+import androidx.car.app.OnDoneCallback;
 import androidx.car.app.Screen;
+import androidx.car.app.Session;
 import androidx.car.app.SessionInfo;
+import androidx.car.app.model.MessageTemplate;
 import androidx.car.app.testing.SessionController;
 import androidx.car.app.testing.TestCarContext;
 import androidx.car.app.testing.TestScreenManager;
 import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.lifecycle.Lifecycle;
+import app.organicmaps.MwmApplication;
+import app.organicmaps.R;
+import app.organicmaps.car.AndroidAutoService;
 import app.organicmaps.car.AndroidAutoSession;
 import app.organicmaps.car.screens.FreeDriveScreen;
 import app.organicmaps.car.screens.MapPlaceholderScreen;
@@ -51,6 +64,7 @@ import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.StringUtils;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.After;
@@ -59,6 +73,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -107,12 +122,8 @@ public class AndroidAutoReadinessTest
     final Application application = RuntimeEnvironment.getApplication();
     shadowOf(application)
         .grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION);
-    mContext = TestCarContext.createCarContext(application);
-    mContext.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.getLatest()));
-    mContext.overrideCarService(AppManager.class, mock(AppManager.class));
     when(mSdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
     when(mSdk.getMapsReadiness()).thenReturn(mReadiness);
-    when(mSdk.arePlatformAndCoreInitialized()).thenReturn(true);
     when(mSdk.getFlavor()).thenReturn("google");
     mRenderers = mockStatic(RendererFactory.class);
     mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(mRenderer);
@@ -122,7 +133,7 @@ public class AndroidAutoReadinessTest
   @After
   public void closeSession()
   {
-    if (mSession != null)
+    if (mContext != null)
       moveTo(Lifecycle.State.DESTROYED);
     mSensors.close();
     mRenderers.close();
@@ -130,6 +141,51 @@ public class AndroidAutoReadinessTest
     mTheme.close();
     mLogger.close();
     mController.close();
+  }
+
+  @Test
+  public void serviceClaimsTheDisplayOnlyAfterStorageRetrySucceeds() throws IOException
+  {
+    final MwmApplication host = mock(MwmApplication.class);
+    when(host.getOrganicMaps()).thenReturn(mSdk);
+    when(host.getDisplayManager()).thenReturn(mDisplay);
+    doThrow(new IOException("Storage unavailable")).doNothing().when(host).initOrganicMaps();
+    try (var application = mockStatic(MwmApplication.class);
+         var config = mockStatic(app.organicmaps.sdk.util.Config.class))
+    {
+      application.when(() -> MwmApplication.from(any())).thenReturn(host);
+      config.when(() -> isFirstLaunch(any())).thenReturn(true);
+      final var service = Robolectric.buildService(AndroidAutoService.class).create();
+      try
+      {
+        createSession(service.get().onCreateSession());
+        moveTo(Lifecycle.State.STARTED);
+        assertFalse(mDisplay.isCarDisplayUsed());
+        mRenderers.verifyNoInteractions();
+        assertTrue(mSensors.constructed().isEmpty());
+        config.verify(() -> setFirstStartDialogSeen(any()), never());
+
+        final MessageTemplate error = (MessageTemplate) mScreens.getTop().onGetTemplate();
+        assertEquals(mContext.getString(R.string.dialog_error_storage_title), error.getHeader().getTitle().toString());
+        assertEquals(mContext.getString(R.string.dialog_error_storage_message), error.getMessage().toString());
+        final var close = error.getActions().get(0);
+        assertEquals(mContext.getString(R.string.close), close.getTitle().toString());
+        close.getOnClickDelegate().sendClick(mock(OnDoneCallback.class));
+        assertTrue(mContext.hasCalledFinishCarApp());
+        moveTo(Lifecycle.State.DESTROYED);
+
+        createSession(service.get().onCreateSession());
+        moveTo(Lifecycle.State.STARTED);
+        verify(host, times(2)).initOrganicMaps();
+        config.verify(() -> setFirstStartDialogSeen(any()));
+        assertTrue(mScreens.getTop() instanceof MapScreen);
+        assertTrue(mDisplay.isCarDisplayUsed());
+      }
+      finally
+      {
+        service.destroy();
+      }
+    }
   }
 
   @Test
@@ -420,13 +476,21 @@ public class AndroidAutoReadinessTest
 
   private void createSession()
   {
-    mSession = new AndroidAutoSession(mSdk, mDisplay, mock(SessionInfo.class), true, false);
-    final SessionController host = new SessionController(mSession, mContext, new Intent(Intent.ACTION_MAIN));
+    mSession = new AndroidAutoSession(mSdk, mDisplay, SessionInfo.DEFAULT_SESSION_INFO, true);
+    createSession(mSession);
+    assertTrue(mRoot instanceof MapScreen);
+  }
+
+  private void createSession(Session session)
+  {
+    mContext = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
+    mContext.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.getLatest()));
+    mContext.overrideCarService(AppManager.class, mock(AppManager.class));
+    final SessionController host = new SessionController(session, mContext, new Intent(Intent.ACTION_MAIN));
     moveTo(Lifecycle.State.CREATED);
     host.moveToState(Lifecycle.State.CREATED);
     mScreens = mContext.getCarService(TestScreenManager.class);
     mRoot = mScreens.getScreensPushed().get(0);
-    assertTrue(mRoot instanceof MapScreen);
   }
 
   private void startSession()
