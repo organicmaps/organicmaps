@@ -1,8 +1,11 @@
 @class MWMRouterTransitStepInfo;
+@class MWMRouteLane;
 
 @interface MWMNavigationDashboardEntity : NSObject
 
 @property(copy, nonatomic, readonly) NSArray<MWMRouterTransitStepInfo *> * transitSteps;
+/// Lanes before the next turn, empty if there is nothing to show.
+@property(copy, nonatomic, readonly) NSArray<MWMRouteLane *> * lanes;
 @property(copy, nonatomic, readonly) NSString * distanceToTurn;
 @property(copy, nonatomic, readonly) NSString * streetName;
 @property(copy, nonatomic, readonly) NSString * targetDistance;

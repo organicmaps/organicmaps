@@ -5,6 +5,9 @@
 
 #include "geometry/mercator.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 namespace routing
 {
 namespace turns
@@ -26,6 +29,31 @@ bool IsSmallRoad(HighwayClass hwClass)
 int CalcDiffRoadClasses(HighwayClass const left, HighwayClass const right)
 {
   return static_cast<int>(left) - static_cast<int>(right);
+}
+
+bool IsLeavingRoad(TurnInfo const & turnInfo, double routeAngle, Segment const & outgoingSegment,
+                   std::vector<TurnCandidate> const & turnCandidates)
+{
+  auto const & ingoing = *turnInfo.m_ingoing;
+  auto const & outgoing = *turnInfo.m_outgoing;
+  // Lanes of a link describe its own fork.
+  if (ingoing.m_isLink)
+    return false;
+  auto const & name = ingoing.m_roadNameInfo.m_name;
+  if (!outgoing.m_isLink && !name.empty() && name == outgoing.m_roadNameInfo.m_name)
+    return false;
+  // Two similar roads need a clear difference to tell which of them goes on.
+  double constexpr kMinAngleDiff = 10.0;
+  double const minAngleDiff = outgoing.m_isLink ? 0.0 : kMinAngleDiff;
+  return std::any_of(turnCandidates.begin(), turnCandidates.end(), [&](TurnCandidate const & c)
+  {
+    if (c.m_segment == outgoingSegment || c.m_isLink)
+      return false;
+    // The main road may bend where a smaller one goes straight.
+    if (!outgoing.m_isLink && CalcDiffRoadClasses(outgoing.m_highwayClass, c.m_highwayClass) < 0)
+      return false;
+    return std::abs(c.m_angle) + minAngleDiff < std::abs(routeAngle);
+  });
 }
 
 template <class T>

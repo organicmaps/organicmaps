@@ -145,7 +145,7 @@ struct TurnItem
   bool operator==(TurnItem const & rhs) const
   {
     return m_index == rhs.m_index && m_turn == rhs.m_turn && m_lanes == rhs.m_lanes && m_exitNum == rhs.m_exitNum &&
-           m_pedestrianTurn == rhs.m_pedestrianTurn;
+           m_pedestrianTurn == rhs.m_pedestrianTurn && m_isLeavingRoad == rhs.m_isLeavingRoad;
   }
 
   bool IsTurnReachedYourDestination() const
@@ -165,6 +165,8 @@ struct TurnItem
    * if there is no pedestrian specific direction
    */
   PedestrianDirection m_pedestrianTurn = PedestrianDirection::None;
+  /// The ingoing road goes on in another direction, so even a slight turn leaves it.
+  bool m_isLeavingRoad = false;
 };
 
 std::string DebugPrint(TurnItem const & turnItem);

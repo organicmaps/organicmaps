@@ -3,6 +3,9 @@
 #include "geometry/point_with_altitude.hpp"
 #include "indexer/ftypes_matcher.hpp"
 #include "routing/loaded_path_segment.hpp"
+#include "routing/turn_candidate.hpp"
+
+#include <vector>
 
 namespace routing
 {
@@ -43,6 +46,12 @@ int constexpr kMinHighwayClassDiffForService = -1;
 /// * \returns difference between highway classes.
 /// * It should be considered that bigger roads have smaller road class.
 int CalcDiffRoadClasses(ftypes::HighwayClass const left, ftypes::HighwayClass const right);
+
+/// \returns true if the ingoing road goes straighter than the route, e.g. the route takes a ramp or a slip road.
+/// \param routeAngle is an angle of the turn in degrees.
+/// \param turnCandidates are all possible ways out from the junction, including |outgoingSegment| of the route.
+bool IsLeavingRoad(TurnInfo const & turnInfo, double routeAngle, Segment const & outgoingSegment,
+                   std::vector<TurnCandidate> const & turnCandidates);
 
 /*!
  * \brief Converts a turn angle into a turn direction.

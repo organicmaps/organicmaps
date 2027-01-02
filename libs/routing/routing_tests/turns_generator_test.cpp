@@ -320,4 +320,54 @@ UNIT_TEST(GetNextRoutePointIndex)
                                false /* forward */, nextIndex),
        ());
 }
+
+UNIT_TEST(IsLeavingRoad)
+{
+  using ftypes::HighwayClass;
+  struct Road
+  {
+    double m_angle;
+    HighwayClass m_class = HighwayClass::Secondary;
+    bool m_isLink = false;
+    string m_name = {};
+  };
+  auto const isLeaving = [](Road const & ingoing, Road const & route, vector<Road> const & others)
+  {
+    LoadedPathSegment in, out;
+    in.m_highwayClass = ingoing.m_class;
+    in.m_isLink = ingoing.m_isLink;
+    in.m_roadNameInfo.m_name = ingoing.m_name;
+    out.m_highwayClass = route.m_class;
+    out.m_isLink = route.m_isLink;
+    out.m_roadNameInfo.m_name = route.m_name;
+    Segment const outgoing(0, 0, 0, true);
+    vector<TurnCandidate> candidates = {{route.m_angle, outgoing, route.m_class, route.m_isLink}};
+    for (auto const & r : others)
+      candidates.emplace_back(r.m_angle, Segment(0, candidates.size(), 0, true), r.m_class, r.m_isLink);
+    return IsLeavingRoad(TurnInfo(&in, &out), route.m_angle, outgoing, candidates);
+  };
+  Road const road{0};
+  Road const link{0, HighwayClass::Secondary, true};
+  auto constexpr primary = HighwayClass::Primary;
+  auto constexpr trunk = HighwayClass::Trunk;
+  // Ramps, both ways: 39.379381, -76.717384 and -33.943533, 151.053715.
+  TEST(isLeaving(road, {12, HighwayClass::Secondary, true}, {{0}}), ());
+  TEST(isLeaving(road, {-12, trunk, true}, {{1}}), ());
+  // Another road of the same class: 36.239714, -115.232602.
+  TEST(isLeaving({0, primary, false, "West Craig Road"}, {47, primary, false, "North Rancho Drive"}, {{-2, primary}}),
+       ());
+  // The road becomes a link, the other way is not straighter.
+  TEST(!isLeaving(road, {4, trunk, true}, {{16}}), ());
+  TEST(!isLeaving(road, {26, trunk, true}, {{-106}}), ());
+  // The road passes an exit or splits into links.
+  TEST(!isLeaving({0, trunk}, {-15, trunk}, {{0, trunk, true}}), ());
+  TEST(!isLeaving({0, trunk}, {-15, trunk, true}, {{1, trunk, true}}), ());
+  TEST(!isLeaving(link, {-15}, {{0}}), ());
+  // The road bends: it keeps the name, the other road is smaller, or both are equally straight.
+  TEST(!isLeaving({0, primary, false, "A"}, {30, primary, false, "A"}, {{0, primary}}), ());
+  TEST(!isLeaving({0, primary}, {30, primary}, {{0, HighwayClass::Tertiary}}), ());
+  TEST(!isLeaving({0, primary}, {-9, primary}, {{5, primary}}), ());
+  // The only way.
+  TEST(!isLeaving(road, {20}, {}), ());
+}
 }  // namespace turn_generator_test
