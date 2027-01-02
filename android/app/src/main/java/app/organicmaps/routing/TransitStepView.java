@@ -50,6 +50,7 @@ public class TransitStepView extends View implements MultilineLayoutManager.Sque
   @Nullable
   private String mDrawnText;
   private boolean mFitParentWidth;
+  private int mSqueezedMaxWidth = Integer.MAX_VALUE;
   @SuppressWarnings("NullableProblems")
   @NonNull
   private TransitStepType mStepType;
@@ -92,6 +93,7 @@ public class TransitStepView extends View implements MultilineLayoutManager.Sque
   public void setTransitStepInfo(@NonNull TransitStepInfo info, @Nullable String number)
   {
     mStepType = info.getType();
+    mSqueezedMaxWidth = Integer.MAX_VALUE;
     mBackgroundPaint.setColor(getBackgroundColor(getContext(), info));
     if (mStepType == TransitStepType.INTERMEDIATE_POINT)
     {
@@ -154,9 +156,10 @@ public class TransitStepView extends View implements MultilineLayoutManager.Sque
   protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec)
   {
     int height = getDefaultSize(getSuggestedMinimumHeight(), MeasureSpec.UNSPECIFIED);
-    final int maxWidth = !mFitParentWidth || MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
-                           ? Integer.MAX_VALUE
-                           : MeasureSpec.getSize(widthMeasureSpec);
+    final int parentMaxWidth = !mFitParentWidth || MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
+                                 ? Integer.MAX_VALUE
+                                 : MeasureSpec.getSize(widthMeasureSpec);
+    final int maxWidth = Math.min(parentMaxWidth, mSqueezedMaxWidth);
     int width = getPaddingStart() + getPaddingEnd();
     mDrawnText = mText;
     if (mDrawable != null)
@@ -193,8 +196,9 @@ public class TransitStepView extends View implements MultilineLayoutManager.Sque
   @Override
   public void squeezeTo(@Dimension int width)
   {
-    int tSize = width - 2 * getPaddingStart() - getPaddingEnd() - mDrawableBounds.width();
-    mText = TextUtils.ellipsize(mText, mTextPaint, tSize, TextUtils.TruncateAt.END).toString();
+    if (TextUtils.isEmpty(mText))
+      return;
+    mSqueezedMaxWidth = Math.max(0, width);
   }
 
   @Override
