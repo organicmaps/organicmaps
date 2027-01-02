@@ -16,22 +16,6 @@
 
 namespace
 {
-class ZipHandle
-{
-  zip::File m_zipFileHandle;
-
-public:
-  explicit ZipHandle(std::string const & filePath) { m_zipFileHandle = zip::Create(filePath); }
-
-  ~ZipHandle()
-  {
-    if (m_zipFileHandle)
-      zip::Close(m_zipFileHandle);
-  }
-
-  zip::File Handle() const { return m_zipFileHandle; }
-};
-
 int GetCompressionLevel(CompressionLevel compression)
 {
   switch (compression)
@@ -63,11 +47,11 @@ bool CreateZipFromFiles(std::vector<std::string> const & files, std::vector<std:
                         std::string const & zipFilePath, CompressionLevel compression)
 {
   ASSERT_EQUAL(files.size(), filesInArchive.size(), ("List of file names in archive doesn't match list of files"));
-  SCOPE_GUARD(outFileGuard, [&zipFilePath]() { base::DeleteFileX(zipFilePath); });
-
-  ZipHandle zip(zipFilePath);
-  if (!zip.Handle())
+  auto const zip = zip::Create(zipFilePath);
+  if (!zip)
     return false;
+  SCOPE_GUARD(outFileGuard, [&zipFilePath] { base::DeleteFileX(zipFilePath); });
+  SCOPE_GUARD(zipGuard, [zip] { zip::Close(zip); });
 
   auto const compressionLevel = GetCompressionLevel(compression);
 
@@ -88,8 +72,7 @@ bool CreateZipFromFiles(std::vector<std::string> const & files, std::vector<std:
       }
       zip::FileInfo fileInfo = {};
       FillZipLocalDateTime(fileInfo.tmz_date);
-      if (zip::Code::Ok !=
-          zip::OpenNewFileInZip(zip.Handle(), fileInArchive, fileInfo, "", Z_DEFLATED, compressionLevel))
+      if (zip::Code::Ok != zip::OpenNewFileInZip(zip, fileInArchive, fileInfo, "", Z_DEFLATED, compressionLevel))
         return false;
 
       base::FileData file(filePath, base::FileData::Op::READ);
@@ -101,11 +84,12 @@ bool CreateZipFromFiles(std::vector<std::string> const & files, std::vector<std:
       {
         auto const filePartSize = std::min(buffer.size(), static_cast<size_t>(fileSize - writtenSize));
         file.Read(writtenSize, buffer.data(), filePartSize);
-        if (zip::Code::Ok != zip::WriteInFileInZip(zip.Handle(), buffer, filePartSize))
+        if (zip::Code::Ok != zip::WriteInFileInZip(zip, buffer, filePartSize))
           return false;
         writtenSize += filePartSize;
       }
-      zipCloseFileInZip(zip.Handle());
+      if (zipCloseFileInZip(zip) != ZIP_OK)
+        return false;
     }
   }
   catch (std::exception const & e)
@@ -114,6 +98,9 @@ bool CreateZipFromFiles(std::vector<std::string> const & files, std::vector<std:
     return false;
   }
 
+  zipGuard.release();
+  if (zip::Close(zip) != zip::Code::Ok)
+    return false;
   outFileGuard.release();
   return true;
 }

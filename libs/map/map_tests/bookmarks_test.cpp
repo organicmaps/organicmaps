@@ -28,11 +28,13 @@
 
 #include "coding/internal/file_data.hpp"
 #include "coding/string_utf8_multilang.hpp"
+#include "coding/url.hpp"
 #include "coding/zip_creator.hpp"
 #include "coding/zip_reader.hpp"
 
 #include "base/cancellable.hpp"
 #include "base/file_name_utils.hpp"
+#include "base/logging.hpp"
 #include "base/scope_guard.hpp"
 #include "base/thread_safe_queue.hpp"
 #include "base/timer.hpp"
@@ -40,6 +42,7 @@
 #include "std/target_os.hpp"
 
 #include <utf8.h>  // utf8::is_valid
+#include <pugixml.hpp>
 
 #include <algorithm>
 #include <array>
@@ -2427,18 +2430,7 @@ bool SaveBookmarkUsingCorePipeline(string const & categoryName)
   kml::FileData kmlData;
   kml::SetDefaultStr(kmlData.m_categoryData.m_name, categoryName);
 
-  try
-  {
-    if (!SaveKmlFileSafe(kmlData, filePath, FileType::Kml))
-      return false;
-  }
-  catch (std::exception const & ex)
-  {
-    LOG(LWARNING, ("SaveKmlFileSafe threw on long file name (basename bytes:",
-                   filePath.size() - GetBookmarksDirectory().size() - 1, "):", ex.what()));
-    return false;
-  }
-  return Platform::IsFileExistsByFullPath(filePath);
+  return SaveKmlFileSafe(kmlData, filePath, FileType::Kml) && Platform::IsFileExistsByFullPath(filePath);
 }
 }  // namespace
 
@@ -3695,6 +3687,106 @@ UNIT_CLASS_TEST(Runner, Bookmarks_AutoSave)
   TEST_EQUAL(kml::GetDefaultStr(kmlData2->m_bookmarksData.front().m_name), "name 3", ());
 }
 
+UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_BackupPreservesDistinctCategories)
+{
+  std::vector<std::string> const names = {"survey.one", "survey.two", "A/B",           "AB",
+                                          "doc",        "Doc",        "OrganicMaps_1", "東京"};
+  std::map<std::string, std::string> expected;
+  BookmarkManager::KMLDataCollection collection;
+  for (size_t i = 0; i < names.size(); ++i)
+  {
+    auto data = std::make_unique<kml::FileData>();
+    kml::SetDefaultStr(data->m_categoryData.m_name, names[i]);
+    data->m_categoryData.m_lastModified = kml::TimestampClock::from_time_t(1000);
+    auto & bookmark = data->m_bookmarksData.emplace_back();
+    bookmark.m_point = {0, 0};
+    auto const marker = "marker " + std::to_string(i);
+    kml::SetDefaultStr(bookmark.m_name, marker);
+    expected.emplace(names[i], marker);
+    collection.emplace_back("source-" + std::to_string(i) + ".kml", std::move(data));
+  }
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  manager.CreateCategories(std::move(collection));
+  bool finished = false;
+  manager.PrepareAllFilesForSharing([&](BookmarkManager::SharingResult const & result)
+  {
+    TEST(result.m_code == BookmarkManager::SharingResult::Code::Success, (result.m_errorString));
+    SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(result.m_sharingPath); });
+    ZipFileReader::FileList files;
+    ZipFileReader::FilesList(result.m_sharingPath, files);
+    TEST_EQUAL(files.size(), names.size() + 1, ());
+    std::set<std::string> portableNames;
+    std::map<std::string, std::string> recovered;
+    for (auto const & [entry, size] : files)
+    {
+      TEST(portableNames.insert(strings::MakeLowerCase(entry)).second, (entry));
+      if (entry == "doc.kml")
+        continue;
+      auto reader = ZipFileReader::CreateModelReader(result.m_sharingPath, entry);
+      auto data = LoadKmlData(*reader, FileType::Kml);
+      TEST(data != nullptr, (entry));
+      TEST_EQUAL(data->m_bookmarksData.size(), 1, (entry));
+      auto const name = kml::GetDefaultStr(data->m_categoryData.m_name);
+      TEST(recovered.emplace(name, kml::GetDefaultStr(data->m_bookmarksData.front().m_name)).second, (entry, name));
+    }
+    TEST(portableNames.contains("files/survey.one.kml"), ());
+    TEST(portableNames.contains("files/survey.two.kml"), ());
+    TEST_EQUAL(recovered, expected, ());
+    finished = true;
+  });
+  while (!finished)
+    RunNextGuiTask();
+}
+
+UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_BackupEscapesIndexText)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  BookmarkManager::KMLDataCollection collection;
+  for (std::string const name : {"Survey & notes", "Survey & samples", "a#b %20"})
+  {
+    auto data = std::make_unique<kml::FileData>();
+    kml::SetDefaultStr(data->m_categoryData.m_name, name);
+    data->m_categoryData.m_lastModified = kml::TimestampClock::from_time_t(1000);
+    data->m_bookmarksData.emplace_back().m_point = {0, 0};
+    collection.emplace_back(name + ".kml", std::move(data));
+  }
+  manager.CreateCategories(std::move(collection));
+  bool finished = false;
+  manager.PrepareAllFilesForSharing([&](BookmarkManager::SharingResult const & result)
+  {
+    TEST(result.m_code == BookmarkManager::SharingResult::Code::Success, (result.m_errorString));
+    SCOPE_GUARD(deleteArchive, [&] { base::DeleteFileX(result.m_sharingPath); });
+    auto reader = ZipFileReader::CreateModelReader(result.m_sharingPath, "doc.kml");
+    std::string content;
+    reader->ReadAsString(content);
+    TEST(LoadKmlData(MemReader(content.data(), content.size()), FileType::Kml) != nullptr, (content));
+    pugi::xml_document index;
+    auto const parsed = index.load_string(content.c_str());
+    TEST(parsed, (parsed.description(), content));
+    ZipFileReader::FileList files;
+    ZipFileReader::FilesList(result.m_sharingPath, files);
+    std::set<std::string> linkedFiles;
+    for (auto const & link : index.child("kml").child("Document").children("NetworkLink"))
+    {
+      std::string const href = link.child("Link").child("href").text().as_string();
+      TEST(href.starts_with("files/"), (href));
+      TEST_EQUAL(href.find_first_of("#? &"), std::string::npos, (href));
+      url::Url const reference("https://example.com/" + href);
+      auto const path = url::UrlDecode(reference.GetPath());
+      TEST_EQUAL(link.child("name").text().as_string(), base::GetNameFromFullPathWithoutExt(path), ());
+      TEST(linkedFiles.insert(path).second, (path));
+      TEST(std::any_of(files.begin(), files.end(), [&](auto const & file) { return file.first == path; }),
+           (href, path));
+    }
+    TEST_EQUAL(linkedFiles.size(), 3, (content));
+    finished = true;
+  });
+  while (!finished)
+    RunNextGuiTask();
+}
+
 UNIT_CLASS_TEST(Runner, ExportAll)
 {
   std::string const gpxFiles[] = {GetPlatform().TestsDataPathForFile("test_data/gpx/route.gpx"),
@@ -3871,6 +3963,45 @@ UNIT_CLASS_TEST(Runner, ExportSingleGpx)
     TEST(base::DeleteFileX(filePath), ());
   };
   bmManager.PrepareFileForSharing(std::move(categories), checker, FileType::Gpx);
+}
+
+UNIT_TEST(Bookmarks_SaveToMissingDirectory)
+{
+  auto const path = base::JoinPath(GetPlatform().TmpPathForFile(), "list.kml");
+  base::ScopedLogAbortLevelChanger const expectedError(LCRITICAL);
+  TEST(!SaveKmlFileSafe({}, path, FileType::Kml), (path));
+}
+
+UNIT_CLASS_TEST(AreasTestFixture, Bookmarks_BackupWriteFailure)
+{
+  BookmarkManager manager(BM_CALLBACKS);
+  manager.EnableTestMode(true);
+  auto const first = GetPlatform().TmpPathForFile("first-", ".kml");
+  auto const second = GetPlatform().TmpPathForFile("second-", ".kml");
+  for (auto const & path : {first, second})
+    manager.CreateBookmarkCategory(base::GetNameFromFullPathWithoutExt(path), false /* autoSave */);
+
+  using Code = BookmarkManager::SharingResult::Code;
+  auto const check = [&](std::string const & blocked, Code expected)
+  {
+    // A directory blocks the list's atomic rename or the index file's open.
+    TEST_EQUAL(Platform::MkDir(blocked), Platform::ERR_OK, (blocked));
+    SCOPE_GUARD(remove, [&] { Platform::RmDir(blocked); });
+    base::ScopedLogAbortLevelChanger const expectedError(LCRITICAL);
+    bool finished = false;
+    manager.PrepareAllFilesForSharing([&](BookmarkManager::SharingResult const & result)
+    {
+      TEST(result.m_code == expected, (result.m_sharingPath, result.m_errorString));
+      TEST(result.m_sharingPath.empty(), (result.m_sharingPath));
+      finished = true;
+    });
+    while (!finished)
+      RunNextGuiTask();
+    TEST(!Platform::IsFileExistsByFullPath(first), (first));
+  };
+  check(second, Code::FileError);
+  check(GetPlatform().TmpPathForFile("doc.kml"), Code::ArchiveError);
+  TEST(!Platform::IsFileExistsByFullPath(second), (second));
 }
 
 UNIT_CLASS_TEST(Runner, Bookmarks_MM_BrokenFile)
