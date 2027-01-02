@@ -151,7 +151,8 @@ public:
   bool ShouldShowAddBusiness() const { return IsBuilding(); }
   bool ShouldShowEditPlace() const;
 
-  bool CanEditPlace() const { return m_canEditOrAdd; }
+  bool CanEditPlace() const { return m_editability == Editability::Allowed; }
+  bool NeedsMapForEditing() const { return m_editability == Editability::NeedsMap; }
 
   /// @returns true if Back API button should be displayed.
   bool HasApiUrl() const { return !m_apiUrl.empty(); }
@@ -194,7 +195,9 @@ public:
   void SetCustomNames(std::string const & title, std::string const & subtitle);
   void SetCustomNameWithCoordinates(m2::PointD const & mercator, std::string const & name);
   void SetAddress(std::string && address) { m_address = std::move(address); }
-  void SetCanEditOrAdd(bool canEditOrAdd) { m_canEditOrAdd = canEditOrAdd; }
+  /// A map can unblock an otherwise editable selection. Disabled objects stay read-only.
+  void SetCanEditOrAdd(bool editable) { m_editability = editable ? Editability::Allowed : Editability::NeedsMap; }
+  void DisableEditing() { m_editability = Editability::Disabled; }
 
   /// Bookmark
   void SetFromBookmarkProperties(kml::Properties const & p);
@@ -350,9 +353,13 @@ private:
   RoadWarningMarkType m_roadType = RoadWarningMarkType::Count;
 
   /// Editor
-  /// True if editing of a selected point is allowed by basic logic.
-  /// See initialization in framework.
-  bool m_canEditOrAdd = false;
+  enum class Editability : uint8_t
+  {
+    Disabled,
+    NeedsMap,
+    Allowed
+  };
+  Editability m_editability = Editability::Disabled;
 
   /// Feature status
   FeatureStatus m_featureStatus = FeatureStatus::Untouched;

@@ -1,6 +1,7 @@
 #include "testing/testing.hpp"
 
 #include "map/framework.hpp"
+#include "map/place_page_info.hpp"
 
 #include "indexer/classificator.hpp"
 
@@ -12,6 +13,38 @@
 
 #include <algorithm>
 #include <vector>
+
+UNIT_TEST(Framework_RefreshSelectedPlaceAfterMapUpdate)
+{
+  Framework frm({}, false /* loadMaps */);
+  auto const map = platform::LocalCountryFile::MakeForTesting("minsk-pass");
+  frm.RegisterMap(map);
+  auto const point = mercator::FromLatLon(53.89395, 27.567365);
+  auto const original = frm.GetFeatureAtPoint(point);
+  TEST(original.IsValid(), ());
+  frm.ShowFeature(original);
+  auto const title = frm.GetCurrentPlacePageInfo().GetTitle();
+
+  // The old feature index cannot identify the restaurant in the replacement map.
+  frm.DeregisterAllMaps();
+  frm.RegisterMap(map);
+  auto const replacement = frm.GetFeatureAtPoint(point);
+  TEST(replacement.IsValid(), ());
+  TEST_NOT_EQUAL(original, replacement, ());
+  frm.RefreshPlacePageAfterMapUpdate();
+  auto const & info = frm.GetCurrentPlacePageInfo();
+  TEST_EQUAL(info.GetID(), replacement, ());
+  TEST_EQUAL(info.GetTitle(), title, ());
+
+  auto const location = info.GetMercator();
+  frm.DeregisterAllMaps();
+  frm.RefreshPlacePageAfterMapUpdate();
+  auto const & pin = frm.GetCurrentPlacePageInfo();
+  TEST(!pin.IsFeature(), ());
+  TEST_EQUAL(pin.GetMercator(), location, ());
+  TEST(pin.NeedsMapForEditing(), ());
+  TEST(!pin.CanEditPlace(), ());
+}
 
 UNIT_TEST(Framework_ForEachFeatureAtPoint_And_Others)
 {

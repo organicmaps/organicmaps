@@ -829,7 +829,7 @@ void Framework::FillBookmarkInfo(Bookmark const & bmk, place_page::Info & info) 
   {
     info.SetMercator(bmk.GetPivot());
     info.SetTitlesForBookmark();
-    info.SetCanEditOrAdd(false);
+    info.DisableEditing();
     info.SetFromBookmarkProperties(bmk.GetData().m_properties);
   }
   else
@@ -1039,7 +1039,7 @@ void Framework::FillRouteMarkInfo(RouteMarkPoint const & rmp, place_page::Info &
 
 void Framework::FillSpeedCameraMarkInfo(SpeedCameraMark const & speedCameraMark, place_page::Info & info) const
 {
-  info.SetCanEditOrAdd(false);
+  info.DisableEditing();
   info.SetMercator(speedCameraMark.GetPivot());
 
   // Title is a speed limit, if any.
@@ -2918,6 +2918,35 @@ void Framework::UpdatePlacePageInfoForCurrentSelection(std::optional<place_page:
 
   if (m_onPlacePageUpdate)
     m_onPlacePageUpdate();
+}
+
+void Framework::RefreshPlacePageAfterMapUpdate()
+{
+  auto const & info = GetCurrentPlacePageInfo();
+  auto buildInfo = info.GetBuildInfo();
+  if (info.IsBookmark())
+  {
+    buildInfo.m_userMarkId = info.GetBookmarkId();
+    buildInfo.m_match = place_page::BuildInfo::Match::UserMarkOnly;
+  }
+  else if (info.GetID().m_index != kInvalidFeatureId)
+  {
+    // Feature indices are local to a map version. If the feature disappeared, keep the pin
+    // at its location instead of silently picking a different object underneath it.
+    auto types = info.GetTypes();
+    types.SortToCompare();
+    buildInfo.m_mercator = info.GetMercator();
+    buildInfo.m_match = place_page::BuildInfo::Match::Nothing;
+    buildInfo.m_featureId = GetSelectionProcessor().GetFeatureAtPoint(buildInfo.m_mercator, [&](FeatureType & ft)
+    {
+      if (ft.GetGeomType() != info.GetGeomType())
+        return false;
+      feature::TypesHolder candidate(ft);
+      candidate.SortToCompare();
+      return types.EqualUsefulSorted(candidate);
+    });
+  }
+  UpdatePlacePageInfoForCurrentSelection(buildInfo);
 }
 
 std::vector<Track::TrackSelectionInfo> Framework::FindTracksInTapPosition(place_page::BuildInfo const & buildInfo) const
