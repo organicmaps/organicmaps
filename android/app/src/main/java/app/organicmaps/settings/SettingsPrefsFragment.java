@@ -20,6 +20,7 @@ import app.organicmaps.help.HelpActivity;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.downloader.MapManager;
+import app.organicmaps.sdk.editor.Editor;
 import app.organicmaps.sdk.editor.OsmOAuth;
 import app.organicmaps.sdk.editor.data.Language;
 import app.organicmaps.sdk.location.LocationHelper;
@@ -35,7 +36,6 @@ import app.organicmaps.sdk.util.log.LogsManager;
 import app.organicmaps.util.ThemeSwitcher;
 import app.organicmaps.util.Utils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import java.util.Locale;
 
 public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements LanguagesFragment.Listener
 {
@@ -83,8 +83,10 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
   private void updateMapLanguageCodeSummary()
   {
     final Preference pref = getPreference(getString(R.string.pref_map_locale));
-    Locale locale = new Locale(MapLanguageCode.getMapLanguageCode());
-    pref.setSummary(locale.getDisplayLanguage());
+    final String code = MapLanguageCode.getMapLanguageCode();
+    // The local-name fallback has no native language name in the picker.
+    pref.setSummary(Language.DEFAULT_LANG_CODE.equals(code) ? getString(R.string.editor_default_language_hint)
+                                                            : Editor.nativeMakeLocalizedName(code, "").langName);
   }
 
   private void updateRoutingSettingsPrefsSummary()

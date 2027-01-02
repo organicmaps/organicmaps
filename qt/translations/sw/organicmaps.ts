@@ -390,6 +390,11 @@
 <source>Floor</source>
 <translation>Ghorofa</translation>
 </message>
+<message id="editor_default_language_hint">
+<extracomment>The second part of the editor_edit_place_name_hint to explain that name should be entered in a local language, see https://wiki.openstreetmap.org/wiki/Key:name</extracomment>
+<source>As it is written in the local language</source>
+<translation>Kama ilivyoandikwa katika lugha ya kienyeji</translation>
+</message>
 <message id="editor_edit_place_category_title">
 <source>Category</source>
 <translation>Kategoria</translation>

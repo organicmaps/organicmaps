@@ -118,25 +118,20 @@ PreferencesDialog::PreferencesDialog(QWidget * parent, Framework & framework)
     // So we ensure that it returns false here.
     mapLanguageComboBox->setStyleSheet("QComboBox { combobox-popup: 0; }");
     mapLanguageComboBox->setMaxVisibleItems(10);
-    StringUtf8Multilang::Languages const & supportedLanguages =
-        StringUtf8Multilang::GetSupportedLanguages(/* includeServiceLangs */ false);
-    QStringList languagesList;
-    for (auto const & language : supportedLanguages)
-      languagesList << QString::fromStdString(std::string(language.m_name));
+    auto const supported =
+        languages::GetSortedLanguages(false /* includeServiceLangs */, languages::GetCurrentUiLocale());
+    for (auto const & lang : supported)
+      mapLanguageComboBox->addItem(QString::fromUtf8(lang.m_name.data(), lang.m_name.size()),
+                                   QString::fromUtf8(lang.m_code.data(), lang.m_code.size()));
 
-    mapLanguageComboBox->addItems(languagesList);
-    std::string const & mapLanguageCode = framework.GetMapLanguageCode();
-    int8_t languageIndex = StringUtf8Multilang::GetLangIndex(mapLanguageCode);
-    if (languageIndex == StringUtf8Multilang::kUnsupportedLanguageCode)
-      languageIndex = StringUtf8Multilang::kDefaultCode;
-
-    mapLanguageComboBox->setCurrentText(
-        QString::fromStdString(std::string(StringUtf8Multilang::GetLangNameByCode(languageIndex))));
-    connect(mapLanguageComboBox, &QComboBox::activated, [&framework, &supportedLanguages](int index)
-    {
-      auto const & mapLanguageCode = std::string(supportedLanguages[index].m_code);
-      framework.SetMapLanguageCode(mapLanguageCode);
-    });
+    // The local-name fallback has no selectable row.
+    mapLanguageComboBox->setPlaceholderText(Tr("editor_default_language_hint"));
+    auto const current =
+        StringUtf8Multilang::GetLangByCode(StringUtf8Multilang::GetLangIndex(framework.GetMapLanguageCode()));
+    mapLanguageComboBox->setCurrentIndex(
+        mapLanguageComboBox->findData(QString::fromUtf8(current.data(), current.size())));
+    connect(mapLanguageComboBox, &QComboBox::activated, [&framework, mapLanguageComboBox](int index)
+    { framework.SetMapLanguageCode(mapLanguageComboBox->itemData(index).toString().toStdString()); });
   }
 
   QLabel * bookmarksPlacementLabel = new QLabel(Tr("bookmarks_text_placement_title"));

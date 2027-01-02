@@ -1,5 +1,7 @@
 #pragma once
 
+#include "coding/string_utf8_multilang.hpp"
+
 #include "base/buffer_vector.hpp"
 
 #include <array>
@@ -18,6 +20,9 @@ std::string GetCurrentOrig();
 
 /// The Android app language can change without restarting the process.
 std::string GetCurrentUiLocale();
+
+/// Supported languages sorted by the displayed name in the given UI locale.
+StringUtf8Multilang::Languages GetSortedLanguages(bool includeServiceLangs, std::string const & locale);
 
 /// @return @a lang in our Twine translations compatible format, e.g. "en", "pt" or "zh-Hant".
 /// Drops the region but keeps the Chinese script.

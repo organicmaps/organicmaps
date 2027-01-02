@@ -10,6 +10,8 @@
 #include "indexer/feature_utils.hpp"
 #include "indexer/validate_and_format_contacts.hpp"
 
+#include "platform/preferred_languages.hpp"
+
 #include "geometry/mercator.hpp"
 
 #include "coding/string_utf8_multilang.hpp"
@@ -269,7 +271,8 @@ JNIEXPORT jobjectArray Java_app_organicmaps_sdk_editor_Editor_nativeGetSupported
   static jclass const langClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/editor/data/Language");
   static jmethodID const langCtor = jni::GetConstructorID(env, langClass, "(Ljava/lang/String;Ljava/lang/String;)V");
 
-  return jni::ToJavaArray(env, langClass, StringUtf8Multilang::GetSupportedLanguages(includeServiceLangs),
+  return jni::ToJavaArray(env, langClass,
+                          languages::GetSortedLanguages(includeServiceLangs, languages::GetCurrentUiLocale()),
                           [](JNIEnv * env, TLang const & lang)
   {
     jni::TScopedLocalRef const code(env, jni::ToJavaString(env, lang.m_code));

@@ -5,6 +5,7 @@
 #include "platform/localization.hpp"
 #include "platform/platform.hpp"
 #include "platform/platform_tests_support/scoped_dir.hpp"
+#include "platform/preferred_languages.hpp"
 
 #include "coding/file_reader.hpp"
 #include "coding/file_writer.hpp"
@@ -15,6 +16,7 @@
 
 #include <unicode/utypes.h>
 
+#include <algorithm>
 #include <string>
 
 namespace icu_test
@@ -26,6 +28,26 @@ UNIT_TEST(ICU_Collation)
   // The bundled archive must include both Chinese orderings.
   TEST(platform::StringCollator("zh")("北京", "上海"), ("Pinyin"));
   TEST(platform::StringCollator("zh-Hant")("天津", "北京"), ("Stroke count"));
+}
+
+UNIT_TEST(ICU_SortedLanguages)
+{
+  InitTransliterationInstanceWithDefaultDirs();
+
+  using Lang = StringUtf8Multilang::Lang;
+  for (bool const includeServiceLangs : {false, true})
+  {
+    auto const langs = languages::GetSortedLanguages(includeServiceLangs, "cs-CZ");
+    auto const & supported = StringUtf8Multilang::GetSupportedLanguages(includeServiceLangs);
+    TEST(std::ranges::is_permutation(langs, supported, {}, &Lang::m_code, &Lang::m_code), ());
+
+    // Czech treats Č as a separate letter after C. Compare the codes of the displayed rows.
+    auto const find = [&](auto code) { return std::ranges::find(langs, code, &Lang::m_code); };
+    TEST(find("cy") < find("cs") && find("cs") < find("da"), ("Cymraeg, Čeština, Dansk"));
+  }
+
+  auto const english = languages::GetSortedLanguages(false /* includeServiceLangs */, "en-US");
+  TEST(std::ranges::find(english, "cs", &Lang::m_code) < std::ranges::find(english, "cy", &Lang::m_code), ());
 }
 
 UNIT_TEST(ICU_ApkDataUpdates)

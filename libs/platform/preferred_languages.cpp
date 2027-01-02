@@ -1,7 +1,6 @@
 #include "platform/preferred_languages.hpp"
+#include "platform/localization.hpp"
 #include "platform/settings.hpp"
-
-#include "coding/string_utf8_multilang.hpp"
 
 #include "base/assert.hpp"
 #include "base/buffer_vector.hpp"
@@ -10,8 +9,10 @@
 
 #include "std/target_os.hpp"
 
+#include <algorithm>
 #include <cstdlib>  // getenv
 #include <cstring>  // strlen
+#include <functional>
 #include <string>
 #include <string_view>
 
@@ -22,13 +23,9 @@
 #include "std/windows.hpp"
 // for XP it's not defined
 #define MUI_LANGUAGE_NAME 0x8
-#elif defined(OMIM_OS_LINUX)
-#include <cstdlib>
 #elif defined(OMIM_OS_ANDROID)
 /// Body for this function is inside android/sdk/src/main/cpp sources
 std::string GetAndroidSystemLanguage();
-#else
-#error "Define language preferences for your platform"
 #endif
 
 #ifdef OMIM_OS_WINDOWS
@@ -593,6 +590,14 @@ std::string GetCurrentUiLocale()
 #else
   return GetCurrentOrig();
 #endif
+}
+
+StringUtf8Multilang::Languages GetSortedLanguages(bool includeServiceLangs, std::string const & locale)
+{
+  auto langs = StringUtf8Multilang::GetSupportedLanguages(includeServiceLangs);
+  platform::StringCollator const collator(locale);
+  std::ranges::sort(langs, std::cref(collator), &StringUtf8Multilang::Lang::m_name);
+  return langs;
 }
 
 namespace
