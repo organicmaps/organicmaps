@@ -261,6 +261,19 @@ JNIEXPORT jlong Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeCr
   return static_cast<jlong>(categoryId);
 }
 
+JNIEXPORT jlong Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeCloneBookmarkCategory(JNIEnv * env,
+                                                                                                    jobject,
+                                                                                                    jlong catId,
+                                                                                                    jstring newName)
+{
+  auto & bm = frm()->GetBookmarkManager();
+  auto const categoryId =
+      bm.CloneBookmarkCategory(static_cast<kml::MarkGroupId>(catId), jni::ToNativeString(env, newName));
+  if (categoryId != kml::kInvalidMarkGroupId)
+    bm.SetLastEditedBmCategory(categoryId);
+  return static_cast<jlong>(categoryId);
+}
+
 JNIEXPORT jboolean Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeDeleteCategory(JNIEnv *, jobject,
                                                                                                 jlong catId)
 {
