@@ -13,6 +13,7 @@
     android:id="@+id/iv__place_phone"
     style="@style/PlacePageMetadataIcon"
     app:srcCompat="@drawable/ic_phone"
+    android:contentDescription="@string/phone_number"
     app:tint="?colorAccent"/>
 
   <TextView

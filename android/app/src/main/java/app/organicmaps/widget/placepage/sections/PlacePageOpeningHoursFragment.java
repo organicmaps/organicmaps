@@ -1,5 +1,7 @@
 package app.organicmaps.widget.placepage.sections;
 
+import static androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_COLLAPSE;
+import static androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_EXPAND;
 import static app.organicmaps.editor.data.TimeFormatUtils.formatWeekdaysRange;
 import static app.organicmaps.sdk.util.StringUtils.formatOpeningHoursInterval;
 
@@ -16,6 +18,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityViewCommand;
 import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Observer;
@@ -78,12 +82,16 @@ public class PlacePageOpeningHoursFragment extends Fragment implements Observer<
     UiUtils.hide(dropDownIcon);
     isOhExpanded = false;
     mOhContainer = mFrame.findViewById(R.id.oh_container);
-    mFullWeekOpeningHours.setOnClickListener(v -> expandOpeningHours());
   }
 
   private void refreshOpeningHours(MapObject mapObject)
   {
     final String ohStr = mapObject.getMetadata(Metadata.MetadataType.FMD_OPEN_HOURS);
+    resetWeeklyViewState();
+    UiUtils.showIf(!ohStr.isEmpty(), mFrame);
+    if (ohStr.isEmpty())
+      return;
+
     final Timetable[] timetables = OpeningHours.nativeTimetablesFromString(ohStr);
     mOhContainer.setOnLongClickListener((v) -> {
       PlacePageUtils.copyToClipboard(requireContext(), mOhContainer,
@@ -91,52 +99,33 @@ public class PlacePageOpeningHoursFragment extends Fragment implements Observer<
       return true;
     });
 
-    resetWeeklyViewState();
-
-    final boolean noOhString = ohStr.isEmpty();
     final OpeningHoursInfo ohInfo = getOpeningHoursInfoFromString(ohStr);
-    final boolean isEmptyTT = timetables == null || timetables.length == 0;
-
     refreshSchedulePreview(ohInfo);
-
-    if (noOhString)
+    if (ohInfo == null)
     {
-      // no 'opening_hours' tag
-      UiUtils.hide(mFrame);
-    }
-    else if (ohInfo == null)
-    {
-      // couldn't read anything from 'opening_hours' tag
-      UiUtils.show(mFrame);
       UiUtils.show(mSchedulePreviewContainer);
       UiUtils.hide(mTvSchedulePreviewOpenIndicator);
       UiUtils.setTextAndShow(mTvSchedulePreviewDescription, ohStr);
+      return;
     }
-    else if (isEmptyTT)
+    if (timetables == null || timetables.length == 0)
     {
-      // couldn't extract timetables from 'opening_hours' tag
-      UiUtils.show(mFrame);
+      // The parser can evaluate schedules that the weekly editor cannot represent.
       UiUtils.setTextAndShow(mTvSingleLineOpeningHours, ohStr);
-      enableDropdownContent();
     }
+    else if (ohInfo.isTwentyFourSeven)
+      return;
     else
     {
-      UiUtils.show(mFrame);
-
-      if (!ohInfo.isTwentyFourSeven) // Show whole week time table, except if it's open 24/7
-      {
-        UiUtils.show(mFullWeekOpeningHours);
-        int currentDayOfWeek = Calendar.getInstance().get(Calendar.DAY_OF_WEEK);
-        mScheduleBuilder.setTimetables(timetables, currentDayOfWeek);
-        populateWeekSchedule();
-        enableDropdownContent();
-      }
+      UiUtils.show(mFullWeekOpeningHours);
+      mScheduleBuilder.setTimetables(timetables, Calendar.getInstance().get(Calendar.DAY_OF_WEEK));
+      populateWeekSchedule();
     }
+    enableDropdownContent();
   }
 
   private void populateWeekSchedule()
   {
-    mFullWeekOpeningHours.removeAllViews();
     final LayoutInflater inflater = LayoutInflater.from(requireContext());
     for (final WeekScheduleBuilder.WeekScheduleData schedule : mScheduleBuilder.getWeekSchedule())
     {
@@ -173,7 +162,7 @@ public class PlacePageOpeningHoursFragment extends Fragment implements Observer<
     return shifts.isEmpty() ? res.getString(R.string.day_off) : shifts;
   }
 
-  private void expandOpeningHours()
+  private void toggleOpeningHours()
   {
     if (mDropdownAnimator != null)
       mDropdownAnimator.cancel();
@@ -194,6 +183,7 @@ public class PlacePageOpeningHoursFragment extends Fragment implements Observer<
       dropDownIcon.animate().rotation(0f).setDuration(200).start();
       isOhExpanded = false;
     }
+    updateDropdownActions();
     mDropdownContent.getLayoutParams().height = startHeight;
     final ValueAnimator va = ValueAnimator.ofInt(startHeight, targetHeight);
     va.setDuration(200);
@@ -255,14 +245,14 @@ public class PlacePageOpeningHoursFragment extends Fragment implements Observer<
     if (mapObject != null)
       refreshOpeningHours(mapObject);
   }
+
   private void resetWeeklyViewState()
   {
     if (!isOhExpanded)
-    {
       dropDownIcon.setRotation(0f);
-      mOhContainer.setOnClickListener(null);
-    }
-
+    mOhContainer.setOnClickListener(null);
+    mOhContainer.setClickable(false);
+    updateDropdownActions();
     UiUtils.hide(dropDownIcon);
     UiUtils.hide(mDropdownContent);
     UiUtils.hide(mTvSingleLineOpeningHours);
@@ -274,10 +264,18 @@ public class PlacePageOpeningHoursFragment extends Fragment implements Observer<
   {
     UiUtils.show(mDropdownContent);
     UiUtils.show(dropDownIcon);
-    mOhContainer.setOnClickListener((v) -> expandOpeningHours());
+    mOhContainer.setOnClickListener(v -> toggleOpeningHours());
+    updateDropdownActions();
 
     if (isOhExpanded)
       setDropdownContentWrapHeight();
+  }
+
+  private void updateDropdownActions()
+  {
+    final AccessibilityViewCommand toggle = mOhContainer.isClickable() ? (view, args) -> view.performClick() : null;
+    ViewCompat.replaceAccessibilityAction(mOhContainer, ACTION_EXPAND, null, isOhExpanded ? null : toggle);
+    ViewCompat.replaceAccessibilityAction(mOhContainer, ACTION_COLLAPSE, null, isOhExpanded ? toggle : null);
   }
 
   // Measure at the dropdown's own width so multi-line shifts wrap exactly as they render.

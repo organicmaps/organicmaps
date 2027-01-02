@@ -11,7 +11,6 @@ import app.organicmaps.sdk.editor.data.FeatureCategory;
 public class FeatureCategoryActivity
     extends BaseMwmFragmentActivity implements FeatureCategoryFragment.FeatureCategoryListener
 {
-  public static final String EXTRA_FEATURE_CATEGORY = "FeatureCategory";
   static final String EXTRA_POSITION_LAT = "PositionLat";
   static final String EXTRA_POSITION_LON = "PositionLon";
 
@@ -47,7 +46,6 @@ public class FeatureCategoryActivity
     }
 
     final Intent intent = new Intent(this, EditorActivity.class);
-    intent.putExtra(EXTRA_FEATURE_CATEGORY, category);
     intent.putExtra(EditorActivity.EXTRA_NEW_OBJECT, true);
     startActivity(intent);
     finish();

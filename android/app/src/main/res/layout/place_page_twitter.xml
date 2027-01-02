@@ -12,6 +12,7 @@
     android:id="@+id/iv__place_twitter"
     style="@style/PlacePageMetadataIcon"
     app:srcCompat="@drawable/ic_twitterx_white"
+    android:contentDescription="@string/twitter"
     app:tint="?colorAccent"/>
 
   <TextView

@@ -24,7 +24,6 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
-import android.widget.RelativeLayout;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.IdRes;
@@ -86,8 +85,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
-public class PlacePageView extends Fragment implements View.OnClickListener, View.OnLongClickListener, LocationListener,
-                                                       SensorListener, Observer<MapObject>,
+public class PlacePageView extends Fragment implements View.OnClickListener, LocationListener, SensorListener,
+                                                       Observer<MapObject>,
                                                        MenuBottomSheetFragment.MenuBottomSheetInterface
 {
   private static final String PREF_COORDINATES_FORMAT = "coordinates_format";
@@ -210,18 +209,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   private PlacePageViewModel mViewModel;
   private MapObject mMapObject;
 
-  private static void refreshMetadataOrHide(@Nullable String metadata, @NonNull View metaLayout,
-                                            @NonNull TextView metaTv)
-  {
-    if (!TextUtils.isEmpty(metadata))
-    {
-      metaLayout.setVisibility(VISIBLE);
-      metaTv.setText(metadata);
-    }
-    else
-      metaLayout.setVisibility(GONE);
-  }
-
   private static void refreshMetadataOrHide(@Nullable CharSequence metadata, @NonNull View metaLayout,
                                             @NonNull TextView metaTv)
   {
@@ -278,12 +265,12 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     });
 
     mTvTitle = mPreview.findViewById(R.id.tv__title);
-    mTvTitle.setOnLongClickListener(this);
+    copyOnLongClick(mTvTitle, mTvTitle);
     mTvTitle.setOnClickListener(this);
     mIvTitleChevron = mPreview.findViewById(R.id.iv__title_chevron);
     mIvTitleChevron.setOnClickListener(this);
     mTvSecondaryTitle = mPreview.findViewById(R.id.tv__secondary_title);
-    mTvSecondaryTitle.setOnLongClickListener(this);
+    copyOnLongClick(mTvSecondaryTitle, mTvSecondaryTitle);
     mTvSecondaryTitle.setOnClickListener(this);
     mToolbar = mFrame.findViewById(R.id.toolbar);
     mTvSubtitle = mPreview.findViewById(R.id.tv__subtitle);
@@ -296,7 +283,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     directionFrame.setOnClickListener(this);
 
     mTvAddress = mPreview.findViewById(R.id.tv__address);
-    mTvAddress.setOnLongClickListener(this);
+    copyOnLongClick(mTvAddress, mTvAddress);
     mTvAddress.setOnClickListener(this);
 
     mColorIcon = mFrame.findViewById(R.id.item_icon);
@@ -308,7 +295,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
 
     mOsmDescriptionContainer = mFrame.findViewById(R.id.osm_description_container);
     mTvOsmDescription = mFrame.findViewById(R.id.tv__osm_description);
-    mTvOsmDescription.setOnLongClickListener(this);
+    copyOnLongClick(mTvOsmDescription, mTvOsmDescription);
 
     mShareButton = mPreview.findViewById(R.id.share_button);
     mShareButton.setOnClickListener(this::shareClickListener);
@@ -316,13 +303,14 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     final MaterialButton closeButton = mPreview.findViewById(R.id.close_button);
     closeButton.setOnClickListener((v) -> mPlacePageViewListener.onPlacePageRequestClose());
 
-    RelativeLayout address = mFrame.findViewById(R.id.ll__place_name);
-
     LinearLayout latlon = mFrame.findViewById(R.id.ll__place_latlon);
     latlon.setOnClickListener(this);
     LinearLayout openIn = mFrame.findViewById(R.id.ll__place_open_in);
     openIn.setOnClickListener(this);
-    openIn.setOnLongClickListener(this);
+    openIn.setOnLongClickListener(v -> {
+      PlacePageUtils.copyToClipboard(requireContext(), mFrame, getGeoUri());
+      return true;
+    });
     openIn.setVisibility(VISIBLE);
     mTvLatlon = mFrame.findViewById(R.id.tv__place_latlon);
     mWifi = mFrame.findViewById(R.id.ll__place_wifi);
@@ -330,7 +318,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     mOutdoorSeating = mFrame.findViewById(R.id.ll__place_outdoor_seating);
     mTvOutdoorSeating = mFrame.findViewById(R.id.tv__place_outdoor_seating);
     mOperator = mFrame.findViewById(R.id.ll__place_operator);
-    mOperator.setOnClickListener(this);
     mTvOperator = mFrame.findViewById(R.id.tv__place_operator);
     mNetwork = mFrame.findViewById(R.id.ll__place_network);
     mTvNetwork = mFrame.findViewById(R.id.tv__place_network);
@@ -362,17 +349,16 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     mAddPlace.setOnClickListener(this);
     mEditTopSpace = mFrame.findViewById(R.id.edit_top_space);
     mDetailsTopSpace = mFrame.findViewById(R.id.details_top_space);
-    latlon.setOnLongClickListener(this);
-    address.setOnLongClickListener(this);
-    mOperator.setOnLongClickListener(this);
-    mNetwork.setOnLongClickListener(this);
-    mLevel.setOnLongClickListener(this);
-    mAtm.setOnLongClickListener(this);
-    mCapacity.setOnLongClickListener(this);
-    mWheelchair.setOnLongClickListener(this);
-    mDriveThrough.setOnLongClickListener(this);
-    mSelfService.setOnLongClickListener(this);
-    mOutdoorSeating.setOnLongClickListener(this);
+    latlon.setOnLongClickListener(this::copyCoordinates);
+    copyOnLongClick(mOperator, mTvOperator);
+    copyOnLongClick(mNetwork, mTvNetwork);
+    copyOnLongClick(mLevel, mTvLevel);
+    copyOnLongClick(mAtm, mTvAtm);
+    copyOnLongClick(mCapacity, mTvCapacity);
+    copyOnLongClick(mWheelchair, mTvWheelchair);
+    copyOnLongClick(mDriveThrough, mTvDriveThrough);
+    copyOnLongClick(mSelfService, mTvSelfService);
+    copyOnLongClick(mOutdoorSeating, mTvOutdoorSeating);
 
     mDownloaderIcon = new DownloaderStatusIcon(mPreview.findViewById(R.id.downloader_status_frame));
 
@@ -676,8 +662,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     refreshMetadataOrHide(!TextUtils.isEmpty(network) ? getString(R.string.network, network) : "", mNetwork,
                           mTvNetwork);
 
-    /// @todo I don't like it when we take all data from mapObject, but for cuisines, we should
-    /// go into JNI Framework and rely on some "active object".
     refreshMetadataOrHide(Framework.nativeGetActiveObjectFormattedCuisine(), mCuisine, mTvCuisine);
     refreshWiFi();
     refreshMetadataOrHide(mMapObject.getMetadata(Metadata.MetadataType.FMD_FLATS), mEntrance, mTvEntrance);
@@ -706,16 +690,10 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     refreshMetadataOrHide(outdoorSeating.equals("yes") ? getString(R.string.outdoor_seating) : "", mOutdoorSeating,
                           mTvOutdoorSeating);
 
-    // showTaxiOffer(mapObject);
     mRoutes = Framework.nativeGetActiveObjectRoutes();
     refreshMetadataOrHide(formatRouteRefs(mRoutes, Framework.nativeGetActiveTransitRouteRef()), mRouteRef, mTvRouteRef);
     if (mRouteRef.getVisibility() == VISIBLE)
-    {
-      if (mMapObject.isTramStop())
-        mIvRouteRef.setImageResource(R.drawable.ic_category_tram);
-      else
-        mIvRouteRef.setImageResource(R.drawable.ic_category_bus);
-    }
+      mIvRouteRef.setImageResource(mMapObject.isTramStop() ? R.drawable.ic_category_tram : R.drawable.ic_category_bus);
 
     if (RoutingController.get().isNavigating() || RoutingController.get().isPlanning())
     {
@@ -764,7 +742,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     if (!TextUtils.isEmpty(inet))
     {
       mWifi.setVisibility(VISIBLE);
-      /// @todo Better (but harder) to wrap C++ osm::Internet into Java, instead of comparing with "no".
       mTvWiFi.setText(TextUtils.equals(inet, "no") ? R.string.no_available : R.string.yes_available);
     }
     else
@@ -842,8 +819,11 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     ((MwmActivity) requireActivity()).showPositionChooserForEditor(false, true);
   }
 
-  /// @todo
-  /// - Why ll__place_editor and ll__place_latlon check if (mMapObject == null)
+  private String getGeoUri()
+  {
+    return Framework.nativeGetGeoUri(mMapObject.getLat(), mMapObject.getLon(), mMapObject.getScale(),
+                                     mMapObject.getName());
+  }
 
   @Override
   public void onClick(View v)
@@ -883,11 +863,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
       mTvLatlon.setText(next.getDisplay());
     }
     else if (id == R.id.ll__place_open_in)
-    {
-      final String uri = Framework.nativeGetGeoUri(mMapObject.getLat(), mMapObject.getLon(), mMapObject.getScale(),
-                                                   mMapObject.getName());
-      Utils.openUri(requireContext(), Uri.parse(uri), R.string.uri_open_location_failed);
-    }
+      Utils.openUri(context, Uri.parse(getGeoUri()), R.string.uri_open_location_failed);
     else if (id == R.id.direction_frame)
       showBigDirection();
     else if (id == R.id.item_icon)
@@ -996,48 +972,20 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     fragment.show(fragmentManager, null);
   }
 
-  @Override
-  public boolean onLongClick(View v)
+  private void copyOnLongClick(View row, TextView text)
+  {
+    row.setOnLongClickListener(v -> {
+      PlacePageUtils.copyToClipboard(requireContext(), mFrame, text.getText().toString());
+      return true;
+    });
+  }
+
+  private boolean copyCoordinates(View v)
   {
     final List<String> items = new ArrayList<>();
-    final int id = v.getId();
-    if (id == R.id.tv__title)
-      items.add(mTvTitle.getText().toString());
-    else if (id == R.id.tv__secondary_title)
-      items.add(mTvSecondaryTitle.getText().toString());
-    else if (id == R.id.tv__address)
-      items.add(mTvAddress.getText().toString());
-    else if (id == R.id.tv__osm_description)
-      items.add(mTvOsmDescription.getText().toString());
-    else if (id == R.id.ll__place_latlon)
-    {
-      // Copy the bare value of every format available here (skips OS Grid outside Great Britain, etc.).
-      for (final CoordinatesFormatEntry entry :
-           Framework.nativeGetCoordinateFormats(mMapObject.getLat(), mMapObject.getLon()))
-        items.add(entry.getValue());
-    }
-    else if (id == R.id.ll__place_open_in)
-    {
-      final String uri = Framework.nativeGetGeoUri(mMapObject.getLat(), mMapObject.getLon(), mMapObject.getScale(),
-                                                   mMapObject.getName());
-      PlacePageUtils.copyToClipboard(requireContext(), mFrame, uri);
-    }
-    else if (id == R.id.ll__place_operator)
-      items.add(mTvOperator.getText().toString());
-    else if (id == R.id.ll__place_network)
-      items.add(mTvNetwork.getText().toString());
-    else if (id == R.id.ll__place_level)
-      items.add(mTvLevel.getText().toString());
-    else if (id == R.id.ll__place_atm)
-      items.add(mTvAtm.getText().toString());
-    else if (id == R.id.ll__place_capacity)
-      items.add(mTvCapacity.getText().toString());
-    else if (id == R.id.ll__place_wheelchair)
-      items.add(mTvWheelchair.getText().toString());
-    else if (id == R.id.ll__place_drive_through)
-      items.add(mTvDriveThrough.getText().toString());
-    else if (id == R.id.ll__place_outdoor_seating)
-      items.add(mTvOutdoorSeating.getText().toString());
+    for (final CoordinatesFormatEntry entry :
+         Framework.nativeGetCoordinateFormats(mMapObject.getLat(), mMapObject.getLon()))
+      items.add(entry.getValue());
 
     final Context context = requireContext();
     if (items.size() == 1)

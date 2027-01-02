@@ -314,7 +314,12 @@ class SimpleTimetableAdapter extends RecyclerView.Adapter<SimpleTimetableAdapter
         else
         {
           UiUtils.show(closedHours[i]);
-          ((TextView) closedHours[i].findViewById(R.id.tv__closed)).setText(timespan.toString());
+          final String time = timespan.toString();
+          ((TextView) closedHours[i].findViewById(R.id.tv__closed)).setText(time);
+          closedHours[i]
+              .findViewById(R.id.iv__remove_closed)
+              .setContentDescription(itemView.getResources().getString(
+                  R.string.comma_separated_pair, itemView.getResources().getText(R.string.delete), time));
         }
 
         i++;

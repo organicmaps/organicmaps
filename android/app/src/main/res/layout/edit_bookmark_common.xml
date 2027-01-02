@@ -80,6 +80,7 @@
       android:padding="@dimen/margin_half">
       <ImageView
         android:id="@+id/iv__bookmark_color"
+        android:importantForAccessibility="no"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         tools:src="@drawable/ic_bookmark_none" />

@@ -5,20 +5,23 @@
   android:layout_width="wrap_content"
   android:layout_height="wrap_content"
   android:layout_marginTop="@dimen/margin_direction_big"
+  android:focusable="true"
   android:orientation="vertical">
 
   <androidx.constraintlayout.widget.ConstraintLayout
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:duplicateParentState="true">
 
-    <ImageButton
+    <ImageView
       android:id="@+id/btn"
+      android:importantForAccessibility="no"
       android:layout_width="0dp"
       android:layout_height="0dp"
       android:layout_marginStart="@dimen/margin_quarter_plus"
       android:layout_marginEnd="@dimen/margin_quarter_plus"
       android:layout_marginTop="@dimen/margin_quarter"
-      android:background="@null"
       android:src="@drawable/ic_layers_outline_selector"
       app:layout_constraintDimensionRatio="W,1:1"
       app:layout_constraintWidth_max="@dimen/toggle_map_layer_icon_size"

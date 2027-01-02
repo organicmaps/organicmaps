@@ -32,8 +32,6 @@ public class MultilanguageAdapter extends RecyclerView.Adapter<MultilanguageAdap
   public Holder onCreateViewHolder(ViewGroup parent, int viewType)
   {
     final View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_localized_name, parent, false);
-    // TODO(mgsergio): Deletion is not implemented.
-    UiUtils.hide(view.findViewById(R.id.delete));
     return new Holder(view);
   }
 
@@ -114,14 +112,6 @@ public class MultilanguageAdapter extends RecyclerView.Adapter<MultilanguageAdap
                                                  : R.string.error_enter_correct_name);
           mNames.get(getBindingAdapterPosition()).name = s.toString();
         }
-      });
-
-      itemView.findViewById(R.id.delete).setOnClickListener(v -> {
-        // TODO(mgsergio): Implement item deletion.
-        // int position = getAdapterPosition();
-        // mHostFragment.removeLocalizedName(position + 1);
-        // mNames.remove(position);
-        // notifyItemRemoved(position);
       });
     }
   }

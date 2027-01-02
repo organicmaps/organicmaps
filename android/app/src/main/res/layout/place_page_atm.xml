@@ -11,6 +11,7 @@
   <ImageView
     android:id="@+id/iv__place_atm"
     style="@style/PlacePageMetadataIcon"
+    android:importantForAccessibility="no"
     app:srcCompat="@drawable/ic_atm_white" />
 
   <TextView

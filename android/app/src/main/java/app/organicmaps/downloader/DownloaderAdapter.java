@@ -419,6 +419,15 @@ class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolde
         protected void updateIcon(CountryItem country)
         {
           super.updateIcon(country);
+          final int action = switch (country.status)
+          {
+            case CountryItem.STATUS_DONE -> R.string.menu;
+            case CountryItem.STATUS_FAILED -> R.string.downloader_retry;
+            case CountryItem.STATUS_UPDATABLE -> R.string.downloader_update_map;
+            default -> country.isExpandable() ? R.string.search_select_map : R.string.downloader_download_map;
+          };
+          mIcon.setContentDescription(
+              mActivity.getString(R.string.comma_separated_pair, mActivity.getText(action), country.name));
           mIcon.setFocusable(country.isExpandable() && country.status != CountryItem.STATUS_DONE);
         }
       }.setOnIconClickListener(v -> processClick(true)).setOnCancelClickListener(v -> {
@@ -447,6 +456,9 @@ class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolde
     @Override
     void bind(CountryItem item)
     {
+      if (mItem != item)
+        mStatusIcon.setCancelDescription(
+            mActivity.getString(R.string.comma_separated_pair, mActivity.getText(R.string.cancel), item.name));
       super.bind(item);
 
       String found = null;

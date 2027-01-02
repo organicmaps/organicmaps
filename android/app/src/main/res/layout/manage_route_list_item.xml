@@ -6,6 +6,7 @@
 
   <ImageView
     android:id="@+id/type_icon"
+    android:contentDescription="@null"
     android:layout_width="24dp"
     android:layout_height="24dp"
     app:layout_constraintStart_toStartOf="parent"

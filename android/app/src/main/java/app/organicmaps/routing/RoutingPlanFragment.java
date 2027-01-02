@@ -28,6 +28,7 @@ import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.routing.TransitRouteInfo;
+import app.organicmaps.sdk.util.StringUtils;
 import app.organicmaps.settings.DrivingOptionsActivity;
 import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
@@ -463,15 +464,9 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
   private void updateBadgeCount(int count)
   {
-    if (count > 0)
-    {
-      UiUtils.show(mDrivingOptionsBadge);
-      mDrivingOptionsBadge.setText(String.valueOf(count));
-    }
-    else
-    {
-      UiUtils.hide(mDrivingOptionsBadge);
-    }
+    final String label = count > 0 ? StringUtils.formatUsingSystemLocale("%d", count) : null;
+    UiUtils.setTextAndHideIfEmpty(mDrivingOptionsBadge, label);
+    ViewCompat.setStateDescription(mDrivingOptionsBtn, label);
   }
 
   private void updateRoutingOptions(@NonNull Router router)

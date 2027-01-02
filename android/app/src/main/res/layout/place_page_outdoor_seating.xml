@@ -11,6 +11,7 @@
   <ImageView
     android:id="@+id/iv__place_outdoor_seating"
     style="@style/PlacePageMetadataIcon"
+    android:importantForAccessibility="no"
     app:srcCompat="@drawable/ic_outdoor_seating"/>
 
   <TextView

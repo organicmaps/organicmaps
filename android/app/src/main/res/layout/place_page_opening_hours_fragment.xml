@@ -16,6 +16,7 @@
 
     <ImageView
       android:id="@+id/icon"
+      android:contentDescription="@string/editor_time_title"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_marginEnd="@dimen/margin_base"
@@ -59,6 +60,7 @@
 
     <ImageView
       android:id="@+id/dropdown_icon"
+      android:importantForAccessibility="no"
       android:layout_width="30dp"
       android:layout_height="30dp"
       android:layout_alignParentEnd="true"

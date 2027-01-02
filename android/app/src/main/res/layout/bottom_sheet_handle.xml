@@ -5,6 +5,7 @@
   android:layout_height="wrap_content">
 
   <ImageView
+    android:importantForAccessibility="no"
     android:layout_width="match_parent"
     android:layout_height="4dp"
     android:layout_marginTop="@dimen/margin_quarter"

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-  <item android:state_activated="true">
+  <item android:state_selected="true">
     <shape android:shape="rectangle">
       <corners android:radius="@dimen/corner_radius_small" />
       <solid android:color="@android:color/transparent" />

@@ -5,4 +5,5 @@
   android:id="@+id/track_recording_status"
   style="@style/MwmWidget.MapButton"
   android:tint="@color/accent_color_selector"
+  android:contentDescription="@string/track_recording_title"
   app:srcCompat="@drawable/ic_track_recording_status" />

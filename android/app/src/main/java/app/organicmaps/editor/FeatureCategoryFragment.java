@@ -18,7 +18,6 @@ import app.organicmaps.sdk.editor.Editor;
 import app.organicmaps.sdk.editor.OsmOAuth;
 import app.organicmaps.sdk.editor.data.FeatureCategory;
 import app.organicmaps.sdk.util.Language;
-import app.organicmaps.util.Utils;
 import app.organicmaps.widget.SearchToolbarController;
 import app.organicmaps.widget.ToolbarController;
 import app.organicmaps.widget.recycler.DividerItemDecorationWithPadding;
@@ -33,7 +32,6 @@ public class FeatureCategoryFragment
   private static final String NOTE_CONFIRMATION_SHOWN = "NoteConfirmationAlertWasShown";
   private static final String KEY_PENDING_NOTE_TEXT = "pending_note_text";
 
-  private FeatureCategory mSelectedCategory;
   protected ToolbarController mToolbarController;
   private String mPendingNoteText = "";
 
@@ -55,12 +53,6 @@ public class FeatureCategoryFragment
     super.onViewCreated(view, savedInstanceState);
     getRecyclerView().addItemDecoration(new DividerItemDecorationWithPadding(requireContext()));
 
-    final Bundle args = getArguments();
-    if (args != null)
-    {
-      mSelectedCategory =
-          Utils.getParcelable(args, FeatureCategoryActivity.EXTRA_FEATURE_CATEGORY, FeatureCategory.class);
-    }
     mToolbarController = new SearchToolbarController(view, requireActivity()) {
       @Override
       protected void onTextChanged(String query)
@@ -108,7 +100,7 @@ public class FeatureCategoryFragment
     FeatureCategory[] categories = makeFeatureCategoriesFromTypes(creatableTypes, true);
     FeatureCategory[] recentCategories = makeFeatureCategoriesFromTypes(recentTypes, false);
 
-    return new FeatureCategoryAdapter(this, categories, recentCategories, mSelectedCategory);
+    return new FeatureCategoryAdapter(this, categories, recentCategories);
   }
 
   @NonNull

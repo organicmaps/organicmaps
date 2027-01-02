@@ -12,6 +12,7 @@
     android:id="@+id/iv__place_instagram"
     style="@style/PlacePageMetadataIcon"
     app:srcCompat="@drawable/ic_instagram_white"
+    android:contentDescription="@string/instagram"
     app:tint="?colorAccent"/>
 
   <TextView

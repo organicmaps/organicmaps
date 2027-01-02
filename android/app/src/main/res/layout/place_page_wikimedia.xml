@@ -11,6 +11,7 @@
     android:id="@+id/iv__place_wikimedia"
     style="@style/PlacePageMetadataIcon"
     app:srcCompat="@drawable/ic_wikimedia_commons_white"
+    android:importantForAccessibility="no"
     app:tint="?colorAccent" />
 
   <TextView

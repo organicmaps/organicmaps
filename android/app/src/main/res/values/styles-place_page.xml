@@ -43,8 +43,11 @@
     <item name="android:paddingTop">@dimen/margin_half</item>
     <item name="android:gravity">center_vertical</item>
     <item name="android:background">?clickableBackground</item>
-    <item name="android:clickable">true</item>
     <item name="android:visibility">gone</item>
+  </style>
+
+  <style name="PlacePageItemFrame.ReadOnly">
+    <item name="android:background">@null</item>
   </style>
 
   <style name="PlacePageMetadataText">

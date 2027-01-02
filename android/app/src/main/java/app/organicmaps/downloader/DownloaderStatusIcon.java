@@ -38,6 +38,11 @@ public class DownloaderStatusIcon
     return this;
   }
 
+  void setCancelDescription(String description)
+  {
+    mProgress.setContentDescription(description);
+  }
+
   protected @AttrRes int selectIcon(CountryItem country)
   {
     return switch (country.status)

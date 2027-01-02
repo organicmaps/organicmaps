@@ -25,27 +25,32 @@
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/vehicle"
+        android:contentDescription="@string/routing_options_driving"
         style="@style/MwmWidget.RoutingToolbarCell"
         android:button="@drawable/ic_car"
         android:checked="true" />
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/pedestrian"
+        android:contentDescription="@string/routing_options_walking"
         style="@style/MwmWidget.RoutingToolbarCell"
         android:button="@drawable/ic_pedestrian" />
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/transit"
+        android:contentDescription="@string/type.public_transport"
         style="@style/MwmWidget.RoutingToolbarCell"
         android:button="@drawable/ic_transit" />
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/bicycle"
+        android:contentDescription="@string/routing_options_cycling"
         style="@style/MwmWidget.RoutingToolbarCell"
         android:button="@drawable/ic_bike" />
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/ruler"
+        android:contentDescription="@string/ruler"
         style="@style/MwmWidget.RoutingToolbarCell"
         android:button="@drawable/ic_ruler_route" />
     </RadioGroup>

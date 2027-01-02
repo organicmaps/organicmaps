@@ -11,6 +11,7 @@
   <ImageView
     android:id="@+id/iv__place_self_service"
     style="@style/PlacePageMetadataIcon"
+    android:importantForAccessibility="no"
     app:srcCompat="@drawable/ic_self_service" />
 
   <TextView

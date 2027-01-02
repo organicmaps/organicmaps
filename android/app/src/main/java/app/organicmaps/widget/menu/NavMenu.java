@@ -10,6 +10,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.MwmApplication;
@@ -188,19 +189,28 @@ public class NavMenu implements DefaultLifecycleObserver
 
   public void refreshTts()
   {
+    final TtsPlayer.State state = TtsPlayer.getState();
     final Drawable icon;
-    switch (TtsPlayer.getState())
+    final int description;
+    switch (state)
     {
     case READY_ON:
       icon = Graphics.tint(mActivity, R.drawable.ic_voice_on, androidx.appcompat.R.attr.colorAccent);
+      description = R.string.on;
       break;
-    case READY_OFF: icon = Graphics.tint(mActivity, R.drawable.ic_voice_off); break;
-    case INITIALIZING:
-    case UNAVAILABLE:
-    case NEEDS_LANGUAGE:
-    default: icon = Graphics.tint(mActivity, R.drawable.ic_voice_off, R.attr.iconTintDisabled); break;
+    case READY_OFF:
+      icon = Graphics.tint(mActivity, R.drawable.ic_voice_off);
+      description = R.string.off;
+      break;
+    case INITIALIZING, UNAVAILABLE, NEEDS_LANGUAGE:
+      icon = Graphics.tint(mActivity, R.drawable.ic_voice_off, R.attr.iconTintDisabled);
+      description = R.string.pref_tts_unavailable;
+      break;
+    default: throw new AssertionError(state);
     }
     mTts.setImageDrawable(icon);
+    mTts.setEnabled(state != TtsPlayer.State.INITIALIZING);
+    ViewCompat.setStateDescription(mTts, mActivity.getText(description));
   }
 
   public void refreshTrackRecording(boolean isRecording)

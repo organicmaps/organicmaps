@@ -10,6 +10,7 @@
   android:padding="@dimen/margin_base">
 
   <ImageView
+    android:importantForAccessibility="no"
     android:layout_width="24dp"
     android:layout_height="24dp"
     android:layout_marginEnd="@dimen/margin_double"

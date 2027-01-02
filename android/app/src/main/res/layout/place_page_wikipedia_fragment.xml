@@ -15,6 +15,7 @@
       android:id="@+id/iv__place_wiki"
       style="@style/PlacePageMetadataIcon"
       app:srcCompat="@drawable/ic_wiki"
+      android:importantForAccessibility="no"
       app:tint="?colorAccent" />
     <TextView
       android:id="@+id/tv__place_wiki"

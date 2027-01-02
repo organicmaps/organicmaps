@@ -70,9 +70,6 @@ public class EditorHostFragment
   private static final String STATE_MANDATORY_NAMES_COUNT = "MandatoryNamesCount";
   private static final String STATE_EDITOR = "Editor";
 
-  /**
-   *   Used in MultilanguageAdapter to show, select and remove items.
-   */
   List<LocalizedName> getNames()
   {
     return mNames;

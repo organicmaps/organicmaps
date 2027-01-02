@@ -11,6 +11,7 @@
     android:id="@+id/iv__place_facebook"
     style="@style/PlacePageMetadataIcon"
     app:srcCompat="@drawable/ic_facebook_white"
+    android:contentDescription="@string/facebook"
     app:tint="?colorAccent"/>
 
   <TextView
