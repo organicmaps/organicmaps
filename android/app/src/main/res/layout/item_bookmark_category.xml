@@ -5,7 +5,8 @@
   xmlns:tools="http://schemas.android.com/tools"
   style="@style/BookmarkListRow"
   android:background="@drawable/bg_card_item_middle"
-  android:paddingStart="@dimen/dp_0">
+  android:paddingStart="0dp"
+  android:paddingEnd="@dimen/margin_half">
 
   <ImageView
     android:id="@+id/eye"

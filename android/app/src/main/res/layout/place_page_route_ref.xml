@@ -14,7 +14,8 @@
     android:id="@+id/ll__place_route_ref_content"
     style="@style/PlacePageItemFrame"
     android:tag="route_ref"
-      android:paddingEnd="@dimen/margin_half"
+    android:paddingStart="@dimen/margin_base"
+    android:paddingEnd="@dimen/margin_half"
     android:visibility="visible"
     tools:background="#40FF00FF"
     tools:visibility="visible">

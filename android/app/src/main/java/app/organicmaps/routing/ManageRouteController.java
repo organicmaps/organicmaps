@@ -4,14 +4,12 @@ import static androidx.recyclerview.widget.ItemTouchHelper.DOWN;
 import static androidx.recyclerview.widget.ItemTouchHelper.UP;
 
 import android.content.Context;
-import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.routing.FollowedTrackInfo;
 import app.organicmaps.sdk.routing.RouteMarkData;
@@ -22,11 +20,9 @@ import java.util.ArrayList;
 
 public class ManageRouteController implements ManageRouteAdapter.ManageRouteListener
 {
-  private final View mContainer;
   private final Context mContext;
-  private final RecyclerView.Adapter<?> mHeaderAdapter;
-  private ManageRouteAdapter mManageRouteAdapter;
-  private ItemTouchHelper mTouchHelper;
+  private final ManageRouteAdapter mManageRouteAdapter;
+  private final ItemTouchHelper mTouchHelper;
   // Point order when the staged reorder began, so an unchanged drop skips the rebuild. Non-null until that drop is
   // committed or abandoned; panel edits are ignored meanwhile.
   @Nullable
@@ -39,26 +35,17 @@ public class ManageRouteController implements ManageRouteAdapter.ManageRouteList
     void onOpenRouteSearch();
   }
 
-  public ManageRouteController(@NonNull View container, @NonNull RecyclerView.Adapter<?> headerAdapter,
+  public ManageRouteController(@NonNull RecyclerView manageRouteList, @NonNull RecyclerView.Adapter<?> headerAdapter,
                                @NonNull ManageRouteCallback callback)
   {
-    mContainer = container;
-    mContext = container.getContext();
-    mHeaderAdapter = headerAdapter;
+    mContext = manageRouteList.getContext();
     mCallback = callback;
-    initViews();
-  }
-
-  private void initViews()
-  {
-    RecyclerView manageRouteList = mContainer.findViewById(R.id.manage_route_list);
-    LinearLayoutManager layoutManager = new LinearLayoutManager(mContext);
-    manageRouteList.setLayoutManager(layoutManager);
+    manageRouteList.setLayoutManager(new LinearLayoutManager(mContext));
     mManageRouteAdapter = new ManageRouteAdapter(mContext, new RouteMarkData[0], this);
     updateRoutePoints();
     manageRouteList.addItemDecoration(new RoundedSectionItemDecoration(mContext, mManageRouteAdapter));
     manageRouteList.addItemDecoration(new SectionDividerItemDecoration(mContext, mManageRouteAdapter));
-    manageRouteList.setAdapter(new ConcatAdapter(mHeaderAdapter, mManageRouteAdapter));
+    manageRouteList.setAdapter(new ConcatAdapter(headerAdapter, mManageRouteAdapter));
     mTouchHelper = new ItemTouchHelper(new ManageRouteItemTouchHelperCallback(mManageRouteAdapter, this));
     mTouchHelper.attachToRecyclerView(manageRouteList);
     manageRouteList.addItemDecoration(new RoutePointsConnectorItemDecoration(mContext, mManageRouteAdapter));

@@ -92,10 +92,8 @@ final class RoutingBottomMenuController
   private final RecyclerView mTransitRecyclerView;
   @NonNull
   private final View mSaveButton;
-  @Nullable
-  private final View mManageRoutePanel;
-  @Nullable
-  private ManageRouteController mManageRouteController;
+  @NonNull
+  private final ManageRouteController mManageRouteController;
 
   @NonNull
   private final RoutingBottomMenuListener mListener;
@@ -107,7 +105,7 @@ final class RoutingBottomMenuController
   @NonNull
   static RoutingBottomMenuController newInstance(@NonNull Activity activity, @NonNull View frame,
                                                  @NonNull View chartPanel,
-                                                 @Nullable RecyclerView.Adapter<?> headerAdapter,
+                                                 @NonNull RecyclerView.Adapter<?> headerAdapter,
                                                  @NonNull RoutingBottomMenuListener listener)
   {
     // Chart-related ids live inside the chartPanel view tree (it is inflated standalone and hosted by the
@@ -122,9 +120,9 @@ final class RoutingBottomMenuController
     TextView timeVehicle = chartPanel.findViewById(R.id.time_vehicle);
     TextView altitudeDifference = chartPanel.findViewById(R.id.altitude_difference);
     View saveButton = getViewById(activity, frame, R.id.btn__save);
-    return new RoutingBottomMenuController(activity, chartPanel, timeElevationLine, transitTime, rulerTime, error,
-                                           start, altitudeChart, time, altitudeDifference, timeVehicle, saveButton,
-                                           headerAdapter, listener);
+    return new RoutingBottomMenuController(activity, frame.findViewById(R.id.manage_route_list), chartPanel,
+                                           timeElevationLine, transitTime, rulerTime, error, start, altitudeChart, time,
+                                           altitudeDifference, timeVehicle, saveButton, headerAdapter, listener);
   }
 
   @NonNull
@@ -134,13 +132,13 @@ final class RoutingBottomMenuController
     return view == null ? activity.findViewById(resourceId) : view;
   }
 
-  private RoutingBottomMenuController(@NonNull Activity context, @NonNull View altitudeChartFrame,
-                                      @NonNull View timeElevationLine, @NonNull View transitTime,
-                                      @NonNull TextView rulerTime, @NonNull TextView error,
+  private RoutingBottomMenuController(@NonNull Activity context, @NonNull RecyclerView manageRouteList,
+                                      @NonNull View altitudeChartFrame, @NonNull View timeElevationLine,
+                                      @NonNull View transitTime, @NonNull TextView rulerTime, @NonNull TextView error,
                                       @NonNull RoutingProgressButton start, @NonNull View altitudeChart,
                                       @NonNull TextView time, @NonNull TextView altitudeDifference,
                                       @NonNull TextView timeVehicle, @NonNull View saveButton,
-                                      @Nullable RecyclerView.Adapter<?> headerAdapter,
+                                      @NonNull RecyclerView.Adapter<?> headerAdapter,
                                       @NonNull RoutingBottomMenuListener listener)
   {
     mContext = context;
@@ -183,32 +181,28 @@ final class RoutingBottomMenuController
     mTransitViewDecorator =
         new DotDividerItemDecoration(dividerDrawable, res.getDimensionPixelSize(R.dimen.margin_base),
                                      res.getDimensionPixelSize(R.dimen.margin_half));
-    mManageRoutePanel = mContext.findViewById(R.id.manage_route_panel);
-    if (mManageRoutePanel != null)
-    {
-      mManageRouteController =
-          new ManageRouteController(mManageRoutePanel, headerAdapter, new ManageRouteController.ManageRouteCallback() {
-            @Override
-            public void onAddStop()
+    mManageRouteController =
+        new ManageRouteController(manageRouteList, headerAdapter, new ManageRouteController.ManageRouteCallback() {
+          @Override
+          public void onAddStop()
+          {
+            final RoutingController controller = RoutingController.get();
+            if (controller.getStartPoint() == null || controller.getEndPoint() == null)
+              return;
+            if (Framework.nativeIsRoutePointsLimitReached())
             {
-              final RoutingController controller = RoutingController.get();
-              if (controller.getStartPoint() == null || controller.getEndPoint() == null)
-                return;
-              if (Framework.nativeIsRoutePointsLimitReached())
-              {
-                ((MwmActivity) mContext).onStopPointLimitReached();
-                return;
-              }
-              controller.waitForPoiPickToAppend();
-              openSearchForRoutePick();
+              ((MwmActivity) mContext).onStopPointLimitReached();
+              return;
             }
-            @Override
-            public void onOpenRouteSearch()
-            {
-              openSearchForRoutePick();
-            }
-          });
-    }
+            controller.waitForPoiPickToAppend();
+            openSearchForRoutePick();
+          }
+          @Override
+          public void onOpenRouteSearch()
+          {
+            openSearchForRoutePick();
+          }
+        });
     mSaveButton.setOnClickListener(v -> saveRoute());
     mStart.setEnabled(false);
     mStart.setOnClickListener(v -> {
@@ -275,8 +269,7 @@ final class RoutingBottomMenuController
 
   void refreshManageRoute()
   {
-    if (mManageRouteController != null)
-      mManageRouteController.refresh();
+    mManageRouteController.refresh();
   }
 
   void hideAltitudeChartAndRoutingDetails()

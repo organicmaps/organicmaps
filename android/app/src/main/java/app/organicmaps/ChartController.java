@@ -108,10 +108,9 @@ public class ChartController implements OnChartValueSelectedListener
   private void selectAtDistance(float distance, boolean informCore)
   {
     float altitude = interpolateAltitude(distance);
-    Entry interpolated = new Entry(distance, altitude);
     Highlight h = new Highlight(distance, altitude, 0);
 
-    mFloatingMarkerView.updateOffsets(interpolated, h);
+    mFloatingMarkerView.updateHorizontalOffset(h);
     if (mTrack == null)
       return;
 

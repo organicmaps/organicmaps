@@ -3,7 +3,7 @@
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="wrap_content"
-  android:layout_height="@dimen/elevation_profile_height"
+  android:layout_height="match_parent"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   tools:background="@color/black_54"
   tools:ignore="Overdraw">
@@ -16,7 +16,7 @@
   <RelativeLayout
     android:id="@+id/info_floating_container"
     android:layout_width="wrap_content"
-    android:layout_height="@dimen/elevation_profile_height"
+    android:layout_height="match_parent"
     android:layout_marginStart="@dimen/margin_eighth"
     android:layout_marginEnd="@dimen/margin_eighth"
     android:layout_toEndOf="@id/image"
@@ -32,13 +32,14 @@
     <RelativeLayout
       android:id="@+id/floating_text_container"
       android:layout_width="wrap_content"
-      android:layout_height="@dimen/elevation_profile_half_height"
-      android:layout_alignParentBottom="true"
+      android:layout_height="wrap_content"
+      android:minHeight="@dimen/elevation_profile_half_height"
       android:layout_centerVertical="true"
       android:layout_marginTop="@dimen/margin_half"
       android:layout_marginBottom="@dimen/margin_half"
       android:layout_toEndOf="@id/floating_triangle"
       android:background="?elevationProfileSelectedPointBg"
+      android:gravity="center_vertical"
       android:elevation="@dimen/margin_eighth"
       android:maxWidth="@dimen/dialog_min_height"
       android:padding="@dimen/margin_quarter_plus"
@@ -46,7 +47,9 @@
       <ImageView
         android:id="@+id/distance_icon"
         android:layout_width="@dimen/margin_half_plus"
-        android:layout_height="@dimen/margin_half_plus"
+        android:layout_height="wrap_content"
+        android:layout_alignTop="@+id/distance_value"
+        android:layout_alignBottom="@id/distance_value"
         app:srcCompat="@drawable/ic_distance_travelled"
         app:tint="?ppFloatingMarkerIconColor" />
       <TextView
@@ -55,17 +58,17 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/margin_quarter"
         android:layout_toEndOf="@+id/distance_icon"
+        android:includeFontPadding="false"
         android:ellipsize="end"
         android:maxWidth="@dimen/dialog_min_height"
         android:maxLines="1"
-        android:textSize="@dimen/margin_half_plus_eight"
+        android:textSize="@dimen/text_size_body_5"
         tools:text="10 km" />
       <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignStart="@+id/distance_icon"
         android:layout_below="@id/distance_value"
-        android:layout_alignParentBottom="true"
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <ImageView
@@ -78,10 +81,11 @@
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           tools:text="900 m"
+          android:includeFontPadding="false"
           android:layout_marginStart="@dimen/margin_quarter"
           android:ellipsize="end"
           android:maxLines="1"
-          android:textSize="@dimen/margin_half_plus_eight" />
+          android:textSize="@dimen/text_size_body_5" />
       </LinearLayout>
     </RelativeLayout>
   </RelativeLayout>

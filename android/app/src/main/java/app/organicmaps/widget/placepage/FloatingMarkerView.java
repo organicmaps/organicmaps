@@ -16,7 +16,6 @@ import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.util.StringUtils;
 import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.components.IMarker;
-import com.github.mikephil.charting.components.YAxis;
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.highlight.Highlight;
 import com.github.mikephil.charting.utils.MPPointF;
@@ -97,39 +96,41 @@ public class FloatingMarkerView extends RelativeLayout implements IMarker
     mTextContentContainer.setLayoutDirection(LAYOUT_DIRECTION_LOCALE);
   }
 
-  // runs every time the MarkerView is redrawn, can be used to update the
-  // content (user-interface)
   @Override
   public void refreshContent(Entry e, Highlight highlight)
   {
-    // Use highlight's x/y for smooth interpolated values, not the snapped Entry.
-    updatePointValues(new Entry(highlight.getX(), highlight.getY()));
+    // The highlight carries the interpolated distance and altitude.
+    mDistanceValueView.setText(
+        StringUtils.nativeFormatDistance(highlight.getX()).toString(mDistanceValueView.getContext()));
+    mAltitudeView.setText(Framework.nativeFormatAltitude(highlight.getY()));
 
-    measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
-            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+    // Leave room for the label on either side of the centered point.
+    final int unconstrained = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+    mTextContentContainer.measure(unconstrained, unconstrained);
+    measure(unconstrained,
+            MeasureSpec.makeMeasureSpec(2 * mTextContentContainer.getMeasuredHeight(), MeasureSpec.EXACTLY));
     layout(0, 0, getMeasuredWidth(), getMeasuredHeight());
   }
 
   @Override
   public MPPointF getOffset()
   {
-    // Where the image actually ended up: updateHorizontal() may put it at either end, and
-    // refreshContent() lays the marker out before every draw.
+    // The marker can lie on either side of the point.
     return new MPPointF(-(mImage.getLeft() + mImage.getWidth() / 2f), -getHeight() / 2f);
   }
 
   @Override
   public MPPointF getOffsetForDrawingAtPoint(float posX, float posY)
   {
-    return getOffset();
-  }
+    final MPPointF offset = getOffset();
+    if (mChart == null)
+      return offset;
 
-  public void updateOffsets(@NonNull Entry entry, @NonNull Highlight highlight)
-  {
-    if (getChartView() == null)
-      return;
-    updateVertical(entry);
-    updateHorizontal(highlight);
+    // Keep the point on the curve and move only the labels inside the chart.
+    final int height = mTextContentContainer.getHeight();
+    final float top = Math.max(0f, Math.min(posY - height / 2f, mChart.getHeight() - height));
+    mTextContentContainer.setY(top - posY - offset.y);
+    return offset;
   }
 
   private boolean isInvertedOrder(@NonNull Highlight highlight)
@@ -150,56 +151,11 @@ public class FloatingMarkerView extends RelativeLayout implements IMarker
     return delta / width;
   }
 
-  private float convertContainerHeight()
+  public void updateHorizontalOffset(@NonNull Highlight highlight)
   {
-    float height = getChartView().getContentRect().height();
-    if (height == 0)
-      return 0f;
-    // Axis bounds, not data bounds: on a flat track they differ enough that updateVertical() never flips.
-    YAxis axis = getChartView().getAxisLeft();
-    float delta = axis.getAxisMaximum() - axis.getAxisMinimum();
-    float factor = delta / height;
-    return factor * mTextContentContainer.getHeight();
-  }
+    if (mChart == null)
+      return;
 
-  private void updateVertical(@NonNull Entry entry)
-  {
-    LayoutParams layoutParams = (LayoutParams) mTextContentContainer.getLayoutParams();
-    float posY = entry.getY();
-    float halfContent = convertContainerHeight() / 2f;
-    YAxis axis = getChartView().getAxisLeft();
-
-    if (posY + halfContent >= axis.getAxisMaximum())
-    {
-      layoutParams.addRule(ALIGN_PARENT_BOTTOM);
-      layoutParams.removeRule(ALIGN_PARENT_TOP);
-      layoutParams.removeRule(CENTER_VERTICAL);
-    }
-    else if (posY - halfContent <= axis.getAxisMinimum())
-    {
-      layoutParams.addRule(ALIGN_PARENT_TOP);
-      layoutParams.removeRule(ALIGN_PARENT_BOTTOM);
-      layoutParams.removeRule(CENTER_VERTICAL);
-    }
-    else
-    {
-      layoutParams.addRule(CENTER_VERTICAL);
-      layoutParams.removeRule(ALIGN_PARENT_TOP);
-      layoutParams.removeRule(ALIGN_PARENT_BOTTOM);
-    }
-
-    mTextContentContainer.setLayoutParams(layoutParams);
-  }
-
-  private void updatePointValues(@NonNull Entry entry)
-  {
-    mDistanceValueView.setText(
-        StringUtils.nativeFormatDistance(entry.getX()).toString(mDistanceValueView.getContext()));
-    mAltitudeView.setText(Framework.nativeFormatAltitude(entry.getY()));
-  }
-
-  private void updateHorizontal(@NonNull Highlight highlight)
-  {
     LayoutParams textParams = (LayoutParams) mInfoFloatingContainer.getLayoutParams();
     LayoutParams imgParams = (LayoutParams) mImage.getLayoutParams();
 
