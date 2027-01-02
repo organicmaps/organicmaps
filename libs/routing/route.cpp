@@ -435,7 +435,11 @@ SpeedInUnits Route::GetCurrentSpeedLimit() const
 {
   ASSERT(IsValid(), ());
 
-  auto const idx = m_poly.GetCurrentIter().m_ind;
+  auto idx = m_poly.GetCurrentIter().m_ind;
+  // On a connection of a route point with the road (e.g. at the start) use the limit of the road ahead.
+  while (idx < m_routeSegments.size() && !m_routeSegments[idx].GetSegment().IsRealSegment())
+    ++idx;
+
   if (idx < m_routeSegments.size())
     return m_routeSegments[idx].GetSpeedLimit(GetCurrentTimestamp());
   return {};
