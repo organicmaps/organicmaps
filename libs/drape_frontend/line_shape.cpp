@@ -393,7 +393,8 @@ void LineShape::ForEachSplineSection(FnT && fn) const
     {
       tanlen.first = path[j] - path[i];
       tanlen.second = tanlen.first.Length();
-      // A closed path, all points of which are too close to its start, has no sections.
+      // A tail which returns to the last drawn point with all its points too close to it has no section,
+      // like a closed path with all points too close to its start.
       if (tanlen.second == 0)
         continue;
       tanlen.first = tanlen.first / tanlen.second;
@@ -402,7 +403,7 @@ void LineShape::ForEachSplineSection(FnT && fn) const
     glsl::vec2 const tangent = glsl::ToVec2(tanlen.first);
 
     fn(ToShapeVertex2(path[i]), ToShapeVertex2(path[j]), tangent, tanlen.second, {-tangent.y, tangent.x},
-       {tangent.y, -tangent.x}, (i == 0 ? 0x1 : 0) + (j == sz ? 0x2 : 0));
+       {tangent.y, -tangent.x}, i == 0 /* isFirst */);
 
     i = j;
   }
@@ -424,7 +425,7 @@ void LineShape::Construct<DashedLineBuilder>(DashedLineBuilder & builder) const
 
   float offset = 0;
   ForEachSplineSection([&](glsl::vec2 const & p1, glsl::vec2 const & p2, glsl::vec2 const & tangent, float toDraw,
-                           glsl::vec2 const & leftNormal, glsl::vec2 const & rightNormal, int)
+                           glsl::vec2 const & leftNormal, glsl::vec2 const & rightNormal, bool)
   {
     glsl::vec2 currPivot = p1;
     do
@@ -471,7 +472,7 @@ void LineShape::Construct<SolidLineBuilder>(SolidLineBuilder & builder) const
 
   glsl::vec2 prevTangent(0, 0);
   ForEachSplineSection([&](glsl::vec2 const & p1, glsl::vec2 const & p2, glsl::vec2 const & tangent, double,
-                           glsl::vec2 const & leftNormal, glsl::vec2 const & rightNormal, int flag)
+                           glsl::vec2 const & leftNormal, glsl::vec2 const & rightNormal, bool isFirst)
   {
     builder.SubmitVertex({p1, m_params.m_depth}, rightNormal, false /* isLeft */);
     builder.SubmitVertex({p1, m_params.m_depth}, leftNormal, true /* isLeft */);
@@ -479,14 +480,16 @@ void LineShape::Construct<SolidLineBuilder>(SolidLineBuilder & builder) const
     builder.SubmitVertex({p2, m_params.m_depth}, leftNormal, true /* isLeft */);
 
     // Generate joins.
-    if (flag & 0x1)  // p1 - first point
+    if (isFirst)
       builder.SubmitCap(p1);
     else if (generateJoins)  // p1 - middle point
       builder.SubmitJoin(p1, prevTangent, tangent);
-    if (flag & 0x2)  // p2 - last point
-      builder.SubmitCap(p2);
     prevTangent = tangent;
   });
+
+  // The last section ends at the last point also when the tail of the path has no section of its own.
+  if (builder.GetLineSize() > 0)
+    builder.SubmitCap(ToShapeVertex2(m_spline->GetPath().back()));
 }
 
 // Specialization optimized for simple solid lines.
