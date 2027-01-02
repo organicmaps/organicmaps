@@ -270,6 +270,12 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativ
       frm()->GetBookmarkManager().GetEditSession().DeleteBmCategory(categoryId, true /* permanently */));
 }
 
+JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeMoveCategory(JNIEnv *, jobject,
+                                                                                          jlong catId, jint newPosition)
+{
+  frm()->GetBookmarkManager().MoveCategory(static_cast<kml::MarkGroupId>(catId), static_cast<size_t>(newPosition));
+}
+
 JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeDeleteBookmark(JNIEnv *, jobject,
                                                                                             jlong bmkId)
 {

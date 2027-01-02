@@ -292,6 +292,11 @@ public class Holders
       mMoreButton.setOnClickListener(listener);
     }
 
+    void setMoreButtonLongClickListener(@Nullable View.OnLongClickListener listener)
+    {
+      mMoreButton.setOnLongClickListener(listener);
+    }
+
     void setName(@NonNull String name)
     {
       mName.setText(name);

@@ -263,6 +263,11 @@ public enum BookmarkManager {
     nativeDeleteCategory(catId);
   }
 
+  public void moveCategory(long catId, int newPosition)
+  {
+    nativeMoveCategory(catId, newPosition);
+  }
+
   public void deleteTrack(long trackId)
   {
     nativeDeleteTrack(trackId);
@@ -654,6 +659,7 @@ public enum BookmarkManager {
 
   private native boolean nativeDeleteCategory(long catId);
 
+  private native void nativeMoveCategory(long catId, int newPosition);
   private native void nativeDeleteTrack(long trackId);
 
   private native void nativeDeleteBookmark(long bmkId);

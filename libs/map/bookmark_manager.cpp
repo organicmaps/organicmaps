@@ -35,6 +35,7 @@
 #include <chrono>
 #include <functional>
 #include <limits>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace
@@ -44,6 +45,7 @@ std::string const kLastEditedBookmarkColor = "LastBookmarkColor";
 // Custom last-edited color (RGBA). Separate from the legacy predefined key above so old/new
 // clients stay forward/backward compatible: absent => 0 => no custom color.
 std::string const kLastEditedBookmarkColorRGBA = "LastBookmarkColorRGBA";
+std::string const kBookmarksCategoriesOrder = "BookmarksCategoriesOrder";
 std::string const kMetadataFileName = "bm.json";
 std::string const kSortingTypeProperty = "sortingType";
 std::string const kLargestBookmarkSymbolName = "bookmark-default-m";
@@ -54,6 +56,12 @@ double const kMyPositionTrackSnapInMeters = 20.0;
 std::string_view const kKMZMimeType = "application/vnd.google-earth.kmz";
 std::string_view const kGPXMimeType = "application/gpx+xml";
 std::string_view const kGeoJsonMimeType = "application/geo+json";
+
+struct CategoriesOrderData
+{
+  DECLARE_VISITOR_AND_DEBUG_PRINT(CategoriesOrderData, visitor(m_order, "order"))
+  std::vector<std::string> m_order;
+};
 
 class FindMarkFunctor
 {
@@ -891,11 +899,11 @@ std::vector<BookmarkManager::SortingType> BookmarkManager::GetAvailableSortingTy
   }
 
   auto const hasTimestamp = [](kml::Timestamp const & timestamp) { return !kml::IsEqual(timestamp, kml::Timestamp{}); };
-  byTimeChecked = byTimeChecked || std::ranges::any_of(group->GetUserLines(), [&](kml::TrackId trackId) {
-    return hasTimestamp(GetTrack(trackId)->GetData().m_timestamp);
-  }) || std::ranges::any_of(group->GetUserAreas(), [&](kml::AreaId areaId) {
-    return hasTimestamp(GetArea(areaId)->m_timestamp);
-  });
+  byTimeChecked = byTimeChecked ||
+                  std::ranges::any_of(group->GetUserLines(), [&](kml::TrackId trackId)
+  { return hasTimestamp(GetTrack(trackId)->GetData().m_timestamp); }) ||
+                  std::ranges::any_of(group->GetUserAreas(),
+                                      [&](kml::AreaId areaId) { return hasTimestamp(GetArea(areaId)->m_timestamp); });
 
   std::vector<SortingType> sortingTypes;
   if (byTypeChecked)
@@ -1790,7 +1798,19 @@ void BookmarkManager::SetCategoryDescription(kml::MarkGroupId categoryId, std::s
 void BookmarkManager::SetCategoryName(kml::MarkGroupId categoryId, std::string const & name)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
-  GetBmCategory(categoryId)->SetName(name);
+  auto * category = GetBmCategory(categoryId);
+  std::string const oldFile = CategoryFileName(*category);
+  category->SetName(name);
+  std::string const newFile = CategoryFileName(*category);
+  if (!oldFile.empty() && !newFile.empty() && oldFile != newFile)
+  {
+    auto it = std::find(m_categoriesOrder.begin(), m_categoriesOrder.end(), oldFile);
+    if (it != m_categoriesOrder.end())
+    {
+      *it = newFile;
+      SaveCategoriesOrder();
+    }
+  }
 }
 
 void BookmarkManager::SetCategoryTags(kml::MarkGroupId categoryId, std::vector<std::string> const & tags)
@@ -2061,6 +2081,7 @@ void BookmarkManager::LoadState()
   // Absent on first launch after upgrade => 0 => no custom color (correct fallback).
   settings::TryGet(kLastEditedBookmarkColorRGBA, color.m_rgba);
   m_lastColor = kml::NormalizeBookmarkColorData(color);
+  LoadCategoriesOrder();
 }
 
 std::string BookmarkManager::GetMetadataEntryName(kml::MarkGroupId groupId) const
@@ -2632,25 +2653,155 @@ void BookmarkManager::UpdateBmGroupIdList()
     m_unsortedBmGroupsIdList[i++] = markGroupId;
 }
 
+void BookmarkManager::SaveCategoriesOrder() const
+{
+  CategoriesOrderData data{m_categoriesOrder};
+  std::string jsonStr;
+  {
+    using Sink = MemWriter<std::string>;
+    Sink sink(jsonStr);
+    coding::SerializerJson<Sink> ser(sink);
+    ser(data);
+  }
+  settings::Set(kBookmarksCategoriesOrder, jsonStr);
+}
+
+void BookmarkManager::LoadCategoriesOrder()
+{
+  m_categoriesOrder.clear();
+  std::string jsonStr;
+  settings::TryGet(kBookmarksCategoriesOrder, jsonStr);
+  if (jsonStr.empty())
+    return;
+
+  try
+  {
+    CategoriesOrderData data;
+    coding::DeserializerJson des(jsonStr);
+    des(data);
+    m_categoriesOrder = std::move(data.m_order);
+  }
+  catch (coding::JsonException const & e)
+  {
+    LOG(LWARNING, ("Exception while parsing BookmarksCategoriesOrder:", e.what()));
+  }
+}
+
+void BookmarkManager::SyncCategoriesOrder()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  bool changed = false;
+
+  std::unordered_map<std::string, std::string> activeCategories;
+  for (auto const & [groupId, categoryPtr] : m_categories)
+  {
+    std::string const fileName = CategoryFileName(*categoryPtr);
+    if (!fileName.empty())
+      activeCategories[fileName] = categoryPtr->GetName();
+  }
+
+  auto removeIt = std::remove_if(m_categoriesOrder.begin(), m_categoriesOrder.end(),
+                                 [&activeCategories](std::string const & fileName)
+  { return activeCategories.find(fileName) == activeCategories.end(); });
+  if (removeIt != m_categoriesOrder.end())
+  {
+    m_categoriesOrder.erase(removeIt, m_categoriesOrder.end());
+    changed = true;
+  }
+
+  std::unordered_set<std::string> knownFiles(m_categoriesOrder.begin(), m_categoriesOrder.end());
+  struct NewFolder
+  {
+    std::string m_fileName;
+    std::string m_displayName;
+  };
+  std::vector<NewFolder> newFolders;
+
+  for (auto const & [fileName, displayName] : activeCategories)
+    if (!knownFiles.contains(fileName))
+      newFolders.push_back({fileName, displayName});
+
+  if (!newFolders.empty())
+  {
+    std::sort(newFolders.begin(), newFolders.end(), [](NewFolder const & a, NewFolder const & b)
+    {
+      auto const lowerA = strings::MakeLowerCase(strings::MakeUniString(a.m_displayName));
+      auto const lowerB = strings::MakeLowerCase(strings::MakeUniString(b.m_displayName));
+      if (lowerA != lowerB)
+        return lowerA < lowerB;
+      return a.m_fileName < b.m_fileName;
+    });
+
+    std::vector<std::string> toInsert;
+    toInsert.reserve(newFolders.size());
+    for (auto const & item : newFolders)
+      toInsert.push_back(std::move(item.m_fileName));
+
+    m_categoriesOrder.insert(m_categoriesOrder.begin(), std::make_move_iterator(toInsert.begin()),
+                             std::make_move_iterator(toInsert.end()));
+    changed = true;
+  }
+
+  if (changed)
+    SaveCategoriesOrder();
+}
+
+void BookmarkManager::MoveCategory(kml::MarkGroupId groupId, size_t newPosition)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  SyncCategoriesOrder();
+
+  auto const * category = GetBmCategorySafe(groupId);
+  if (category == nullptr)
+    return;
+
+  std::string const fileName = CategoryFileName(*category);
+  if (fileName.empty() || m_categoriesOrder.empty())
+    return;
+
+  auto it = std::find(m_categoriesOrder.begin(), m_categoriesOrder.end(), fileName);
+  if (it == m_categoriesOrder.end())
+    return;
+
+  size_t const targetPos = std::min(newPosition, m_categoriesOrder.size() - 1);
+  size_t const currentPos = static_cast<size_t>(std::distance(m_categoriesOrder.begin(), it));
+  if (currentPos == targetPos)
+    return;
+
+  m_categoriesOrder.erase(it);
+  m_categoriesOrder.insert(m_categoriesOrder.begin() + targetPos, fileName);
+  SaveCategoriesOrder();
+  NotifyBookmarksChanged();
+}
+
 std::vector<kml::MarkGroupId> BookmarkManager::GetSortedBmGroupIdList() const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
-  std::vector<kml::MarkGroupId> sortedList;
-  size_t const count = m_categories.size();
-  sortedList.reserve(count);
-
-  using PairT = std::pair<kml::MarkGroupId, BookmarkCategory const *>;
-  std::vector<PairT> vec;
-  vec.reserve(count);
+  std::unordered_map<std::string, kml::MarkGroupId> fileToId;
+  fileToId.reserve(m_categories.size());
   for (auto const & [markGroupId, categoryPtr] : m_categories)
-    vec.emplace_back(markGroupId, categoryPtr.get());
+  {
+    std::string const fileName = CategoryFileName(*categoryPtr);
+    if (!fileName.empty())
+      fileToId[fileName] = markGroupId;
+  }
 
-  std::sort(vec.begin(), vec.end(), [](PairT const & lhs, PairT const & rhs)
-  { return lhs.second->GetLastModifiedTime() > rhs.second->GetLastModifiedTime(); });
+  std::vector<kml::MarkGroupId> sortedList;
+  sortedList.reserve(m_categories.size());
+  std::unordered_set<kml::MarkGroupId> addedIds;
+  addedIds.reserve(m_categories.size());
 
-  for (size_t i = 0; i < count; ++i)
-    sortedList.push_back(vec[i].first);
+  for (std::string const & fileName : m_categoriesOrder)
+  {
+    auto it = fileToId.find(fileName);
+    if (it != fileToId.end() && addedIds.insert(it->second).second)
+      sortedList.push_back(it->second);
+  }
+
+  for (auto const & [markGroupId, _] : m_categories)
+    if (addedIds.insert(markGroupId).second)
+      sortedList.push_back(markGroupId);
 
   return sortedList;
 }
@@ -2678,6 +2829,7 @@ kml::MarkGroupId BookmarkManager::CreateBookmarkCategory(std::string const & nam
   CHECK_EQUAL(m_categories.count(groupId), 0, ());
   m_categories[groupId] = std::make_unique<BookmarkCategory>(name, groupId, autoSave);
   UpdateBmGroupIdList();
+  SyncCategoriesOrder();
   m_changesTracker.OnAddGroup(groupId);
   NotifyBookmarksChanged();
   return groupId;
@@ -2741,6 +2893,7 @@ bool BookmarkManager::DeleteBmCategory(kml::MarkGroupId groupId, bool permanentl
 
   m_categories.erase(it);
   UpdateBmGroupIdList();
+  SyncCategoriesOrder();
   return true;
 }
 
@@ -2891,6 +3044,7 @@ void BookmarkManager::CreateCategories(KMLDataCollection && dataCollection, bool
     UpdateTrackMarksVisibility(groupId);
     UserMarkIdStorage::Instance().EnableSaving(true);
   }
+  SyncCategoriesOrder();
   // Reloads must not overwrite synchronized files and trigger new sync events.
   NotifyChanges(!isUpdating /* saveChangesOnDisk */);
 
@@ -3029,6 +3183,7 @@ BookmarkManager::KMLDataCollectionPtr BookmarkManager::PrepareToSaveBookmarks(
       for (size_t i = 1; reservedPaths.contains(file); ++i)
         file = GenerateUniqueFileName(fileDir, base + std::to_string(i), kKmlExtension);
       group->SetFileName(file);
+      SyncCategoriesOrder();
     }
 
     reservedPaths.insert(file);

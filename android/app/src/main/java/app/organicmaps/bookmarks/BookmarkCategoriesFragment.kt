@@ -9,10 +9,13 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.LayoutRes
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.base.BaseMwmRecyclerFragment
@@ -44,6 +47,48 @@ class BookmarkCategoriesFragment :
 
     private var importDialog: Dialog? = null
 
+    private var dragFromCategoryIndex: Int = RecyclerView.NO_POSITION
+
+    private val itemTouchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
+        ItemTouchHelper.UP or ItemTouchHelper.DOWN,
+        0,
+    ) {
+        override fun isLongPressDragEnabled(): Boolean = false
+
+        override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+            super.onSelectedChanged(viewHolder, actionState)
+            if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+                dragFromCategoryIndex = adapter.toCategoryIndex(viewHolder.bindingAdapterPosition)
+                viewHolder.itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                viewHolder.itemView.animate().scaleX(1.02f).scaleY(1.02f).setDuration(120).start()
+            }
+        }
+
+        override fun onMove(
+            recyclerView: RecyclerView,
+            viewHolder: RecyclerView.ViewHolder,
+            target: RecyclerView.ViewHolder,
+        ): Boolean = adapter.onItemMove(viewHolder.bindingAdapterPosition, target.bindingAdapterPosition)
+
+        override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) = Unit
+
+        override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+            super.clearView(recyclerView, viewHolder)
+            viewHolder.itemView.animate().scaleX(1.0f).scaleY(1.0f).setDuration(120).start()
+            recyclerView.invalidateItemDecorations()
+
+            val toCategoryIndex = adapter.toCategoryIndex(viewHolder.bindingAdapterPosition)
+            if (dragFromCategoryIndex != RecyclerView.NO_POSITION &&
+                toCategoryIndex in adapter.bookmarkCategories.indices &&
+                dragFromCategoryIndex != toCategoryIndex
+            ) {
+                val movedCategory = adapter.bookmarkCategories[toCategoryIndex]
+                BookmarkManager.INSTANCE.moveCategory(movedCategory.id, toCategoryIndex)
+            }
+            dragFromCategoryIndex = RecyclerView.NO_POSITION
+        }
+    })
+
     private val categoriesUpdatesListener = DataChangedListener {
         adapter.setItems(BookmarkManager.INSTANCE.categories)
     }
@@ -71,6 +116,7 @@ class BookmarkCategoriesFragment :
         categories = BookmarkManager.INSTANCE.categories,
         onCategoryClick = ::openCategory,
         onCategoryMenuClick = ::showBottomMenu,
+        onCategoryStartDrag = itemTouchHelper::startDrag,
         categoryListCallback = this,
     )
 
@@ -86,6 +132,7 @@ class BookmarkCategoriesFragment :
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         recyclerView.addItemDecoration(CardSectionDividerDecoration(requireContext()))
+        itemTouchHelper.attachToRecyclerView(recyclerView)
         BookmarkManager.INSTANCE.addCategoriesUpdatesListener(categoriesUpdatesListener)
     }
 
@@ -164,7 +211,7 @@ class BookmarkCategoriesFragment :
 
     override fun onImportButtonClick() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-            // Enable "Show SD card option", http://stackoverflow.com/a/31334967/1615876
+            // Enable "Show SD card option", http://stackoverflow.com
             .putExtra("android.content.extra.SHOW_ADVANCED", true)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
