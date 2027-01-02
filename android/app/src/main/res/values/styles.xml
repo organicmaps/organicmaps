@@ -200,13 +200,6 @@
     <item name="colorAccent">@color/bg_window</item>
   </style>
 
-  <style name="MwmWidget.ToolbarTheme.Transparent" parent="ThemeOverlay.MaterialComponents.Dark.ActionBar">
-    <item name="android:gravity">center_vertical</item>
-    <item name="colorAccent">@android:color/white</item>
-    <item name="android:windowActionBarOverlay">true</item>
-    <item name="windowActionBarOverlay">true</item>
-  </style>
-
   <!-- Cannot inherit MwmWidget.ToolbarStyle: that family is a Dark.ActionBar overlay, where
        ?android:textColorPrimary resolves to white and the light theme breaks. -->
   <style name="MwmWidget.Toolbar.Card" parent="">

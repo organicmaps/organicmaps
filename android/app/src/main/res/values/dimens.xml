@@ -224,8 +224,6 @@
   <dimen name="toggle_map_layer_icon_size">54dp</dimen>
   <dimen name="bookmark_category_checkbox_width">36dp</dimen>
 
-  <!-- Purchases-->
-  <dimen name="sharing_options_img_size">18dp</dimen>
   <dimen name="square_block_size">168dp</dimen>
   <dimen name="about_logo">96dp</dimen>
 
