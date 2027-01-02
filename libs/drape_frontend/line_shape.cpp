@@ -148,7 +148,7 @@ public:
   using BuilderParams = BaseBuilderParams;
 
   SolidLineBuilder(BuilderParams const & params, size_t pointsInSpline)
-    : TBase(params, pointsInSpline * 2, (pointsInSpline - 2) * 8)
+    : TBase(params, (pointsInSpline - 1) * dp::Batcher::VertexPerQuad, (pointsInSpline - 2) * 8)
   {}
 
   dp::RenderState GetState() override
