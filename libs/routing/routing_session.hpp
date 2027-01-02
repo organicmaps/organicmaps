@@ -180,7 +180,7 @@ private:
   bool IsOffTrack() const;
   void ResetTrackGuidance();
 
-  void PassCheckpoints();
+  void PassCheckpoints(location::GpsInfo const & info);
 
 private:
   std::unique_ptr<AsyncRouter> m_router;
