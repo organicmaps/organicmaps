@@ -101,21 +101,22 @@ std::string FormatLatLonAsDMSImpl(double value, char positive, char negative, in
   std::ostringstream sstream;
   sstream << std::setfill('0');
 
-  // Degrees
+  // Round in the smallest unit that will be shown (dac decimal places of a second), then split into
+  // degrees/minutes/seconds. Splitting after rounding keeps the carry correct, so the result never
+  // shows 60″ or 60′ (e.g. 0°0′59.7″ at dac == 0 becomes 0°1′00″, not 0°0′60″).
+  double const scale = std::pow(10.0, dac);
+  double totalSeconds = std::round(std::fabs(value) * 3600.0 * scale) / scale;
+
+  double const degrees = std::floor(totalSeconds / 3600.0);
+  totalSeconds -= degrees * 3600.0;
+  double const minutes = std::floor(totalSeconds / 60.0);
+  double const seconds = totalSeconds - minutes * 60.0;
+
   double i;
-  double d = std::modf(std::fabs(value), &i);
-  sstream << std::setw(2) << i << "°";
+  double const d = std::modf(seconds, &i);
 
-  // Minutes
-  d = std::modf(d * 60.0, &i);
-  sstream << std::setw(2) << i << "′";
-
-  // Seconds
-  d = d * 60.0;
-  if (dac == 0)
-    d = std::round(d);
-
-  d = std::modf(d, &i);
+  sstream << std::setw(2) << degrees << "°";
+  sstream << std::setw(2) << minutes << "′";
   sstream << std::setw(2) << i;
 
   if (dac > 0)
