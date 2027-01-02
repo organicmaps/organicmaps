@@ -280,7 +280,6 @@
     <string name="prefs_languages_information_off">Para algunos idiomas, tendrá que instalar un sintetizador de voz o un paquete de idioma adicional de la tienda de aplicaciones (Google Play, Galaxy Store, App Gallery, FDroid).\nAbra los ajustes de su dispositivo → Idioma y entrada → Voz → Salida de texto a voz.\NAquí puede gestionar los ajustes para la síntesis de voz (por ejemplo, descargar el paquete de idioma para su uso sin conexión) y seleccionar otro motor de texto a voz.</string>
     <string name="prefs_languages_information_off_link">Para más información, consulte esta guía.</string>
     <string name="transliteration_title">Transliterar al alfabeto latino</string>
-    <string name="learn_more">Más información</string>
     <string name="placepage_remove_stop">Quitar Stop</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Agregar destino</string>

@@ -521,7 +521,6 @@
     <string name="prefs_languages_information_off">Za nekatere jezike boste morali namestiti sintetizator govora ali dodaten jezikovni paket iz trgovine z aplikacijami (Google Play, Galaxy Store, App Gallery, FDroid).\nOdprite nastavitve naprave → Jezik in vnos → Govor → Izhod besedila v govor.\nTu lahko upravljate nastavitve za sintezo govora (na primer prenesete jezikovni paket za uporabo brez povezave) in izberete drug mehanizem za pretvorbo besedila v govor.</string>
     <string name="prefs_languages_information_off_link">Za več informacij preverite ta vodnik.</string>
     <string name="transliteration_title">Transliteriraj v latinico</string>
-    <string name="learn_more">Več o tem</string>
     <string name="placepage_remove_stop">Odstrani postanek</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Dodaj cilj</string>

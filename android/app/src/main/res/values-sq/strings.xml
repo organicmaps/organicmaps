@@ -521,7 +521,6 @@
     <string name="prefs_languages_information_off">Për disa gjuhë, do t\'ju duhet të instaloni një sintetizues të të folurit ose një paketë gjuhësore shtesë nga dyqani i aplikacioneve (Google Play, Galaxy Store, App Gallery, FDroid).\nHapni cilësimet e pajisjes suaj → Gjuha dhe hyrja → Të folurit → Dalja tekst-në-të-folur.\nKëtu mund të menaxhoni cilësimet për sintezën e të folurit (për shembull, shkarkoni paketën gjuhësore për përdorim jashtë linje) dhe zgjidhni një motor tjetër tekst-në-të-folur.</string>
     <string name="prefs_languages_information_off_link">Për më shumë informacion, ju lutemi kontrolloni këtë udhëzues.</string>
     <string name="transliteration_title">Translitero në alfabetin latin</string>
-    <string name="learn_more">Mëso më shumë</string>
     <string name="placepage_remove_stop">Hiq Ndalesën</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Shto destinacion</string>

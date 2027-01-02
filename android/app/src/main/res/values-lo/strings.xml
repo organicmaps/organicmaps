@@ -479,7 +479,6 @@
     <string name="prefs_languages_information_off">ສຳລັບບາງພາສາ, ທ່ານຈະຕ້ອງຕິດຕັ້ງເຄື່ອງສັງເຄາະສຽງ ຫຼື ຊຸດພາສາເພີ່ມເຕີມຈາກແອັບສະໂຕ (Google Play, Galaxy Store, App Gallery, FDroid).\nເປີດການຕັ້ງຄ່າອຸປະກອນຂອງທ່ານ → ພາສາ ແລະ ການປ້ອນຂໍ້ມູນ → ສຽງ → ການອອກສຽງ Text to speech.\nຢູ່ບ່ອນນີ້ທ່ານສາມາດຈັດການການຕັ້ງຄ່າສຳລັບການສັງເຄາະສຽງ (ຕົວຢ່າງ: ດາວໂຫລດຊຸດພາສາສຳລັບໃຊ້ແບບອອບລາຍ) ແລະ ເລືອກເຄື່ອງຈັກ text-to-speech ອື່ນ.</string>
     <string name="prefs_languages_information_off_link">ສຳລັບຂໍ້ມູນເພີ່ມເຕີມ ກະລຸນາກວດເບິ່ງຄຳແນະນຳນີ້.</string>
     <string name="transliteration_title">ຖອດອັກສອນເປັນພາສາລາແຕັງ</string>
-    <string name="learn_more">ຮຽນຮູ້ເພີ່ມເຕີມ</string>
     <string name="placepage_remove_stop">ເອົາຈຸດແວ່ພັກອອກ</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">ເພີ່ມປາຍທາງ</string>

@@ -521,7 +521,6 @@
     <string name="prefs_languages_information_off">För vissa språk behöver du installera en talsyntes eller ett extra språkpaket från appbutiken (Google Play, Galaxy Store, AppGallery, F-Droid).\nÖppna enhetens inställningar → Språk och inmatning → Tal → Text-till-tal.\nHär kan du hantera inställningar för talsyntes (till exempel ladda ned ett språkpaket för användning offline) och välja en annan text-till-tal-motor.</string>
     <string name="prefs_languages_information_off_link">Kolla in den här guiden för mer information.</string>
     <string name="transliteration_title">Translitterera till latinska alfabetet</string>
-    <string name="learn_more">Läs mer</string>
     <string name="placepage_remove_stop">Ta bort stoppet</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Lägg till destination</string>

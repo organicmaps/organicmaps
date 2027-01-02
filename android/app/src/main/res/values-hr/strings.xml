@@ -519,7 +519,6 @@
     <string name="prefs_languages_information_off">Za neke jezike morat ćete instalirati sintesizer govora ili dodatni jezični paket iz trgovine aplikacijama (Google Play, Galaxy Store, App Gallery, FDroid).\nOtvorite postavke uređaja → Jezik i unos → Govor → Izlaz tekst u govor.\nOvdje možete upravljati postavkama za sintetički govor (na primjer, preuzeti jezični paket za rad bez interneta) i odabrati drugi mehanizam pretvaranja teksta u govor.</string>
     <string name="prefs_languages_information_off_link">Za više informacija pogledajte ovaj vodič.</string>
     <string name="transliteration_title">Transliterirati u latinično pismo</string>
-    <string name="learn_more">Saznajte više</string>
     <string name="placepage_remove_stop">Ukloni Stop</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Dodaj odredište</string>

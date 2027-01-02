@@ -231,7 +231,6 @@
     <string name="mobile_data_option_always">Usar siempres</string>
     <string name="mobile_data_option_today">Namás güei</string>
     <string name="mobile_data_option_ask">Entrugar siempres</string>
-    <string name="learn_more">Deprende más</string>
     <string name="placepage_remove_stop">Desaniciar parada</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Amestar destín</string>

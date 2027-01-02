@@ -521,7 +521,6 @@
     <string name="prefs_languages_information_off">Որոշ լեզուների համար անհրաժեշտ կլինի տեղադրել խոսքի սինթեզատոր կամ լրացուցիչ լեզվական փաթեթ հավելվածների խանութից (Google Play, Galaxy Store, App Gallery, F-Droid).\nԲացեք սարքի կարգավորումները → Լեզու և մուտքագրում → Խոսք → Տեքստից խոսք։\nԱյստեղ կարող եք կառավարել խոսքի սինթեզի կարգավորումները (օրինակ՝ ներբեռնել լեզվական փաթեթ օֆլայն օգտագործման համար) և ընտրել տեքստից խոսքի այլ շարժիչ։</string>
     <string name="prefs_languages_information_off_link">Լրացուցիչ տեղեկությունների համար խնդրում ենք ծանոթանալ այս ուղեցույցին։</string>
     <string name="transliteration_title">Տառադարձել լատինատառի</string>
-    <string name="learn_more">Իմանալ ավելին</string>
     <string name="placepage_remove_stop">Հեռացնել կանգառը</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Ավելացնել նպատակակետ</string>
