@@ -203,6 +203,33 @@ private:
   dp::TitleDecl m_titleDecl;
 };
 
+class SpeedLimitSignMark : public UserMark
+{
+public:
+  explicit SpeedLimitSignMark(m2::PointD const & ptOrg);
+
+  void SetTitle(std::string const & title);
+  std::string const & GetTitle() const;
+
+  df::DepthLayer GetDepthLayer() const override { return df::DepthLayer::RoutingMarkLayer; }
+  bool SymbolIsPOI() const override { return true; }
+  bool HasTitlePriority() const override { return true; }
+  uint16_t GetPriority() const override { return static_cast<uint16_t>(Priority::SpeedCamera); }
+  df::SpecialDisplacement GetDisplacement() const override { return df::SpecialDisplacement::SpecialModeUserMark; }
+
+  drape_ptr<SymbolNameZoomInfo> GetSymbolNames() const override { return nullptr; }
+  drape_ptr<TitlesInfo> GetTitleDecl() const override;
+  drape_ptr<ColoredSymbolZoomInfo> GetColoredSymbols() const override;
+
+  int GetMinZoom() const override;
+  int GetMinTitleZoom() const override;
+  dp::Anchor GetAnchor() const override;
+
+private:
+  df::UserPointMark::TitlesInfo::value_type m_titleDecl;
+  df::UserPointMark::ColoredSymbolZoomInfo m_textBg;
+};
+
 enum class RoadWarningMarkType : uint8_t
 {
   // Keep these values in sync with the Android RoadWarningMarkType ordinals.

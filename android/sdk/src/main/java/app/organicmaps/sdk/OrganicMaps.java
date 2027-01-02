@@ -270,6 +270,7 @@ public final class OrganicMaps implements DefaultLifecycleObserver
     TrafficManager.INSTANCE.initialize();
     mSubwayManager.initialize();
     mIsolinesManager.initialize();
+    Framework.nativeSetPredictiveDrivingViewEnabled(Config.isPredictiveDrivingViewEnabled());
     ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
 
     Logger.i(TAG, "Framework initialized");

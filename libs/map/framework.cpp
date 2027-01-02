@@ -807,6 +807,10 @@ bool Framework::FillUserMarkInfo(UserMark const * mark, place_page::Info & outIn
     FillSpeedCameraMarkInfo(*static_cast<SpeedCameraMark const *>(mark), outInfo);
     break;
   }
+  case UserMark::Type::SPEED_LIMIT_SIGN:
+  {
+    return false;
+  }
   default: CHECK(false, ("Unexpected user mark type", mark->GetMarkType()));
   }
 

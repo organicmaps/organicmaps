@@ -72,6 +72,7 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     initScreenSleepEnabledPrefsCallbacks();
     initShowOnLockScreenPrefsCallbacks();
     initNightNavigationPrefsCallbacks();
+    initPredictiveDrivingViewPrefsCallbacks();
   }
 
   private void updateVoiceInstructionsPrefsSummary()
@@ -117,6 +118,7 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     updateVoiceInstructionsPrefsSummary();
     updateRoutingSettingsPrefsSummary();
     updateMapLanguageCodeSummary();
+    Framework.nativeSetPredictiveDrivingViewEnabled(Config.isPredictiveDrivingViewEnabled());
   }
 
   @Override
@@ -513,6 +515,20 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
         ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
       }
       return isChanged;
+    });
+  }
+
+  private void initPredictiveDrivingViewPrefsCallbacks()
+  {
+    final Preference pref = getPreference(getString(R.string.pref_predictive_driving_view));
+    final boolean enabled = Config.isPredictiveDrivingViewEnabled();
+    ((TwoStatePreference) pref).setChecked(enabled);
+    Framework.nativeSetPredictiveDrivingViewEnabled(enabled);
+    pref.setOnPreferenceChangeListener((preference, newValue) -> {
+      final boolean newVal = (Boolean) newValue;
+      Config.setPredictiveDrivingViewEnabled(newVal);
+      Framework.nativeSetPredictiveDrivingViewEnabled(newVal);
+      return true;
     });
   }
 

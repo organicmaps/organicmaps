@@ -46,6 +46,7 @@
 #include <glaze/json.hpp>
 
 #include <algorithm>
+#include <ctime>
 #include <map>
 #include <utility>
 
@@ -434,6 +435,95 @@ void RoutingManager::SetBookmarkManager(BookmarkManager * bmManager)
   m_bmManager = bmManager;
 }
 
+void RoutingManager::SetPredictiveDrivingViewEnabled(bool enabled)
+{
+  if (m_predictiveDrivingViewEnabled == enabled)
+    return;
+
+  m_predictiveDrivingViewEnabled = enabled;
+  if (enabled && IsRoutingActive() && IsRouteBuilt())
+  {
+    UpdatePredictiveDrivingView();
+  }
+  else if (!enabled)
+  {
+    GetPlatform().RunTask(Platform::Thread::Gui, [this]()
+    {
+      auto es = m_bmManager->GetEditSession();
+      es.ClearGroup(UserMark::Type::SPEED_LIMIT_SIGN);
+    });
+  }
+}
+
+void RoutingManager::UpdatePredictiveDrivingView()
+{
+  if (!m_predictiveDrivingViewEnabled)
+    return;
+
+  auto route = m_routingSession.GetRoute();
+  if (!route || route->GetRouteSegments().empty())
+    return;
+
+  struct SpeedChangeInfo
+  {
+    m2::PointD m_point;
+    std::string m_title;
+  };
+
+  std::vector<SpeedChangeInfo> changes;
+  double prevSpeed = -2.0;  // -2.0 = uninitialized, -1.0 = unknown, 0.0 = unlimited, >0 = numeric km/h
+  auto const & segments = route->GetRouteSegments();
+
+  for (size_t i = 0; i < segments.size(); ++i)
+  {
+    auto const & seg = segments[i];
+    auto const speedLimit = seg.GetSpeedLimit(std::time(nullptr));
+
+    bool const isNumeric = speedLimit.IsNumeric();
+    bool const isNone = speedLimit.GetSpeed() == kNoneMaxSpeed;
+
+    if (isNumeric || isNone)
+    {
+      double const curSpeed = isNumeric ? speedLimit.GetSpeedKmPH() : 0.0;
+      std::string curTitle;
+      if (isNumeric)
+      {
+        double speed = curSpeed;
+        if (measurement_utils::GetMeasurementUnits() == measurement_utils::Units::Imperial)
+          speed = measurement_utils::KmphToMiph(curSpeed);
+        curTitle = strings::to_string(static_cast<int>(speed + 0.5));
+      }
+      else
+      {
+        curTitle = "—";  // End of all restrictions
+      }
+
+      if (prevSpeed >= -1.0 && curSpeed != prevSpeed)
+      {
+        // Place the sign at the end of the previous segment where the speed change happens.
+        m2::PointD const & point = (i > 0) ? segments[i - 1].GetJunction().GetPoint() : seg.GetJunction().GetPoint();
+        changes.push_back({point, curTitle});
+      }
+      prevSpeed = curSpeed;
+    }
+  }
+
+  if (changes.empty())
+    return;
+
+  GetPlatform().RunTask(Platform::Thread::Gui, [this, changes = std::move(changes)]()
+  {
+    auto editSession = m_bmManager->GetEditSession();
+    editSession.ClearGroup(UserMark::Type::SPEED_LIMIT_SIGN);
+
+    for (auto const & change : changes)
+    {
+      auto mark = editSession.CreateUserMark<SpeedLimitSignMark>(change.m_point);
+      mark->SetTitle(change.m_title);
+    }
+  });
+}
+
 void RoutingManager::SetTransitManager(TransitReadManager * transitManager)
 {
   m_transitReadManager = transitManager;
@@ -618,6 +708,7 @@ void RoutingManager::RemoveRoute(bool deactivateFollowing)
       auto es = m_bmManager->GetEditSession();
       es.ClearGroup(UserMark::Type::TRANSIT);
       es.ClearGroup(UserMark::Type::SPEED_CAM);
+      es.ClearGroup(UserMark::Type::SPEED_LIMIT_SIGN);
       es.ClearGroup(UserMark::Type::ROAD_WARNING);
       es.ClearGroup(UserMark::Type::ROUTE_ALT);
     }
@@ -847,6 +938,8 @@ bool RoutingManager::InsertRoute(RoutesResult const & result)
 
   if (!roadWarnings.empty())
     CreateRoadWarningMarks(std::move(roadWarnings));
+
+  UpdatePredictiveDrivingView();
 
   return hasDrivingOptionsWarning;
 }

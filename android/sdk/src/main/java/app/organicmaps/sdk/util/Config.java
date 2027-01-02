@@ -42,6 +42,7 @@ public final class Config
   private static final String KEY_MISC_KEEP_SCREEN_ON = "KeepScreenOn";
 
   private static final String KEY_MISC_SHOW_ON_LOCK_SCREEN = "ShowOnLockScreen";
+  private static final String KEY_PREDICTIVE_DRIVING_VIEW = "PredictiveDrivingView";
   private static final String KEY_MISC_AGPS_TIMESTAMP = "AGPSTimestamp";
   private static final String KEY_DONATE_URL = "DonateUrl";
   private static final String KEY_PREF_SEARCH_HISTORY = "SearchHistoryEnabled";
@@ -345,6 +346,21 @@ public final class Config
       setBool(KEY_AUTO_DARK_NAVIGATION_PREFERENCE, enabled);
       return true;
     }
+  }
+
+  public static boolean isPredictiveDrivingViewEnabled()
+  {
+    return getBool(KEY_PREDICTIVE_DRIVING_VIEW, false);
+  }
+
+  public static boolean setPredictiveDrivingViewEnabled(boolean enabled)
+  {
+    final var prev = isPredictiveDrivingViewEnabled();
+    if (prev == enabled)
+      return false;
+
+    setBool(KEY_PREDICTIVE_DRIVING_VIEW, enabled);
+    return true;
   }
 
   public static boolean isLargeFontsSize()

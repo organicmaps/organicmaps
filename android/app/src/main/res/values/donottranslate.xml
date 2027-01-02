@@ -39,6 +39,7 @@
   <string name="pref_show_downloaded_regions" translatable="false">ShowDownloadedRegions</string>
   <string name="pref_keep_screen_on" translatable="false">KeepScreenOn</string>
   <string name="pref_show_on_lock_screen" translatable="false">ShowOnLockScreen</string>
+  <string name="pref_predictive_driving_view" translatable="false">PredictiveDrivingView</string>
   <string name="pref_map_locale" translatable="false">MapLanguage</string>
 
   <string name="notification_ticker_ltr" translatable="false">%1$s: %2$s</string>
