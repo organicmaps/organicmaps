@@ -11,7 +11,7 @@
   <ImageView
     android:id="@+id/iv__place_twitter"
     style="@style/PlacePageMetadataIcon"
-    app:srcCompat="@drawable/ic_twitterx_white"
+    app:srcCompat="@drawable/ic_twitterx"
     app:tint="?colorAccent"/>
 
   <TextView

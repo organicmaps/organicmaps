@@ -490,7 +490,7 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
                                            R.drawable.ic_instagram_white, R.string.instagram,
                                            R.string.error_enter_correct_instagram_page, INPUT_TYPE_URI);
     View twitterContactBlock =
-        initBlock(view, Metadata.MetadataType.FMD_CONTACT_TWITTER, R.id.block_twitter, R.drawable.ic_twitterx_white,
+        initBlock(view, Metadata.MetadataType.FMD_CONTACT_TWITTER, R.id.block_twitter, R.drawable.ic_twitterx,
                   R.string.twitter, R.string.error_enter_correct_twitter_page, INPUT_TYPE_URI);
     View vkContactBlock = initBlock(view, Metadata.MetadataType.FMD_CONTACT_VK, R.id.block_vk, R.drawable.ic_vk_white,
                                     R.string.vk, R.string.error_enter_correct_vk_page, INPUT_TYPE_URI);
