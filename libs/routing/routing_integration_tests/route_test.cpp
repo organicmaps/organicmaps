@@ -1223,4 +1223,152 @@ UNIT_TEST(Germany_FrankfurtDarmstadt_KeepAlternativeAfterRebuild)
                         1.0, ());
 }
 
+// Worldwide max speed constraint tests across 6 continents (imperial and metric).
+// Reference routes verified against OSRM (normal) and Valhalla (auto with top_speed/use_highways=0
+// and motor_scooter).
+namespace
+{
+struct RouteSpeedStats
+{
+  double m_motorwayM = 0.0;
+  double m_overCapM = 0.0;
+};
+
+RouteSpeedStats MeasureRouteSpeedStats(Route const & route, double capKmPH)
+{
+  RouteSpeedStats stats;
+  double prevDistM = 0.0;
+  for (auto const & seg : route.GetRouteSegments())
+  {
+    double const curDistM = seg.GetDistFromBeginningMeters();
+    double const segLenM = std::max(0.0, curDistM - prevDistM);
+    prevDistM = curDistM;
+
+    if (seg.GetRoadTypes().Has(RoutingOptions::Motorway))
+      stats.m_motorwayM += segLenM;
+
+    auto const limit = seg.GetSpeedLimit(1 /* time */);
+    if (limit.IsValid())
+    {
+      double speedKmPH = 0.0;
+      if (limit.IsNumeric())
+        speedKmPH = static_cast<double>(limit.GetSpeedKmPH());
+      else if (limit.GetSpeed() == kNoneMaxSpeed)
+        speedKmPH = 130.0;
+
+      if (speedKmPH > capKmPH + 0.5)
+        stats.m_overCapM += segLenM;
+    }
+  }
+  return stats;
+}
+
+void TestMaxSpeedAvoidsFastRoads(ms::LatLon const & startLL, ms::LatLon const & finishLL, double capKmPH,
+                                 double expectedNormalM, double expectedCappedM)
+{
+  auto const start = FromLatLon(startLL);
+  auto const finish = FromLatLon(finishLL);
+
+  auto const normal = CalculateRoute(GetVehicleComponents(VehicleType::Car), start, {0., 0.}, finish);
+  TEST_EQUAL(normal.second, RouterResultCode::NoError, ());
+  TEST(normal.first, ());
+  TestRouteLength(*normal.first, expectedNormalM);
+  auto const normalStats = MeasureRouteSpeedStats(*normal.first, capKmPH);
+  TEST_GREATER(normalStats.m_motorwayM, 1000.0, ());
+  TEST_GREATER(normalStats.m_overCapM, 1000.0, ());
+
+  MaxSpeedConstraintSetter guard(capKmPH);
+  auto const capped = CalculateRoute(GetVehicleComponents(VehicleType::Car), start, {0., 0.}, finish);
+  TEST_EQUAL(capped.second, RouterResultCode::NoError, ());
+  TEST(capped.first, ());
+  TestRouteLength(*capped.first, expectedCappedM);
+  auto const cappedStats = MeasureRouteSpeedStats(*capped.first, capKmPH);
+  TEST_ALMOST_EQUAL_ABS(cappedStats.m_motorwayM, 0.0, 1.0, ());
+  TEST_ALMOST_EQUAL_ABS(cappedStats.m_overCapM, 0.0, 1.0, ());
+  TEST_GREATER(capped.first->GetTotalTimeSec(), normal.first->GetTotalTimeSec(), ());
+}
+}  // namespace
+
+// North America (USA, imperial mph): La Jolla/UTC to Downtown San Diego.
+// Normal: OSRM 21.6 km, Valhalla 21.6 km (via I-805 / CA-163 at 65 mph).
+// Capped at 45 mph: Valhalla (use_highways=0 & motor_scooter) 22.8 km via surface arterials.
+UNIT_TEST(USA_SanDiego_MaxSpeedConstraint)
+{
+  TestMaxSpeedAvoidsFastRoads({32.8700, -117.2130}, {32.7157, -117.1611}, measurement_utils::MiphToKmph(45.0),
+                              21622.2, 22855.7);
+}
+
+// North America (Canada, sole connector): Confederation Bridge (80 km/h) from New Brunswick to PEI.
+// Normal: OSRM 23.0 km, Valhalla 23.0 km. Capped at 50 km/h: Valhalla 25.7 km (still crosses bridge).
+// Confirms soft penalty keeps unavoidable high-speed links routable.
+UNIT_TEST(Canada_PEI_Bridge_MaxSpeedConstraint_SoftPenalty)
+{
+  auto const start = FromLatLon(46.13418, -63.84656);
+  auto const finish = FromLatLon(46.26739, -63.63907);
+
+  auto const normal = CalculateRoute(GetVehicleComponents(VehicleType::Car), start, {0., 0.}, finish);
+  TEST_EQUAL(normal.second, RouterResultCode::NoError, ());
+  TEST(normal.first, ());
+  TestRouteLength(*normal.first, 23053.1);
+
+  MaxSpeedConstraintSetter guard(50.0);
+  auto const capped = CalculateRoute(GetVehicleComponents(VehicleType::Car), start, {0., 0.}, finish);
+  TEST_EQUAL(capped.second, RouterResultCode::NoError, ());
+  TEST(capped.first, ());
+  TestRouteLength(*capped.first, 26212.9);
+  auto const normalStats = MeasureRouteSpeedStats(*normal.first, 50.0);
+  auto const cappedStats = MeasureRouteSpeedStats(*capped.first, 50.0);
+  TEST_GREATER(cappedStats.m_overCapM, 10000.0, ());
+  TEST_LESS(cappedStats.m_overCapM, normalStats.m_overCapM, ());
+}
+
+// Europe (Germany, metric km/h): Nikolassee to Charlottenburg in Berlin.
+// Normal: OSRM 13.0 km, Valhalla 14.6 km (via A115 AVUS Autobahn).
+// Capped at 60 km/h: Valhalla motor_scooter 14.9 km, Valhalla capped 16.4 km (off A115).
+UNIT_TEST(Germany_Berlin_MaxSpeedConstraint)
+{
+  TestMaxSpeedAvoidsFastRoads({52.4216, 13.1782}, {52.5055, 13.2793}, 60.0, 13016.1, 15188.9);
+}
+
+// Europe (UK, imperial mph): High Wycombe to Oxford.
+// Normal: OSRM 40.0 km, Valhalla 40.0 km (via M40 Motorway at 70 mph).
+// Capped at 60 mph: avoids 70 mph M40; Valhalla capped 45.2 km via A40 / A329.
+UNIT_TEST(UK_HighWycombe_Oxford_MaxSpeedConstraint)
+{
+  TestMaxSpeedAvoidsFastRoads({51.6286, -0.7482}, {51.7595, -1.2116}, measurement_utils::MiphToKmph(60.0),
+                              39994.1, 43911.9);
+}
+
+// Asia (Japan, metric km/h): Shinjuku to Hachioji in Tokyo.
+// Normal: OSRM 38.0 km, Valhalla 37.9 km (via Shuto Route 4 / Chuo Expressway).
+// Capped at 50 km/h: Valhalla motor_scooter 36.3 km, Valhalla capped 41.3 km via Route 20 (Koshu Kaido).
+UNIT_TEST(Japan_Tokyo_MaxSpeedConstraint)
+{
+  TestMaxSpeedAvoidsFastRoads({35.6896, 139.7006}, {35.6556, 139.3389}, 50.0, 38288.1, 37882.0);
+}
+
+// Oceania (Australia, metric km/h): Parramatta to Penrith in Sydney, NSW.
+// Normal: OSRM 32.5 km (via M4 Western Motorway at 90-100 km/h).
+// Capped at 80 km/h: Valhalla motor_scooter 31.0 km via Great Western Hwy (off M4).
+UNIT_TEST(Australia_Sydney_MaxSpeedConstraint)
+{
+  TestMaxSpeedAvoidsFastRoads({-33.8150, 151.0011}, {-33.7510, 150.6942}, 80.0, 32518.7, 30538.0);
+}
+
+// Africa (South Africa, metric km/h): Sandton to Centurion in Gauteng.
+// Normal: OSRM 33.7 km, Valhalla 33.8 km (via M1 / N1 Freeway at 120 km/h).
+// Capped at 80 km/h: Valhalla capped & motor_scooter 36.1 km via R101 / M60 (off M1 / N1).
+UNIT_TEST(SouthAfrica_Gauteng_MaxSpeedConstraint)
+{
+  TestMaxSpeedAvoidsFastRoads({-26.1076, 28.0567}, {-25.8603, 28.1894}, 80.0, 33886.0, 34515.1);
+}
+
+// South America (Argentina, metric km/h): Retiro to Olivos in Buenos Aires.
+// Normal: OSRM 14.6 km, Valhalla 14.6 km (via Autopista Illia / Av. Cantilo / General Paz).
+// Capped at 60 km/h: Valhalla capped 14.8 km, motor_scooter 15.1 km via Av. del Libertador.
+UNIT_TEST(Argentina_BuenosAires_MaxSpeedConstraint)
+{
+  TestMaxSpeedAvoidsFastRoads({-34.5916, -58.3746}, {-34.5094, -58.4810}, 60.0, 14645.2, 15650.5);
+}
+
 }  // namespace route_test

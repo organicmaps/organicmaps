@@ -50,6 +50,8 @@ public:
   // Capture for the entire preview, including planning attempts that fail before enqueuing.
   void SetRoutePlanningOptions(RoutingOptions options) { m_routePlanningOptions = options; }
   std::optional<RoutingOptions> GetRoutePlanningOptions() const { return m_routePlanningOptions; }
+  void SetRoutePlanningMaxSpeed(std::optional<double> maxSpeedKMpH) { m_routePlanningMaxSpeed = maxSpeedKMpH; }
+  std::optional<double> GetRoutePlanningMaxSpeed() const { return m_routePlanningMaxSpeed; }
 
   /// @param[in] checkpoints in mercator
   /// @param[in] timeoutSec timeout in seconds, if zero then there is no timeout
@@ -192,6 +194,7 @@ private:
   bool m_isFollowing;
   Checkpoints m_checkpoints;
   std::optional<RoutingOptions> m_routePlanningOptions;
+  std::optional<double> m_routePlanningMaxSpeed;
 
   EdgeProj m_proj;
   bool m_projectedToRoadGraph = false;

@@ -42,6 +42,8 @@ public:
             bool hasAltitude, RoadAttrsGetter & attrs, RoutingOptionsClassifier const & optionsClassifier);
 
   SpeedKMpH GetSpeed(bool forward, time_t time = 0) const;
+  /// Returns the road's posted or country-default speed limit in km/h (falling back to weight speed).
+  double GetMaxSpeedKmPH(bool forward, time_t time = 0) const;
   std::optional<HighwayType> GetHighwayType() const { return m_highwayType; }
   bool IsOneWay() const { return m_isOneWay; }
   bool IsInCity() const { return m_inCity; }
@@ -85,6 +87,9 @@ private:
   mutable std::vector<double> m_distances;  ///< as cache, @see GetDistance()
 
   SpeedKMpH m_forwardS, m_backwardS, m_condS;
+  MaxspeedType m_forwardMaxSpeedKmPH = kInvalidSpeed;
+  MaxspeedType m_backwardMaxSpeedKmPH = kInvalidSpeed;
+  MaxspeedType m_condMaxSpeedKmPH = kInvalidSpeed;
   osmoh::OpeningHours m_condition;
 
   std::optional<HighwayType> m_highwayType;

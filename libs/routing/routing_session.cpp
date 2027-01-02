@@ -236,6 +236,7 @@ void RoutingSession::Reset()
   SetState(SessionState::NoValidRoute);
   m_router->ClearState();
   m_routePlanningOptions.reset();
+  m_routePlanningMaxSpeed.reset();
 
   m_passedDistanceOnRouteMeters = 0.0;
   m_isFollowing = false;

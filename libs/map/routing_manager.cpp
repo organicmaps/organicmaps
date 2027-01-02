@@ -1693,7 +1693,13 @@ RoutingOptions LoadRoutePlanningOptions(RouterType router)
 bool RoutingManager::HaveRoutePlanningOptionsChanged() const
 {
   auto const options = m_routingSession.GetRoutePlanningOptions();
-  return options && options->GetOptions() != LoadRoutePlanningOptions(m_currentRouterType).GetOptions();
+  if (!options)
+    return false;
+  if (options->GetOptions() != LoadRoutePlanningOptions(m_currentRouterType).GetOptions())
+    return true;
+  if (m_currentRouterType == RouterType::Vehicle)
+    return m_routingSession.GetRoutePlanningMaxSpeed() != RoutingOptions::LoadMaxSpeedFromSettings();
+  return false;
 }
 
 void RoutingManager::BuildRoute(uint32_t timeoutSec)
@@ -1705,6 +1711,8 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
   // Retire the previous build before notifying observers, including on validation failures.
   CloseRouting(false /* remove route points */);
   m_routingSession.SetRoutePlanningOptions(LoadRoutePlanningOptions(m_currentRouterType));
+  m_routingSession.SetRoutePlanningMaxSpeed(
+      m_currentRouterType == RouterType::Vehicle ? RoutingOptions::LoadMaxSpeedFromSettings() : std::nullopt);
   m_bmManager->GetEditSession().ClearGroup(UserMark::Type::TRANSIT);
 
   // Remove already passed intermediate points so they don't affect the new route.

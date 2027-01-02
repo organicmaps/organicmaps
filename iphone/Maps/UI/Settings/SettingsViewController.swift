@@ -123,9 +123,14 @@ final class SettingsViewController<Section: Hashable, Item: Hashable>: BaseSetti
                   isAvailable: isAvailable,
                   isOn: isOn)
       return cell
-    case .textField(let text, let placeholder, let isEnabled, let isValid):
+    case .textField(let text, let placeholder, let isEnabled, let isValid, let keyboardType):
       let cell = tableView.dequeueReusableCell(cell: SettingsTextFieldCell.self, indexPath: indexPath)
-      cell.configure(delegate: self, text: text, placeholder: placeholder, isEnabled: isEnabled, isValid: isValid)
+      cell.configure(delegate: self,
+                     text: text,
+                     placeholder: placeholder,
+                     isEnabled: isEnabled,
+                     isValid: isValid,
+                     keyboardType: keyboardType)
       return cell
     case .message(let text):
       let cell = tableView.dequeueReusableCell(cell: SettingsMessageCell.self, indexPath: indexPath)

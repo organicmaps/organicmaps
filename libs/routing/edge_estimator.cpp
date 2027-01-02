@@ -488,6 +488,9 @@ double CarEstimator::CalcSegmentWeight(Segment const & segment, RoadGeometry con
     }
   }
 
+  if (!IsTransit(road.GetHighwayType()))
+    result = ApplyMaxSpeedPenalty(purpose, result, road.GetMaxSpeedKmPH(segment.IsForward(), arrivalTime));
+
   return ApplyStrategy(purpose, result, distanceM);
 }
 

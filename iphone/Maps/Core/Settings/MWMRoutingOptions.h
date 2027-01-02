@@ -31,8 +31,14 @@ NS_SWIFT_NAME(RoutingOptions)
 @property(nonatomic) BOOL avoidDifficultTrails;
 /// Persisted immediately, unlike the avoidance options, which need -save.
 @property(nonatomic) BOOL routeOptimizationEnabled;
+/// Persisted immediately, unlike the avoidance options, which need -save.
+/// Applies to car routing only; 0 disables the constraint.
+@property(nonatomic) double maxSpeedKMpH;
 @property(nonatomic, readonly) BOOL hasOptions;
 @property(nonatomic, readonly) NSInteger enabledOptionsCount;
+
+@property(class, nonatomic, readonly) double minMaxSpeedKMpH;
+@property(class, nonatomic, readonly) double maxMaxSpeedKMpH;
 
 - (void)save;
 
