@@ -21,7 +21,7 @@ public class StreetAdapter extends RecyclerView.Adapter<StreetAdapter.BaseViewHo
 
   private final LocalizedStreet[] mStreets;
   private final StreetFragment mFragment;
-  private LocalizedStreet mSelectedStreet;
+  private final LocalizedStreet mSelectedStreet;
 
   public StreetAdapter(@NonNull StreetFragment host, @NonNull LocalizedStreet[] streets,
                        @NonNull LocalizedStreet selected)
@@ -55,11 +55,6 @@ public class StreetAdapter extends RecyclerView.Adapter<StreetAdapter.BaseViewHo
   public int getItemViewType(int position)
   {
     return position == getItemCount() - 1 ? TYPE_ADD_STREET : TYPE_STREET;
-  }
-
-  public LocalizedStreet getSelectedStreet()
-  {
-    return mSelectedStreet;
   }
 
   private void addStreet()
@@ -114,10 +109,7 @@ public class StreetAdapter extends RecyclerView.Adapter<StreetAdapter.BaseViewHo
     @Override
     public void onClick(View v)
     {
-      // Not getBindingAdapterPosition(): it is NO_POSITION for a second tap queued behind notifyDataSetChanged().
-      mSelectedStreet = street;
-      notifyDataSetChanged();
-      mFragment.saveStreet(mSelectedStreet);
+      mFragment.saveStreet(street);
     }
   }
 

@@ -15,6 +15,7 @@
     tools:src="@drawable/ic_phone" />
   <com.google.android.material.textfield.TextInputLayout
     android:id="@+id/custom_input"
+    android:saveEnabled="false"
     style="@style/MwmWidget.Editor.CustomTextInput"
     android:layout_width="0dp"
     android:layout_centerVertical="true"
@@ -26,6 +27,7 @@
     app:layout_constraintTop_toTopOf="parent">
     <com.google.android.material.textfield.TextInputEditText
       android:id="@+id/input"
+      android:saveEnabled="false"
       style="@style/MwmWidget.Editor.FieldLayout.EditText"
       android:padding="@dimen/margin_half_double_plus"
       tools:text="Input" />

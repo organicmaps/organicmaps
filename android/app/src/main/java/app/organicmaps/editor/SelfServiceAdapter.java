@@ -15,17 +15,12 @@ public class SelfServiceAdapter extends RecyclerView.Adapter<SelfServiceAdapter.
 {
   private final String[] mItems = new String[] {"yes", "only", "partially", "no"};
   private final SelfServiceFragment mFragment;
-  private String mSelectedOption;
+  private final String mSelectedOption;
 
   public SelfServiceAdapter(@NonNull SelfServiceFragment host, @NonNull String selected)
   {
     mFragment = host;
     mSelectedOption = selected;
-  }
-
-  public String getSelected()
-  {
-    return mSelectedOption;
   }
 
   @Override
@@ -77,10 +72,7 @@ public class SelfServiceAdapter extends RecyclerView.Adapter<SelfServiceAdapter.
     @Override
     public void onClick(View v)
     {
-      // Not getBindingAdapterPosition(): it is NO_POSITION for a second tap queued behind notifyDataSetChanged().
-      mSelectedOption = option;
-      notifyDataSetChanged();
-      mFragment.saveSelection(mSelectedOption);
+      mFragment.saveSelection(option);
     }
   }
 }

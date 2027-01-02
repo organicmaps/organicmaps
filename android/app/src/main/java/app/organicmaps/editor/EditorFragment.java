@@ -1,6 +1,5 @@
 package app.organicmaps.editor;
 
-import android.content.Context;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -45,8 +44,8 @@ import java.util.Map;
 public class EditorFragment extends BaseMwmFragment implements View.OnClickListener
 {
   final static String LAST_INDEX_OF_NAMES_ARRAY = "LastIndexOfNamesArray";
+  private static final String STATE_PHONES = "Phones";
   private final static String STATE_HOUSE_NUMBER = "HouseNumber";
-  private final static String STATE_DESCRIPTION = "Description";
   private final static String STATE_ADDITIONAL_NAMES_SHOWN = "AdditionalNamesShown";
   private final static int INPUT_TYPE_URI =
       InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_URI;
@@ -162,7 +161,11 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
       }
     });
 
-    setupPhoneRecyclerView(view.getContext());
+    mPhonesAdapter =
+        new PhoneListAdapter(Editor.nativeGetPhone(),
+                             savedInstanceState == null ? null : savedInstanceState.getStringArrayList(STATE_PHONES));
+    mPhonesRecycler.setLayoutManager(new LinearLayoutManager(view.getContext()));
+    mPhonesRecycler.setAdapter(mPhonesAdapter);
 
     mCuisine.setText(Editor.nativeGetFormattedCuisine());
     String selfServiceMetadata = Editor.nativeGetMetadata(Metadata.MetadataType.FMD_SELF_SERVICE.toInt());
@@ -175,21 +178,12 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
     refreshResetButton();
   }
 
-  private void setupPhoneRecyclerView(@NonNull Context context)
-  {
-    mPhonesAdapter = new PhoneListAdapter(Editor.nativeGetPhone());
-    mPhonesAdapter.setHasStableIds(false);
-    LinearLayoutManager manager = new LinearLayoutManager(context);
-    mPhonesRecycler.setLayoutManager(manager);
-    mPhonesRecycler.setAdapter(mPhonesAdapter);
-  }
-
   @Override
   public void onSaveInstanceState(@NonNull Bundle outState)
   {
     super.onSaveInstanceState(outState);
+    outState.putStringArrayList(STATE_PHONES, mPhonesAdapter.getDraft());
     outState.putString(STATE_HOUSE_NUMBER, mHouseNumber.getText().toString());
-    outState.putString(STATE_DESCRIPTION, mDescription.getText().toString());
     for (var e : mMetadata.entrySet())
       outState.putString(e.getKey().name(), e.getValue().getText().toString());
     outState.putBoolean(STATE_ADDITIONAL_NAMES_SHOWN, mNamesAdapter.areAdditionalLanguagesShown());
@@ -198,13 +192,12 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
   @Override
   public void onViewStateRestored(@Nullable Bundle savedInstanceState)
   {
-    // All inputs share R.id.input, so the restored view state must be overwritten.
+    // House number and metadata inputs share IDs in item_editor_input, so we save their drafts separately.
     super.onViewStateRestored(savedInstanceState);
     if (savedInstanceState == null)
       return;
 
     mHouseNumber.setText(savedInstanceState.getString(STATE_HOUSE_NUMBER));
-    mDescription.setText(savedInstanceState.getString(STATE_DESCRIPTION));
     for (var e : mMetadata.entrySet())
       e.getValue().setText(savedInstanceState.getString(e.getKey().name()));
     // Don't collapse the names expanded for a newly added language.
@@ -441,10 +434,7 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
 
   private void initViews(View view)
   {
-    final View categoryBlock = view.findViewById(R.id.category);
-    // TODO show icon and fill it when core will implement that
-    UiUtils.hide(categoryBlock.findViewById(R.id.icon));
-    mCategory = categoryBlock.findViewById(R.id.name);
+    mCategory = view.findViewById(R.id.editor_category_name);
     mCardName = view.findViewById(R.id.cv__name);
     mCardAddress = view.findViewById(R.id.cv__address);
     mCardDetails = view.findViewById(R.id.cv__details);
@@ -522,8 +512,7 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
     mEmptyOpeningHours.setOnClickListener(this);
     mOpeningHours = blockOpeningHours.findViewById(R.id.opening_hours);
     mOpeningHours.setOnClickListener(this);
-    final View cardMore = view.findViewById(R.id.cv__more);
-    mDescription = findInput(cardMore);
+    mDescription = view.findViewById(R.id.editor_note);
     TextView osmInfo = view.findViewById(R.id.osm_info);
     osmInfo.setMovementMethod(LinkMovementMethod.getInstance());
     mReset = view.findViewById(R.id.reset);
@@ -548,11 +537,6 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
     mSocialMediaBlocks.put(Metadata.MetadataType.FMD_CONTACT_TWITTER, twitterContactBlock);
     mSocialMediaBlocks.put(Metadata.MetadataType.FMD_CONTACT_VK, vkContactBlock);
     mSocialMediaBlocks.put(Metadata.MetadataType.FMD_CONTACT_LINE, lineContactBlock);
-  }
-
-  private static TextInputEditText findInput(View blockWithInput)
-  {
-    return blockWithInput.findViewById(R.id.input);
   }
 
   private TextInputEditText findInputAndInitBlock(View blockWithInput, @DrawableRes int icon, @StringRes int hint)
