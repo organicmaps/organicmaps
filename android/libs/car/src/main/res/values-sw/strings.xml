@@ -84,6 +84,8 @@
     <string name="closed">Imefungwa</string>
     <string name="downloader_delete_map_dialog">Marekebisho yako yote ya ramani yatafutwa pamoja na ramani.</string>
     <string name="downloader_search_field_hint">Tafuta ramani</string>
+    <!-- Downloaded 10 **of** 20 <- it is that "of" -->
+    <string name="downloader_of">%1$d kati ya %2$d</string>
     <string name="downloader_no_downloaded_maps_title">Haujapakua ramani yoyote</string>
     <string name="big_font">Ongeza ukubwa wa lebo za ramani</string>
     <string name="transliteration_title">Tafsiri kwa lugha ya Kilatini</string>
