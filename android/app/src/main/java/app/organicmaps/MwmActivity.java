@@ -53,6 +53,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.ViewModelProvider;
 import app.organicmaps.api.Const;
+import app.organicmaps.api.MapRequest;
 import app.organicmaps.base.BaseMwmFragmentActivity;
 import app.organicmaps.bookmarks.BookmarkCategoriesActivity;
 import app.organicmaps.downloader.DownloaderActivity;
@@ -298,6 +299,11 @@ public class MwmActivity extends BaseMwmFragmentActivity
     final long bookmarkId = intent.getLongExtra(EXTRA_BOOKMARK_ID, -1);
     final long trackId = intent.getLongExtra(EXTRA_TRACK_ID, -1);
     final long areaId = intent.getLongExtra(EXTRA_AREA_ID, -1);
+    final String countryId = intent.getStringExtra(EXTRA_COUNTRY_ID);
+    if (categoryId != -1 || bookmarkId != -1 || trackId != -1 || areaId != -1 || countryId != null
+        || MapRequest.isExplicit(intent))
+      RoutingController.get().onExplicitMapRequest(MapRequest.addressesCurrentRoute(intent));
+
     if (bookmarkId != -1)
     {
       Objects.requireNonNull(BookmarkManager.INSTANCE.getBookmarkInfo(bookmarkId));
@@ -321,7 +327,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
       return;
     }
 
-    final String countryId = intent.getStringExtra(EXTRA_COUNTRY_ID);
     if (countryId != null)
     {
       Framework.nativeShowCountry(countryId, false);

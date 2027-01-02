@@ -35,12 +35,14 @@ public abstract class GoogleAssistantIntentHandler
 
       Router routingMode = parseRoutingMode(uri);
 
-      applyAvoidOptions(uri, routingMode);
-
       final RoutingController routing = RoutingController.get();
-      // A router change ends a followed track, but a search only lists places: the track stays until one is routed to.
-      if (dst.hasLatLon() || !routing.isFollowingTrack())
-        routing.setRouterType(routingMode);
+      if (dst.hasLatLon() || !routing.isNavigating())
+      {
+        applyAvoidOptions(uri, routingMode);
+        // Searching for a destination must keep an existing track preview.
+        if (dst.hasLatLon() || !routing.isFollowingTrack())
+          routing.setRouterType(routingMode);
+      }
 
       if (!dst.hasLatLon())
       {
