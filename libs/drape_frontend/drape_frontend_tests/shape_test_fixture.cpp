@@ -134,6 +134,13 @@ void ShapeTestFixture::AddShape(drape_ptr<MapShape> && shape)
   shape->Draw(make_ref(m_context), make_ref(m_batcher), make_ref(m_texMng));
 }
 
+void ShapeTestFixture::AddUserMarks(TileKey const & tileKey, MarksSource const & source,
+                                    UserMarksRenderCollection const & renderParams)
+{
+  CHECK(m_batcher != nullptr, ("Call Init() before AddUserMarks()"));
+  CacheUserMarks(make_ref(m_context), tileKey, make_ref(m_texMng), source, renderParams, *m_batcher);
+}
+
 void ShapeTestFixture::AddUserLines(TileKey const & tileKey, TracksSource const & source,
                                     UserLinesRenderCollection const & renderParams)
 {
