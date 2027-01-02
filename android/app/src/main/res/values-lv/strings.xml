@@ -376,7 +376,7 @@
     <string name="editor_hours_closed">Laiks, kad slēgts</string>
     <string name="editor_example_values">Piemēra vērtības</string>
     <string name="editor_correct_mistake">Labot kļūdu</string>
-    <string name="editor_add_select_location">Izvēlieties atrašanās vietu</string>
+    <string name="editor_add_select_location">Izvēlieties vietu</string>
     <string name="editor_report_problem_send_button">Sūtīt</string>
     <string name="autodownload">Automātiska karšu lejupielāde</string>
     <!-- Place Page opening hours text -->

@@ -376,7 +376,7 @@
     <string name="editor_hours_closed">Перерва</string>
     <string name="editor_example_values">Приклади значень</string>
     <string name="editor_correct_mistake">Виправте помилку</string>
-    <string name="editor_add_select_location">Виберіть місце розташування</string>
+    <string name="editor_add_select_location">Виберіть місце</string>
     <string name="editor_report_problem_send_button">Надіслати</string>
     <string name="autodownload">Автоматичне завантаження</string>
     <!-- Place Page opening hours text -->

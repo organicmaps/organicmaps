@@ -516,7 +516,7 @@
 "editor_time_simple" = "Tryb prosty";
 "editor_hours_closed" = "Godziny zamknięcia";
 "editor_example_values" = "Przykładowe wartości";
-"editor_add_select_location" = "Proszę wybrać lokalizację";
+"editor_add_select_location" = "Wybierz miejsce";
 "editor_report_problem_send_button" = "Wyślij";
 "autodownload" = "Automatyczne pobieranie";
 
