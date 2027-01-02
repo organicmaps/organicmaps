@@ -1,5 +1,7 @@
 package app.organicmaps.search;
 
+import static app.organicmaps.sdk.util.StringUtils.formatOpeningHoursInterval;
+
 import android.content.Context;
 import android.content.res.Resources;
 import android.view.LayoutInflater;
@@ -153,11 +155,8 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
       {
         if (result.description.minutesUntilClosed < 60) // less than 1 hour
         {
-          final String time =
-              result.description.minutesUntilClosed + " " + resources.getString(app.organicmaps.sdk.R.string.minute);
-          final String string = resources.getString(R.string.closes_in, time);
-
-          UiUtils.setTextAndShow(mOpen, string);
+          final String time = formatOpeningHoursInterval(resources, result.description.minutesUntilClosed);
+          UiUtils.setTextAndShow(mOpen, resources.getString(R.string.closes_in, time));
           mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.base_yellow));
         }
         else
@@ -170,18 +169,12 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
       {
         if (result.description.minutesUntilOpen < 60) // less than 1 hour
         {
-          final String time =
-              result.description.minutesUntilOpen + " " + resources.getString(app.organicmaps.sdk.R.string.minute);
-          final String string = resources.getString(R.string.opens_in, time);
-
-          UiUtils.setTextAndShow(mOpen, string);
-          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.base_red));
+          final String time = formatOpeningHoursInterval(resources, result.description.minutesUntilOpen);
+          UiUtils.setTextAndShow(mOpen, resources.getString(R.string.opens_in, time));
         }
         else
-        {
           UiUtils.setTextAndShow(mOpen, resources.getString(R.string.closed));
-          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.base_red));
-        }
+        mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.base_red));
       }
       default -> UiUtils.hide(mOpen);
       }
