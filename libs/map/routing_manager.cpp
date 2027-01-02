@@ -443,7 +443,7 @@ void RoutingManager::OnBuildRouteReady(RoutesResult const & result, RouterResult
 {
   // @TODO(bykoianko) Remove |code| from callback signature.
   CHECK_EQUAL(code, RouterResultCode::NoError, ());
-  HidePreviewSegments();
+  SetRoutePreview({});
 
   auto const hasWarnings = InsertRoute(result);
 
@@ -481,7 +481,7 @@ void RoutingManager::OnBuildRouteReady(RoutesResult const & result, RouterResult
 
 void RoutingManager::OnRebuildRouteReady(RoutesResult const & result, RouterResultCode code)
 {
-  HidePreviewSegments();
+  SetRoutePreview({});
 
   if (code != RouterResultCode::NoError)
     return;
@@ -497,7 +497,7 @@ void RoutingManager::OnNeedMoreMaps(uint64_t routeId, storage::CountriesSet cons
   if (m_routingSession.IsRouteValid() && !m_routingSession.IsRouteId(routeId))
     return;
 
-  HidePreviewSegments();
+  SetRoutePreview({});
   CallRouteBuilded(RouterResultCode::NeedMoreMaps, absentCountries);
 }
 
@@ -505,7 +505,7 @@ void RoutingManager::OnRemoveRoute(routing::RouterResultCode code)
 {
   if (m_followSession)
     m_followSession->m_startWhenReady = false;
-  HidePreviewSegments();
+  SetRoutePreview({});
   RemoveRoute(true /* deactivateFollowing */);
   CallRouteBuilded(code, storage::CountriesSet());
 }
@@ -1074,8 +1074,7 @@ void RoutingManager::ResetRoutingSession()
 void RoutingManager::CloseRouting(bool removeRoutePoints)
 {
   m_extrapolator.Enable(false);
-  // Hide preview.
-  HidePreviewSegments();
+  SetRoutePreview({});
 
   if (m_routingSession.IsBuilt())
     m_routingSession.EmitCloseRoutingEvent();
@@ -1742,16 +1741,14 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
     }
   }
 
-  ShowPreviewSegments(routePoints);
-
-  m_routingSession.ClearPositionAccumulator();
-  m_routingSession.SetUserCurrentPosition(routePoints.front().m_position);
-
   std::vector<m2::PointD> points;
   points.reserve(routePoints.size());
   for (auto const & point : routePoints)
     points.push_back(point.m_position);
 
+  SetRoutePreview(points);
+  m_routingSession.ClearPositionAccumulator();
+  m_routingSession.SetUserCurrentPosition(points.front());
   m_routingSession.BuildRoute(Checkpoints(std::move(points)), timeoutSec);
 }
 
@@ -2019,9 +2016,7 @@ void RoutingManager::SetRouter(RouterType type)
   else if (m_currentRouterType == type)
     return;
 
-  // Hide preview.
-  HidePreviewSegments();
-
+  SetRoutePreview({});
   SetLastUsedRouter(type);
   SetRouterImpl(type);
 }
@@ -2160,19 +2155,9 @@ void RoutingManager::DeleteSavedRoutePoints()
   Platform::RemoveFileIfExists(GetPlatform().SettingsPathForFile(kRoutePointsFile));
 }
 
-void RoutingManager::ShowPreviewSegments(std::vector<RouteMarkData> const & routePoints)
+void RoutingManager::SetRoutePreview(std::vector<m2::PointD> const & points)
 {
-  df::DrapeEngineLockGuard lock(m_drapeEngine);
-  if (!lock)
-    return;
-
-  for (size_t pointIndex = 0; pointIndex + 1 < routePoints.size(); pointIndex++)
-    lock.Get()->AddRoutePreviewSegment(routePoints[pointIndex].m_position, routePoints[pointIndex + 1].m_position);
-}
-
-void RoutingManager::HidePreviewSegments()
-{
-  m_drapeEngine.SafeCall(&df::DrapeEngine::RemoveAllRoutePreviewSegments);
+  m_drapeEngine.SafeCall(&df::DrapeEngine::SetRoutePreview, points);
 }
 
 void RoutingManager::CancelRecommendation(Recommendation recommendation)

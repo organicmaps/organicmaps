@@ -420,8 +420,7 @@ private:
   /// Returns whether any stop index changed.
   bool ReorderIntermediatePoints(RoutePointsLayout & layout, RouteMarkPoint const * added);
 
-  void ShowPreviewSegments(std::vector<RouteMarkData> const & routePoints);
-  void HidePreviewSegments();
+  void SetRoutePreview(std::vector<m2::PointD> const & points);
 
   void CancelRecommendation(Recommendation recommendation);
 

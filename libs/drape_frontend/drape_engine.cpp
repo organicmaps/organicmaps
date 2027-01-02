@@ -432,11 +432,6 @@ void DrapeEngine::RecacheMapShapes()
                                   MessagePriority::Normal);
 }
 
-dp::DrapeID DrapeEngine::GenerateDrapeID()
-{
-  return ++m_drapeIdGenerator;
-}
-
 void DrapeEngine::RecacheGui(bool needResetOldGui)
 {
   m_threadCommutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
@@ -590,7 +585,7 @@ void DrapeEngine::SetSelectionLines(SelectionInfo && info)
 
 dp::DrapeID DrapeEngine::AddSubroute(SubrouteConstPtr subroute)
 {
-  dp::DrapeID const id = GenerateDrapeID();
+  dp::DrapeID const id = ++m_lastSubrouteId;
   m_threadCommutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
                                   make_unique_dp<AddSubrouteMessage>(id, subroute), MessagePriority::Normal);
   return id;
@@ -618,24 +613,9 @@ void DrapeEngine::DeactivateRouteFollowing()
                                   MessagePriority::Normal);
 }
 
-dp::DrapeID DrapeEngine::AddRoutePreviewSegment(m2::PointD const & startPt, m2::PointD const & finishPt)
+void DrapeEngine::SetRoutePreview(std::vector<m2::PointD> const & points)
 {
-  dp::DrapeID const id = GenerateDrapeID();
-  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread,
-                                  make_unique_dp<AddRoutePreviewSegmentMessage>(id, startPt, finishPt),
-                                  MessagePriority::Normal);
-  return id;
-}
-
-void DrapeEngine::RemoveRoutePreviewSegment(dp::DrapeID segmentId)
-{
-  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread,
-                                  make_unique_dp<RemoveRoutePreviewSegmentMessage>(segmentId), MessagePriority::Normal);
-}
-
-void DrapeEngine::RemoveAllRoutePreviewSegments()
-{
-  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread, make_unique_dp<RemoveRoutePreviewSegmentMessage>(),
+  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread, make_unique_dp<SetRoutePreviewMessage>(points),
                                   MessagePriority::Normal);
 }
 

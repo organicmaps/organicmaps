@@ -13,7 +13,6 @@
 
 #include <functional>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 namespace df
@@ -31,12 +30,6 @@ public:
   using PrepareRouteArrowsCallback = std::function<void(dp::DrapeID, std::vector<ArrowBorders> &&)>;
   using CacheRouteArrowsCallback = std::function<void(dp::DrapeID, std::vector<ArrowBorders> const &)>;
   using PreviewPointsRequestCallback = std::function<void(uint32_t)>;
-
-  struct PreviewInfo
-  {
-    m2::PointD m_startPoint;
-    m2::PointD m_finishPoint;
-  };
 
   struct SubrouteInfo
   {
@@ -78,6 +71,7 @@ public:
   void AddPreviewRenderData(ref_ptr<dp::GraphicsContext> context, drape_ptr<CirclesPackRenderData> && renderData,
                             ref_ptr<gpu::ProgramManager> mng);
 
+  void SetPreview(std::vector<m2::PointD> && points);
   void UpdatePreview(ScreenBase const & screen);
 
   void Clear();
@@ -87,10 +81,6 @@ public:
 
   void UpdateDistanceFromBegin(double distanceFromBegin);
   void SetFollowingEnabled(bool enabled);
-
-  void AddPreviewSegment(dp::DrapeID id, PreviewInfo && info);
-  void RemovePreviewSegment(dp::DrapeID id);
-  void RemoveAllPreviewSegments();
 
   bool HasTransitData() const;
   bool IsRulerRoute() const;
@@ -107,6 +97,7 @@ private:
     m2::RectD m_pixelRect;
     double m_scale = 0.0;
     double m_angle = 0.0;
+    size_t m_usedPacks = 0;
     bool m_isValid = false;
   };
 
@@ -123,8 +114,6 @@ private:
                          ScreenBase const & screen, FrameValues const & frameValues);
   bool NeedUpdatePreview(ScreenBase const & screen) const;
   void InvalidatePreview();
-  void ClearPreviewHandles();
-  CirclesPackHandle * GetPreviewHandle(size_t & index);
   dp::Color GetRouteMaskColor(RouteType routeType, double baseDistance) const;
   dp::Color GetArrowMaskColor(RouteType routeType, double baseDistance) const;
 
@@ -134,10 +123,8 @@ private:
 
   PreviewPointsRequestCallback m_previewPointsRequest;
   std::vector<drape_ptr<CirclesPackRenderData>> m_previewRenderData;
-  std::vector<std::pair<CirclesPackHandle *, size_t>> m_previewHandlesCache;
   bool m_waitForPreviewRenderData;
-  std::unordered_map<dp::DrapeID, PreviewInfo> m_previewSegments;
-
+  std::vector<m2::PointD> m_previewPoints;
   PreviewState m_previewState;
 };
 }  // namespace df
