@@ -49,7 +49,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     {
       mScreenManager.push(screen);
       screen = RequestPermissionsScreenBuilder.build(getCarContext(), mOrganicMapsContext, () -> {
-        mSensorsManager.onStart();
+        startSensorsIfPermitted();
         onRequiredSetupFinished();
       });
     }
@@ -57,7 +57,6 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     if (mDisplayManager.isDeviceDisplayUsed())
     {
       mSurfaceRenderer.disable();
-      onStop(this);
       mScreenManager.push(screen);
       screen = new MapPlaceholderScreen(getCarContext(), mOrganicMapsContext);
     }
@@ -71,7 +70,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     if (mDisplayManager.isDeviceDisplayUsed() && getLifecycle().getCurrentState() != Lifecycle.State.DESTROYED)
     {
       setViewportObservationEnabled(false);
-      onStop(this);
+      deactivateCarDisplay();
       mSurfaceRenderer.disable();
       if (findScreenByMarker(MapPlaceholderScreen.MARKER) == null)
         mScreenManager.push(new MapPlaceholderScreen(getCarContext(), mOrganicMapsContext));
@@ -91,7 +90,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
       final Screen placeholder = findScreenByMarker(MapPlaceholderScreen.MARKER);
       if (placeholder != null)
         placeholder.finish();
-      onStart(this);
+      onCarDisplayAvailable();
     }
     onTaskFinishedCallback.run();
   }
