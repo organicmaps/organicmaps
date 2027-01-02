@@ -245,7 +245,6 @@
 
       <TextView
         android:id="@+id/tv__category"
-        style="@style/PlacePageMetadataText.Button"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_gravity="center"
@@ -253,7 +252,8 @@
         android:paddingStart="@dimen/margin_quarter"
         android:layout_weight="1"
         android:background="?clickableBackground"
-        android:textAllCaps="false"
+        android:gravity="center_vertical"
+        android:textAppearance="@style/MwmTextAppearance.PlacePage.Accent"
         tools:text="@string/categories" />
 
       <ImageView

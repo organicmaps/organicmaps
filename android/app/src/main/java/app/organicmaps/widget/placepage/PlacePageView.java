@@ -354,11 +354,11 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     mFrame.findViewById(R.id.ll__place_route_ref_content).setOnClickListener(this);
     mTvRouteRef = mFrame.findViewById(R.id.tv__place_route_ref);
     mIvRouteRef = mFrame.findViewById(R.id.iv__place_route_ref);
-    mEditPlace = mFrame.findViewById(R.id.ll__place_editor);
+    mEditPlace = mFrame.findViewById(R.id.tv__place_editor);
     mEditPlace.setOnClickListener(this);
-    mAddOrganisation = mFrame.findViewById(R.id.ll__add_organisation);
+    mAddOrganisation = mFrame.findViewById(R.id.tv__add_organisation);
     mAddOrganisation.setOnClickListener(this);
-    mAddPlace = mFrame.findViewById(R.id.ll__place_add);
+    mAddPlace = mFrame.findViewById(R.id.tv__place_add);
     mAddPlace.setOnClickListener(this);
     mEditTopSpace = mFrame.findViewById(R.id.edit_top_space);
     mDetailsTopSpace = mFrame.findViewById(R.id.details_top_space);
@@ -726,20 +726,10 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
       UiUtils.showIf(Editor.nativeShouldShowEditPlace(), mEditPlace);
       UiUtils.showIf(Editor.nativeShouldShowAddBusiness(), mAddOrganisation);
       UiUtils.showIf(Editor.nativeShouldShowAddPlace(), mAddPlace);
-      mEditPlace.setEnabled(Editor.nativeCanEditPlace());
-      mAddOrganisation.setEnabled(Editor.nativeCanEditPlace());
-      mAddPlace.setEnabled(Editor.nativeCanEditPlace());
-      TextView mTvEditPlace = mEditPlace.findViewById(R.id.tv__editor);
-      TextView mTvAddBusiness = mAddPlace.findViewById(R.id.tv__editor);
-      TextView mTvAddPlace = mAddPlace.findViewById(R.id.tv__editor);
-      final int editPlaceButtonColor =
-          Editor.nativeCanEditPlace()
-              ? ContextCompat.getColor(getContext(),
-                                       UiUtils.getStyledResourceId(getContext(), androidx.appcompat.R.attr.colorAccent))
-              : getResources().getColor(R.color.button_accent_text_disabled);
-      mTvEditPlace.setTextColor(editPlaceButtonColor);
-      mTvAddBusiness.setTextColor(editPlaceButtonColor);
-      mTvAddPlace.setTextColor(editPlaceButtonColor);
+      final boolean canEdit = Editor.nativeCanEditPlace();
+      mEditPlace.setEnabled(canEdit);
+      mAddOrganisation.setEnabled(canEdit);
+      mAddPlace.setEnabled(canEdit);
       UiUtils.showIf(
           UiUtils.isVisible(mEditPlace) || UiUtils.isVisible(mAddOrganisation) || UiUtils.isVisible(mAddPlace),
           mEditTopSpace);
@@ -842,9 +832,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     ((MwmActivity) requireActivity()).showPositionChooserForEditor(false, true);
   }
 
-  /// @todo
-  /// - Why ll__place_editor and ll__place_latlon check if (mMapObject == null)
-
   @Override
   public void onClick(View v)
   {
@@ -864,11 +851,11 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
       // A workaround to make single taps toggle the bottom sheet.
       mPlacePageViewListener.onPlacePageRequestToggleState();
     }
-    else if (id == R.id.ll__place_editor)
+    else if (id == R.id.tv__place_editor)
       ((MwmActivity) requireActivity()).showEditor();
-    else if (id == R.id.ll__add_organisation)
+    else if (id == R.id.tv__add_organisation)
       addOrganisation();
-    else if (id == R.id.ll__place_add)
+    else if (id == R.id.tv__place_add)
       addPlace();
     else if (id == R.id.ll__place_latlon)
     {
