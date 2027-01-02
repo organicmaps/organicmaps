@@ -118,6 +118,13 @@ MainWindow::MainWindow(Framework & framework, std::unique_ptr<ScreenshotParams> 
     m_pDrawWidget->setFixedSize(width, height);
     setFixedSize(width, height + statusBar()->height());
   }
+  else
+  {
+    // Don't take space from the map while there is no message.
+    statusBar()->hide();
+    connect(statusBar(), &QStatusBar::messageChanged, statusBar(),
+            [this](QString const & message) { statusBar()->setVisible(!message.isEmpty()); });
+  }
 
   connect(m_pDrawWidget, SIGNAL(BeforeEngineCreation()), this, SLOT(OnBeforeEngineCreation()));
 
@@ -382,11 +389,8 @@ void MainWindow::CreateNavigationBar()
 
     pToolBar->addSeparator();
 
-    // add my position button with "checked" behavior
-
     m_pMyPositionAction =
         pToolBar->addAction(QIcon(":/navig64/location.png"), Tr("core_my_position"), this, SLOT(OnMyPosition()));
-    m_pMyPositionAction->setCheckable(true);
 
 #ifdef BUILD_DESIGNER
     // Add "Build style" button
@@ -549,11 +553,23 @@ void MainWindow::OnLocationError(location::TLocationError errorCode)
   // Keep "My position" enabled so the user can retry after fixing the cause.
   if (m_pDrawWidget != nullptr)
     m_pDrawWidget->GetFramework().OnLocationError(errorCode);
+
+  // The screenshot mode reports its progress in the status bar.
+  if (!m_screenshotMode)
+  {
+    int constexpr kTimeoutMs = 5000;
+    statusBar()->showMessage(errorCode == location::EGPSIsOff ? Tr("location_services_disabled_header")
+                                                              : Tr("current_location_unknown_error_title"),
+                             kTimeoutMs);
+  }
 }
 
 void MainWindow::OnLocationUpdated(location::GpsInfo const & info)
 {
   m_pDrawWidget->GetFramework().OnLocationUpdate(info);
+
+  if (!m_screenshotMode)
+    statusBar()->clearMessage();
 }
 
 void MainWindow::OnMyPosition()

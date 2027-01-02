@@ -407,6 +407,10 @@
 <source>Operator</source>
 <translation>연산자</translation>
 </message>
+<message id="current_location_unknown_error_title">
+<source>Current location is unknown.</source>
+<translation>현재 위치를 알 수 없습니다.</translation>
+</message>
 <message id="kilometers_per_hour">
 <extracomment>abbreviation for kilometers per hour</extracomment>
 <source>km/h</source>
@@ -615,6 +619,10 @@
 <message id="editor_add_select_category">
 <source>Select category</source>
 <translation>범주 선택</translation>
+</message>
+<message id="location_services_disabled_header">
+<source>Location services are disabled</source>
+<translation>위치 식별 사용할 수 없음</translation>
 </message>
 <message id="refresh">
 <source>Update</source>

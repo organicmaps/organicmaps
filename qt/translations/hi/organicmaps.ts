@@ -407,6 +407,10 @@
 <source>Operator</source>
 <translation>ऑपरेटर</translation>
 </message>
+<message id="current_location_unknown_error_title">
+<source>Current location is unknown.</source>
+<translation>वर्तमान स्थान अज्ञात है।</translation>
+</message>
 <message id="kilometers_per_hour">
 <extracomment>abbreviation for kilometers per hour</extracomment>
 <source>km/h</source>
@@ -615,6 +619,10 @@
 <message id="editor_add_select_category">
 <source>Select category</source>
 <translation>श्रेणी चुनें</translation>
+</message>
+<message id="location_services_disabled_header">
+<source>Location services are disabled</source>
+<translation>स्थान सेवाएँ अक्षम हैं</translation>
 </message>
 <message id="refresh">
 <source>Update</source>

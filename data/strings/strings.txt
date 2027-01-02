@@ -20553,7 +20553,7 @@ zh-Hans = 下载地图来查找位置和离线浏览。
 zh-Hant = 下載地圖來尋找位置和離線瀏覽。
 
 [current_location_unknown_error_title]
-tags = android-app,apple-maps
+tags = android-app,apple-maps,qt
 en = Current location is unknown.
 af = Huidige ligging is onbekend.
 ar = الموقع الحالي غير معروف.
@@ -31702,7 +31702,7 @@ zh-Hans = 定位到您的当前位置时出错。请检查您的设备是否正�
 zh-Hant = 定位到您的當前位置時出錯。請檢查您的裝置是否正常運作，然後再試一次。
 
 [location_services_disabled_header]
-tags = apple-maps
+tags = apple-maps,qt
 en = Location services are disabled
 af = Liggingsdienste is gedeaktiveer
 ar = تم تعطيل خدمات تحديد الموقع الجغرافي
