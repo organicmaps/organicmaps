@@ -9,13 +9,14 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
-import static org.robolectric.Shadows.shadowOf;
 
 import android.content.Context;
 import android.location.Location;
-import android.os.Looper;
+import android.os.Parcel;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.car.app.AppManager;
+import androidx.car.app.HandshakeInfo;
 import androidx.car.app.OnDoneCallback;
 import androidx.car.app.Screen;
 import androidx.car.app.ScreenManager;
@@ -28,10 +29,12 @@ import androidx.car.app.model.ListTemplate;
 import androidx.car.app.model.MessageTemplate;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.SearchTemplate;
-import androidx.car.app.model.SectionedItemList;
 import androidx.car.app.model.TabTemplate;
 import androidx.car.app.model.Template;
+import androidx.car.app.serialization.Bundler;
+import androidx.car.app.serialization.BundlerException;
 import androidx.car.app.testing.TestCarContext;
+import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.lifecycle.Lifecycle;
 import app.organicmaps.car.R;
 import app.organicmaps.car.screens.maps.DeleteMapsScreen;
@@ -47,6 +50,7 @@ import app.organicmaps.sdk.util.StringUtils;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import org.junit.After;
 import org.junit.Before;
@@ -63,9 +67,6 @@ import org.robolectric.annotation.Implements;
 @Config(shadows = {MapsViewerScreenTest.Sdk.class, MapsViewerScreenTest.MapSearch.class, FakeStorage.class})
 public class MapsViewerScreenTest
 {
-  private static final List<String> ROOT_MAPS = List.of("France", "Germany", "Italy", "World");
-  private static final String CONTROLS = "Controls";
-
   private final RoutingController mRouting = mock(RoutingController.class);
   private final ConstraintManager mConstraints = mock(ConstraintManager.class);
   private final LocationHelper mLocation = mock(LocationHelper.class);
@@ -95,6 +96,7 @@ public class MapsViewerScreenTest
     FakeStorage.add("World", FakeStorage.ROOT, CountryItem.STATUS_DONE, true);
 
     mContext = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
+    mContext.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.LEVEL_8));
     mContext.overrideCarService(AppManager.class, mock(AppManager.class));
     mContext.overrideCarService(ConstraintManager.class, mConstraints);
     when(mConstraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)).thenReturn(20);
@@ -106,6 +108,12 @@ public class MapsViewerScreenTest
     mBack = mContext.getString(R.string.back);
   }
 
+  @NonNull
+  private static List<Row> listRows(@NonNull ListTemplate list)
+  {
+    return rows(Objects.requireNonNull(list.getSingleList()));
+  }
+
   @After
   public void tearDown()
   {
@@ -114,65 +122,48 @@ public class MapsViewerScreenTest
   }
 
   @Test
-  public void allMapsBrowseFolders()
+  public void nearMeIsASearchWithNearbyMapsSuggested()
   {
     final MapsViewerScreen viewer = openViewer();
-    ListTemplate list = content(viewer);
-    assertEquals(ROOT_MAPS, titles(maps(list)));
-    assertEquals(List.of("Maps"), headers(list));
-    assertEquals("Only the search, bulk actions are not offered for the whole world", 1, list.getActions().size());
-    assertTrue(row(list, "France").isBrowsable());
+    SearchTemplate template = searchTab(viewer);
+    assertNull("Nothing to suggest without a location", template.getItemList());
+    assertFalse("The keyboard would hide the suggestions", template.isShowKeyboardByDefault());
+    assertEquals(mContext.getString(R.string.downloader_search_field_hint), template.getSearchHint());
+    assertNull("Tab contents have no header", template.getHeaderAction());
 
-    click(row(list, "France"));
-    assertSame("Folders are opened in the tab", viewer, mScreens.getTop());
-    list = content(viewer);
-    assertEquals("A short list has the controls only above it", List.of(CONTROLS, "France"), headers(list));
-    assertEquals("The folder back is titled with the parent", List.of("Maps"), titles(controls(list)));
-    assertEquals(List.of("France_Lyon", "France_Paris"), titles(maps(list)));
-    assertEquals("Download all and delete all", 2, list.getActions().size());
-    assertEquals(1, row(list, "France_Paris").getActions().size());
-    assertTrue(row(list, "France_Lyon").getActions().isEmpty());
-
-    click(controls(list).get(0));
-    assertEquals(ROOT_MAPS, titles(maps(content(viewer))));
-    click(row(content(viewer), "France"));
-    back();
-    assertEquals(ROOT_MAPS, titles(maps(content(viewer))));
-    back();
-    assertNotOnTop(viewer);
+    FakeStorage.nearMe.add("Italy");
+    when(mLocation.getSavedLocation()).thenReturn(new Location("test"));
+    template = searchTab(viewer);
+    assertFalse(template.isLoading());
+    assertEquals("The full catalog is not suggested", List.of("Italy"), titles(rows(template)));
+    click(row(rows(template), "Italy"));
+    assertConfirmation("Italy\n" + size(FakeStorage.MAP_SIZE));
   }
 
   @Test
-  public void repeatedTapsNavigateOnce()
+  public void nearbyMapsAreSuggestedUntilAQueryIsTyped()
   {
+    FakeStorage.nearMe.add("Italy");
+    when(mLocation.getSavedLocation()).thenReturn(new Location("test"));
     final MapsViewerScreen viewer = openViewer();
-    final ListTemplate root = content(viewer);
-    click(row(root, "France"));
-    // The host may deliver the taps on the previous template.
-    click(row(root, "France"));
-    final ListTemplate folder = content(viewer);
-    assertEquals(List.of("France_Lyon", "France_Paris"), titles(maps(folder)));
+    final MapsSearch search = viewer.getSearch();
+    search.onSearchTextChanged("Lyon");
+    assertTrue(searchTab(viewer).isLoading());
+    results(MapSearch.timestamp, new MapSearchListener.Result("France_Lyon", "Lyon"));
+    assertEquals(List.of("France_Lyon"), titles(rows(searchTab(viewer))));
 
-    click(controls(folder).get(0));
-    click(controls(folder).get(0));
-    assertEquals(ROOT_MAPS, titles(maps(content(viewer))));
-    assertSame(viewer, mScreens.getTop());
-
-    click(row(content(viewer), "Italy"));
-    final Screen confirmation = mScreens.getTop();
-    click(row(folder, "France_Lyon"));
-    click(controls(folder).get(0));
-    assertSame("The covered viewer ignores the taps", confirmation, mScreens.getTop());
-    mScreens.pop();
-    assertEquals(ROOT_MAPS, titles(maps(content(viewer))));
+    search.onSearchTextChanged("");
+    assertEquals(List.of("Italy"), titles(rows(searchTab(viewer))));
   }
 
   @Test
   public void worldMapsCannotBeDeleted()
   {
-    final ListTemplate list = content(openViewer());
+    final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Mine);
+    final ListTemplate list = content(viewer);
     assertTrue(row(list, "World").getActions().isEmpty());
-    assertEquals(1, row(list, "Germany").getActions().size());
+    assertEquals("Delete and Update", 2, row(list, "Germany").getActions().size());
   }
 
   @Test
@@ -181,12 +172,64 @@ public class MapsViewerScreenTest
     final MapsViewerScreen viewer = openViewer();
     selectTab(viewer, MapsViewer.Type.Mine);
     final ListTemplate list = content(viewer);
-    assertEquals(List.of("France", "Germany", "World"), titles(maps(list)));
+    assertEquals(List.of("France", "France_Paris", "Germany", "World"), titles(rows(list.getSingleList())));
     assertTrue("Nothing to search", list.getActions().isEmpty());
 
-    click(row(list, "France"));
-    assertEquals(List.of("France_Paris"), titles(maps(page())));
-    assertEquals("Only delete all", 1, page().getActions().size());
+    final Row france = row(list, "France");
+    assertNull("A country row is not a folder link", france.getOnClickDelegate());
+    assertEquals("A country row deletes or downloads all its maps", 2, france.getActions().size());
+  }
+
+  @Test
+  public void myMapsCountryDownloadsItsRemainingMaps()
+  {
+    final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Mine);
+    final Row france = row(content(viewer), "France");
+    assertEquals(R.drawable.ic_delete, actionIcon(france, 0));
+    assertEquals(R.drawable.ic_download, actionIcon(france, 1));
+    click(france.getActions().get(1));
+    assertConfirmation("France_Lyon\n" + size(FakeStorage.MAP_SIZE));
+  }
+
+  @Test
+  public void updateHasPriorityOverDownloadAll()
+  {
+    FakeStorage.add("France_Nice", "France", CountryItem.STATUS_UPDATABLE, true);
+    final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Mine);
+    final Row france = row(content(viewer), "France");
+    assertEquals(2, france.getActions().size());
+    assertEquals(R.drawable.ic_downloader_update, actionIcon(france, 1));
+    click(france.getActions().get(1));
+    assertConfirmation("France_Nice\n" + size(FakeStorage.MAP_SIZE));
+  }
+
+  @Test
+  public void myMapsMapIsUpdatedFromItsRow()
+  {
+    final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Mine);
+    click(row(content(viewer), "Germany").getActions().get(1));
+    assertConfirmation("Germany\n" + size(FakeStorage.MAP_SIZE));
+  }
+
+  @Test
+  public void olderHostsShowOnlyDeleteNextToOtherActions()
+  {
+    mContext.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.LEVEL_7));
+    final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Mine);
+    ListTemplate list = content(viewer);
+    assertEquals(1, row(list, "France").getActions().size());
+    assertEquals(1, row(list, "Germany").getActions().size());
+    click(row(list, "Germany").getActions().get(0));
+    assertEquals(DeleteMapsScreen.MARKER, mScreens.getTop().getMarker());
+    mScreens.pop();
+
+    selectTab(viewer, MapsViewer.Type.Updatable);
+    list = content(viewer);
+    assertEquals("A single Update fits", 1, row(list, "Germany").getActions().size());
   }
 
   @Test
@@ -198,7 +241,7 @@ public class MapsViewerScreenTest
     final MapsViewerScreen viewer = openViewer();
     selectTab(viewer, MapsViewer.Type.Mine);
     final ListTemplate list = content(viewer);
-    assertTrue(list.getSectionedLists().isEmpty());
+    assertTrue(rows(list.getSingleList()).isEmpty());
     assertEquals(mContext.getString(R.string.downloader_no_downloaded_maps_title),
                  text(list.getSingleList().getNoItemsMessage()));
   }
@@ -209,8 +252,12 @@ public class MapsViewerScreenTest
     final MapsViewerScreen viewer = openViewer();
     selectTab(viewer, MapsViewer.Type.Updatable);
     final ListTemplate list = content(viewer);
-    assertEquals(List.of("Germany"), titles(maps(list)));
-    assertTrue("Outdated maps are deleted from other tabs", row(list, "Germany").getActions().isEmpty());
+    assertEquals(List.of("Germany"), titles(rows(list.getSingleList())));
+    final Row germany = row(list, "Germany");
+    assertEquals("Outdated maps are deleted from other tabs", 1, germany.getActions().size());
+    click(germany.getActions().get(0));
+    assertConfirmation("Germany\n" + size(FakeStorage.MAP_SIZE));
+    mScreens.pop();
     assertEquals("Update all", 1, list.getActions().size());
 
     click(list.getActions().get(0));
@@ -218,23 +265,35 @@ public class MapsViewerScreenTest
   }
 
   @Test
-  public void updatesFindOutdatedMapsInFoldersWithOtherStatuses()
+  public void flatListFindsOutdatedMapsWithinCountries()
   {
-    // A folder status shows only its most important map.
+    // A country's summary status may hide an outdated child map.
     FakeStorage.setStatus("France_Lyon", CountryItem.STATUS_PROGRESS, false);
     FakeStorage.add("France_Nice", "France", CountryItem.STATUS_FAILED, true);
     FakeStorage.add("France_Metz", "France", CountryItem.STATUS_FAILED, false);
     final MapsViewerScreen viewer = openViewer();
     selectTab(viewer, MapsViewer.Type.Updatable);
     ListTemplate list = content(viewer);
-    assertEquals(List.of("France", "Germany"), titles(maps(list)));
+    assertEquals("The country bulk row precedes matching map files", List.of("France", "France_Nice", "Germany"),
+                 titles(rows(list.getSingleList())));
 
     click(row(list, "France"));
-    list = page();
-    assertEquals("A failed update keeps the old map, a failed download is not an update", List.of("France_Nice"),
-                 titles(maps(list)));
-    click(list.getActions().get(0));
     assertConfirmation("France_Nice\n" + size(FakeStorage.MAP_SIZE));
+  }
+
+  @Test
+  public void flatListIncludesRegionBulkRows()
+  {
+    FakeStorage.add("France_Region", "France", CountryItem.STATUS_DONE, false);
+    FakeStorage.add("France_Region_Map", "France_Region", CountryItem.STATUS_UPDATABLE, true);
+    final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Updatable);
+    final ListTemplate list = content(viewer);
+    assertEquals(List.of("France", "France_Region", "France_Region_Map", "Germany"),
+                 titles(rows(list.getSingleList())));
+
+    click(row(list, "France_Region"));
+    assertConfirmation("France_Region_Map\n" + size(FakeStorage.MAP_SIZE));
   }
 
   @Test
@@ -249,17 +308,15 @@ public class MapsViewerScreenTest
   }
 
   @Test
-  public void emptiedFolderIsClosed()
+  public void removedMapsDisappearFromTheFlatList()
   {
     final MapsViewerScreen viewer = openViewer();
     selectTab(viewer, MapsViewer.Type.Mine);
-    click(row(content(viewer), "France"));
-    assertEquals(List.of("France_Paris"), titles(maps(content(viewer))));
+    assertEquals(List.of("France", "France_Paris", "Germany", "World"), titles(rows(content(viewer).getSingleList())));
 
     FakeStorage.setStatus("France_Paris", CountryItem.STATUS_DOWNLOADABLE, false);
     final ListTemplate list = content(viewer);
-    assertEquals(List.of("Maps"), headers(list));
-    assertEquals(List.of("Germany", "World"), titles(maps(list)));
+    assertEquals(List.of("Germany", "World"), titles(rows(list.getSingleList())));
   }
 
   @Test
@@ -267,31 +324,36 @@ public class MapsViewerScreenTest
   {
     when(mRouting.isNavigating()).thenReturn(true);
     final MapsViewerScreen viewer = openViewer();
-    ListTemplate list = content(viewer);
-    assertTrue(list.getActions().isEmpty());
-    assertNull(row(list, "Italy").getOnClickDelegate());
-    assertTrue(row(list, "Germany").getActions().isEmpty());
+    FakeStorage.nearMe.add("Italy");
+    when(mLocation.getSavedLocation()).thenReturn(new Location("test"));
+    final List<Row> suggestions = rows(searchTab(viewer));
+    assertEquals(List.of("Italy"), titles(suggestions));
+    assertNull(row(suggestions, "Italy").getOnClickDelegate());
 
-    click(row(list, "France"));
-    list = page();
-    assertTrue(list.getActions().isEmpty());
-    assertNull(row(list, "France_Lyon").getOnClickDelegate());
+    selectTab(viewer, MapsViewer.Type.Mine);
+    final ListTemplate list = content(viewer);
+    assertTrue(row(list, "France").getActions().isEmpty());
+    assertTrue(row(list, "Germany").getActions().isEmpty());
   }
 
   @Test
   public void downloadingMapIsMarked()
   {
     FakeStorage.setStatus("Italy", CountryItem.STATUS_PROGRESS, false);
-    final Row italy = row(content(openViewer()), "Italy");
+    FakeStorage.nearMe.add("Italy");
+    when(mLocation.getSavedLocation()).thenReturn(new Location("test"));
+    final Row italy = row(rows(searchTab(openViewer())), "Italy");
     final List<CarText> texts = italy.getTexts();
-    assertTrue(texts.toString(), text(texts.get(texts.size() - 1)).startsWith("Downloading…"));
+    assertTrue(texts.toString(), text(texts.get(0)).startsWith("Downloading…"));
     assertNull(italy.getOnClickDelegate());
   }
 
   @Test
   public void downloadOpensTheConfirmation()
   {
-    final ListTemplate list = content(openViewer());
+    FakeStorage.nearMe.add("Italy");
+    when(mLocation.getSavedLocation()).thenReturn(new Location("test"));
+    final List<Row> list = rows(searchTab(openViewer()));
     click(row(list, "Italy"));
     final Screen confirmation = assertConfirmation("Italy\n" + size(FakeStorage.MAP_SIZE));
     // A double tap must not open a second confirmation.
@@ -308,55 +370,56 @@ public class MapsViewerScreenTest
   }
 
   @Test
-  public void folderDownloadCountsTheSharedTerrainOnce()
+  public void countryUpdateCountsTheSharedTerrainOnce()
   {
     FakeStorage.add("France_Nice", "France", CountryItem.STATUS_UPDATABLE, true);
-    FakeStorage.terrain.put("France_Lyon", Set.of("N45E004", "N45E005"));
-    FakeStorage.terrain.put("France_Nice", Set.of("N43E007", "N45E005"));
+    FakeStorage.add("France_Metz", "France", CountryItem.STATUS_UPDATABLE, true);
+    FakeStorage.terrain.put("France_Nice", Set.of("N45E004", "N45E005"));
+    FakeStorage.terrain.put("France_Metz", Set.of("N43E007", "N45E005"));
     final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Updatable);
     click(row(content(viewer), "France"));
-    click(page().getActions().get(0));
     assertConfirmation("Maps (2): " + size(2 * FakeStorage.MAP_SIZE + 3 * FakeStorage.TERRAIN_SIZE));
   }
 
   @Test
-  public void folderActionsUseTheCurrentStatuses()
+  public void countryActionsUseTheCurrentStatuses()
   {
-    FakeStorage.add("France_Nice", "France", CountryItem.STATUS_DOWNLOADABLE, false);
+    FakeStorage.add("France_Nice", "France", CountryItem.STATUS_UPDATABLE, true);
     final MapsViewerScreen viewer = openViewer();
-    click(row(content(viewer), "France"));
-    final Screen folder = mScreens.getTop();
-    final ListTemplate list = page();
+    selectTab(viewer, MapsViewer.Type.Updatable);
+    final ListTemplate list = content(viewer);
 
-    FakeStorage.setStatus("France_Lyon", CountryItem.STATUS_DONE, true);
     FakeStorage.setStatus("France_Nice", CountryItem.STATUS_DONE, true);
-    click(list.getActions().get(0));
-    assertSame("Nothing to download anymore", folder, mScreens.getTop());
+    click(row(list, "France"));
+    assertSame("Nothing to update anymore", viewer, mScreens.getTop());
 
-    FakeStorage.setStatus("France_Nice", CountryItem.STATUS_DOWNLOADABLE, false);
-    click(list.getActions().get(0));
+    FakeStorage.setStatus("France_Nice", CountryItem.STATUS_UPDATABLE, true);
+    click(row(list, "France"));
     assertConfirmation("France_Nice\n" + size(FakeStorage.MAP_SIZE));
   }
 
   @Test
   public void confirmationSkipsTheMapsAlreadyDownloading()
   {
-    FakeStorage.add("France_Nice", "France", CountryItem.STATUS_DOWNLOADABLE, false);
+    FakeStorage.add("France_Nice", "France", CountryItem.STATUS_UPDATABLE, true);
     final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Updatable);
     click(row(content(viewer), "France"));
-    click(page().getActions().get(0));
-    final Screen confirmation = assertConfirmation("Maps (2): " + size(2 * FakeStorage.MAP_SIZE));
+    final Screen confirmation = assertConfirmation("France_Nice\n" + size(FakeStorage.MAP_SIZE));
 
-    // The phone started a download meanwhile.
-    FakeStorage.setStatus("France_Lyon", CountryItem.STATUS_PROGRESS, false);
+    // The phone completed the update meanwhile.
+    FakeStorage.setStatus("France_Nice", CountryItem.STATUS_DONE, true);
     click(confirmationActions(confirmation).get(0));
-    assertEquals(List.of("France_Nice"), FakeStorage.downloaded);
+    assertTrue(FakeStorage.updated.isEmpty());
   }
 
   @Test
   public void confirmationDoesNotDownloadWhileNavigating()
   {
-    final ListTemplate list = content(openViewer());
+    FakeStorage.nearMe.add("Italy");
+    when(mLocation.getSavedLocation()).thenReturn(new Location("test"));
+    final List<Row> list = rows(searchTab(openViewer()));
     click(row(list, "Italy"));
     final Screen confirmation = mScreens.getTop();
     when(mRouting.isNavigating()).thenReturn(true);
@@ -366,30 +429,31 @@ public class MapsViewerScreenTest
   }
 
   @Test
-  public void deleteAllDeletesTheDownloadedMapsOfTheFolder()
+  public void deleteAllDeletesDownloadedMapsOfTheCountry()
   {
     FakeStorage.add("France_Nice", "France", CountryItem.STATUS_DONE, true);
     final MapsViewerScreen viewer = openViewer();
-    click(row(content(viewer), "France"));
-    final Screen folder = mScreens.getTop();
-    click(page().getActions().get(1));
+    selectTab(viewer, MapsViewer.Type.Mine);
+    click(row(content(viewer), "France").getActions().get(0));
     final Screen confirmation = mScreens.getTop();
     assertEquals(DeleteMapsScreen.MARKER, confirmation.getMarker());
     final MessageTemplate template = (MessageTemplate) confirmation.onGetTemplate();
-    assertEquals("The folder size counts the shared terrain once",
-                 "France\nMaps (2): " + size(2 * FakeStorage.LOCAL_SIZE), text(template.getMessage()));
+    assertEquals("The country size counts all maps", "France\nMaps (2): " + size(2 * FakeStorage.LOCAL_SIZE),
+                 text(template.getMessage()));
 
     click(template.getActions().get(0));
     assertEquals(List.of("France_Paris", "France_Nice"), FakeStorage.deleted);
     assertEquals("Downloads are cancelled before the deletion", List.of("France_Paris", "France_Nice"),
                  FakeStorage.cancelled);
-    assertSame(folder, mScreens.getTop());
+    assertSame(viewer, mScreens.getTop());
   }
 
   @Test
   public void deleteIsSkippedWhenNavigationStarts()
   {
-    final ListTemplate list = content(openViewer());
+    final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Mine);
+    final ListTemplate list = content(viewer);
     click(row(list, "Germany").getActions().get(0));
     final Screen confirmation = mScreens.getTop();
     when(mRouting.isNavigating()).thenReturn(true);
@@ -402,207 +466,167 @@ public class MapsViewerScreenTest
   public void longListsArePaginated()
   {
     for (int i = 0; i < 10; ++i)
-      FakeStorage.add("Map" + i, "France", CountryItem.STATUS_DOWNLOADABLE, false);
+      FakeStorage.add("Map" + i, FakeStorage.ROOT, CountryItem.STATUS_DONE, true);
     when(mConstraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)).thenReturn(10);
     final MapsViewerScreen viewer = openViewer();
-    click(row(content(viewer), "France"));
-
-    // The parent and next rows above and below the 6 maps.
+    selectTab(viewer, MapsViewer.Type.Mine);
     ListTemplate list = content(viewer);
-    assertEquals(List.of(CONTROLS, "France", CONTROLS), headers(list));
-    assertEquals(List.of("Maps", mNext), titles(controls(list)));
-    assertEquals(List.of("France_Lyon", "France_Paris", "Map0", "Map1", "Map2", "Map3"), titles(maps(list)));
     assertEquals(10, rowCount(list));
-
     final Row next = row(list, mNext);
+    assertEquals(1, titles(rows(list.getSingleList())).stream().filter(mNext::equals).count());
     click(next);
     click(next);
     list = content(viewer);
-    assertEquals("A repeated tap opens one page", List.of("Map4", "Map5", "Map6", "Map7", "Map8", "Map9"),
-                 titles(maps(list)));
-    assertEquals("The last page fits without the next row", List.of("Maps", mBack), titles(controls(list)));
-    assertEquals("Each page has the folder actions", 2, list.getActions().size());
-    assertEquals(10, rowCount(list));
-
+    assertEquals("A stale Next tap advances only one page", 6, rowCount(list));
+    assertFalse(titles(rows(list.getSingleList())).contains(mNext));
+    assertTrue(titles(rows(list.getSingleList())).contains(mBack));
     back();
-    assertEquals(List.of("France_Lyon", "France_Paris", "Map0", "Map1", "Map2", "Map3"), titles(maps(content(viewer))));
-    click(row(content(viewer), mNext));
-    click(row(content(viewer), mBack));
-    assertEquals("Map3", titles(maps(content(viewer))).get(5));
-    // The folder back closes the folder from any page.
-    click(row(content(viewer), mNext));
-    click(controls(content(viewer)).get(0));
-    assertEquals(ROOT_MAPS, titles(maps(content(viewer))));
+    assertEquals("Back returns to the first page", 10, rowCount(content(viewer)));
   }
 
   @Test
-  public void controlsFitTheShortestList()
+  public void shortListsDoNotShowPaginationControls()
   {
-    for (int i = 0; i < 10; ++i)
-      FakeStorage.add("Map" + i, "France", CountryItem.STATUS_DOWNLOADABLE, false);
-    when(mConstraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)).thenReturn(6);
     final MapsViewerScreen viewer = openViewer();
-    click(row(content(viewer), "France"));
-
-    final List<String> shown = new ArrayList<>();
-    ListTemplate list = content(viewer);
-    assertEquals("The controls are not repeated", List.of(CONTROLS, "France"), headers(list));
-    while (true)
-    {
-      assertTrue(String.valueOf(rowCount(list)), rowCount(list) <= 6);
-      shown.addAll(titles(maps(list)));
-      if (!titles(controls(list)).contains(mNext))
-        break;
-      click(row(list, mNext));
-      list = content(viewer);
-    }
-    assertEquals(List.of("Maps", mBack), titles(controls(list)));
-    assertEquals(List.of("France_Lyon", "France_Paris", "Map0", "Map1", "Map2", "Map3", "Map4", "Map5", "Map6", "Map7",
-                         "Map8", "Map9"),
-                 shown);
+    selectTab(viewer, MapsViewer.Type.Mine);
+    final ListTemplate list = content(viewer);
+    assertFalse(titles(rows(list.getSingleList())).contains(mNext));
+    assertFalse(titles(rows(list.getSingleList())).contains(mBack));
   }
 
   @Test
-  public void pagesHaveAtMost100Rows()
+  public void pagesFitIntoBinderTransaction() throws BundlerException
   {
     for (int i = 100; i < 250; ++i)
-      FakeStorage.add("Map" + i, "France", CountryItem.STATUS_DOWNLOADABLE, false);
+      FakeStorage.add("Map" + i, FakeStorage.ROOT, CountryItem.STATUS_UPDATABLE, true);
     when(mConstraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)).thenReturn(1000);
     final MapsViewerScreen viewer = openViewer();
-    click(row(content(viewer), "France"));
+    selectTab(viewer, MapsViewer.Type.Mine);
     final ListTemplate list = content(viewer);
-    assertEquals(100, rowCount(list));
-    assertEquals(List.of("Maps", mNext), titles(controls(list)));
+    assertEquals(30, rowCount(list));
+    assertTrue(titles(rows(list.getSingleList())).contains(mNext));
+    assertEquals(2, row(list, "Map100").getActions().size());
+
+    final Parcel parcel = Parcel.obtain();
+    parcel.writeBundle(Bundler.toBundle(list));
+    final int size = parcel.dataSize();
+    parcel.recycle();
+    assertTrue("Binder transactions are limited to 1 MB, got " + size, size < 512 * 1024);
   }
 
   @Test
-  public void nearMeMapsAreListedFirst()
+  public void nearMeSuggestsOnlyMapsToDownload()
   {
     FakeStorage.nearMe.addAll(List.of("Italy", "Germany"));
     when(mLocation.getSavedLocation()).thenReturn(new Location("test"));
     final MapsViewerScreen viewer = openViewer();
-    final ListTemplate list = content(viewer);
-    assertEquals(List.of("Near me", "Maps"), headers(list));
-    assertEquals("Downloaded maps are not near me", List.of("Italy"), titles(list.getSectionedLists().get(0)));
-    assertEquals(ROOT_MAPS, titles(list.getSectionedLists().get(1)));
-
-    click(row(list, "France"));
-    assertEquals("Only the top folder has maps near me", List.of(CONTROLS, "France"), headers(content(viewer)));
-    back();
+    final List<Row> suggestions = rows(searchTab(viewer));
+    assertEquals("Downloaded maps are not near me", List.of("Italy"), titles(suggestions));
+    assertFalse(row(suggestions, "Italy").isBrowsable());
     selectTab(viewer, MapsViewer.Type.Mine);
-    assertEquals(List.of("Maps"), headers(content(viewer)));
-    selectTab(viewer, MapsViewer.Type.All);
+    assertEquals(List.of("France", "France_Paris", "Germany", "World"), titles(rows(content(viewer).getSingleList())));
+    selectTab(viewer, MapsViewer.Type.Search);
 
-    click(row(content(viewer), "Italy"));
+    click(row(rows(searchTab(viewer)), "Italy"));
     assertConfirmation("Italy\n" + size(FakeStorage.MAP_SIZE));
   }
 
   @Test
-  public void nearMeMapsArePaginated()
+  public void nearMeDoesNotIncludeTheCatalog()
   {
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 20; ++i)
       FakeStorage.add("Map" + i, FakeStorage.ROOT, CountryItem.STATUS_DOWNLOADABLE, false);
     FakeStorage.nearMe.add("Italy");
     when(mLocation.getSavedLocation()).thenReturn(new Location("test"));
-    when(mConstraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)).thenReturn(6);
-    final MapsViewerScreen viewer = openViewer();
-    ListTemplate list = content(viewer);
-    assertEquals(List.of(CONTROLS, "Near me", "Maps"), headers(list));
-    assertEquals(List.of(mNext), titles(controls(list)));
-    assertEquals(List.of("Italy"), titles(list.getSectionedLists().get(1)));
-    assertEquals(List.of("France", "Germany", "Italy", "Map0"), titles(maps(list)));
-
-    click(row(list, mNext));
-    list = content(viewer);
-    assertEquals(List.of(CONTROLS, "Maps"), headers(list));
-    assertEquals(List.of(mBack), titles(controls(list)));
-    assertEquals(List.of("Map1", "Map2", "Map3", "World"), titles(maps(list)));
+    assertEquals(List.of("Italy"), titles(rows(searchTab(openViewer()))));
   }
 
   @Test
   public void searchFindsMaps()
   {
     final MapsViewerScreen viewer = openViewer();
-    final MapsSearchScreen search = openSearch(viewer);
-    SearchTemplate template = search(search);
-    assertTrue(template.isShowKeyboardByDefault());
-    assertNull(template.getItemList());
-    assertEquals(mContext.getString(R.string.downloader_search_field_hint), template.getSearchHint());
-    final ListTemplate root = content(viewer);
-    click(root.getActions().get(0));
-    assertSame("A double tap must not open a second search", search, mScreens.getTop());
+    final MapsSearch search = viewer.getSearch();
+    SearchTemplate template;
 
     search.onSearchTextChanged("Lyo");
     final long stale = MapSearch.timestamp;
     search.onSearchTextChanged("Lyon");
     assertEquals(List.of("Lyo", "Lyon"), MapSearch.queries);
-    assertTrue(search(search).isLoading());
+    assertTrue(searchTab(viewer).isLoading());
     results(stale, new MapSearchListener.Result("Italy", "Italy"));
-    assertTrue("Stale results are ignored", search(search).isLoading());
+    assertTrue("Stale results are ignored", searchTab(viewer).isLoading());
 
     results(MapSearch.timestamp, new MapSearchListener.Result("France_Lyon", "Lyon"),
             new MapSearchListener.Result("France_Paris", "Paris"),
             new MapSearchListener.Result("France_Lyon", "Sainte-Foy-lès-Lyon"),
             new MapSearchListener.Result("France", "France"));
-    template = search(search);
+    template = searchTab(viewer);
     assertFalse(template.isShowKeyboardByDefault());
     final List<Row> rows = rows(template);
     assertEquals("Each map is shown once", List.of("France_Lyon", "France_Paris", "France"), titles(rows));
     assertEquals("The best found place", "Lyon", text(rows.get(0).getTexts().get(0)));
-    assertEquals("Search rows have no actions", List.of(), rows.get(1).getActions());
-    assertNull("Downloaded maps are deleted from their folders", rows.get(1).getOnClickDelegate());
+    assertEquals("A downloaded map can be deleted from search", 1, rows.get(1).getActions().size());
+    assertNull("A downloaded map is not downloadable", rows.get(1).getOnClickDelegate());
 
     click(rows.get(0));
     assertEquals(DownloadMapsScreen.MARKER, mScreens.getTop().getMarker());
     mScreens.pop();
 
-    final Row france = rows(search(search)).get(2);
+    final Row france = rows(searchTab(viewer)).get(2);
+    assertEquals("A partly downloaded country can be deleted or downloaded", 2, france.getActions().size());
+    click(france.getActions().get(1));
+    assertConfirmation("France_Lyon\n" + size(FakeStorage.MAP_SIZE));
+    mScreens.pop();
     click(france);
-    assertSame("The found folder is opened in the viewer", viewer, mScreens.getTop());
-    assertEquals(List.of("France_Lyon", "France_Paris"), titles(maps(content(viewer))));
-    click(france);
-    assertEquals(List.of(CONTROLS, "France"), headers(content(viewer)));
-    back();
-    assertEquals(ROOT_MAPS, titles(maps(content(viewer))));
+    assertConfirmation("France_Lyon\n" + size(FakeStorage.MAP_SIZE));
+    mScreens.pop();
+    assertSame("The search stays below the bulk-action confirmation", viewer, mScreens.getTop());
   }
 
   @Test
   public void searchUpdatesTheStatusesOfFoundMaps()
   {
-    final MapsSearchScreen search = openSearch(openViewer());
+    final MapsViewerScreen viewer = openViewer();
+    final MapsSearch search = viewer.getSearch();
     search.onSearchSubmitted("Italy");
     results(MapSearch.timestamp, new MapSearchListener.Result("Italy", "Italy"));
     FakeStorage.setStatus("Italy", CountryItem.STATUS_PROGRESS, false);
-    final Row italy = rows(search(search)).get(0);
+    final Row italy = rows(searchTab(viewer)).get(0);
     assertTrue(text(italy.getTexts().get(0)).startsWith("Downloading…"));
     assertNull(italy.getOnClickDelegate());
 
     search.onSearchTextChanged("Nowhere");
     results(MapSearch.timestamp);
-    assertEquals(mContext.getString(R.string.search_not_found), text(search(search).getItemList().getNoItemsMessage()));
+    assertEquals(mContext.getString(R.string.search_not_found),
+                 text(searchTab(viewer).getItemList().getNoItemsMessage()));
 
     search.onSearchTextChanged("");
-    assertNull(search(search).getItemList());
+    assertNull(searchTab(viewer).getItemList());
   }
 
   @Test
   public void searchDoesNotShowTheResultsOfAClearedQuery()
   {
-    final MapsSearchScreen search = openSearch(openViewer());
+    final MapsViewerScreen viewer = openViewer();
+    final MapsSearch search = viewer.getSearch();
     search.onSearchTextChanged("Italy");
     results(MapSearch.timestamp, new MapSearchListener.Result("Italy", "Italy"));
     search.onSearchTextChanged("");
     search.onSearchTextChanged("Germany");
-    assertTrue(search(search).isLoading());
+    assertTrue(searchTab(viewer).isLoading());
   }
 
   @Test
   public void backTabNavigatesBack()
   {
+    for (int i = 0; i < 10; ++i)
+      FakeStorage.add("Map" + i, FakeStorage.ROOT, CountryItem.STATUS_DONE, true);
+    when(mConstraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)).thenReturn(10);
     final MapsViewerScreen viewer = openViewer();
-    click(row(content(viewer), "France"));
+    selectTab(viewer, MapsViewer.Type.Mine);
+    click(row(content(viewer), mNext));
     viewer.onTabSelected("back");
-    assertEquals(ROOT_MAPS, titles(maps(content(viewer))));
+    assertFalse(titles(rows(content(viewer).getSingleList())).contains(mBack));
     viewer.onTabSelected("back");
     assertNotOnTop(viewer);
     // A repeated tap must not close the screen below.
@@ -611,14 +635,20 @@ public class MapsViewerScreenTest
   }
 
   @Test
-  public void tabsKeepTheirFolders()
+  public void tabsKeepTheirPages()
   {
+    for (int i = 0; i < 10; ++i)
+      FakeStorage.add("Map" + i, FakeStorage.ROOT, CountryItem.STATUS_DONE, true);
+    when(mConstraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)).thenReturn(6);
     final MapsViewerScreen viewer = openViewer();
-    click(row(content(viewer), "France"));
     selectTab(viewer, MapsViewer.Type.Mine);
-    assertEquals(List.of("France", "Germany", "World"), titles(maps(content(viewer))));
-    back();
-    assertNotOnTop(viewer);
+    click(row(content(viewer), mNext));
+    assertTrue(rowCount(content(viewer)) <= 6);
+    assertTrue(titles(rows(content(viewer).getSingleList())).contains(mBack));
+    selectTab(viewer, MapsViewer.Type.Updatable);
+    assertFalse(titles(rows(content(viewer).getSingleList())).contains(mBack));
+    selectTab(viewer, MapsViewer.Type.Mine);
+    assertTrue(titles(rows(content(viewer).getSingleList())).contains(mBack));
   }
 
   @Test
@@ -628,7 +658,7 @@ public class MapsViewerScreenTest
     TabTemplate template = (TabTemplate) viewer.onGetTemplate();
     assertEquals(4, template.getTabs().size());
     assertEquals(Action.APP_ICON, template.getHeaderAction());
-    assertEquals(MapsViewer.Type.All.contentId, template.getActiveTabContentId());
+    assertEquals(MapsViewer.Type.Search.contentId, template.getActiveTabContentId());
 
     selectTab(viewer, MapsViewer.Type.Mine);
     template = (TabTemplate) viewer.onGetTemplate();
@@ -640,17 +670,21 @@ public class MapsViewerScreenTest
   {
     final MapsViewerScreen viewer = openViewer();
     assertEquals(1, subscribers());
-    click(row(content(viewer), "France"));
-    assertEquals("Opening a folder keeps one subscription", 1, subscribers());
-    click(row(content(viewer), "France_Lyon"));
+    FakeStorage.nearMe.add("Italy");
+    when(mLocation.getSavedLocation()).thenReturn(new Location("test"));
+    click(row(rows(searchTab(viewer)), "Italy"));
     assertNotSame(viewer, mScreens.getTop());
     assertEquals("The covered viewer is refreshed when it is shown again", 0, subscribers());
     mScreens.pop();
     assertEquals(1, subscribers());
     back();
-    back();
     assertNotOnTop(viewer);
     assertEquals(0, subscribers());
+  }
+
+  private static int actionIcon(@NonNull Row row, int index)
+  {
+    return Objects.requireNonNull(row.getActions().get(index).getIcon()).getIcon().getResId();
   }
 
   @NonNull
@@ -659,13 +693,6 @@ public class MapsViewerScreenTest
     final MapsViewerScreen viewer = new MapsViewerScreen(mContext, mOrganicMaps);
     mScreens.push(viewer);
     return viewer;
-  }
-
-  @NonNull
-  private MapsSearchScreen openSearch(@NonNull MapsViewerScreen viewer)
-  {
-    click(content(viewer).getActions().get(0));
-    return (MapsSearchScreen) mScreens.getTop();
   }
 
   @NonNull
@@ -706,9 +733,9 @@ public class MapsViewerScreenTest
   }
 
   @NonNull
-  private static SearchTemplate search(@NonNull MapsSearchScreen search)
+  private static SearchTemplate searchTab(@NonNull MapsViewerScreen viewer)
   {
-    return (SearchTemplate) search.onGetTemplate();
+    return (SearchTemplate) ((TabTemplate) viewer.onGetTemplate()).getTabContents().getTemplate();
   }
 
   @NonNull
@@ -740,11 +767,6 @@ public class MapsViewerScreenTest
     mContext.getOnBackPressedDispatcher().onBackPressed();
   }
 
-  private static void idle()
-  {
-    shadowOf(Looper.getMainLooper()).idle();
-  }
-
   private void assertNotOnTop(@NonNull Screen screen)
   {
     assertSame(mRoot, mScreens.getTop());
@@ -762,78 +784,24 @@ public class MapsViewerScreenTest
     return (ListTemplate) ((TabTemplate) viewer.onGetTemplate()).getTabContents().getTemplate();
   }
 
-  /** The list of the top screen. */
-  @NonNull
-  private ListTemplate page()
-  {
-    final Screen top = mScreens.getTop();
-    if (top instanceof MapsViewerScreen viewer)
-      return content(viewer);
-    return (ListTemplate) top.onGetTemplate();
-  }
-
-  /** The rows of the folder maps, below the maps near me. */
-  @NonNull
-  private static List<Row> maps(@NonNull ListTemplate list)
-  {
-    if (list.getSingleList() != null)
-      return rows(list.getSingleList());
-    final List<SectionedItemList> sections = list.getSectionedLists();
-    for (int i = sections.size() - 1; i >= 0; --i)
-    {
-      if (!CONTROLS.equals(text(sections.get(i).getHeader())))
-        return rows(sections.get(i).getItemList());
-    }
-    throw new AssertionError("No maps");
-  }
-
-  /** The controls above the maps. */
-  @NonNull
-  private static List<Row> controls(@NonNull ListTemplate list)
-  {
-    final SectionedItemList first = list.getSectionedLists().get(0);
-    assertEquals(CONTROLS, text(first.getHeader()));
-    return rows(first.getItemList());
-  }
-
   private static int rowCount(@NonNull ListTemplate list)
   {
-    int count = 0;
-    for (final SectionedItemList section : list.getSectionedLists())
-      count += section.getItemList().getItems().size();
-    return count;
-  }
-
-  @NonNull
-  private static List<String> headers(@NonNull ListTemplate list)
-  {
-    final List<String> headers = new ArrayList<>();
-    for (final SectionedItemList section : list.getSectionedLists())
-      headers.add(text(section.getHeader()));
-    return headers;
-  }
-
-  @NonNull
-  private static List<String> titles(@NonNull SectionedItemList section)
-  {
-    return titles(rows(section.getItemList()));
+    return listRows(list).size();
   }
 
   @NonNull
   private static Row row(@NonNull ListTemplate list, @NonNull String title)
   {
-    final List<ItemList> lists = new ArrayList<>();
-    if (list.getSingleList() != null)
-      lists.add(list.getSingleList());
-    for (final SectionedItemList section : list.getSectionedLists())
-      lists.add(section.getItemList());
-    for (final ItemList items : lists)
+    return row(listRows(list), title);
+  }
+
+  @NonNull
+  private static Row row(@NonNull List<Row> rows, @NonNull String title)
+  {
+    for (final Row row : rows)
     {
-      for (final Row row : rows(items))
-      {
-        if (title.equals(text(row.getTitle())))
-          return row;
-      }
+      if (title.equals(text(row.getTitle())))
+        return row;
     }
     throw new AssertionError("No row " + title);
   }

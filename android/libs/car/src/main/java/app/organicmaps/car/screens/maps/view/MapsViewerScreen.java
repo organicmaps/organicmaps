@@ -2,6 +2,7 @@ package app.organicmaps.car.screens.maps.view;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.CarIcon;
@@ -17,7 +18,10 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 
-/** The maps tabs, each keeps its folder and page. Back returns to the previous page or folder of the tab. */
+/**
+ * The maps tabs: Search finds the maps, the others list them and keep their page. Back returns to the previous
+ * page of the active tab.
+ */
 public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallback
 {
   // TabTemplate allows only the app icon in the header, so the back navigation is a tab.
@@ -26,7 +30,9 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
   @NonNull
   private final Map<MapsViewer.Type, MapsViewer> mViewers = new EnumMap<>(MapsViewer.Type.class);
   @NonNull
-  private MapsViewer.Type mActiveType = MapsViewer.Type.All;
+  private final MapsSearch mSearch;
+  @NonNull
+  private MapsViewer.Type mActiveType = MapsViewer.Type.Search;
 
   public MapsViewerScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext)
   {
@@ -34,6 +40,7 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
     final int maxRows = MapsViewer.getMaxRows(carContext);
     for (final MapsViewer.Type type : MapsViewer.Type.values())
       mViewers.put(type, new MapsViewer(this, organicMapsContext, type, maxRows));
+    mSearch = new MapsSearch(this, Objects.requireNonNull(mViewers.get(MapsViewer.Type.Search)), maxRows);
     MapsStatusObserver.observe(this);
 
     carContext.getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -66,7 +73,9 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
               .build());
     }
     builder.setActiveTabContentId(mActiveType.contentId);
-    builder.setTabContents(new TabContents.Builder(getActiveViewer().buildTemplate()).build());
+    final Template contents =
+        mActiveType == MapsViewer.Type.Search ? mSearch.buildTemplate() : getActiveViewer().buildTemplate();
+    builder.setTabContents(new TabContents.Builder(contents).build());
     return builder.build();
   }
 
@@ -94,6 +103,13 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
   {
     if (!getActiveViewer().navigateBack())
       finish();
+  }
+
+  @NonNull
+  @VisibleForTesting
+  MapsSearch getSearch()
+  {
+    return mSearch;
   }
 
   @NonNull

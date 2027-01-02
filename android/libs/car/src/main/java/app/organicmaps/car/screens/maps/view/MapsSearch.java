@@ -3,15 +3,12 @@ package app.organicmaps.car.screens.maps.view;
 import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.car.app.CarContext;
-import androidx.car.app.model.Action;
+import androidx.car.app.Screen;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.SearchTemplate;
-import androidx.car.app.model.Template;
+import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
-import app.organicmaps.sdk.OrganicMaps;
-import app.organicmaps.sdk.car.screens.BaseScreen;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.search.MapSearchListener;
@@ -21,9 +18,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Finds maps by the names of places in them, like the search of the phone downloader. */
-final class MapsSearchScreen extends BaseScreen implements SearchTemplate.SearchCallback, MapSearchListener
+/**
+ * The Search tab: suggests the nearby maps and finds maps by the names of places in them, like the search of the
+ * phone downloader.
+ */
+final class MapsSearch implements SearchTemplate.SearchCallback, MapSearchListener, DefaultLifecycleObserver
 {
+  @NonNull
+  private final Screen mScreen;
   @NonNull
   private final MapsViewer mViewer;
   private final int mMaxResults;
@@ -34,52 +36,60 @@ final class MapsSearchScreen extends BaseScreen implements SearchTemplate.Search
   @Nullable
   private List<Result> mResults;
 
-  /** @param viewer opens the found folders. */
-  MapsSearchScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext, @NonNull MapsViewer viewer,
-                   int maxResults)
+  /**
+   * @param screen shows the tab and subscribes to the search results while it exists.
+   * @param viewer creates the Search rows and handles their actions.
+   */
+  MapsSearch(@NonNull Screen screen, @NonNull MapsViewer viewer, int maxResults)
   {
-    super(carContext, organicMapsContext);
+    mScreen = screen;
     mViewer = viewer;
     mMaxResults = maxResults;
-    MapsStatusObserver.observe(this);
+    screen.getLifecycle().addObserver(this);
   }
 
   @Override
   public void onCreate(@NonNull LifecycleOwner owner)
   {
-    super.onCreate(owner);
     SearchEngine.INSTANCE.addMapListener(this);
   }
 
   @Override
   public void onDestroy(@NonNull LifecycleOwner owner)
   {
-    super.onDestroy(owner);
     SearchEngine.INSTANCE.removeMapListener(this);
   }
 
+  /** Tab contents ignore the header, so the template has none. */
   @NonNull
-  @Override
-  protected Template onGetTemplateImpl()
+  SearchTemplate buildTemplate()
   {
+    // The keyboard would hide the suggestions whenever the tab is opened.
     final SearchTemplate.Builder builder =
         new SearchTemplate.Builder(this)
-            .setHeaderAction(Action.BACK)
-            .setSearchHint(getCarContext().getString(R.string.downloader_search_field_hint))
+            .setSearchHint(mScreen.getCarContext().getString(R.string.downloader_search_field_hint))
             .setInitialSearchText(mQuery)
-            .setShowKeyboardByDefault(mQuery.isEmpty());
+            .setShowKeyboardByDefault(false);
+    final boolean isNavigating = RoutingController.get().isNavigating();
     if (mQuery.isEmpty())
-      return builder.build();
+    {
+      final List<CountryItem> nearMe = mViewer.loadNearMe();
+      if (nearMe.isEmpty())
+        return builder.build();
+      final ItemList.Builder list = new ItemList.Builder();
+      for (final CountryItem item : nearMe.subList(0, Math.min(nearMe.size(), mMaxResults)))
+        list.addItem(mViewer.createSearchRow(item, null, isNavigating));
+      return builder.setItemList(list.build()).build();
+    }
     if (mResults == null)
       return builder.setLoading(true).build();
 
-    final boolean isNavigating = RoutingController.get().isNavigating();
     final ItemList.Builder list =
-        new ItemList.Builder().setNoItemsMessage(getCarContext().getString(R.string.search_not_found));
+        new ItemList.Builder().setNoItemsMessage(mScreen.getCarContext().getString(R.string.search_not_found));
     for (final Result result : mResults.subList(0, Math.min(mResults.size(), mMaxResults)))
     {
       final CountryItem item = CountryItem.fill(result.countryId());
-      list.addItem(mViewer.createSearchRow(this, item, getDetails(item, result.matchedString()), isNavigating));
+      list.addItem(mViewer.createSearchRow(item, getDetails(item, result.matchedString()), isNavigating));
     }
     return builder.setItemList(list.build()).build();
   }
@@ -95,18 +105,18 @@ final class MapsSearchScreen extends BaseScreen implements SearchTemplate.Search
     mResults = null;
     if (mQuery.isEmpty())
     {
-      invalidate();
+      mScreen.invalidate();
       return;
     }
     // The results update the template: car hosts may close the keyboard on every template update.
-    SearchEngine.searchMaps(getCarContext(), mQuery, mTimestamp);
+    SearchEngine.searchMaps(mScreen.getCarContext(), mQuery, mTimestamp);
   }
 
   @Override
   public void onSearchSubmitted(@NonNull String searchText)
   {
     onSearchTextChanged(searchText);
-    invalidate();
+    mScreen.invalidate();
   }
 
   @Override
@@ -122,7 +132,7 @@ final class MapsSearchScreen extends BaseScreen implements SearchTemplate.Search
       if (countryIds.add(result.countryId()))
         mResults.add(result);
     }
-    invalidate();
+    mScreen.invalidate();
   }
 
   /** The found place and the country tell apart the maps with similar names. */

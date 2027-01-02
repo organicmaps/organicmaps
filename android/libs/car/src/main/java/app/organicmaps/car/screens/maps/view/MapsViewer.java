@@ -16,7 +16,7 @@ import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.ListTemplate;
 import androidx.car.app.model.Row;
-import androidx.car.app.model.SectionedItemList;
+import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.core.graphics.drawable.IconCompat;
 import app.organicmaps.car.R;
 import app.organicmaps.car.screens.maps.DeleteMapsScreen;
@@ -29,18 +29,17 @@ import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.StringUtils;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 
-/** Browses the maps tree of one {@link Type} as a paginated list with folder navigation. */
+/** Shows a flat list of downloaded or updatable maps, and the rows of the Search tab. */
 final class MapsViewer
 {
   enum Type
   {
-    All("all_maps", R.string.all_maps, R.drawable.ic_downloader_maps, 0),
+    Search("search", R.string.search, R.drawable.ic_search, 0),
     Mine("my_maps", R.string.my_maps, R.drawable.ic_address, R.string.downloader_no_downloaded_maps_title),
     Updatable("updatable_maps", R.string.updatable_maps, R.drawable.ic_downloader_update, R.string.up_to_date);
 
@@ -62,29 +61,8 @@ final class MapsViewer
     }
   }
 
-  private static final class Folder
-  {
-    @NonNull
-    final String id;
-    @NonNull
-    final String name;
-    int startIndex = 0;
-    @NonNull
-    final ArrayDeque<Integer> previousStarts = new ArrayDeque<>();
-
-    Folder(@NonNull String id, @NonNull String name)
-    {
-      this.id = id;
-      this.name = name;
-    }
-  }
-
-  // Hosts may allow huge lists, which are slow to build and to scroll.
-  private static final int MAX_ROWS = 100;
-  // The parent folder, previous page and next page rows.
-  private static final int MAX_CONTROLS = 3;
-  // The controls are repeated below a page only if it keeps this many maps.
-  private static final int MIN_PAGE_SIZE_WITH_REPEATED_CONTROLS = 4;
+  // A row with two actions takes ~13 KB when sent to the host: 100 rows exceed the 1 MB binder limit.
+  private static final int MAX_ROWS = 30;
 
   @NonNull
   private final Screen mScreen;
@@ -93,8 +71,9 @@ final class MapsViewer
   @NonNull
   private final Type mType;
   private final int mMaxRows;
+  private int mStartIndex;
   @NonNull
-  private final ArrayDeque<Folder> mFolders = new ArrayDeque<>();
+  private final ArrayDeque<Integer> mPreviousStarts = new ArrayDeque<>();
 
   /** @param screen shows the lists and handles their actions while it is on top. */
   MapsViewer(@NonNull Screen screen, @NonNull OrganicMaps organicMapsContext, @NonNull Type type, int maxRows)
@@ -103,8 +82,6 @@ final class MapsViewer
     mOrganicMapsContext = organicMapsContext;
     mType = type;
     mMaxRows = maxRows;
-    mFolders.push(
-        new Folder(CountryItem.getRootId(), screen.getCarContext().getString(R.string.downloader_status_maps)));
   }
 
   static int getMaxRows(@NonNull CarContext carContext)
@@ -113,243 +90,241 @@ final class MapsViewer
     return Math.min(MAX_ROWS, constraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST));
   }
 
+  /** Builds the My Maps and Updates tabs, the Search tab is built by {@link MapsSearch}. */
   @NonNull
   ListTemplate buildTemplate()
   {
-    List<CountryItem> items = loadItems(mFolders.getFirst().id);
-    // The last map of a folder may have been deleted or updated elsewhere.
-    while (items.isEmpty() && mFolders.size() > 1)
+    final List<CountryItem> items = loadItems();
+    while (mStartIndex >= items.size() && !mPreviousStarts.isEmpty())
+      mStartIndex = mPreviousStarts.pop();
+
+    final ItemList.Builder list = new ItemList.Builder();
+    final boolean isNavigating = RoutingController.get().isNavigating();
+    final int startIndex = mStartIndex;
+    final int backRows = mStartIndex > 0 ? 1 : 0;
+    int mapRows = mMaxRows - backRows;
+    final boolean hasNext = items.size() - mStartIndex > mapRows;
+    if (hasNext)
+      --mapRows;
+    final int endIndex = Math.min(items.size(), mStartIndex + mapRows);
+
+    if (mStartIndex > 0)
     {
-      mFolders.pop();
-      items = loadItems(mFolders.getFirst().id);
+      list.addItem(createControlRow(mScreen.getCarContext().getString(R.string.back), R.drawable.ic_arrow_up, () -> {
+        if (isShown(startIndex))
+          navigateBack();
+      }));
     }
+    if (hasNext)
+    {
+      list.addItem(
+          createControlRow(mScreen.getCarContext().getString(R.string.next_button), R.drawable.ic_arrow_down, () -> {
+            if (!isShown(startIndex))
+              return;
+            mPreviousStarts.push(mStartIndex);
+            mStartIndex = endIndex;
+            mScreen.invalidate();
+          }));
+    }
+    for (final CountryItem item : items.subList(mStartIndex, endIndex))
+      list.addItem(createRow(item, isNavigating, startIndex));
 
     final ListTemplate.Builder builder = new ListTemplate.Builder();
-    if (items.isEmpty())
-    {
-      final ItemList.Builder emptyList = new ItemList.Builder();
-      if (mType.emptyMessage != 0)
-        emptyList.setNoItemsMessage(mScreen.getCarContext().getString(mType.emptyMessage));
-      return builder.setSingleList(emptyList.build()).build();
-    }
-
-    final Folder folder = mFolders.getFirst();
-    while (folder.startIndex >= items.size() && !folder.previousStarts.isEmpty())
-      folder.startIndex = folder.previousStarts.pop();
-
-    final boolean isNavigating = RoutingController.get().isNavigating();
-    final boolean hasBack = mFolders.size() > 1;
-    final boolean hasPrev = folder.startIndex > 0;
-    final int fixedControls = (hasBack ? 1 : 0) + (hasPrev ? 1 : 0);
-    final boolean isPaginated = hasPrev || items.size() > mMaxRows - fixedControls;
-    // The controls of a paginated list are repeated below it when the page stays long enough.
-    final int copies = isPaginated && mMaxRows >= 2 * MAX_CONTROLS + MIN_PAGE_SIZE_WITH_REPEATED_CONTROLS ? 2 : 1;
-    final int available = mMaxRows - copies * fixedControls;
-    final boolean hasNext = isPaginated && items.size() - folder.startIndex > available;
-    // Hosts allow at least 6 rows, so a page always keeps some maps.
-    final int endIndex = hasNext ? folder.startIndex + Math.max(1, available - copies) : items.size();
-
-    final SectionedItemList controls =
-        hasBack || isPaginated ? createControls(folder, hasBack, hasPrev, hasNext, endIndex) : null;
-    if (controls != null)
-      builder.addSectionedList(controls);
-    addMapSections(builder, folder, items.subList(folder.startIndex, endIndex), isNavigating);
-    if (controls != null && copies == 2)
-      builder.addSectionedList(controls);
-
+    if (items.isEmpty() && mType.emptyMessage != 0)
+      builder.setSingleList(
+          new ItemList.Builder().setNoItemsMessage(mScreen.getCarContext().getString(mType.emptyMessage)).build());
+    else
+      builder.setSingleList(list.build());
     if (!isNavigating)
-      addFabs(builder, folder.id);
+      addActions(builder);
     return builder.build();
   }
 
-  /** @return {@code false} when already at the first page of the top folder. */
+  /** @return {@code false} when already at the first page. */
   boolean navigateBack()
   {
-    final Folder folder = mFolders.getFirst();
-    if (!folder.previousStarts.isEmpty())
-      folder.startIndex = folder.previousStarts.pop();
-    else if (mFolders.size() > 1)
-      mFolders.pop();
-    else
+    if (mPreviousStarts.isEmpty())
       return false;
+    mStartIndex = mPreviousStarts.pop();
     mScreen.invalidate();
     return true;
   }
 
   /**
-   * Search rows can't have actions, the downloaded maps are deleted from their folders.
-   * @param search opens the found maps, a found folder is opened in the viewer and closes the search.
+   * Search rows are flat too: a country or region row offers bulk actions, never another folder.
+   * @param details replaces the map description, {@code null} keeps it.
    */
   @NonNull
-  Row createSearchRow(@NonNull Screen search, @NonNull CountryItem item, @Nullable String details, boolean isNavigating)
+  Row createSearchRow(@NonNull CountryItem item, @Nullable String details, boolean isNavigating)
   {
-    return createRowBuilder(search, item, details, isNavigating, () -> {
-             if (!isOnTop(search))
-               return;
-             openFolder(item);
-             search.finish();
-           }).build();
+    return createRow(item, isNavigating, -1, details);
   }
 
+  /** @return the not downloaded maps around the last known location. */
   @NonNull
-  private List<CountryItem> loadItems(@NonNull String root)
+  List<CountryItem> loadNearMe()
   {
+    final Location location = mOrganicMapsContext.getLocationHelper().getSavedLocation();
+    if (location == null)
+      return new ArrayList<>();
     final List<CountryItem> items = new ArrayList<>();
-    // Maps near the current location that are not downloaded yet are listed first, like in the phone downloader.
-    final Location location = mType == Type.All && CountryItem.isRoot(root)
-                                ? mOrganicMapsContext.getLocationHelper().getSavedLocation()
-                                : null;
-    final boolean hasLocation = location != null;
-    MapManager.nativeListItems(root, hasLocation ? location.getLatitude() : 0,
-                               hasLocation ? location.getLongitude() : 0, hasLocation, mType != Type.All, items);
-    // A folder status reflects its most important map, an outdated map may hide behind a downloading one.
-    if (mType == Type.Updatable)
-      items.removeIf(item -> !hasLeaves(item, true, MapsViewer::isUpdatable));
+    MapManager.nativeListItems(CountryItem.getRootId(), location.getLatitude(), location.getLongitude(),
+                               true /* hasLocation */, false /* myMapsMode */, items);
+    items.removeIf(item -> item.category != CountryItem.CATEGORY_NEAR_ME);
     items.sort(CountryItem::compareTo);
     return items;
   }
 
-  /** Splits the page into the near me maps and the maps of the folder. */
-  private void addMapSections(@NonNull ListTemplate.Builder builder, @NonNull Folder folder,
-                              @NonNull List<CountryItem> page, boolean isNavigating)
+  @NonNull
+  private List<CountryItem> loadItems()
   {
-    final ItemList.Builder nearMe = new ItemList.Builder();
-    final ItemList.Builder maps = new ItemList.Builder();
-    boolean hasNearMe = false;
-    boolean hasMaps = false;
-    for (final CountryItem item : page)
+    final List<CountryItem> topLevel = new ArrayList<>();
+    MapManager.nativeListItems(CountryItem.getRootId(), 0, 0, false /* hasLocation */, true /* myMapsMode */, topLevel);
+    topLevel.sort(CountryItem::compareTo);
+
+    final List<CountryItem> flatItems = new ArrayList<>();
+    for (final CountryItem item : topLevel)
+      appendMatchingItems(item, flatItems);
+    return flatItems;
+  }
+
+  /** Adds a bulk-action row followed by every matching map file below it. */
+  private void appendMatchingItems(@NonNull CountryItem item, @NonNull List<CountryItem> result)
+  {
+    if (MapManager.isLeaf(item.id))
     {
-      if (item.category == CountryItem.CATEGORY_NEAR_ME)
-      {
-        nearMe.addItem(createRow(folder, item, isNavigating));
-        hasNearMe = true;
-      }
-      else
-      {
-        maps.addItem(createRow(folder, item, isNavigating));
-        hasMaps = true;
-      }
+      if (mType != Type.Updatable || isUpdatable(item))
+        result.add(item);
+      return;
     }
-    if (hasNearMe)
-      builder.addSectionedList(SectionedItemList.create(
-          nearMe.build(), mScreen.getCarContext().getString(R.string.downloader_near_me_subtitle)));
-    if (hasMaps)
-      builder.addSectionedList(SectionedItemList.create(maps.build(), folder.name));
+
+    final List<CountryItem> children = new ArrayList<>();
+    MapManager.nativeListItems(item.id, 0, 0, false /* hasLocation */, true /* myMapsMode */, children);
+    children.sort(CountryItem::compareTo);
+    final int start = result.size();
+    for (final CountryItem child : children)
+      appendMatchingItems(child, result);
+    if (result.size() > start)
+      result.add(start, item);
   }
 
   @NonNull
-  private SectionedItemList createControls(@NonNull Folder folder, boolean hasBack, boolean hasPrev, boolean hasNext,
-                                           int endIndex)
+  private Row createRow(@NonNull CountryItem item, boolean isNavigating, int startIndex)
+  {
+    return createRow(item, isNavigating, startIndex, null);
+  }
+
+  @NonNull
+  private Row createRow(@NonNull CountryItem item, boolean isNavigating, int startIndex,
+                        @Nullable String overriddenDetails)
   {
     final CarContext context = mScreen.getCarContext();
-    final int startIndex = folder.startIndex;
-    final ItemList.Builder builder = new ItemList.Builder();
-    // The folder back is titled with the parent name to differ from the previous page.
-    if (hasBack)
-      builder.addItem(createControlRow(getParentFolder().name, CarIcon.BACK, () -> {
-        if (isShown(folder, startIndex))
-        {
-          mFolders.pop();
-          mScreen.invalidate();
-        }
-      }));
-    if (hasPrev)
-      builder.addItem(createControlRow(context.getString(R.string.back), getIcon(R.drawable.ic_arrow_up), () -> {
-        if (isShown(folder, startIndex))
-          navigateBack();
-      }));
-    if (hasNext)
-      builder.addItem(
-          createControlRow(context.getString(R.string.next_button), getIcon(R.drawable.ic_arrow_down), () -> {
-            if (!isShown(folder, startIndex))
-              return;
-            folder.previousStarts.push(startIndex);
-            folder.startIndex = endIndex;
-            mScreen.invalidate();
-          }));
-    return SectionedItemList.create(builder.build(), context.getString(R.string.controls));
-  }
-
-  @NonNull
-  private Folder getParentFolder()
-  {
-    final Iterator<Folder> folders = mFolders.iterator();
-    folders.next();
-    return folders.next();
-  }
-
-  @NonNull
-  private static Row createControlRow(@NonNull String title, @NonNull CarIcon icon, @NonNull Runnable onClick)
-  {
-    return new Row.Builder().setTitle(title).setImage(icon).setOnClickListener(onClick::run).build();
-  }
-
-  @NonNull
-  private Row createRow(@NonNull Folder folder, @NonNull CountryItem item, boolean isNavigating)
-  {
-    final int startIndex = folder.startIndex;
-    final Row.Builder builder =
-        createRowBuilder(mScreen, item, item.isExpandable() ? null : item.description, isNavigating, () -> {
-          if (isShown(folder, startIndex))
-            openFolder(item);
-        });
-    // A group with a single map is not present itself.
-    if (!isNavigating && !item.isExpandable() && mType != Type.Updatable
-        && hasLeaves(item, true, MapsViewer::isDeletable))
-      builder.addAction(createAction(R.drawable.ic_delete, CarColor.RED, () -> delete(item.id)));
-    return builder.build();
-  }
-
-  /** @param owner shows the row and handles its actions. */
-  @NonNull
-  private Row.Builder createRowBuilder(@NonNull Screen owner, @NonNull CountryItem item, @Nullable String details,
-                                       boolean isNavigating, @NonNull Runnable openFolder)
-  {
-    final CarContext context = mScreen.getCarContext();
+    final boolean isGroup = !MapManager.isLeaf(item.id);
+    final String details = overriddenDetails != null ? overriddenDetails
+                         : isGroup                   ? getGroupDetails(item)
+                                                     : item.description;
     final Row.Builder builder = new Row.Builder().setTitle(item.name).setImage(getIcon(selectIcon(item)));
     if (!TextUtils.isEmpty(details))
       builder.addText(details);
-    if (item.isExpandable())
+
+    if (isGroup && !isNavigating)
     {
-      builder.addText(context.getString(R.string.downloader_status_maps) + ": "
-                      + context.getString(R.string.downloader_of, item.childCount, item.totalChildCount));
-      builder.setBrowsable(true);
-      builder.setOnClickListener(openFolder::run);
-      return builder;
+      final boolean hasDownloadableMaps =
+          mType == Type.Search && hasLeaves(item.id, false, it -> DownloaderHelpers.isDownloadable(it.status));
+      final boolean hasUpdatableMaps = canUpdate(item);
+      if (hasDownloadableMaps || hasUpdatableMaps)
+      {
+        builder.setOnClickListener(() -> {
+          if (isActionAllowed(startIndex))
+          {
+            if (hasDownloadableMaps)
+              download(item.id, false, it -> DownloaderHelpers.isDownloadable(it.status));
+            else
+              download(item.id, true, MapsViewer::isUpdatable);
+          }
+        });
+      }
+    }
+    else
+    {
+      final boolean isUpdatable = isUpdatable(item);
+      final String size = StringUtils.getFileSizeString(context, item.getDisplaySize(mType != Type.Search));
+      builder.addText(DownloaderHelpers.isInProgress(item.status) ? context.getString(R.string.downloading) + " " + size
+                                                                  : size);
+      final boolean isDownloadable = mType == Type.Search && DownloaderHelpers.isDownloadable(item.status);
+      if (!isNavigating && (isDownloadable || isUpdatable))
+      {
+        builder.setOnClickListener(() -> {
+          if (!isActionAllowed(startIndex))
+            return;
+          if (isDownloadable)
+            download(item.id, false, it -> DownloaderHelpers.isDownloadable(it.status));
+          else
+            download(item.id, true, MapsViewer::isUpdatable);
+        });
+      }
     }
 
-    final String size = StringUtils.getFileSizeString(context, item.getDisplaySize(mType != Type.All));
-    builder.addText(DownloaderHelpers.isInProgress(item.status) ? context.getString(R.string.downloading) + " " + size
-                                                                : size);
-    if (!isNavigating && DownloaderHelpers.isDownloadable(item.status))
-      builder.setOnClickListener(
-          () -> download(owner, item.id, false, it -> DownloaderHelpers.isDownloadable(it.status)));
-    return builder;
+    if (!isNavigating)
+      addRowActions(builder, item, isGroup, startIndex);
+    return builder.build();
   }
 
-  private void addFabs(@NonNull ListTemplate.Builder builder, @NonNull String folderId)
+  /** Delete comes first, then Update or, with nothing to update, Download all. */
+  private void addRowActions(@NonNull Row.Builder builder, @NonNull CountryItem item, boolean isGroup, int startIndex)
   {
-    if (mType == Type.Updatable)
+    final boolean canDelete = mType != Type.Updatable && hasLeaves(item.id, true, MapsViewer::isDeletable);
+    if (canDelete)
     {
-      if (hasLeaves(folderId, true, MapsViewer::isUpdatable))
-        builder.addAction(createAction(R.drawable.ic_downloader_update, CarColor.BLUE,
-                                       () -> download(mScreen, folderId, true, MapsViewer::isUpdatable)));
-      return;
+      builder.addAction(createAction(R.drawable.ic_delete, CarColor.RED, () -> {
+        if (isActionAllowed(startIndex))
+          delete(item.id);
+      }));
+      // Hosts allow a second row action since Car API 8.
+      if (mScreen.getCarContext().getCarAppApiLevel() < CarAppApiLevels.LEVEL_8)
+        return;
     }
 
-    // Bulk actions on the whole world are too destructive or too large.
-    if (CountryItem.isRoot(folderId))
+    if (canUpdate(item))
     {
-      if (mType == Type.All)
-        builder.addAction(createAction(R.drawable.ic_search, CarColor.BLUE, this::openSearch));
-      return;
+      builder.addAction(createAction(R.drawable.ic_downloader_update, CarColor.BLUE, () -> {
+        if (isActionAllowed(startIndex))
+          download(item.id, true, MapsViewer::isUpdatable);
+      }));
     }
-    if (mType == Type.All && hasLeaves(folderId, false, it -> DownloaderHelpers.isDownloadable(it.status)))
-      builder.addAction(
-          createAction(R.drawable.ic_download, CarColor.BLUE,
-                       () -> download(mScreen, folderId, false, it -> DownloaderHelpers.isDownloadable(it.status))));
-    if (hasLeaves(folderId, true, MapsViewer::isDeletable))
-      builder.addAction(createAction(R.drawable.ic_delete, CarColor.RED, () -> delete(folderId)));
+    else if (isGroup && mType != Type.Updatable
+             && hasLeaves(item.id, false, it -> DownloaderHelpers.isDownloadable(it.status)))
+    {
+      builder.addAction(createAction(R.drawable.ic_download, CarColor.BLUE, () -> {
+        if (isActionAllowed(startIndex))
+          download(item.id, false, it -> DownloaderHelpers.isDownloadable(it.status));
+      }));
+    }
+  }
+
+  @NonNull
+  private String getGroupDetails(@NonNull CountryItem item)
+  {
+    return mScreen.getCarContext().getString(R.string.downloader_status_maps) + ": "
+  + mScreen.getCarContext().getString(R.string.downloader_of, item.childCount, item.totalChildCount);
+  }
+
+  private boolean canUpdate(@NonNull CountryItem item)
+  {
+    return hasLeaves(item.id, true, MapsViewer::isUpdatable);
+  }
+
+  @NonNull
+  private Row createControlRow(@NonNull String title, @DrawableRes int icon, @NonNull Runnable onClick)
+  {
+    return new Row.Builder().setTitle(title).setImage(getIcon(icon)).setOnClickListener(onClick::run).build();
+  }
+
+  private void addActions(@NonNull ListTemplate.Builder builder)
+  {
+    if (mType == Type.Updatable && hasLeaves(CountryItem.getRootId(), true, MapsViewer::isUpdatable))
+      builder.addAction(createAction(R.drawable.ic_downloader_update, CarColor.BLUE,
+                                     () -> download(CountryItem.getRootId(), true, MapsViewer::isUpdatable)));
   }
 
   private static boolean hasLeaves(@NonNull CountryItem item, boolean myMapsMode,
@@ -406,7 +381,7 @@ final class MapsViewer
     }
   }
 
-  /** A failed update keeps the old map, a failed new download is retried from all maps. */
+  /** A failed update keeps the old map, a failed new download is retried from Search. */
   @VisibleForTesting
   static boolean isUpdatable(@NonNull CountryItem item)
   {
@@ -422,7 +397,7 @@ final class MapsViewer
   @VisibleForTesting
   static int selectIcon(@NonNull CountryItem item)
   {
-    if (item.isExpandable())
+    if (item.totalChildCount > 1)
       return item.status == CountryItem.STATUS_DONE ? R.drawable.ic_downloader_folder_done
                                                     : R.drawable.ic_downloader_folder;
     return switch (item.status)
@@ -434,7 +409,6 @@ final class MapsViewer
     };
   }
 
-  @NonNull
   private Action createAction(@DrawableRes int icon, @NonNull CarColor color, @NonNull Runnable onClick)
   {
     return new Action.Builder()
@@ -450,48 +424,38 @@ final class MapsViewer
     return new CarIcon.Builder(IconCompat.createWithResource(mScreen.getCarContext(), icon)).build();
   }
 
-  /** Repeated taps reach the rows of the previous template, only the first one pushes a screen. */
+  /** @param startIndex the page of the row, negative for the Search rows. */
+  private boolean isActionAllowed(int startIndex)
+  {
+    return isOnTop(mScreen) && (startIndex < 0 || isShown(startIndex));
+  }
+
+  private boolean isShown(int startIndex)
+  {
+    return isOnTop(mScreen) && mStartIndex == startIndex;
+  }
+
   private static boolean isOnTop(@NonNull Screen screen)
   {
     return screen.getScreenManager().getTop() == screen;
   }
 
-  /** The controls and rows of the previous template must not navigate from another folder or page. */
-  private boolean isShown(@NonNull Folder folder, int startIndex)
-  {
-    return isOnTop(mScreen) && mFolders.getFirst() == folder && folder.startIndex == startIndex;
-  }
-
-  private void openFolder(@NonNull CountryItem item)
-  {
-    mFolders.push(new Folder(item.id, item.name));
-    mScreen.invalidate();
-  }
-
-  private void openSearch()
-  {
-    if (isOnTop(mScreen))
-      mScreen.getScreenManager().push(
-          new MapsSearchScreen(mScreen.getCarContext(), mOrganicMapsContext, this, mMaxRows));
-  }
-
   /** The maps are selected on tap, the statuses may have changed since the rows were built. */
-  private void download(@NonNull Screen owner, @NonNull String root, boolean myMapsMode,
-                        @NonNull Predicate<CountryItem> filter)
+  private void download(@NonNull String root, boolean myMapsMode, @NonNull Predicate<CountryItem> filter)
   {
-    if (!isOnTop(owner))
+    if (!isOnTop(mScreen))
       return;
     final String[] maps =
         RoutingController.get().isNavigating() ? new String[0] : collectLeaves(root, myMapsMode, filter);
     if (maps.length == 0)
     {
-      owner.invalidate();
+      mScreen.invalidate();
       return;
     }
-    owner.getScreenManager().push(new DownloadMapsScreenBuilder(owner.getCarContext(), mOrganicMapsContext)
-                                      .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.Viewer)
-                                      .setMissingMaps(maps)
-                                      .build());
+    mScreen.getScreenManager().push(new DownloadMapsScreenBuilder(mScreen.getCarContext(), mOrganicMapsContext)
+                                        .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.Viewer)
+                                        .setMissingMaps(maps)
+                                        .build());
   }
 
   private void delete(@NonNull String root)
