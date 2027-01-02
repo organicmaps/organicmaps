@@ -423,6 +423,8 @@ public class Framework
   public static native boolean nativeGetAutoZoomEnabled();
   public static native void nativeSetAutoZoomEnabled(boolean enabled);
 
+  public static native void nativeSetPredictiveDrivingViewEnabled(boolean enabled);
+
   public static native void nativeSetTransitSchemeEnabled(boolean enabled);
   public static native void nativeSaveSettingSchemeEnabled(boolean enabled);
   public static native boolean nativeIsTransitSchemeEnabled();

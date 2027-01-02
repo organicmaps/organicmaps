@@ -64,6 +64,11 @@
       android:key="@string/pref_auto_night_in_navigation"
       android:title="@string/pref_auto_night_in_navigation_title" />
     <SwitchPreferenceCompat
+      android:key="@string/pref_predictive_driving_view"
+      android:title="@string/pref_predictive_driving_view_title"
+      android:summary="@string/pref_predictive_driving_view_summary"
+      android:defaultValue="false" />
+    <SwitchPreferenceCompat
       android:key="@string/pref_3d"
       android:title="@string/pref_map_3d_title" />
     <SwitchPreferenceCompat

@@ -197,6 +197,7 @@ public:
   {
     m_routeRecommendCallback = recommendCallback;
   }
+  void SetPredictiveDrivingViewEnabled(bool enabled);
   // Platform commands report the track builds they start. A map tap starts one inside the core, so it notifies here.
   void SetTrackEntryTapListener(TrackEntryTapCallback const & callback) { m_trackEntryTapCallback = callback; }
   // Track navigation requires a current position and completes any approach build before following.
@@ -442,6 +443,8 @@ private:
 
   BookmarkManager * m_bmManager = nullptr;
   extrapolation::Extrapolator m_extrapolator;
+  bool m_predictiveDrivingViewEnabled = false;
+  void UpdatePredictiveDrivingView();
 
   struct FollowSession
   {

@@ -46,6 +46,7 @@ public:
     STATIC,
     ROUTING,
     SPEED_CAM,
+    SPEED_LIMIT_SIGN,
     ROAD_WARNING,
     TRANSIT,
     TRACK_INFO,

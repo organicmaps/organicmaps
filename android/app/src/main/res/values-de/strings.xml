@@ -197,6 +197,8 @@
     <string name="pref_zoom_title">Plus- und Minusknöpfe auf der Karte</string>
     <string name="pref_zoom_summary">Auf der Karte anzeigen</string>
     <string name="pref_auto_night_in_navigation_title">Nacht-Stil beim Navigieren im Dunkeln</string>
+    <string name="pref_predictive_driving_view_title">Tempolimit-Änderungen auf der Route anzeigen</string>
+    <string name="pref_predictive_driving_view_summary">Schilder bei Wechsel von Geschwindigkeitsbegrenzungen auf der Route anzeigen</string>
     <!-- Settings «Map» category: «Night style» title -->
     <string name="pref_map_style_title">Nachtmodus</string>
     <!-- Generic «Off» string -->

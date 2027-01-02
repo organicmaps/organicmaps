@@ -44,6 +44,11 @@ float constexpr kSpeedCameraOutlineWidth = 2.0f;
 int constexpr kMinSpeedCameraZoom = 13;
 int constexpr kMinSpeedCameraTitleZoom = 13;
 
+// Speed Limit Sign on Route
+df::ColorConstant constexpr kSpeedLimitMarkText = "TrafficUnknown";
+df::ColorConstant constexpr kSpeedLimitMarkBg = "RouteMarkInterOutline";
+df::ColorConstant constexpr kSpeedLimitMarkOutline = "SpeedCameraMarkBg";
+
 // Travel time balloon for each route in the preview.
 float constexpr kRouteAltMarkTextSize = 10.0f;
 float constexpr kRouteAltMarkTextMargin = 6.0f;
@@ -687,6 +692,68 @@ int SpeedCameraMark::GetMinTitleZoom() const
 }
 
 dp::Anchor SpeedCameraMark::GetAnchor() const
+{
+  return dp::Center;
+}
+
+SpeedLimitSignMark::SpeedLimitSignMark(m2::PointD const & ptOrg) : UserMark(ptOrg, Type::SPEED_LIMIT_SIGN)
+{
+  auto const vs = static_cast<float>(df::VisualParams::Instance().GetVisualScale());
+
+  m_titleDecl.m_primaryTextFont.m_color = df::GetColorConstant(kSpeedLimitMarkText);
+  m_titleDecl.m_primaryTextFont.m_size = kSpeedCameraMarkTextSize;
+  m_titleDecl.m_anchor = dp::Center;
+
+  df::ColoredSymbolViewParams params;
+  params.m_color = df::GetColorConstant(kSpeedLimitMarkBg);
+  params.m_anchor = dp::Center;
+  params.m_shape = df::ColoredSymbolViewParams::Shape::Circle;
+  params.m_radiusInPixels = 12.0f * vs;
+  params.m_sizeInPixels = m2::PointF(24.0f, 24.0f) * vs;
+  params.m_outlineColor = df::GetColorConstant(kSpeedLimitMarkOutline);
+  params.m_outlineWidth = kSpeedCameraOutlineWidth * vs;
+  m_textBg.m_zoomInfo[kMinSpeedCameraTitleZoom] = params;
+  m_textBg.m_addTextSize = true;
+}
+
+void SpeedLimitSignMark::SetTitle(std::string const & title)
+{
+  SetDirty();
+  m_titleDecl.m_primaryText = title;
+}
+
+std::string const & SpeedLimitSignMark::GetTitle() const
+{
+  return m_titleDecl.m_primaryText;
+}
+
+drape_ptr<df::UserPointMark::TitlesInfo> SpeedLimitSignMark::GetTitleDecl() const
+{
+  if (m_titleDecl.m_primaryText.empty())
+    return nullptr;
+  auto titleInfo = make_unique_dp<TitlesInfo>();
+  titleInfo->push_back(m_titleDecl);
+  return titleInfo;
+}
+
+drape_ptr<df::UserPointMark::ColoredSymbolZoomInfo> SpeedLimitSignMark::GetColoredSymbols() const
+{
+  if (m_titleDecl.m_primaryText.empty())
+    return nullptr;
+  return make_unique_dp<ColoredSymbolZoomInfo>(m_textBg);
+}
+
+int SpeedLimitSignMark::GetMinZoom() const
+{
+  return kMinSpeedCameraZoom;
+}
+
+int SpeedLimitSignMark::GetMinTitleZoom() const
+{
+  return kMinSpeedCameraTitleZoom;
+}
+
+dp::Anchor SpeedLimitSignMark::GetAnchor() const
 {
   return dp::Center;
 }

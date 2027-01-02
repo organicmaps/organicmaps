@@ -6850,6 +6850,16 @@ vi = Chế độ ban đêm khi điều hướng trong điều kiện thiếu sá
 zh-Hans = 黑暗中导航时的夜间风格
 zh-Hant = 在黑暗中導航時的夜間風格
 
+[pref_predictive_driving_view_title]
+tags = android-app
+en = Show speed limit changes on the route
+de = Tempolimit-Änderungen auf der Route anzeigen
+
+[pref_predictive_driving_view_summary]
+tags = android-app
+en = Display speed limit signs along the route when speed limits change
+de = Schilder bei Wechsel von Geschwindigkeitsbegrenzungen auf der Route anzeigen
+
 [pref_map_style_title]
 comment = Settings «Map» category: «Night style» title
 tags = android-app,android-libs-car,qt

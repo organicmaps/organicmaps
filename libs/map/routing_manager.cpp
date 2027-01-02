@@ -2,6 +2,7 @@
 
 #include "map/road_warning_spans.hpp"
 #include "map/routing_mark.hpp"
+#include "map/speed_limit_signs.hpp"
 #include "map/track.hpp"
 
 #include "routing/absent_regions_finder.hpp"
@@ -46,6 +47,7 @@
 #include <glaze/json.hpp>
 
 #include <algorithm>
+#include <ctime>
 #include <map>
 #include <utility>
 
@@ -434,6 +436,53 @@ void RoutingManager::SetBookmarkManager(BookmarkManager * bmManager)
   m_bmManager = bmManager;
 }
 
+void RoutingManager::SetPredictiveDrivingViewEnabled(bool enabled)
+{
+  if (m_predictiveDrivingViewEnabled == enabled)
+    return;
+
+  m_predictiveDrivingViewEnabled = enabled;
+  if (enabled && IsRoutingActive() && IsRouteBuilt())
+  {
+    UpdatePredictiveDrivingView();
+  }
+  else if (!enabled)
+  {
+    GetPlatform().RunTask(Platform::Thread::Gui, [this]()
+    {
+      auto es = m_bmManager->GetEditSession();
+      es.ClearGroup(UserMark::Type::SPEED_LIMIT_SIGN);
+    });
+  }
+}
+
+void RoutingManager::UpdatePredictiveDrivingView()
+{
+  if (!m_predictiveDrivingViewEnabled)
+    return;
+
+  auto route = m_routingSession.GetRoute();
+  if (!route || route->GetRouteSegments().empty())
+    return;
+
+  auto const changes = speed_limit_signs::CollectSpeedLimitChanges(route->GetRouteSegments(), std::time(nullptr),
+                                                                   measurement_utils::GetMeasurementUnits());
+  if (changes.empty())
+    return;
+
+  GetPlatform().RunTask(Platform::Thread::Gui, [this, changes = std::move(changes)]()
+  {
+    auto editSession = m_bmManager->GetEditSession();
+    editSession.ClearGroup(UserMark::Type::SPEED_LIMIT_SIGN);
+
+    for (auto const & change : changes)
+    {
+      auto mark = editSession.CreateUserMark<SpeedLimitSignMark>(change.m_point);
+      mark->SetTitle(change.m_title);
+    }
+  });
+}
+
 void RoutingManager::SetTransitManager(TransitReadManager * transitManager)
 {
   m_transitReadManager = transitManager;
@@ -618,6 +667,7 @@ void RoutingManager::RemoveRoute(bool deactivateFollowing)
       auto es = m_bmManager->GetEditSession();
       es.ClearGroup(UserMark::Type::TRANSIT);
       es.ClearGroup(UserMark::Type::SPEED_CAM);
+      es.ClearGroup(UserMark::Type::SPEED_LIMIT_SIGN);
       es.ClearGroup(UserMark::Type::ROAD_WARNING);
       es.ClearGroup(UserMark::Type::ROUTE_ALT);
     }
@@ -847,6 +897,8 @@ bool RoutingManager::InsertRoute(RoutesResult const & result)
 
   if (!roadWarnings.empty())
     CreateRoadWarningMarks(std::move(roadWarnings));
+
+  UpdatePredictiveDrivingView();
 
   return hasDrivingOptionsWarning;
 }
