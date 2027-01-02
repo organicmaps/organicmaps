@@ -21,11 +21,11 @@ public final class FakeStorage
 {
   public static final String ROOT = "Countries";
   /** Bytes of a map file. */
-  public static final long MAP_SIZE = 10;
+  public static final long MAP_SIZE = 10L * 1024 * 1024;
   /** Bytes of a terrain block, neighbouring maps share them. */
-  public static final long TERRAIN_SIZE = 5;
+  public static final long TERRAIN_SIZE = 5L * 1024 * 1024;
   /** Bytes of a downloaded map with its terrain. */
-  public static final long LOCAL_SIZE = 100;
+  public static final long LOCAL_SIZE = 100L * 1024 * 1024;
 
   private static final class Node
   {
@@ -46,6 +46,7 @@ public final class FakeStorage
   public static final Map<String, Set<String>> terrain = new HashMap<>();
   /** Maps with the latest version, while their status may still be outdated because of terrain. */
   public static final Set<String> latest = new HashSet<>();
+  public static final Set<String> edited = new HashSet<>();
   /** Maps around any location. */
   public static final List<String> nearMe = new ArrayList<>();
   public static final List<String> downloaded = new ArrayList<>();
@@ -68,6 +69,7 @@ public final class FakeStorage
     sNodes.clear();
     terrain.clear();
     latest.clear();
+    edited.clear();
     nearMe.clear();
     downloaded.clear();
     updated.clear();
@@ -88,6 +90,14 @@ public final class FakeStorage
     final Node node = sNodes.get(id);
     node.status = status;
     node.present = present;
+  }
+
+  public static void setEdited(@NonNull String id, boolean hasChanges)
+  {
+    if (hasChanges)
+      edited.add(id);
+    else
+      edited.remove(id);
   }
 
   /** Sends a status change of a map to the subscribers. */
@@ -230,7 +240,13 @@ public final class FakeStorage
   @Implementation
   protected static boolean nativeHasUnsavedEditorChanges(String id)
   {
-    return false;
+    return edited.contains(id);
+  }
+
+  @Implementation
+  protected static String nativeGetName(String id)
+  {
+    return id;
   }
 
   @Implementation

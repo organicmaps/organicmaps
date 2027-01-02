@@ -97,8 +97,12 @@ public class SettingsScreenTest
     assertTrue(titles.toString(), titles.size() <= 6);
     assertEquals(mContext.getString(R.string.help), titles.get(titles.size() - 1));
 
-    click(mContext.getString(R.string.map));
-    assertTrue(mScreens.getTop() instanceof MapSettingsScreen);
+    final Row mapRow = row(mContext.getString(R.string.map));
+    click(mapRow);
+    final Screen mapSettings = mScreens.getTop();
+    assertTrue(mapSettings instanceof MapSettingsScreen);
+    click(mapRow);
+    assertSame("A stale Map tap does not push a second settings screen", mapSettings, mScreens.getTop());
   }
 
   @Test

@@ -125,6 +125,13 @@ public abstract class DownloadMapsScreen extends BaseScreen
       finish();
       return;
     }
+    if (!sameSelection(mMissingMaps, maps) || getDownloadSize(mMissingMaps) != getDownloadSize(maps))
+    {
+      mMissingMaps.clear();
+      mMissingMaps.addAll(maps);
+      invalidate();
+      return;
+    }
     getScreenManager().pushForResult(
         new DownloaderScreen(getCarContext(), getOrganicMapsContext(), maps, mIsCancelActionDisabled,
                              shouldDownloadTerrain(), this::canDownload),
@@ -132,6 +139,18 @@ public abstract class DownloadMapsScreen extends BaseScreen
           setResult(result);
           finish();
         });
+  }
+
+  private static boolean sameSelection(@NonNull List<CountryItem> expected, @NonNull List<CountryItem> actual)
+  {
+    if (expected.size() != actual.size())
+      return false;
+    for (int i = 0; i < expected.size(); ++i)
+    {
+      if (!expected.get(i).id.equals(actual.get(i).id))
+        return false;
+    }
+    return true;
   }
 
   protected long getDownloadSize(@NonNull final List<CountryItem> countries)

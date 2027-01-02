@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 /** Shows a flat list of downloaded or updatable maps, and the rows of the Search tab. */
@@ -110,21 +111,22 @@ final class MapsViewer
 
     if (mStartIndex > 0)
     {
-      list.addItem(createControlRow(mScreen.getCarContext().getString(R.string.back), R.drawable.ic_arrow_up, () -> {
-        if (isShown(startIndex))
-          navigateBack();
-      }));
+      list.addItem(
+          createControlRow(mScreen.getCarContext().getString(R.string.back), R.drawable.ic_downloader_previous, () -> {
+            if (isShown(startIndex))
+              navigateBack();
+          }));
     }
     if (hasNext)
     {
-      list.addItem(
-          createControlRow(mScreen.getCarContext().getString(R.string.next_button), R.drawable.ic_arrow_down, () -> {
-            if (!isShown(startIndex))
-              return;
-            mPreviousStarts.push(mStartIndex);
-            mStartIndex = endIndex;
-            mScreen.invalidate();
-          }));
+      list.addItem(createControlRow(mScreen.getCarContext().getString(R.string.next_button),
+                                    R.drawable.ic_downloader_next, () -> {
+                                      if (!isShown(startIndex))
+                                        return;
+                                      mPreviousStarts.push(mStartIndex);
+                                      mStartIndex = endIndex;
+                                      mScreen.invalidate();
+                                    }));
     }
     for (final CountryItem item : items.subList(mStartIndex, endIndex))
       list.addItem(createRow(item, isNavigating, startIndex));
@@ -136,7 +138,7 @@ final class MapsViewer
     else
       builder.setSingleList(list.build());
     if (!isNavigating)
-      addActions(builder);
+      addActions(builder, startIndex);
     return builder.build();
   }
 
@@ -150,14 +152,20 @@ final class MapsViewer
     return true;
   }
 
+  int getStartIndex()
+  {
+    return mStartIndex;
+  }
+
   /**
    * Search rows are flat too: a country or region row offers bulk actions, never another folder.
    * @param details replaces the map description, {@code null} keeps it.
    */
   @NonNull
-  Row createSearchRow(@NonNull CountryItem item, @Nullable String details, boolean isNavigating)
+  Row createSearchRow(@NonNull CountryItem item, @Nullable String details, boolean isNavigating,
+                      @NonNull BooleanSupplier isCurrent)
   {
-    return createRow(item, isNavigating, -1, details);
+    return createRow(item, isNavigating, -1, details, isCurrent);
   }
 
   /** @return the not downloaded maps around the last known location. */
@@ -218,6 +226,13 @@ final class MapsViewer
   private Row createRow(@NonNull CountryItem item, boolean isNavigating, int startIndex,
                         @Nullable String overriddenDetails)
   {
+    return createRow(item, isNavigating, startIndex, overriddenDetails, () -> true);
+  }
+
+  @NonNull
+  private Row createRow(@NonNull CountryItem item, boolean isNavigating, int startIndex,
+                        @Nullable String overriddenDetails, @NonNull BooleanSupplier isCurrent)
+  {
     final CarContext context = mScreen.getCarContext();
     final boolean isGroup = !MapManager.isLeaf(item.id);
     final String details = overriddenDetails != null ? overriddenDetails
@@ -235,7 +250,7 @@ final class MapsViewer
       if (hasDownloadableMaps || hasUpdatableMaps)
       {
         builder.setOnClickListener(() -> {
-          if (isActionAllowed(startIndex))
+          if (isActionAllowed(startIndex, isCurrent))
           {
             if (hasDownloadableMaps)
               download(item.id, false, it -> DownloaderHelpers.isDownloadable(it.status));
@@ -255,7 +270,7 @@ final class MapsViewer
       if (!isNavigating && (isDownloadable || isUpdatable))
       {
         builder.setOnClickListener(() -> {
-          if (!isActionAllowed(startIndex))
+          if (!isActionAllowed(startIndex, isCurrent))
             return;
           if (isDownloadable)
             download(item.id, false, it -> DownloaderHelpers.isDownloadable(it.status));
@@ -277,7 +292,7 @@ final class MapsViewer
     if (canDelete)
     {
       builder.addAction(createAction(R.drawable.ic_delete, CarColor.RED, () -> {
-        if (isActionAllowed(startIndex))
+        if (isActionAllowed(startIndex, () -> true))
           delete(item.id);
       }));
       // Hosts allow a second row action since Car API 8.
@@ -288,7 +303,7 @@ final class MapsViewer
     if (canUpdate(item))
     {
       builder.addAction(createAction(R.drawable.ic_downloader_update, CarColor.BLUE, () -> {
-        if (isActionAllowed(startIndex))
+        if (isActionAllowed(startIndex, () -> true))
           download(item.id, true, MapsViewer::isUpdatable);
       }));
     }
@@ -296,7 +311,7 @@ final class MapsViewer
              && hasLeaves(item.id, false, it -> DownloaderHelpers.isDownloadable(it.status)))
     {
       builder.addAction(createAction(R.drawable.ic_download, CarColor.BLUE, () -> {
-        if (isActionAllowed(startIndex))
+        if (isActionAllowed(startIndex, () -> true))
           download(item.id, false, it -> DownloaderHelpers.isDownloadable(it.status));
       }));
     }
@@ -320,11 +335,13 @@ final class MapsViewer
     return new Row.Builder().setTitle(title).setImage(getIcon(icon)).setOnClickListener(onClick::run).build();
   }
 
-  private void addActions(@NonNull ListTemplate.Builder builder)
+  private void addActions(@NonNull ListTemplate.Builder builder, int startIndex)
   {
     if (mType == Type.Updatable && hasLeaves(CountryItem.getRootId(), true, MapsViewer::isUpdatable))
-      builder.addAction(createAction(R.drawable.ic_downloader_update, CarColor.BLUE,
-                                     () -> download(CountryItem.getRootId(), true, MapsViewer::isUpdatable)));
+      builder.addAction(createAction(R.drawable.ic_downloader_update, CarColor.BLUE, () -> {
+        if (isActionAllowed(startIndex, () -> true))
+          download(CountryItem.getRootId(), true, MapsViewer::isUpdatable);
+      }));
   }
 
   private static boolean hasLeaves(@NonNull CountryItem item, boolean myMapsMode,
@@ -425,14 +442,16 @@ final class MapsViewer
   }
 
   /** @param startIndex the page of the row, negative for the Search rows. */
-  private boolean isActionAllowed(int startIndex)
+  private boolean isActionAllowed(int startIndex, @NonNull BooleanSupplier isCurrent)
   {
-    return isOnTop(mScreen) && (startIndex < 0 || isShown(startIndex));
+    return isCurrent.getAsBoolean() && isOnTop(mScreen) && mScreen instanceof MapsViewerScreen
+ && ((MapsViewerScreen) mScreen).isActive(mType) && (startIndex < 0 || isShown(startIndex));
   }
 
   private boolean isShown(int startIndex)
   {
-    return isOnTop(mScreen) && mStartIndex == startIndex;
+    return isOnTop(mScreen) && mScreen instanceof MapsViewerScreen && ((MapsViewerScreen) mScreen).isActive(mType)
+ && mStartIndex == startIndex;
   }
 
   private static boolean isOnTop(@NonNull Screen screen)

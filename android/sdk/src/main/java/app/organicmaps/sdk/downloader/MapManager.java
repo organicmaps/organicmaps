@@ -15,6 +15,8 @@ import java.util.List;
 @UiThread
 public final class MapManager
 {
+  private static boolean sAutoDownloadLocked;
+
   /**
    * Snapshot of a catalogue node status change. Sizes and current attributes can be queried separately.
    */
@@ -102,6 +104,17 @@ public final class MapManager
   }
 
   private MapManager() {}
+
+  /** Prevents automatic downloads after a user explicitly removes a map. */
+  public static void setAutoDownloadLocked(boolean locked)
+  {
+    sAutoDownloadLocked = locked;
+  }
+
+  public static boolean isAutoDownloadLocked()
+  {
+    return sAutoDownloadLocked;
+  }
 
   /**
    * Requeues failed downloads under a catalogue node.

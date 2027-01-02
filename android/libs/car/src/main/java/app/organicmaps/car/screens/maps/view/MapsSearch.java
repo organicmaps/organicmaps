@@ -4,6 +4,7 @@ import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.car.app.Screen;
+import androidx.car.app.model.Action;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.SearchTemplate;
 import androidx.lifecycle.DefaultLifecycleObserver;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 /**
  * The Search tab: suggests the nearby maps and finds maps by the names of places in them, like the search of the
@@ -64,13 +66,30 @@ final class MapsSearch implements SearchTemplate.SearchCallback, MapSearchListen
   @NonNull
   SearchTemplate buildTemplate()
   {
+    return buildTemplate(false);
+  }
+
+  @NonNull
+  SearchTemplate buildStandaloneTemplate()
+  {
+    return buildTemplate(true);
+  }
+
+  @NonNull
+  private SearchTemplate buildTemplate(boolean standalone)
+  {
     // The keyboard would hide the suggestions whenever the tab is opened.
     final SearchTemplate.Builder builder =
         new SearchTemplate.Builder(this)
             .setSearchHint(mScreen.getCarContext().getString(R.string.downloader_search_field_hint))
             .setInitialSearchText(mQuery)
             .setShowKeyboardByDefault(false);
+    if (standalone)
+      builder.setHeaderAction(Action.BACK);
     final boolean isNavigating = RoutingController.get().isNavigating();
+    final String query = mQuery;
+    final long timestamp = mTimestamp;
+    final BooleanSupplier isCurrent = () -> mQuery.equals(query) && mTimestamp == timestamp;
     if (mQuery.isEmpty())
     {
       final List<CountryItem> nearMe = mViewer.loadNearMe();
@@ -78,7 +97,7 @@ final class MapsSearch implements SearchTemplate.SearchCallback, MapSearchListen
         return builder.build();
       final ItemList.Builder list = new ItemList.Builder();
       for (final CountryItem item : nearMe.subList(0, Math.min(nearMe.size(), mMaxResults)))
-        list.addItem(mViewer.createSearchRow(item, null, isNavigating));
+        list.addItem(mViewer.createSearchRow(item, null, isNavigating, isCurrent));
       return builder.setItemList(list.build()).build();
     }
     if (mResults == null)
@@ -86,10 +105,10 @@ final class MapsSearch implements SearchTemplate.SearchCallback, MapSearchListen
 
     final ItemList.Builder list =
         new ItemList.Builder().setNoItemsMessage(mScreen.getCarContext().getString(R.string.search_not_found));
-    for (final Result result : mResults.subList(0, Math.min(mResults.size(), mMaxResults)))
+    for (final Result result : mResults)
     {
       final CountryItem item = CountryItem.fill(result.countryId());
-      list.addItem(mViewer.createSearchRow(item, getDetails(item, result.matchedString()), isNavigating));
+      list.addItem(mViewer.createSearchRow(item, getDetails(item, result.matchedString()), isNavigating, isCurrent));
     }
     return builder.setItemList(list.build()).build();
   }
@@ -129,10 +148,22 @@ final class MapsSearch implements SearchTemplate.SearchCallback, MapSearchListen
     mResults = new ArrayList<>(results.length);
     for (final Result result : results)
     {
+      if (mResults.size() == mMaxResults)
+        break;
       if (countryIds.add(result.countryId()))
         mResults.add(result);
     }
     mScreen.invalidate();
+  }
+
+  @Override
+  public void onResume(@NonNull LifecycleOwner owner)
+  {
+    if (!mQuery.isEmpty() && mResults == null)
+    {
+      mTimestamp = System.nanoTime();
+      SearchEngine.searchMaps(mScreen.getCarContext(), mQuery, mTimestamp);
+    }
   }
 
   /** The found place and the country tell apart the maps with similar names. */

@@ -23,16 +23,6 @@ import app.organicmaps.sdk.util.Config;
 /** The map display preferences, the settings list has room only for the default number of rows. */
 public class MapSettingsScreen extends BaseMapScreen
 {
-  private interface PrefsGetter
-  {
-    boolean get();
-  }
-
-  private interface PrefsSetter
-  {
-    void set(boolean newValue);
-  }
-
   public MapSettingsScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                            @NonNull Renderer surfaceRenderer)
   {
@@ -54,9 +44,14 @@ public class MapSettingsScreen extends BaseMapScreen
   {
     final ItemList.Builder builder = new ItemList.Builder();
     builder.addItem(create3dBuildingsItem());
-    builder.addItem(createSharedPrefsToggle(R.string.big_font, Config::isLargeFontsSize, Config::setLargeFontsSize));
-    builder.addItem(
-        createSharedPrefsToggle(R.string.transliteration_title, Config::isTransliteration, Config::setTransliteration));
+    builder.addItem(createSharedPrefsToggle(R.string.big_font, Config.isLargeFontsSize(), checked -> {
+      Config.setLargeFontsSize(checked);
+      invalidate();
+    }));
+    builder.addItem(createSharedPrefsToggle(R.string.transliteration_title, Config.isTransliteration(), checked -> {
+      Config.setTransliteration(checked);
+      invalidate();
+    }));
     final Header header = new Header.Builder()
                               .setStartHeaderAction(Action.BACK)
                               .setTitle(getCarContext().getString(R.string.map))
@@ -70,29 +65,27 @@ public class MapSettingsScreen extends BaseMapScreen
     final Framework.Params3dMode _3d = new Framework.Params3dMode();
     Framework.nativeGet3dMode(_3d);
 
-    final Toggle.OnCheckedChangeListener listener = (unused) ->
+    final Toggle.OnCheckedChangeListener listener = checked ->
     {
-      Framework.nativeSet3dMode(_3d.enabled, !_3d.buildings);
+      Framework.nativeSet3dMode(_3d.enabled, checked);
       invalidate();
     };
-    final Row.Builder toggle = new Row.Builder();
-    toggle.setTitle(getCarContext().getString(R.string.pref_map_3d_buildings_title));
-    toggle.setToggle(new Toggle.Builder(listener).setChecked(_3d.buildings).build());
-    return toggle.build();
+    return createToggle(R.string.pref_map_3d_buildings_title, _3d.buildings, listener);
   }
 
   @NonNull
-  private Row createSharedPrefsToggle(@StringRes int titleRes, @NonNull PrefsGetter getter, @NonNull PrefsSetter setter)
+  private Row createSharedPrefsToggle(@StringRes int titleRes, boolean checked,
+                                      @NonNull Toggle.OnCheckedChangeListener listener)
   {
-    final boolean enabled = getter.get();
-    final Toggle.OnCheckedChangeListener listener = (unused) ->
-    {
-      setter.set(!enabled);
-      invalidate();
-    };
+    return createToggle(titleRes, checked, listener);
+  }
+
+  @NonNull
+  private Row createToggle(@StringRes int titleRes, boolean checked, @NonNull Toggle.OnCheckedChangeListener listener)
+  {
     final Row.Builder toggle = new Row.Builder();
     toggle.setTitle(getCarContext().getString(titleRes));
-    toggle.setToggle(new Toggle.Builder(listener).setChecked(enabled).build());
+    toggle.setToggle(new Toggle.Builder(listener).setChecked(checked).build());
     return toggle.build();
   }
 }

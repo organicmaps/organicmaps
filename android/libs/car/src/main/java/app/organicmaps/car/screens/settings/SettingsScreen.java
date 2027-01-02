@@ -88,9 +88,10 @@ public class SettingsScreen extends BaseMapScreen
   {
     final Row.Builder builder = new Row.Builder();
     builder.setTitle(getCarContext().getString(R.string.map));
-    builder.setOnClickListener(()
-                                   -> getScreenManager().push(new MapSettingsScreen(
-                                       getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())));
+    builder.setOnClickListener(() -> {
+      if (getScreenManager().getTop() == this)
+        getScreenManager().push(new MapSettingsScreen(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer()));
+    });
     builder.setBrowsable(true);
     return builder.build();
   }

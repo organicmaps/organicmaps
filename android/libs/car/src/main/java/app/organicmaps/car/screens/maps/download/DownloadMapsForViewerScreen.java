@@ -7,13 +7,19 @@ import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.routing.RoutingController;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 final class DownloadMapsForViewerScreen extends DownloadMapsScreen
 {
+  private final Map<String, Boolean> mUpdates = new HashMap<>();
+
   DownloadMapsForViewerScreen(@NonNull final DownloadMapsScreenBuilder builder)
   {
     super(builder);
+    for (final CountryItem map : getMissingMaps())
+      mUpdates.put(map.id, isUpdate(map));
   }
 
   @NonNull
@@ -45,7 +51,8 @@ final class DownloadMapsForViewerScreen extends DownloadMapsScreen
     for (final CountryItem country : countries)
     {
       size += country.downloadSize;
-      if (country.status == CountryItem.STATUS_DOWNLOADABLE || country.status == CountryItem.STATUS_UPDATABLE)
+      if (country.status == CountryItem.STATUS_DOWNLOADABLE || country.status == CountryItem.STATUS_UPDATABLE
+          || country.status == CountryItem.STATUS_FAILED)
       {
         queued.add(country.id);
         size -= getTerrainSize(new String[] {country.id});
@@ -69,10 +76,21 @@ final class DownloadMapsForViewerScreen extends DownloadMapsScreen
     for (final CountryItem map : getMissingMaps())
     {
       final CountryItem current = CountryItem.fill(map.id);
-      if (DownloaderHelpers.isDownloadable(current.status))
+      final boolean isUpdate = mUpdates.getOrDefault(map.id, false);
+      if ((isUpdate && isUpdate(current)) || (!isUpdate && isNewDownload(current)))
         maps.add(current);
     }
     return maps;
+  }
+
+  private static boolean isUpdate(@NonNull CountryItem map)
+  {
+    return map.status == CountryItem.STATUS_UPDATABLE || (map.status == CountryItem.STATUS_FAILED && map.present);
+  }
+
+  private static boolean isNewDownload(@NonNull CountryItem map)
+  {
+    return map.status == CountryItem.STATUS_DOWNLOADABLE || (map.status == CountryItem.STATUS_FAILED && !map.present);
   }
 
   @NonNull

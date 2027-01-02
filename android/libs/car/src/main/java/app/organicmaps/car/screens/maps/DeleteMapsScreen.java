@@ -15,8 +15,8 @@ import app.organicmaps.sdk.car.screens.BaseScreen;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.routing.RoutingController;
-import app.organicmaps.sdk.util.StringUtils;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class DeleteMapsScreen extends BaseScreen
@@ -24,9 +24,10 @@ public class DeleteMapsScreen extends BaseScreen
   public static final String MARKER = "DeleteMapsScreen";
 
   @NonNull
-  private final CountryItem mRoot;
+  private final String mRootName;
   @NonNull
-  private final List<CountryItem> mMaps;
+  private List<String> mMapIds;
+  private boolean mActionHandled;
 
   /**
    * @param rootId the map or the folder to delete.
@@ -37,71 +38,130 @@ public class DeleteMapsScreen extends BaseScreen
   {
     super(context, organicMapsContext);
     setMarker(MARKER);
-    mRoot = CountryItem.fill(rootId);
-    mMaps = new ArrayList<>(mapIds.length);
-    for (final String id : mapIds)
-      mMaps.add(CountryItem.fill(id));
+    mRootName = MapManager.nativeGetName(rootId);
+    mMapIds = new ArrayList<>(List.of(mapIds));
   }
 
   @NonNull
   @Override
   protected Template onGetTemplateImpl()
   {
-    final MessageTemplate.Builder builder = new MessageTemplate.Builder(getText());
+    final boolean hasEditorChanges = hasEditorChanges(mMapIds);
+    final List<String> displayedMapIds = Collections.unmodifiableList(new ArrayList<>(mMapIds));
+    final boolean displayedEditorChanges = hasEditorChanges;
+    final MessageTemplate.Builder builder =
+        new MessageTemplate.Builder(getText(displayedMapIds, displayedEditorChanges));
     builder.setIcon(new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_delete)).build());
     builder.setHeader(
         new Header.Builder()
             .setStartHeaderAction(Action.BACK)
-            .setTitle(getCarContext().getString(mMaps.size() == 1 ? R.string.downloader_delete_map : R.string.delete))
+            .setTitle(getCarContext().getString(mMapIds.size() == 1 ? R.string.downloader_delete_map : R.string.delete))
             .build());
-    builder.addAction(new Action.Builder()
-                          .setTitle(getCarContext().getString(R.string.delete))
-                          .setBackgroundColor(CarColor.RED)
-                          .setOnClickListener(this::onDeleteClicked)
-                          .build());
+    if (!displayedMapIds.isEmpty())
+    {
+      builder.addAction(new Action.Builder()
+                            .setTitle(getCarContext().getString(R.string.delete))
+                            .setBackgroundColor(CarColor.RED)
+                            .setOnClickListener(() -> onDeleteClicked(displayedMapIds, displayedEditorChanges))
+                            .build());
+    }
     builder.addAction(new Action.Builder()
                           .setTitle(getCarContext().getString(R.string.cancel))
-                          .setOnClickListener(this::finish)
+                          .setOnClickListener(this::onCancelClicked)
                           .build());
     return builder.build();
   }
 
   @NonNull
-  private String getText()
+  private String getText(@NonNull List<String> mapIds, boolean hasEditorChanges)
   {
-    boolean hasEditorChanges = false;
-    for (final CountryItem map : mMaps)
-      hasEditorChanges |= MapManager.nativeHasUnsavedEditorChanges(map.id);
-    // Unlike the sum of the maps sizes, the folder size counts the shared terrain once.
-    final String sizeStr = StringUtils.getFileSizeString(getCarContext(), mRoot.size);
     final StringBuilder text = new StringBuilder();
-    if (mMaps.size() == 1)
-      text.append(mMaps.get(0).name).append("\n").append(sizeStr);
+    if (mapIds.size() == 1)
+      text.append(MapManager.nativeGetName(mapIds.get(0)));
     else
-      text.append(mRoot.name)
+      text.append(mRootName)
           .append("\n")
           .append(getCarContext().getString(R.string.downloader_status_maps))
           .append(" (")
-          .append(mMaps.size())
-          .append("): ")
-          .append(sizeStr);
+          .append(mapIds.size())
+          .append(")");
     if (hasEditorChanges)
       text.append("\n\n").append(getCarContext().getString(R.string.downloader_delete_map_dialog));
     return text.toString();
   }
 
-  private void onDeleteClicked()
+  private static boolean hasEditorChanges(@NonNull List<String> mapIds)
   {
-    // Navigation may have started after this screen was opened.
-    if (!RoutingController.get().isNavigating())
+    for (final String id : mapIds)
     {
-      for (final CountryItem map : mMaps)
-      {
-        // Deletion is synchronous, the downloads of the map have to be cancelled first.
-        MapManager.cancel(map.id);
-        MapManager.nativeDelete(map.id);
-      }
+      if (MapManager.nativeHasUnsavedEditorChanges(id))
+        return true;
     }
+    return false;
+  }
+
+  @NonNull
+  private List<String> getPresentMapIds()
+  {
+    final List<String> present = new ArrayList<>();
+    for (final String id : mMapIds)
+    {
+      if (CountryItem.fill(id).present)
+        present.add(id);
+    }
+    return present;
+  }
+
+  private void onDeleteClicked(@NonNull List<String> confirmedMapIds, boolean confirmedEditorChanges)
+  {
+    if (!claimAction())
+      return;
+
+    final List<String> presentMapIds = getPresentMapIds();
+    final boolean editorChanges = hasEditorChanges(presentMapIds);
+    if (!presentMapIds.equals(confirmedMapIds) || editorChanges != confirmedEditorChanges)
+    {
+      mMapIds = presentMapIds;
+      invalidate();
+      mActionHandled = false;
+      return;
+    }
+
+    if (RoutingController.get().isNavigating())
+    {
+      finish();
+      return;
+    }
+
+    mActionHandled = true;
+    for (final String id : confirmedMapIds)
+    {
+      // Deletion is synchronous, the downloads of the map have to be cancelled first.
+      MapManager.cancel(id);
+      MapManager.nativeDelete(id);
+    }
+    MapManager.setAutoDownloadLocked(true);
     finish();
+  }
+
+  private void onCancelClicked()
+  {
+    if (claimAction())
+      finish();
+  }
+
+  private boolean claimAction()
+  {
+    if (mActionHandled || getScreenManager().getTop() != this)
+      return false;
+    mActionHandled = true;
+    return true;
+  }
+
+  @Override
+  public void onResume(@NonNull androidx.lifecycle.LifecycleOwner owner)
+  {
+    super.onResume(owner);
+    mActionHandled = false;
   }
 }

@@ -2,6 +2,7 @@ package app.organicmaps.car.screens.maps.view;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -69,6 +70,7 @@ public class MapsViewerScreenTest
 {
   private final RoutingController mRouting = mock(RoutingController.class);
   private final ConstraintManager mConstraints = mock(ConstraintManager.class);
+  private final AppManager mAppManager = mock(AppManager.class);
   private final LocationHelper mLocation = mock(LocationHelper.class);
   private final OrganicMaps mOrganicMaps = mock(OrganicMaps.class);
   private final List<MockedStatic<?>> mStatics = new ArrayList<>();
@@ -97,13 +99,14 @@ public class MapsViewerScreenTest
 
     mContext = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
     mContext.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.LEVEL_8));
-    mContext.overrideCarService(AppManager.class, mock(AppManager.class));
+    mContext.overrideCarService(AppManager.class, mAppManager);
     mContext.overrideCarService(ConstraintManager.class, mConstraints);
     when(mConstraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)).thenReturn(20);
     mContext.getLifecycleOwner().mRegistry.setCurrentState(Lifecycle.State.RESUMED);
     mScreens = mContext.getCarService(ScreenManager.class);
     mRoot = screen();
     mScreens.push(mRoot);
+    app.organicmaps.sdk.downloader.MapManager.setAutoDownloadLocked(false);
     mNext = mContext.getString(R.string.next_button);
     mBack = mContext.getString(R.string.back);
   }
@@ -119,6 +122,7 @@ public class MapsViewerScreenTest
   {
     for (final MockedStatic<?> mocked : mStatics)
       mocked.close();
+    app.organicmaps.sdk.downloader.MapManager.setAutoDownloadLocked(false);
   }
 
   @Test
@@ -438,14 +442,60 @@ public class MapsViewerScreenTest
     final Screen confirmation = mScreens.getTop();
     assertEquals(DeleteMapsScreen.MARKER, confirmation.getMarker());
     final MessageTemplate template = (MessageTemplate) confirmation.onGetTemplate();
-    assertEquals("The country size counts all maps", "France\nMaps (2): " + size(2 * FakeStorage.LOCAL_SIZE),
-                 text(template.getMessage()));
+    assertEquals("France\nMaps (2)", text(template.getMessage()));
 
-    click(template.getActions().get(0));
+    final Action delete = template.getActions().get(0);
+    click(delete);
+    click(delete);
     assertEquals(List.of("France_Paris", "France_Nice"), FakeStorage.deleted);
     assertEquals("Downloads are cancelled before the deletion", List.of("France_Paris", "France_Nice"),
                  FakeStorage.cancelled);
     assertSame(viewer, mScreens.getTop());
+    assertTrue(app.organicmaps.sdk.downloader.MapManager.isAutoDownloadLocked());
+  }
+
+  @Test
+  public void staleDeleteActionsCannotMutateMapsAfterCancel()
+  {
+    final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Mine);
+    click(row(content(viewer), "Germany").getActions().get(0));
+    final Screen confirmation = mScreens.getTop();
+    final List<Action> actions = confirmationActions(confirmation);
+
+    click(actions.get(1));
+    click(actions.get(0));
+
+    assertSame(viewer, mScreens.getTop());
+    assertTrue(FakeStorage.cancelled.isEmpty());
+    assertTrue(FakeStorage.deleted.isEmpty());
+  }
+
+  @Test
+  public void deleteRequiresAConfirmationForTheCurrentSelectionAndEditorWarning()
+  {
+    FakeStorage.add("France_Nice", "France", CountryItem.STATUS_DONE, true);
+    final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Mine);
+    click(row(content(viewer), "France").getActions().get(0));
+    final Screen confirmation = mScreens.getTop();
+    final Action delete = confirmationActions(confirmation).get(0);
+
+    FakeStorage.add("France_Bordeaux", "France", CountryItem.STATUS_DONE, true);
+    FakeStorage.setStatus("France_Paris", CountryItem.STATUS_PROGRESS, false);
+    FakeStorage.setEdited("France_Nice", true);
+    click(delete);
+
+    assertTrue(FakeStorage.deleted.isEmpty());
+    final MessageTemplate refreshed = (MessageTemplate) confirmation.onGetTemplate();
+    assertEquals("France_Nice\n\n" + mContext.getString(R.string.downloader_delete_map_dialog),
+                 text(refreshed.getMessage()));
+
+    click(refreshed.getActions().get(0));
+    assertEquals("A second explicit confirmation is required after the warning changes", List.of("France_Nice"),
+                 FakeStorage.deleted);
+    assertEquals("A replacement download is not cancelled", List.of("France_Nice"), FakeStorage.cancelled);
+    assertTrue("New maps are not added to the confirmed selection", !FakeStorage.deleted.contains("France_Bordeaux"));
   }
 
   @Test
@@ -611,9 +661,56 @@ public class MapsViewerScreenTest
     final MapsSearch search = viewer.getSearch();
     search.onSearchTextChanged("Italy");
     results(MapSearch.timestamp, new MapSearchListener.Result("Italy", "Italy"));
-    search.onSearchTextChanged("");
     search.onSearchTextChanged("Germany");
+    assertTrue("Replacing one non-empty query immediately clears its old results", searchTab(viewer).isLoading());
+    results(MapSearch.timestamp, new MapSearchListener.Result("Germany", "Germany"));
+    assertEquals(List.of("Germany"), titles(rows(searchTab(viewer))));
+  }
+
+  @Test
+  public void staleSearchRowsCannotStartAnAction()
+  {
+    final MapsViewerScreen viewer = openViewer();
+    final MapsSearch search = viewer.getSearch();
+    search.onSearchSubmitted("Italy");
+    results(MapSearch.timestamp, new MapSearchListener.Result("Italy", "Italy"));
+    final Row staleItaly = rows(searchTab(viewer)).get(0);
+
+    search.onSearchSubmitted("Germany");
+    click(staleItaly);
+
+    assertSame(viewer, mScreens.getTop());
+    assertTrue(FakeStorage.downloaded.isEmpty());
+  }
+
+  @Test
+  public void anUnansweredSearchIsRestartedWhenTheScreenResumes()
+  {
+    final MapsViewerScreen viewer = openViewer();
+    final MapsSearch search = viewer.getSearch();
+    search.onSearchSubmitted("Germany");
+    final long oldTimestamp = MapSearch.timestamp;
+
+    search.onResume(mContext.getLifecycleOwner());
+
+    assertNotEquals(oldTimestamp, MapSearch.timestamp);
+    assertEquals(List.of("Germany", "Germany"), MapSearch.queries);
+    results(oldTimestamp, new MapSearchListener.Result("Italy", "Italy"));
     assertTrue(searchTab(viewer).isLoading());
+    results(MapSearch.timestamp, new MapSearchListener.Result("Germany", "Germany"));
+    assertEquals(List.of("Germany"), titles(rows(searchTab(viewer))));
+  }
+
+  @Test
+  public void strictHostsGetASearchFirstFlow()
+  {
+    when(mConstraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)).thenReturn(6);
+    final MapsViewerScreen viewer = openViewer();
+
+    assertTrue(viewer.onGetTemplate() instanceof SearchTemplate);
+    viewer.getSearch().onSearchSubmitted("Italy");
+    results(MapSearch.timestamp, new MapSearchListener.Result("Italy", "Italy"));
+    assertEquals(List.of("Italy"), titles(rows((SearchTemplate) viewer.onGetTemplate())));
   }
 
   @Test
@@ -625,9 +722,13 @@ public class MapsViewerScreenTest
     final MapsViewerScreen viewer = openViewer();
     selectTab(viewer, MapsViewer.Type.Mine);
     click(row(content(viewer), mNext));
+    content(viewer);
+    viewer.onTabSelected("back");
+    viewer.onTabSelected("back");
+    assertSame("A stale Back-tab event cannot leave the viewer", viewer, mScreens.getTop());
+    content(viewer);
     viewer.onTabSelected("back");
     assertFalse(titles(rows(content(viewer).getSingleList())).contains(mBack));
-    viewer.onTabSelected("back");
     assertNotOnTop(viewer);
     // A repeated tap must not close the screen below.
     viewer.onTabSelected("back");
@@ -639,16 +740,30 @@ public class MapsViewerScreenTest
   {
     for (int i = 0; i < 10; ++i)
       FakeStorage.add("Map" + i, FakeStorage.ROOT, CountryItem.STATUS_DONE, true);
-    when(mConstraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)).thenReturn(6);
+    when(mConstraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)).thenReturn(8);
     final MapsViewerScreen viewer = openViewer();
     selectTab(viewer, MapsViewer.Type.Mine);
     click(row(content(viewer), mNext));
-    assertTrue(rowCount(content(viewer)) <= 6);
+    assertTrue(rowCount(content(viewer)) <= 8);
     assertTrue(titles(rows(content(viewer).getSingleList())).contains(mBack));
     selectTab(viewer, MapsViewer.Type.Updatable);
     assertFalse(titles(rows(content(viewer).getSingleList())).contains(mBack));
     selectTab(viewer, MapsViewer.Type.Mine);
     assertTrue(titles(rows(content(viewer).getSingleList())).contains(mBack));
+  }
+
+  @Test
+  public void actionsFromAnInactiveTabAreIgnored()
+  {
+    final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Mine);
+    final Action staleDelete = row(content(viewer), "Germany").getActions().get(0);
+    selectTab(viewer, MapsViewer.Type.Updatable);
+
+    click(staleDelete);
+
+    assertSame(viewer, mScreens.getTop());
+    assertTrue(FakeStorage.deleted.isEmpty());
   }
 
   @Test
@@ -680,6 +795,19 @@ public class MapsViewerScreenTest
     back();
     assertNotOnTop(viewer);
     assertEquals(0, subscribers());
+  }
+
+  @Test
+  public void statusNotificationsRefreshVisibleMaps()
+  {
+    final MapsViewerScreen viewer = openViewer();
+    selectTab(viewer, MapsViewer.Type.Mine);
+    org.mockito.Mockito.clearInvocations(mAppManager);
+    FakeStorage.setStatus("France_Lyon", CountryItem.STATUS_DONE, true);
+    FakeStorage.notify("France_Lyon", CountryItem.STATUS_DONE);
+    assertEquals(List.of("France", "France_Lyon", "France_Paris", "Germany", "World"),
+                 titles(rows(content(viewer).getSingleList())));
+    org.mockito.Mockito.verify(mAppManager).invalidate();
   }
 
   private static int actionIcon(@NonNull Row row, int index)

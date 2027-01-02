@@ -34,6 +34,9 @@ class DownloaderScreen extends BaseScreen
   /** The maps that are not ready yet. */
   @NonNull
   private final Set<String> mMissingMaps = new LinkedHashSet<>();
+  /** Maps this screen started; don't cancel another flow's transfer or forget completed maps' terrain. */
+  @NonNull
+  private final Set<String> mOwnedTransfers = new LinkedHashSet<>();
   @NonNull
   private final String mTitle;
   private final boolean mIsCancelActionDisabled;
@@ -46,6 +49,8 @@ class DownloaderScreen extends BaseScreen
 
   private int mSubscriptionSlot = 0;
   private boolean mIsDownloadFailed = false;
+  private boolean mIsComplete = false;
+  private boolean mIsCancelled = false;
   private int mErrorCode = 0;
   private boolean mIsErrorPending = false;
   private boolean mIsProgressUpdatePending = false;
@@ -144,7 +149,7 @@ class DownloaderScreen extends BaseScreen
   public void onPause(@NonNull LifecycleOwner owner)
   {
     super.onPause(owner);
-    if (!mIsDownloadFailed)
+    if (!mIsDownloadFailed && !mIsComplete)
       cancelMapsDownloading();
     UiThread.cancelDelayedTasks(mShowError);
     UiThread.cancelDelayedTasks(mUpdateProgress);
@@ -172,8 +177,9 @@ class DownloaderScreen extends BaseScreen
     {
       row.addText(getCarContext().getString(R.string.downloader_loading_ios) + " "
                   + StringUtils.formatPercent(mShownPercent / 100.0, false));
-      row.addText(StringUtils.getFileSizeString(getCarContext(), progress[0]) + " / "
-                  + StringUtils.getFileSizeString(getCarContext(), progress[1]));
+      if (progress[0] > 0)
+        row.addText(StringUtils.getFileSizeString(getCarContext(), progress[0]) + " / "
+                    + StringUtils.getFileSizeString(getCarContext(), progress[1]));
     }
 
     final Pane.Builder pane = new Pane.Builder().addRow(row.build());
@@ -195,18 +201,28 @@ class DownloaderScreen extends BaseScreen
     final int status = MapManager.nativeGetStatus(map);
     // A full download of an outdated map would ignore the diffs. The update also covers the outdated terrain.
     if (status == CountryItem.STATUS_UPDATABLE && mWithTerrain)
+    {
+      mOwnedTransfers.add(map);
       MapManager.startUpdate(map);
+    }
     else if (MapManager.nativeHasLatestVersion(map) || DownloaderHelpers.isInProgress(status))
       return;
     else if (status == CountryItem.STATUS_FAILED)
+    {
       // Unlike a new download, the retry keeps the diff and the downloaded files.
+      mOwnedTransfers.add(map);
       MapManager.retryDownload(map);
+    }
     else
+    {
+      mOwnedTransfers.add(map);
       MapManager.startDownload(new String[] {map}, mWithTerrain);
+    }
   }
 
   private void complete()
   {
+    mIsComplete = true;
     setResult(true);
     UiThread.runLater(this::finish);
   }
@@ -271,7 +287,10 @@ class DownloaderScreen extends BaseScreen
 
   private void cancelMapsDownloading()
   {
-    for (final String map : mMissingMaps)
+    if (mIsCancelled)
+      return;
+    mIsCancelled = true;
+    for (final String map : mOwnedTransfers)
       MapManager.cancel(map, mWithTerrain);
   }
 
@@ -280,7 +299,12 @@ class DownloaderScreen extends BaseScreen
   {
     return new Action.Builder()
         .setTitle(getCarContext().getString(R.string.cancel))
-        .setOnClickListener(this::finish)
+        .setOnClickListener(() -> {
+          if (getScreenManager().getTop() != this)
+            return;
+          cancelMapsDownloading();
+          finish();
+        })
         .build();
   }
 }

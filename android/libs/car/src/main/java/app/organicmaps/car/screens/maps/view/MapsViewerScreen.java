@@ -26,6 +26,7 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
 {
   // TabTemplate allows only the app icon in the header, so the back navigation is a tab.
   private static final String BACK_TAB_ID = "back";
+  private static final int STRICT_HOST_LIST_LIMIT = 6;
 
   @NonNull
   private final Map<MapsViewer.Type, MapsViewer> mViewers = new EnumMap<>(MapsViewer.Type.class);
@@ -33,6 +34,9 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
   private final MapsSearch mSearch;
   @NonNull
   private MapsViewer.Type mActiveType = MapsViewer.Type.Search;
+  private int mDisplayedBackPageStartIndex;
+  @NonNull
+  private MapsViewer.Type mDisplayedBackPageType = MapsViewer.Type.Search;
 
   public MapsViewerScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext)
   {
@@ -56,6 +60,9 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
   @Override
   protected Template onGetTemplateImpl()
   {
+    if (MapsViewer.getMaxRows(getCarContext()) <= STRICT_HOST_LIST_LIMIT)
+      return mSearch.buildStandaloneTemplate();
+
     final TabTemplate.Builder builder = new TabTemplate.Builder(this);
     builder.setHeaderAction(Action.APP_ICON);
     builder.addTab(new Tab.Builder()
@@ -75,6 +82,8 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
     builder.setActiveTabContentId(mActiveType.contentId);
     final Template contents =
         mActiveType == MapsViewer.Type.Search ? mSearch.buildTemplate() : getActiveViewer().buildTemplate();
+    mDisplayedBackPageType = mActiveType;
+    mDisplayedBackPageStartIndex = getActiveViewer().getStartIndex();
     builder.setTabContents(new TabContents.Builder(contents).build());
     return builder.build();
   }
@@ -84,11 +93,12 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
   {
     if (BACK_TAB_ID.equals(tabContentId))
     {
+      if (getScreenManager().getTop() != this || mDisplayedBackPageType != mActiveType
+          || mDisplayedBackPageStartIndex != getActiveViewer().getStartIndex())
+        return;
       // Keep the current tab selected in the host.
       invalidate();
-      // A repeated tap must not close the screen below.
-      if (getScreenManager().getTop() == this)
-        navigateBack();
+      navigateBack();
       return;
     }
     for (final MapsViewer.Type type : MapsViewer.Type.values())
@@ -97,6 +107,11 @@ public class MapsViewerScreen extends BaseScreen implements TabTemplate.TabCallb
         mActiveType = type;
     }
     invalidate();
+  }
+
+  boolean isActive(@NonNull MapsViewer.Type type)
+  {
+    return mActiveType == type;
   }
 
   private void navigateBack()

@@ -27,18 +27,13 @@ final class MapsStatusObserver implements DefaultLifecycleObserver, MapManager.S
   @Override
   public void onResume(@NonNull LifecycleOwner owner)
   {
-    if (mSubscriptionSlot == 0)
-      mSubscriptionSlot = MapManager.nativeSubscribe(this);
+    mSubscriptionSlot = MapManager.nativeSubscribe(this);
   }
 
   @Override
   public void onPause(@NonNull LifecycleOwner owner)
   {
-    if (mSubscriptionSlot != 0)
-    {
-      MapManager.nativeUnsubscribe(mSubscriptionSlot);
-      mSubscriptionSlot = 0;
-    }
+    MapManager.nativeUnsubscribe(mSubscriptionSlot);
   }
 
   @Override

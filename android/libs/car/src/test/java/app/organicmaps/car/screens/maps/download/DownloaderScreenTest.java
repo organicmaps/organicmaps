@@ -172,6 +172,18 @@ public class DownloaderScreenTest
   }
 
   @Test
+  public void leavingDoesNotCancelATransferStartedElsewhere()
+  {
+    FakeStorage.setStatus("Missing", CountryItem.STATUS_PROGRESS, false);
+    final Screen downloader = open(true, "Missing");
+
+    downloader.finish();
+
+    assertTrue(FakeStorage.cancelled.isEmpty());
+    assertTrue(FakeStorage.downloaded.isEmpty());
+  }
+
+  @Test
   public void paneShowsTheProgress()
   {
     final Screen downloader = open(true, "Missing");
@@ -181,6 +193,11 @@ public class DownloaderScreenTest
     assertEquals("Missing", text(row.getTitle()));
     assertEquals(List.of("Downloading…"), texts(row));
     assertEquals(1, template.getPane().getActions().size());
+
+    FakeStorage.progress = new long[] {0, 40 * MB};
+    template = (PaneTemplate) downloader.onGetTemplate();
+    row = template.getPane().getRows().get(0);
+    assertEquals("Zero downloaded bytes are not rounded up to 1 MB", List.of("Downloading 0%"), texts(row));
 
     FakeStorage.progress = new long[] {10 * MB, 40 * MB};
     template = (PaneTemplate) downloader.onGetTemplate();
