@@ -27,6 +27,8 @@ double constexpr kCategoriesFalseCats = -1.0000000;
 
 double constexpr kDistanceToPivot = -0.48;
 double constexpr kWalkingDistanceM = 5000.0;
+// Match the population contribution of a village with no population tag.
+double constexpr kExactNameProximity = 0.017;
 
 // These constants are very important and checked in Famous_Cities_Rank test.
 double constexpr kRank = 0.23;
@@ -299,6 +301,12 @@ double RankingInfo::GetLinearRankViewportThreshold()
   return kViewportDiffThreshold;
 }
 
+bool RankingInfo::IsExactNameMatch() const
+{
+  return m_nameScore == NameScore::FULL_MATCH && m_errorsMade.IsZero() && !m_isAltOrOldName &&
+         m_tokenRanges[m_type].Size() == m_numTokens;
+}
+
 double RankingInfo::GetLinearModelRank(bool viewportMode /* = false */) const
 {
   double const distanceToPivot = TransformDistance(m_distanceToPivot);
@@ -309,7 +317,18 @@ double RankingInfo::GetLinearModelRank(bool viewportMode /* = false */) const
   if (!m_categorialRequest)
   {
     if (!viewportMode)
+    {
       result += kDistanceToPivot * distanceToPivot;
+      // A stop often shares a name with its street or village. Favor close matches and
+      // taper the bonus to zero at walking distance without reordering shops in the same chain.
+      bool const isStop = Model::IsPoi(m_type) && GetPoiTypeScore() == PoiType::TransportLocal;
+      if ((m_type == Model::TYPE_VILLAGE || m_type == Model::TYPE_STREET || isStop) &&
+          m_distanceToPivot < kWalkingDistanceM && !m_falseCats && IsExactNameMatch())
+      {
+        double const proximity = 1.0 - m_distanceToPivot / kWalkingDistanceM;
+        result += kExactNameProximity * proximity * proximity;
+      }
+    }
 
     result += kRank * rank;
     if (m_falseCats)
