@@ -45,6 +45,7 @@ public class RoutingControllerTrackPreviewTest
   private static class FollowController extends RoutingController
   {
     boolean following = true;
+    FollowTrackResult resetResult = FollowTrackResult.Ok;
     int cancels;
 
     FollowController()
@@ -61,7 +62,7 @@ public class RoutingControllerTrackPreviewTest
     @Override
     FollowTrackResult resetFollowedTrackToPlanning()
     {
-      return FollowTrackResult.Ok;
+      return resetResult;
     }
 
     @Override
@@ -220,6 +221,22 @@ public class RoutingControllerTrackPreviewTest
   }
 
   @Test
+  public void refusedNavigationServiceAtTrackFinishCancelsTheRoute() throws ReflectiveOperationException
+  {
+    final FollowController controller = new FollowController();
+    final RoutingController.Container host = mock(RoutingController.Container.class);
+    controller.attach(host);
+    setState(controller, "NAVIGATION");
+    // The asynchronous service refusal arrives after GPS reaches the finish.
+    controller.resetResult = FollowTrackResult.NoRemainingGeometry;
+    controller.onNavigationStartFailed();
+    assertEquals(1, controller.cancels);
+    assertFalse(controller.isPlanning());
+    verify(host, never()).onStartRouteBuilding();
+    verify(host, never()).onNavigationStartFailed();
+  }
+
+  @Test
   public void droppedTrackStartReportsNavigationInactive() throws ReflectiveOperationException
   {
     try (MockedStatic<Router> router = mockStatic(Router.class))
@@ -250,6 +267,16 @@ public class RoutingControllerTrackPreviewTest
     assertTrue(controller.isPlanning());
     assertTrue(controller.isBuilding());
     assertEquals(0, controller.cancels);
+  }
+
+  @Test
+  public void backAtTheExactTrackFinishEndsNavigation() throws ReflectiveOperationException
+  {
+    final FollowController controller = new FollowController();
+    setState(controller, "NAVIGATION");
+    controller.resetResult = FollowTrackResult.NoRemainingGeometry;
+    assertTrue(controller.resetToPlanningStateIfNavigating());
+    assertEquals(1, controller.cancels);
   }
 
   @Test
