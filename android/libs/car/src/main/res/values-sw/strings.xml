@@ -38,9 +38,9 @@
     <!-- Settings «Map» category: «Night style» title -->
     <string name="pref_map_style_title">Modo ya Usiku</string>
     <!-- Generic «Off» string -->
-    <string name="off">Imewezwa</string>
+    <string name="off">Imezimwa</string>
     <!-- Generic «On» string -->
-    <string name="on">Wakati</string>
+    <string name="on">Imewashwa</string>
     <!-- Generic «Auto» string -->
     <string name="auto">Auto</string>
     <!-- Settings «Map» category: «3D buildings» title -->

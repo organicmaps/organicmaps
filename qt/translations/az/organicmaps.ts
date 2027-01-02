@@ -951,6 +951,7 @@
 <translation>Rejimi seçin və siçanın sağ düyməsi ilə seçim sahəsini müəyyən edin</translation>
 </message>
 <message id="ruler">
+<extracomment>Map tool for measuring distance.</extracomment>
 <source>Ruler</source>
 <translation>Xətkeş</translation>
 </message>
@@ -1224,12 +1225,12 @@
 <translation>İnternetə çıxış</translation>
 </message>
 <message id="elevation">
-<extracomment>Elevation above sea level field in the OpenStreetMap editor.</extracomment>
+<extracomment>Elevation above sea level on the chart and in the OpenStreetMap editor.</extracomment>
 <source>Elevation</source>
 <translation>Dəniz səviyyəsindən hündürlük</translation>
 </message>
 <message id="apartment_numbers">
-<extracomment>Apartment numbers field in the OpenStreetMap address editor.</extracomment>
+<extracomment>Apartment numbers served by a building entrance or entered in the address editor.</extracomment>
 <source>Apartment numbers</source>
 <translation>Mənzil nömrələri</translation>
 </message>

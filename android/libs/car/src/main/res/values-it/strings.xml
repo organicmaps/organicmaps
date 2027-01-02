@@ -38,9 +38,9 @@
     <!-- Settings «Map» category: «Night style» title -->
     <string name="pref_map_style_title">Modalità notte</string>
     <!-- Generic «Off» string -->
-    <string name="off">Spento</string>
+    <string name="off">Disattivato</string>
     <!-- Generic «On» string -->
-    <string name="on">Su</string>
+    <string name="on">Attivato</string>
     <!-- Generic «Auto» string -->
     <string name="auto">Automatico</string>
     <!-- Settings «Map» category: «3D buildings» title -->

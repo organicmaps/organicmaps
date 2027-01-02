@@ -951,8 +951,9 @@
 <translation>Select mode and use RMB to define selection box</translation>
 </message>
 <message id="ruler">
+<extracomment>Map tool for measuring distance.</extracomment>
 <source>Ruler</source>
-<translation>Ruler</translation>
+<translation>Linjal</translation>
 </message>
 <message id="ruler_mouse_shortcuts_tooltip">
 <source>Check this button and use ALT + LMB to set points</source>
@@ -1224,14 +1225,14 @@
 <translation>Internet access</translation>
 </message>
 <message id="elevation">
-<extracomment>Elevation above sea level field in the OpenStreetMap editor.</extracomment>
+<extracomment>Elevation above sea level on the chart and in the OpenStreetMap editor.</extracomment>
 <source>Elevation</source>
-<translation>Elevation</translation>
+<translation>Höjd</translation>
 </message>
 <message id="apartment_numbers">
-<extracomment>Apartment numbers field in the OpenStreetMap address editor.</extracomment>
+<extracomment>Apartment numbers served by a building entrance or entered in the address editor.</extracomment>
 <source>Apartment numbers</source>
-<translation>Apartment numbers</translation>
+<translation>Lägenhetsnummer</translation>
 </message>
 <message id="height">
 <extracomment>Object height field in the OpenStreetMap editor.</extracomment>
