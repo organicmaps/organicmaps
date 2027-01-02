@@ -25,7 +25,7 @@ public final class InvalidFeaturePositionDialogFragment extends BaseMwmDialogFra
   public Dialog onCreateDialog(Bundle savedInstanceState)
   {
     return new MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
-        .setTitle(R.string.message_invalid_feature_position)
+        .setMessage(R.string.message_invalid_feature_position)
         .setPositiveButton(R.string.ok, null)
         .create();
   }

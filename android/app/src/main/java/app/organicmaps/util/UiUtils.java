@@ -7,7 +7,10 @@ import android.content.Intent;
 import android.content.res.TypedArray;
 import android.graphics.Rect;
 import android.os.Build;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.TextAppearanceSpan;
 import android.util.DisplayMetrics;
 import android.view.TouchDelegate;
 import android.view.View;
@@ -180,6 +183,19 @@ public final class UiUtils
   {
     tv.setText(text);
     showIf(!TextUtils.isEmpty(text), tv);
+  }
+
+  /** Styles the heading and joins it with the following paragraphs in one scrollable dialog message. */
+  @NonNull
+  public static CharSequence formatDialogMessage(@NonNull Context context, @StringRes int heading,
+                                                 @StringRes int... paragraphs)
+  {
+    final SpannableStringBuilder message = new SpannableStringBuilder();
+    message.append(context.getText(heading), new TextAppearanceSpan(context, R.style.MwmTheme_DialogTitleStyle),
+                   Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    for (int id : paragraphs)
+      message.append("\n\n").append(context.getText(id));
+    return message;
   }
 
   public static void clearTextAndHide(TextView tv)

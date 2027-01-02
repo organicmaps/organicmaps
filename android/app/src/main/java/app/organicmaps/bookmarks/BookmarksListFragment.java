@@ -1282,8 +1282,8 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     final int count = mViewModel.getSelectedCount();
     if (count == 0)
       return;
-    final String title = getResources().getQuantityString(R.plurals.delete_n_items_dialog_title, count, count);
-    DeleteConfirmationDialogFragment.showDialog(getChildFragmentManager(), title, DELETE_SELECTED_REQUEST_KEY);
+    final String message = getResources().getQuantityString(R.plurals.delete_n_items_dialog_title, count, count);
+    DeleteConfirmationDialogFragment.showDialog(getChildFragmentManager(), message, DELETE_SELECTED_REQUEST_KEY);
   }
 
   private void onDeleteSelectionConfirmed()

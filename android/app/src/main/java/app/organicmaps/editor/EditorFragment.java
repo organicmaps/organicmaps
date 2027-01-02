@@ -691,7 +691,7 @@ public class EditorFragment extends BaseMwmFragment implements View.OnClickListe
     }
 
     new MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
-        .setTitle(message)
+        .setMessage(message)
         .setPositiveButton(title,
                            (dialog, which) -> {
                              Editor.nativeRollbackMapObject();

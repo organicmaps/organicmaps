@@ -11,6 +11,7 @@ import app.organicmaps.R;
 import app.organicmaps.sdk.downloader.ExpandRetryConfirmationListener;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.util.ConnectionState;
+import app.organicmaps.util.UiUtils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.lang.ref.WeakReference;
 
@@ -112,8 +113,8 @@ public class MapManagerHelper
     }
 
     new MaterialAlertDialogBuilder(context, R.style.MwmTheme_AlertDialog)
-        .setTitle(R.string.download_over_mobile_header)
-        .setMessage(R.string.download_over_mobile_message)
+        .setMessage(UiUtils.formatDialogMessage(context, R.string.download_over_mobile_header,
+                                                R.string.download_over_mobile_message))
         .setNegativeButton(R.string.cancel, null)
         .setPositiveButton(R.string.ok,
                            (dlg, which) -> {

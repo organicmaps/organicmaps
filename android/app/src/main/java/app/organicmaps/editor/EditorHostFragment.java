@@ -409,9 +409,9 @@ public class EditorHostFragment
   private void showNoobDialog()
   {
     new MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
-        .setTitle(R.string.editor_share_to_all_dialog_title)
-        .setMessage(getString(R.string.editor_share_to_all_dialog_message_1) + " "
-                    + getString(R.string.editor_share_to_all_dialog_message_2))
+        .setMessage(UiUtils.formatDialogMessage(requireContext(), R.string.editor_share_to_all_dialog_title,
+                                                R.string.editor_share_to_all_dialog_message_1,
+                                                R.string.editor_share_to_all_dialog_message_2))
         .setPositiveButton(android.R.string.ok,
                            (dlg, which) -> {
                              MwmApplication.prefs(requireContext()).edit().putBoolean(NOOB_ALERT_SHOWN, true).apply();

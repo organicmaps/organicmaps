@@ -31,8 +31,7 @@ import java.util.Map;
 abstract class BaseRoutingErrorDialogFragment extends BaseMwmDialogFragment
 {
   static final String EXTRA_MISSING_MAPS = "MissingMaps";
-
-  private static final String EXTRA_DOWNLOAD_SIZE = "DownloadSize";
+  static final String EXTRA_DOWNLOAD_SIZE = "DownloadSize";
 
   private static final String GROUP_NAME = "GroupName";
   private static final String GROUP_SIZE = "GroupSize";

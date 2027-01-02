@@ -25,8 +25,10 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.appcompat.app.AlertDialog;
 import app.organicmaps.location.TrackRecordingService;
 import app.organicmaps.sdk.Map;
+import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationState;
+import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.log.Logger;
 import app.organicmaps.util.Utils;
 import org.junit.After;
@@ -123,6 +125,50 @@ public class LocationUnavailableTest
     final AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
     assertNotNull("No location recovery dialog", dialog);
     return dialog;
+  }
+
+  private AlertDialog showStartPointNotice()
+  {
+    assertFalse(mActivity.showStartPointNotice());
+    return (AlertDialog) ShadowDialog.getLatestDialog();
+  }
+
+  @Test
+  public void trackStartWithoutLocationShowsOnlyTheWarning()
+  {
+    try (var controller = mockStatic(RoutingController.class))
+    {
+      final RoutingController routing = mock(RoutingController.class);
+      controller.when(RoutingController::get).thenReturn(routing);
+      when(routing.isFollowingTrack()).thenReturn(true);
+
+      final AlertDialog dialog = showStartPointNotice();
+      final TextView message = dialog.findViewById(android.R.id.message);
+      assertEquals(mActivity.getString(R.string.p2p_only_from_current), message.getText().toString());
+      assertFalse(dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isShown());
+    }
+  }
+
+  @Test
+  public void rerouteQuestionKeepsTheStartPointWarning()
+  {
+    try (var controller = mockStatic(RoutingController.class))
+    {
+      final RoutingController routing = mock(RoutingController.class);
+      controller.when(RoutingController::get).thenReturn(routing);
+      final MapObject position = mock(MapObject.class);
+      when(mLocationHelper.getMyPosition()).thenReturn(position);
+      when(routing.getStartPoint()).thenReturn(mock(MapObject.class));
+      when(routing.getEndPoint()).thenReturn(mock(MapObject.class));
+
+      final AlertDialog dialog = showStartPointNotice();
+      final TextView message = dialog.findViewById(android.R.id.message);
+      final String text = message.getText().toString();
+      assertTrue(text.contains(mActivity.getString(R.string.p2p_only_from_current)));
+      assertTrue(text.contains(mActivity.getString(R.string.p2p_reroute_from_current)));
+      clickButton(dialog, AlertDialog.BUTTON_POSITIVE);
+      verify(routing).setStartPoint(position);
+    }
   }
 
   @Test

@@ -20,8 +20,8 @@ public class RoutingDownloadSizeTest
     Bundle arguments = mock(Bundle.class);
     when(arguments.getStringArray(BaseRoutingErrorDialogFragment.EXTRA_MISSING_MAPS))
         .thenReturn(new String[] {"France_Nice"});
-    when(arguments.containsKey("DownloadSize")).thenReturn(true);
-    when(arguments.getLong("DownloadSize")).thenReturn(140000000L);
+    when(arguments.containsKey(BaseRoutingErrorDialogFragment.EXTRA_DOWNLOAD_SIZE)).thenReturn(true);
+    when(arguments.getLong(BaseRoutingErrorDialogFragment.EXTRA_DOWNLOAD_SIZE)).thenReturn(140000000L);
     RoutingMapsDownloadFragment fragment = mock(RoutingMapsDownloadFragment.class, CALLS_REAL_METHODS);
     when(fragment.getArguments()).thenReturn(arguments);
     Field maps = BaseRoutingErrorDialogFragment.class.getDeclaredField("mMissingMaps");

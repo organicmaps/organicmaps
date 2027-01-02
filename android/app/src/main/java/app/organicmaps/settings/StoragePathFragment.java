@@ -134,7 +134,7 @@ public class StoragePathFragment extends BaseMwmFragment
         if (!result)
         {
           new MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
-              .setTitle(R.string.move_maps_error)
+              .setMessage(R.string.move_maps_error)
               .setPositiveButton(
                   R.string.report_a_bug,
                   (dlg, which) -> Utils.sendBugReport(shareLauncher, requireActivity(), "Error moving map files", ""))

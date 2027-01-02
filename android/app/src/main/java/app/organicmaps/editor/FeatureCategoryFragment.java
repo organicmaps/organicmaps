@@ -18,6 +18,7 @@ import app.organicmaps.sdk.editor.Editor;
 import app.organicmaps.sdk.editor.OsmOAuth;
 import app.organicmaps.sdk.editor.data.FeatureCategory;
 import app.organicmaps.sdk.util.Language;
+import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
 import app.organicmaps.widget.SearchToolbarController;
 import app.organicmaps.widget.ToolbarController;
@@ -182,9 +183,9 @@ public class FeatureCategoryFragment
   private void showNoteConfirmationDialog(double lat, double lon, String noteText)
   {
     new MaterialAlertDialogBuilder(requireActivity(), R.style.MwmTheme_AlertDialog)
-        .setTitle(R.string.editor_share_to_all_dialog_title)
-        .setMessage(getString(R.string.editor_share_to_all_dialog_message_1) + " "
-                    + getString(R.string.editor_share_to_all_dialog_message_2))
+        .setMessage(UiUtils.formatDialogMessage(requireContext(), R.string.editor_share_to_all_dialog_title,
+                                                R.string.editor_share_to_all_dialog_message_1,
+                                                R.string.editor_share_to_all_dialog_message_2))
         .setPositiveButton(android.R.string.ok,
                            (dlg, which) -> {
                              MwmApplication.prefs(requireContext().getApplicationContext())

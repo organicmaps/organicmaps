@@ -2,7 +2,7 @@ package app.organicmaps.routing;
 
 import android.content.Context;
 import android.content.res.Resources;
-import android.util.Pair;
+import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 import app.organicmaps.sdk.location.LocationHelper;
@@ -90,17 +90,7 @@ public class ResultCodesHelper
       break;
     }
 
-    StringBuilder builder = new StringBuilder();
-    for (String messagePart : messages)
-    {
-      if (builder.length() > 0)
-        builder.append("\n\n");
-
-      builder.append(messagePart);
-    }
-
-    return new ResourcesHolder(new Pair<>(titleRes == 0 ? "" : resources.getString(titleRes), builder.toString()),
-                               cancelBtnResId);
+    return new ResourcesHolder(titleRes, TextUtils.join("\n\n", messages), cancelBtnResId);
   }
 
   public static boolean isDownloadable(int resultCode, int missingCount)
@@ -122,28 +112,12 @@ public class ResultCodesHelper
     return resultCode == ResultCodes.NEED_MORE_MAPS;
   }
 
-  public static class ResourcesHolder
+  public record ResourcesHolder(@StringRes int titleResId, @NonNull String message, @StringRes int cancelBtnResId)
   {
     @NonNull
-    private final Pair<String, String> mTitleMessage;
-
-    private final int mCancelBtnResId;
-
-    private ResourcesHolder(@NonNull Pair<String, String> titleMessage, int cancelBtnResId)
+    public String getTitle(@NonNull Context context)
     {
-      mTitleMessage = titleMessage;
-      mCancelBtnResId = cancelBtnResId;
-    }
-
-    @NonNull
-    public Pair<String, String> getTitleMessage()
-    {
-      return mTitleMessage;
-    }
-
-    public int getCancelBtnResId()
-    {
-      return mCancelBtnResId;
+      return titleResId == 0 ? "" : context.getString(titleResId);
     }
   }
 }

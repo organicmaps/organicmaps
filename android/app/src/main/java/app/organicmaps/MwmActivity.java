@@ -720,7 +720,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
         {
           dismissAlertDialog();
           mAlertDialog = new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
-                             .setTitle(R.string.message_invalid_feature_position)
+                             .setMessage(R.string.message_invalid_feature_position)
                              .setPositiveButton(R.string.ok, null)
                              .setOnDismissListener(dialog -> mAlertDialog = null)
                              .show();
@@ -1547,17 +1547,14 @@ public class MwmActivity extends BaseMwmFragmentActivity
     if (Config.isRoutingDisclaimerAccepted())
       return true;
 
-    final StringBuilder builder = new StringBuilder();
-    for (int resId :
-         new int[] {R.string.dialog_routing_disclaimer_priority, R.string.dialog_routing_disclaimer_precision,
-                    R.string.dialog_routing_disclaimer_recommendations, R.string.dialog_routing_disclaimer_borders,
-                    R.string.dialog_routing_disclaimer_beware})
-      builder.append(getString(resId)).append("\n\n");
+    final CharSequence message = UiUtils.formatDialogMessage(
+        this, R.string.dialog_routing_disclaimer_title, R.string.dialog_routing_disclaimer_priority,
+        R.string.dialog_routing_disclaimer_precision, R.string.dialog_routing_disclaimer_recommendations,
+        R.string.dialog_routing_disclaimer_borders, R.string.dialog_routing_disclaimer_beware);
 
     dismissAlertDialog();
     mAlertDialog = new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
-                       .setTitle(R.string.dialog_routing_disclaimer_title)
-                       .setMessage(builder.toString())
+                       .setMessage(message)
                        .setCancelable(false)
                        .setNegativeButton(R.string.decline, null)
                        .setPositiveButton(R.string.accept,
@@ -1627,12 +1624,17 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private void showStartFromCurrentPositionNotice(@Nullable DialogInterface.OnClickListener rerouteAction)
   {
     final MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
-                                                   .setTitle(R.string.p2p_only_from_current)
                                                    .setCancelable(false)
                                                    .setPositiveButton(R.string.ok, rerouteAction)
                                                    .setOnDismissListener(dialog -> mAlertDialog = null);
-    if (rerouteAction != null)
-      builder.setMessage(R.string.p2p_reroute_from_current).setNegativeButton(R.string.cancel, null);
+    if (rerouteAction == null)
+      builder.setMessage(R.string.p2p_only_from_current);
+    else
+      builder
+          .setMessage(
+              UiUtils.formatDialogMessage(this, R.string.p2p_only_from_current, R.string.p2p_reroute_from_current))
+          .setNegativeButton(R.string.cancel, null);
+
     dismissAlertDialog();
     mAlertDialog = builder.show();
   }
@@ -1884,12 +1886,17 @@ public class MwmActivity extends BaseMwmFragmentActivity
       return;
     }
 
-    mLocationErrorDialog = new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
-                               .setTitle(R.string.enable_location_services)
-                               .setMessage(R.string.location_is_disabled_long_text)
-                               .setOnDismissListener(dialog -> mLocationErrorDialog = null)
-                               .setNegativeButton(R.string.close, null)
-                               .show();
+    mLocationErrorDialog = buildLocationDisabledDialog().show();
+  }
+
+  @NonNull
+  private MaterialAlertDialogBuilder buildLocationDisabledDialog()
+  {
+    return new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
+        .setMessage(UiUtils.formatDialogMessage(this, R.string.enable_location_services,
+                                                R.string.location_is_disabled_long_text))
+        .setOnDismissListener(dialog -> mLocationErrorDialog = null)
+        .setNegativeButton(R.string.close, null);
   }
 
   /**
@@ -1977,11 +1984,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
       return;
     }
 
-    final MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
-                                                   .setTitle(R.string.enable_location_services)
-                                                   .setMessage(R.string.location_is_disabled_long_text)
-                                                   .setOnDismissListener(dialog -> mLocationErrorDialog = null)
-                                                   .setNegativeButton(R.string.close, null);
+    final MaterialAlertDialogBuilder builder = buildLocationDisabledDialog();
     final Intent intent = Utils.makeSystemLocationSettingIntent(this);
     if (intent != null)
     {
