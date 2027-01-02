@@ -24,6 +24,7 @@
 #include "drape_frontend/color_constants.hpp"
 #include "drape_frontend/gps_track_point.hpp"
 #include "drape_frontend/relations_draw_info.hpp"
+#include "drape_frontend/screen_operations.hpp"
 #include "drape_frontend/tile_key.hpp"
 #include "drape_frontend/visual_params.hpp"
 
@@ -315,6 +316,7 @@ void Framework::OnViewportChanged(ScreenBase const & screen)
     return;
 
   m_currentModelView = screen;
+  m_isViewportInitialized = true;
 
   GetSearchAPI().OnViewportChanged(GetCurrentViewport());
 
@@ -1389,8 +1391,11 @@ void Framework::StopLocationFollow()
 
 void Framework::OnSize(int w, int h)
 {
+  int const width = std::max(w, 2);
+  int const height = std::max(h, 2);
+  m_surfaceRect = m2::RectD(0, 0, width, height);
   if (m_drapeEngine != nullptr)
-    m_drapeEngine->Resize(std::max(w, 2), std::max(h, 2));
+    m_drapeEngine->Resize(width, height);
 
   /// @todo Expected that DrapeEngine::Resize does all the work, but nope ..
   /// - Strange, but seems like iOS works fine without it.
@@ -1873,16 +1878,28 @@ bool Framework::GetDistanceAndAzimut(m2::PointD const & point, double lat, doubl
 
 m2::PointD Framework::PtoG(m2::PointD const & p) const
 {
-  auto pt = m_currentModelView.PtoG(p);
-  pt.x = mercator::WrapX(pt.x);
-  return pt;
+  return df::PtoGWrap(p, m_currentModelView);
 }
 
 m2::PointD Framework::P3dtoG(m2::PointD const & p) const
 {
-  auto pt = m_currentModelView.PtoG(m_currentModelView.P3dtoP(p));
-  pt.x = mercator::WrapX(pt.x);
-  return pt;
+  return PtoG(m_currentModelView.P3dtoP(p));
+}
+
+std::optional<m2::PointD> Framework::TryP3dtoG(m2::PointD const & p) const
+{
+  auto const pt = m_currentModelView.TryP3dtoP(p);
+  if (!pt)
+    return {};
+  return PtoG(*pt);
+}
+
+std::optional<m2::PointD> Framework::GtoP3d(m2::PointD const & p) const
+{
+  m2::PointD const pt = df::GtoPWrap(p, m_currentModelView);
+  if (m_currentModelView.IsReverseProjection3d(pt))
+    return {};
+  return m_currentModelView.PtoP3d(pt);
 }
 
 namespace
