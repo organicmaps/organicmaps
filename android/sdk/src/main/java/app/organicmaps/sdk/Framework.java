@@ -111,6 +111,33 @@ public class Framework
   @Size(2)
   public static native double[] nativeGetScreenRectCenter();
 
+  /**
+   * Tells, on the main thread, whether the map has drawn a frame at the current size of its view, after which
+   * {@link #nativeScreenToLatLon} and {@link #nativeLatLonToScreen} can convert. It is false from the start, and from
+   * each resize, such as a rotation of the device, until that frame.
+   */
+  public static native boolean nativeIsViewportInitialized();
+
+  /**
+   * Returns {@code [latitude, longitude]} in WGS84 degrees for a pixel from the view's top left, as in
+   * {@link Map#onTouch}; in 3D, for the point on the ground. Longitudes wrap at ±180°.
+   * Call on the main thread when {@link #nativeIsViewportInitialized} is true. Supply finite pixels, which can lie
+   * outside the view. In 3D, a pixel at or above the horizon shows no ground and returns {@code null}.
+   */
+  @Nullable
+  @Size(2)
+  public static native double[] nativeScreenToLatLon(double x, double y);
+
+  /**
+   * Returns {@code [x, y]} in pixels from the view's top left for the world copy nearest the map center.
+   * Call on the main thread when {@link #nativeIsViewportInitialized} is true. Supply finite WGS84 degrees
+   * in the ranges [−90, 90] and [−180, 180]. The map clamps latitudes beyond about ±85.0511°.
+   * Pixels can lie outside the view. In 3D, a point behind the camera returns {@code null}.
+   */
+  @Nullable
+  @Size(2)
+  public static native double[] nativeLatLonToScreen(double lat, double lon);
+
   public static native DistanceAndAzimut nativeGetDistanceAndAzimuth(double dstMerX, double dstMerY, double srcLat,
                                                                      double srcLon, double north);
 
