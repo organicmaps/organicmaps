@@ -3,7 +3,9 @@
 #include "drape_frontend/route_renderer.hpp"
 #include "drape_frontend/visual_params.hpp"
 
-#include "routing/routing_session.hpp"
+#include "platform/distance.hpp"
+
+#include "base/math.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -168,6 +170,11 @@ std::string GetSharedLineNumbers(TransitDisplayInfo const & info, StopId boardId
   return result;
 }
 
+bool IsRide(routing::RouteSegment const & s)
+{
+  return s.HasTransitInfo() && s.GetTransitInfo().GetType() == routing::TransitInfo::Type::Edge;
+}
+
 // For every transit Edge segment in |segments|, the boarding and alighting stops of its leg (a maximal
 // run of consecutive edges on the same line). Non-edge segments get {kInvalidStopId, kInvalidStopId}.
 std::vector<std::pair<StopId, StopId>> ComputeTransitLegStops(std::vector<routing::RouteSegment> const & segments)
@@ -175,12 +182,9 @@ std::vector<std::pair<StopId, StopId>> ComputeTransitLegStops(std::vector<routin
   std::vector<std::pair<StopId, StopId>> legs(segments.size(),
                                               {routing::transit::kInvalidStopId, routing::transit::kInvalidStopId});
 
-  auto const isTransitEdge = [](routing::RouteSegment const & s)
-  { return s.HasTransitInfo() && s.GetTransitInfo().GetType() == routing::TransitInfo::Type::Edge; };
-
   for (size_t i = 0; i < segments.size();)
   {
-    if (!isTransitEdge(segments[i]))
+    if (!IsRide(segments[i]))
     {
       ++i;
       continue;
@@ -190,7 +194,7 @@ std::vector<std::pair<StopId, StopId>> ComputeTransitLegStops(std::vector<routin
     StopId const board = segments[i].GetTransitInfo().GetEdgeSubway().m_stop1Id;
     size_t j = i;
     StopId alight = board;
-    while (j < segments.size() && isTransitEdge(segments[j]) &&
+    while (j < segments.size() && IsRide(segments[j]) &&
            segments[j].GetTransitInfo().GetEdgeSubway().m_lineId == lineId)
     {
       alight = segments[j].GetTransitInfo().GetEdgeSubway().m_stop2Id;
@@ -272,10 +276,20 @@ void TransitRouteInfo::UpdateDistanceStrings()
 {
   if (m_steps.empty())
     return;
+
+  auto const format = [](double meters, std::string & value, std::string & units, bool omitZero = false)
+  {
+    auto const distance = platform::Distance::CreateFormatted(meters);
+    // Nearby platforms can have a timed transfer shorter than one display unit.
+    bool const hidden = omitZero && distance.GetDistance() == 0;
+    value = hidden ? std::string{} : distance.GetDistanceString();
+    units = hidden ? std::string{} : distance.GetUnitsString();
+  };
   for (auto & step : m_steps)
-    routing::FormatDistance(step.m_distanceInMeters, step.m_distanceStr, step.m_distanceUnitsSuffix);
-  routing::FormatDistance(m_totalDistInMeters, m_totalDistanceStr, m_totalDistanceUnitsSuffix);
-  routing::FormatDistance(m_totalPedestrianDistInMeters, m_totalPedestrianDistanceStr, m_totalPedestrianUnitsSuffix);
+    format(step.m_distanceInMeters, step.m_distanceStr, step.m_distanceUnitsSuffix,
+           step.m_type == TransitType::Pedestrian);
+  format(m_totalDistInMeters, m_totalDistanceStr, m_totalDistanceUnitsSuffix);
+  format(m_totalPedestrianDistInMeters, m_totalPedestrianDistanceStr, m_totalPedestrianUnitsSuffix);
 }
 
 // Appends |destPoint| to the subroute polyline as a single segment styled with |style|.
@@ -341,6 +355,13 @@ TransitRouteDisplay::TransitRouteDisplay(TransitReadManager & transitReadManager
 
 TransitRouteInfo const & TransitRouteDisplay::GetRouteInfo()
 {
+#ifdef DEBUG
+  double distance = 0.0;
+  for (auto const & step : m_routeInfo.m_steps)
+    distance += step.m_distanceInMeters;
+  // Grouping segments into steps can introduce submillimetre rounding differences.
+  ASSERT(AlmostEqualAbs(distance, m_routeInfo.m_totalDistInMeters, 1e-3), (distance, m_routeInfo.m_totalDistInMeters));
+#endif
   m_routeInfo.UpdateDistanceStrings();
   LOG(LDEBUG, ("Transit route:", m_routeInfo.m_steps.size(), "steps,", m_routeInfo.m_totalDistInMeters, "m,",
                m_routeInfo.m_totalTimeInSec, "s, steps:", m_routeInfo.m_steps));
@@ -512,8 +533,6 @@ void TransitRouteDisplay::AddGateSubwayForSubroute(routing::RouteSegment const &
 
   if (!gate.m_isEntrance && sp.m_lastLineId != routing::transit::kInvalidLineId)
   {
-    m_routeInfo.AddStep(TransitStepInfo(TransitType::Pedestrian, ssp.m_distance, ssp.m_time));
-
     subroute.m_markers.push_back(sp.m_marker);
     sp.m_marker = df::SubrouteMarker();
 
@@ -573,8 +592,6 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
   subroute.m_style.reserve(segments.size());
 
   SubrouteParams sp;
-  sp.m_prevDistance = m_routeInfo.m_totalDistInMeters;
-  sp.m_prevTime = m_totalTimeSec;
 
   // Boarding/alighting stops per transit leg, so parallel lines are enumerated for the whole leg.
   auto const legStops = helpers::ComputeTransitLegStops(segments);
@@ -582,15 +599,17 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
   for (size_t i = 0; i < segments.size(); ++i)
   {
     auto const & s = segments[i];
-    auto const time = static_cast<int>(ceil(s.GetTimeFromBeginningSec() - sp.m_prevTime));
-    auto const distance = s.GetDistFromBeginningMeters() - sp.m_prevDistance;
-    sp.m_prevDistance = s.GetDistFromBeginningMeters();
-    sp.m_prevTime = s.GetTimeFromBeginningSec();
+    auto const time = static_cast<int>(ceil(s.GetTimeFromBeginningSec() - m_totalTimeSec));
+    auto const distance = s.GetDistFromBeginningMeters() - m_routeInfo.m_totalDistInMeters;
+    m_routeInfo.m_totalDistInMeters = s.GetDistFromBeginningMeters();
+    m_totalTimeSec = s.GetTimeFromBeginningSec();
+
+    if (!helpers::IsRide(s))
+      m_routeInfo.AddStep(TransitStepInfo(TransitType::Pedestrian, distance, time));
 
     if (!s.HasTransitInfo())
     {
       m_pendingStopIndex = -1;
-      m_routeInfo.AddStep(TransitStepInfo(TransitType::Pedestrian, distance, time));
 
       AddTransitPedestrianSegment(s.GetJunction().GetPoint(), subroute);
       sp.m_lastColor = "";
@@ -608,10 +627,16 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
     ssp.m_startDistanceMerc = i == 0 ? subroute.m_baseDistance : segments[i - 1].GetDistFromBeginningMerc();
     ssp.m_mwmId = mwmId;
 
-    if (ssp.m_transitInfo.GetType() == routing::TransitInfo::Type::Edge)
+    switch (ssp.m_transitInfo.GetType())
+    {
+    case routing::TransitInfo::Type::Edge:
       AddEdgeSubwayForSubroute(s, subroute, sp, ssp, legStops[i].first, legStops[i].second);
-    else if (ssp.m_transitInfo.GetType() == routing::TransitInfo::Type::Gate)
-      AddGateSubwayForSubroute(s, subroute, sp, ssp);
+      break;
+    case routing::TransitInfo::Type::Gate: AddGateSubwayForSubroute(s, subroute, sp, ssp); break;
+    case routing::TransitInfo::Type::Transfer:
+      // Transfer stops share a station marker, so there is no line to draw.
+      break;
+    }
   }
 
   // Keep the alighting stop when a waypoint or the destination ends the ride.
@@ -622,8 +647,6 @@ bool TransitRouteDisplay::ProcessSubroute(std::vector<routing::RouteSegment> con
     m_pendingStopIndex = static_cast<int>(m_transitMarks.size()) - 1;
   }
 
-  m_routeInfo.m_totalDistInMeters = sp.m_prevDistance;
-  m_totalTimeSec = sp.m_prevTime;
   m_routeInfo.m_totalTimeInSec = static_cast<int>(m_totalTimeSec);
 
   bool const isValidSubroute = subroute.m_polyline.GetSize() > 1;

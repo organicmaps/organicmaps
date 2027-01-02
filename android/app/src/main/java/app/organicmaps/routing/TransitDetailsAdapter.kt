@@ -116,19 +116,11 @@ class TransitDetailsAdapter(
         }
     }
 
-    // Rides joined by a transfer edge may use differently named stops; those keep both the exit and the boarding stop.
-    // Unnamed stops can't be matched, so they never join.
+    // Only rides have stop names. A walk or waypoint breaks the connection even at the same station.
     @VisibleForTesting
     fun isSameStopTransfer(position: Int): Boolean {
-        if (!isRide(position - 1) || !isRide(position)) return false
-        val stop = steps[position].startStopName
-        return !stop.isNullOrEmpty() && steps[position - 1].endStopName == stop
-    }
-
-    // A transit ride is any leg that is neither a walk nor a user-added intermediate point.
-    private fun isRide(position: Int): Boolean {
-        val type = steps.getOrNull(position)?.type ?: return false
-        return type != TransitStepType.PEDESTRIAN && type != TransitStepType.INTERMEDIATE_POINT
+        val stop = steps.getOrNull(position)?.startStopName
+        return !stop.isNullOrEmpty() && steps.getOrNull(position - 1)?.endStopName == stop
     }
 
     override fun getItemCount() = steps.size + if (hasDestinationRow()) 1 else 0
@@ -146,13 +138,13 @@ class TransitDetailsAdapter(
         private val subtitle: TextView = itemView.findViewById(R.id.walk_subtitle)
 
         fun bind(info: TransitStepInfo) {
-            // Distance first, then duration, so the duration is last as on the transit legs ("N stops · M min").
-            val builder = SpannableStringBuilder()
-            if (!info.distance.isNullOrEmpty()) {
-                builder.append(info.distance).append(' ').append(info.distanceUnits).append(" · ")
+            val duration = formatDuration(info.timeInSec)
+            val distance = info.distance
+            subtitle.text = if (distance.isNullOrEmpty()) {
+                duration
+            } else {
+                "$distance ${info.distanceUnits} · $duration"
             }
-            builder.append(formatDuration(info.timeInSec))
-            subtitle.text = builder
         }
     }
 
@@ -204,7 +196,7 @@ class TransitDetailsAdapter(
             // one pill rounded only at its two ends.
             lineBar.background = lineBar(lineColor, !isTransfer, !nextIsTransfer)
 
-            // At a same-station transfer the shared stop is drawn once, centered beside a small break in the
+            // At a same-stop transfer the shared stop is drawn once, centered beside a small break in the
             // colored line (incoming color above, outgoing below). The in-bar boarding heading is then hidden
             // and the bar joins straight onto the stub below the break.
             val startStop = info.startStopName.orEmpty()

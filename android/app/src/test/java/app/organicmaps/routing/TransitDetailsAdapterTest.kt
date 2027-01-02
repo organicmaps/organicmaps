@@ -50,13 +50,6 @@ class TransitDetailsAdapterTest {
     }
 
     @Test
-    fun transferBetweenDifferentlyNamedStops_keepsBothNames() {
-        val adapter = adapter(listOf(ride("U5", "A", "Incoming station"), ride("U6", "Connecting station", "C")))
-
-        assertFalse(adapter.isSameStopTransfer(1))
-    }
-
-    @Test
     fun transferBetweenUnnamedStops_isNotJoined() {
         val adapter = adapter(listOf(ride("U5", "A", ""), ride("U6", "", "C")))
 
@@ -64,9 +57,10 @@ class TransitDetailsAdapterTest {
     }
 
     @Test
-    fun walkBetweenRides_isNotATransfer() {
+    fun transferWalkAtTheSameStation_keepsBothRidesSeparate() {
         val adapter = adapter(listOf(ride("U5", "A", "B"), walk(), ride("U6", "B", "C")))
 
+        assertEquals(TransitDetailsAdapter.TYPE_WALK, adapter.getItemViewType(1))
         assertFalse(adapter.isSameStopTransfer(2))
     }
 
