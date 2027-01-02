@@ -2,6 +2,7 @@ package app.organicmaps.sdk;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -14,6 +15,7 @@ import static org.mockito.Mockito.withSettings;
 
 import android.content.Intent;
 import android.net.Uri;
+import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
 import androidx.car.app.HandshakeInfo;
 import androidx.car.app.Screen;
@@ -67,6 +69,9 @@ public class CarAppSessionReadinessTest
   private final List<String> mDelivered = new ArrayList<>();
   private final RoutingController mRouting = mock(RoutingController.class);
   private final DisplayManager mDisplay = mock(DisplayManager.class);
+  private final OrganicMaps mSdk = mock(OrganicMaps.class);
+  // Whether IntentUtils can process an intent at once, or it waits for the phone to hand over the display.
+  private boolean mCarDisplayHandedOver = true;
   private MockedStatic<RoutingController> mController;
   private MockedStatic<RendererFactory> mRenderers;
   private MockedStatic<IntentUtils> mIntents;
@@ -85,17 +90,14 @@ public class CarAppSessionReadinessTest
     mLogger = mockStatic(Logger.class);
     mTheme = mockStatic(ThemeUtils.class);
     mIntents = mockStatic(IntentUtils.class);
-    mIntents.when(() -> IntentUtils.processIntent(any(), any(), any(), any(), any())).thenAnswer(call -> {
-      final String data = ((Intent) call.getArgument(4)).getDataString();
+    mIntents.when(() -> IntentUtils.processIntent(any(), any(), any(), any(), anyBoolean(), any())).thenAnswer(call -> {
+      final String data = ((Intent) call.getArgument(5)).getDataString();
       if (data != null)
         mDelivered.add(data);
-      return null;
+      return mCarDisplayHandedOver;
     });
-    final TestCarContext context = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
-    context.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.getLatest()));
-    final OrganicMaps sdk = mock(OrganicMaps.class);
-    when(sdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
-    when(sdk.getMapsReadiness()).thenReturn(mReadiness);
+    when(mSdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
+    when(mSdk.getMapsReadiness()).thenReturn(mReadiness);
     when(mDisplay.isCarDisplayUsed()).thenReturn(true);
     final Renderer renderer = mock(Renderer.class);
     mRenderers = mockStatic(RendererFactory.class);
@@ -103,9 +105,16 @@ public class CarAppSessionReadinessTest
     mSensors = mockConstruction(CarSensorsManager.class);
     mManager = mock(TestScreenManager.class);
     when(mManager.getTop()).thenReturn(mock(Screen.class));
+    createSession(new Intent(Intent.ACTION_MAIN));
+  }
+
+  private void createSession(@NonNull Intent startIntent)
+  {
+    final TestCarContext context = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
+    context.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.getLatest()));
     context.overrideCarService(ScreenManager.class, mManager);
-    mSession = new Session(sdk, mDisplay);
-    mLifecycle = new SessionController(mSession, context, new Intent(Intent.ACTION_MAIN));
+    mSession = new Session(mSdk, mDisplay);
+    mLifecycle = new SessionController(mSession, context, startIntent);
     mLifecycle.moveToState(Lifecycle.State.CREATED);
     clearInvocations(mManager);
   }
@@ -157,6 +166,34 @@ public class CarAppSessionReadinessTest
     mSession.onStop(mSession);
     mReadiness.complete();
     assertEquals(List.of("geo:1,2?q=first"), mDelivered);
+  }
+
+  @Test
+  public void intentTheAppIsStartedWithIsDeliveredLikeANewOne()
+  {
+    // The host starts the app for a voice command.
+    mLifecycle.moveToState(Lifecycle.State.DESTROYED);
+    createSession(intent("start"));
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    assertEquals(List.of(), mDelivered);
+    mReadiness.complete();
+    assertEquals(List.of("geo:1,2?q=start"), mDelivered);
+  }
+
+  @Test
+  public void intentWaitingForTheCarDisplayHoldsBackTheLaterOnes()
+  {
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    mCarDisplayHandedOver = false;
+    mSession.onNewIntent(intent("first"));
+    mSession.onNewIntent(intent("second"));
+    assertEquals(List.of("geo:1,2?q=first"), mDelivered);
+
+    // The phone hands the display over to the car, which starts the session again.
+    mCarDisplayHandedOver = true;
+    mSession.onStart(mSession);
+    assertEquals(List.of("geo:1,2?q=first", "geo:1,2?q=first", "geo:1,2?q=second"), mDelivered);
   }
 
   @Test

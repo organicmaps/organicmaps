@@ -13,6 +13,7 @@ import app.organicmaps.intent.geo.handlers.ReportActionHandler
 import app.organicmaps.intent.geo.handlers.SearchActionHandler
 import app.organicmaps.intent.geo.handlers.VoiceActionHandler
 import app.organicmaps.intent.geo.navigation.Avoid
+import app.organicmaps.intent.geo.navigation.Destination
 import app.organicmaps.intent.geo.navigation.TravelMode
 
 class FakeAvoidActionHandler : AvoidActionHandler {
@@ -36,6 +37,10 @@ class FakeControlActionHandler : ControlActionHandler {
 
     override fun exitNavigation() {
         events.add("exitNavigation")
+    }
+
+    override fun resumeNavigation() {
+        events.add("resumeNavigation")
     }
 
     override fun changeMapViewToFollowMode() {
@@ -78,23 +83,19 @@ class FakeControlActionHandler : ControlActionHandler {
 class FakeNavigationActionHandler : NavigationActionHandler {
     val events = mutableListOf<String>()
 
-    override fun navigate(lat: Double, lon: Double, query: String?, avoid: List<Avoid>, travelMode: TravelMode?) {
-        events.add("navigate:$lat,$lon,$query,$avoid,$travelMode")
+    override fun navigate(destination: Destination, avoid: List<Avoid>, travelMode: TravelMode?) {
+        events.add("navigate:${destination.format()},$avoid,$travelMode")
     }
 
-    override fun addStop(lat: Double, lon: Double, query: String?) {
-        events.add("addStop:$lat,$lon,$query")
+    override fun addStop(stop: Destination) {
+        events.add("addStop:${stop.format()}")
     }
 
-    override fun showDirections(
-        lat: Double,
-        lon: Double,
-        query: String?,
-        avoid: List<Avoid>,
-        travelMode: TravelMode?,
-    ) {
-        events.add("directions:$lat,$lon,$query,$avoid,$travelMode")
+    override fun showDirections(destination: Destination, avoid: List<Avoid>, travelMode: TravelMode?) {
+        events.add("directions:${destination.format()},$avoid,$travelMode")
     }
+
+    private fun Destination.format() = if (label == null) "$lat,$lon,$query" else "$lat,$lon,$query,$label"
 }
 
 class FakeReportActionHandler : ReportActionHandler {

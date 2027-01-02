@@ -35,6 +35,7 @@ class ActionTypeTest :
             ActionType.ReportPolice to "report_police",
             ActionType.ReportRoadClosure to "report_road_closure",
             ActionType.ReportTraffic to "report_traffic",
+            ActionType.ResumeNavigation to "resume_navigation",
             ActionType.RouteOverview to "route_overview",
             ActionType.ShowAlternativeRoutes to "show_alternative_routes",
             ActionType.ShowAlternates to "show_alternates",

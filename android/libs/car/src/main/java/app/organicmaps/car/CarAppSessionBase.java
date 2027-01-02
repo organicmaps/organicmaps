@@ -40,8 +40,8 @@ import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
 import app.organicmaps.sdk.widget.placepage.PlacePageData;
 import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Objects;
-import java.util.Queue;
 
 public abstract class CarAppSessionBase
     extends Session implements DefaultLifecycleObserver, LocationState.ModeChangeListener, PlacePageActivationListener
@@ -71,7 +71,9 @@ public abstract class CarAppSessionBase
   private boolean mSpeedLimitSignTypeInitialized;
   @NonNull
   private final MapsReadiness mMapsReadiness;
-  private final Queue<Intent> mPendingIntents = new ArrayDeque<>();
+  private final Deque<Intent> mPendingIntents = new ArrayDeque<>();
+  // An intent that shows car screens holds back the later ones until the car display is used, see onStart().
+  private boolean mWaitsForCarDisplay;
   @Nullable
   private MapObject mPendingPlace;
   private boolean mRestoreRoutePending;
@@ -154,6 +156,9 @@ public abstract class CarAppSessionBase
     Logger.i(TAG, "Host info: " + getCarContext().getHostInfo());
     Logger.i(TAG, "Car configuration: " + getCarContext().getResources().getConfiguration());
 
+    // The host starts the app with e.g. a voice command's intent, which is processed once the session starts.
+    if (intent.getData() != null)
+      mPendingIntents.add(intent);
     return prepareScreens();
   }
 
@@ -168,10 +173,16 @@ public abstract class CarAppSessionBase
 
   private void processPendingIntents()
   {
-    while (isStarted() && !mPendingIntents.isEmpty() && !observeRequiredScreenIfPresent())
+    while (isStarted() && !mWaitsForCarDisplay && !mPendingIntents.isEmpty() && !observeRequiredScreenIfPresent())
     {
       final Intent intent = mPendingIntents.remove();
-      IntentUtils.processIntent(getCarContext(), mOrganicMapsContext, mSurfaceRenderer, mDisplayManager, intent);
+      if (!IntentUtils.processIntent(getCarContext(), mOrganicMapsContext, mSurfaceRenderer, mDisplayManager, mIsDebug,
+                                     intent))
+      {
+        // The phone hands the display over to the car, which starts the session again.
+        mWaitsForCarDisplay = true;
+        mPendingIntents.addFirst(intent);
+      }
     }
   }
 
@@ -202,6 +213,7 @@ public abstract class CarAppSessionBase
       mRestoreRoutePending = true;
       mMapsReadiness.runWhenReady(mCarDisplayWhenReady);
     }
+    mWaitsForCarDisplay = false;
     if (!mPendingIntents.isEmpty())
       mMapsReadiness.runWhenReady(mIntentWhenReady);
   }

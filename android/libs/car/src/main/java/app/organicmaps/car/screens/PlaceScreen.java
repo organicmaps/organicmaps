@@ -41,6 +41,7 @@ import app.organicmaps.sdk.car.OnBackPressedCallback;
 import app.organicmaps.sdk.car.RoutingHelpers;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
+import app.organicmaps.sdk.routing.MyPositionStart;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.util.Assert;
@@ -49,6 +50,8 @@ import java.util.Objects;
 
 public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.Callback, RoutingController.Container
 {
+  public static final String MARKER = PlaceScreen.class.getSimpleName();
+
   public static final Router ROUTER = Router.Vehicle;
 
   @Nullable
@@ -64,6 +67,12 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
 
   private boolean mAutoStart;
 
+  private final boolean mResumesNavigation;
+
+  // At startup, e.g. for a voice command, the core can get the position after the plan was made.
+  @NonNull
+  private final MyPositionStart mMyPositionStart;
+
   private PlaceScreen(@NonNull Builder builder)
   {
     super(builder.mCarContext, builder.mOrganicMapsContext, builder.mSurfaceRenderer);
@@ -72,6 +81,9 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     mOnBackPressedCallback = new OnBackPressedCallback(getCarContext(), this);
     mIsDebug = builder.mIsDebug;
     mAutoStart = builder.mAutoStart;
+    mResumesNavigation = builder.mResumesNavigation;
+    mMyPositionStart = new MyPositionStart(getLocationHelper());
+    setMarker(MARKER);
   }
 
   @NonNull
@@ -125,6 +137,8 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
         mRoutingController.prepare(getLocationHelper().getMyPosition(), mMapObject);
       }
     }
+    // Car routes start at the current position.
+    mMyPositionStart.waitForStart();
   }
 
   @Override
@@ -144,6 +158,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   public void onDestroy(@NonNull LifecycleOwner owner)
   {
     super.onDestroy(owner);
+    mMyPositionStart.stop();
     if (mRoutingController.isPlanning())
       mRoutingController.onSaveState(this);
     mRoutingController.detach(this);
@@ -329,9 +344,15 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   }
 
   @VisibleForTesting
-  boolean isAutoStart()
+  public boolean isAutoStart()
   {
     return mAutoStart;
+  }
+
+  /// Whether this preview interrupts the navigation, e.g. for the route overview.
+  public boolean resumesNavigation()
+  {
+    return mResumesNavigation;
   }
 
   @Override
@@ -359,7 +380,9 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   @Override
   public void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps)
   {
-    if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
+    if (mMyPositionStart.waitAfterBuildError())
+      invalidate();
+    else if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
       getScreenManager().pushForResult(new DownloadMapsScreenBuilder(getCarContext(), getOrganicMapsContext())
                                            .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.BuildRoute)
                                            .setMissingMaps(lastMissingMaps)
@@ -410,6 +433,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     private MapObject mMapObject;
     private boolean mIsDebug;
     private boolean mAutoStart = true;
+    private boolean mResumesNavigation;
 
     public Builder(@NonNull final CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                    @NonNull final Renderer surfaceRenderer)
@@ -430,6 +454,14 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     public Builder setAutoStart(boolean autoStart)
     {
       mAutoStart = autoStart;
+      return this;
+    }
+
+    /// Marks a preview that interrupts the navigation: leaving it for the map continues the navigation.
+    @NonNull
+    public Builder setResumesNavigation(boolean resumesNavigation)
+    {
+      mResumesNavigation = resumesNavigation;
       return this;
     }
 

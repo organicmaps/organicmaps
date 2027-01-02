@@ -4,13 +4,17 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.location.Location;
+import android.os.Looper;
 import androidx.car.app.AppManager;
 import androidx.car.app.Screen;
 import androidx.car.app.ScreenManager;
@@ -20,9 +24,14 @@ import androidx.car.app.testing.TestCarContext;
 import androidx.lifecycle.Lifecycle;
 import app.organicmaps.car.screens.settings.DrivingOptionsScreen;
 import app.organicmaps.car.util.UiHelpers;
+import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.renderer.Renderer;
+import app.organicmaps.sdk.location.LocationHelper;
+import app.organicmaps.sdk.location.LocationListener;
+import app.organicmaps.sdk.location.LocationState;
+import app.organicmaps.sdk.routing.ResultCodes;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.ArrayList;
@@ -31,6 +40,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
@@ -45,6 +55,7 @@ public class PlaceScreenTest
   private final RoutingController mRouting = mock(RoutingController.class);
   private final MapObject mDestination = mock(MapObject.class);
   private final List<MockedStatic<?>> mStatics = new ArrayList<>();
+  private int mLocationMode;
   private TestCarContext mContext;
   private ScreenManager mScreens;
   private PlaceScreen mPlace;
@@ -163,6 +174,88 @@ public class PlaceScreenTest
     assertFalse("A cancelled build has nothing to wait for", mPlace.createPane().isLoading());
     when(mRouting.isBuilding()).thenReturn(true);
     assertTrue(mPlace.createPane().isLoading());
+  }
+
+  @Test
+  public void planMadeBeforeTheCoreKnowsThePositionStartsAtIt()
+  {
+    // A voice command can start the app before the position is known.
+    final LocationHelper location = waitForThePosition();
+    when(mRouting.isPlanning()).thenReturn(true);
+    final PlaceScreen place = new PlaceScreen.Builder(mContext, sdk(location), mock(Renderer.class)).build();
+    mScreens.push(place);
+    final ArgumentCaptor<LocationListener> listener = ArgumentCaptor.forClass(LocationListener.class);
+    verify(location).addListener(listener.capture());
+
+    // The core gets the position from the renderer, after the location listeners.
+    final MapObject myPosition = MapObject.createMapObject(MapObject.MY_POSITION, "", "", 1, 2);
+    when(location.getMyPosition()).thenReturn(myPosition);
+    updateLocation(listener.getValue());
+    verify(mRouting, never()).setStartPoint(any());
+
+    // The renderer changes the mode before the task that sets the core position.
+    listener.getValue().onLocationUpdated(new Location("gps"));
+    mLocationMode = LocationState.FOLLOW;
+    shadowOf(Looper.getMainLooper()).idle();
+    verify(mRouting, never()).setStartPoint(any());
+
+    updateLocation(listener.getValue());
+    verify(mRouting).setStartPoint(myPosition);
+    verify(location).removeListener(listener.getValue());
+
+    clearInvocations(location);
+    place.finish();
+    verify(location, never()).removeListener(any());
+  }
+
+  @Test
+  public void routeTheCoreHadNoPositionForIsBuiltOnceItHasIt()
+  {
+    final LocationHelper location = waitForThePosition();
+    final MapObject myPosition = MapObject.createMapObject(MapObject.MY_POSITION, "", "", 1, 2);
+    when(location.getMyPosition()).thenReturn(myPosition);
+    when(mRouting.getStartPoint()).thenReturn(myPosition);
+    when(mRouting.isPlanning()).thenReturn(true);
+    final PlaceScreen place = new PlaceScreen.Builder(mContext, sdk(location), mock(Renderer.class)).build();
+    mScreens.push(place);
+
+    // The route isn't reported as unavailable while the position is coming.
+    final AppManager app = mContext.getCarService(AppManager.class);
+    place.onCommonBuildError(ResultCodes.NO_POSITION, new String[0]);
+    verify(app, never()).showToast(any(), anyInt());
+    final ArgumentCaptor<LocationListener> listener = ArgumentCaptor.forClass(LocationListener.class);
+    verify(location).addListener(listener.capture());
+
+    when(mRouting.isErrorEncountered()).thenReturn(true);
+    mLocationMode = LocationState.FOLLOW;
+    updateLocation(listener.getValue());
+    verify(mRouting).checkAndBuildRoute();
+    verify(mRouting, never()).setStartPoint(any());
+  }
+
+  private LocationHelper waitForThePosition()
+  {
+    final MockedStatic<Map> map = mockStatic(Map.class);
+    map.when(Map::isEngineCreated).thenReturn(true);
+    mStatics.add(map);
+    final MockedStatic<LocationState> state = mockStatic(LocationState.class);
+    state.when(LocationState::getMode).thenAnswer(call -> mLocationMode);
+    mStatics.add(state);
+    mLocationMode = LocationState.PENDING_POSITION;
+    return mock(LocationHelper.class);
+  }
+
+  private static OrganicMaps sdk(LocationHelper location)
+  {
+    final OrganicMaps sdk = mock(OrganicMaps.class);
+    when(sdk.getLocationHelper()).thenReturn(location);
+    return sdk;
+  }
+
+  private static void updateLocation(LocationListener listener)
+  {
+    listener.onLocationUpdated(new Location("gps"));
+    shadowOf(Looper.getMainLooper()).idle();
   }
 
   private Screen openDrivingOptions()

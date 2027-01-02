@@ -19,6 +19,17 @@ class GeoIntentProcessor(
     private val mVoiceActionHandler: VoiceActionHandler,
 ) {
     fun processIntent(intent: Intent): Boolean {
+        // Android Auto passes the actions in navigation intents.
+        val actionIntent = GeoActionIntent.fromIntent(intent)
+        if (actionIntent != null) {
+            processActionIntent(actionIntent)
+            return true
+        }
+        // Unknown actions are only logged.
+        if (GeoActionIntent.isAction(intent)) {
+            return true
+        }
+
         val navigationIntent = GeoNavigationIntent.fromIntent(intent)
         if (navigationIntent != null) {
             processNavigationIntent(navigationIntent)
@@ -31,38 +42,25 @@ class GeoIntentProcessor(
             return true
         }
 
-        val actionIntent = GeoActionIntent.fromIntent(intent)
-        if (actionIntent != null) {
-            processActionIntent(actionIntent)
-            return true
-        }
-
         return false
     }
 
     private fun processNavigationIntent(navigationIntent: GeoNavigationIntent) {
-        val lat = navigationIntent.lat
-        val lon = navigationIntent.lon
-        val query = navigationIntent.query
-        val geoIntent = navigationIntent.intent
-        when (geoIntent) {
+        val destination = navigationIntent.destination
+        when (navigationIntent.intent) {
             UserIntent.Navigation -> mNavigationActionHandler.navigate(
-                lat,
-                lon,
-                query,
+                destination,
                 navigationIntent.avoidList,
                 navigationIntent.travelMode,
             )
 
             UserIntent.Directions -> mNavigationActionHandler.showDirections(
-                lat,
-                lon,
-                query,
+                destination,
                 navigationIntent.avoidList,
                 navigationIntent.travelMode,
             )
 
-            UserIntent.AddStop -> mNavigationActionHandler.addStop(lat, lon, query)
+            UserIntent.AddStop -> mNavigationActionHandler.addStop(destination)
         }
     }
 
@@ -92,6 +90,8 @@ class GeoIntentProcessor(
 
             // Control actions
             ActionType.ExitNavigation -> mControlActionHandler.exitNavigation()
+
+            ActionType.ResumeNavigation -> mControlActionHandler.resumeNavigation()
 
             ActionType.FollowMode -> mControlActionHandler.changeMapViewToFollowMode()
 

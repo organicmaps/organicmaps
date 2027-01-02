@@ -111,6 +111,8 @@
     <string name="aa_grant_permissions">परवानग्या द्या</string>
 
     <!-- SECTION: gps strings -->
+    <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
+    <string name="routing_max_stops_reached">थांब्यांची कमाल संख्या गाठली आहे</string>
     <!-- Destination when following a track backwards to the start of a section after a gap. -->
     <string name="navigate_track_section_start">टप्प्याची सुरुवात</string>
     <!-- Destination when following a track forwards to the end of a section before a gap. -->

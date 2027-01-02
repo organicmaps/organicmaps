@@ -10,6 +10,7 @@ import androidx.car.app.model.DistanceSpan;
 import androidx.car.app.model.ForegroundCarColorSpan;
 import app.organicmaps.car.R;
 import app.organicmaps.car.util.Colors;
+import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.RoutingHelpers;
 import app.organicmaps.sdk.search.SearchResult;
 import java.util.ArrayList;
@@ -38,6 +39,14 @@ public final class SearchUiHelpers
     }
 
     return result;
+  }
+
+  @NonNull
+  public static MapObject toPlace(@NonNull CarContext carContext, @NonNull SearchResult searchResult)
+  {
+    final String type = searchResult.description.localizedFeatureType;
+    return MapObject.createMapObject(MapObject.SEARCH, searchResult.getTitle(carContext), type == null ? "" : type,
+                                     searchResult.lat, searchResult.lon);
   }
 
   @NonNull

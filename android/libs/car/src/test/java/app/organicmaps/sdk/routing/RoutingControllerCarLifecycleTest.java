@@ -37,6 +37,7 @@ public class RoutingControllerCarLifecycleTest
   public void planningScreenReplaysTheSavedHostsErrorOnlyAfterAttaching() throws ReflectiveOperationException
   {
     final MapObject destination = MapObject.createMapObject(MapObject.POI, "Finish", "", 1, 2);
+    final MapObject start = MapObject.createMapObject(MapObject.MY_POSITION, "", "", 3, 4);
     final RoutingController controller = new RoutingController() {
       @Override
       public boolean isFollowingTrack()
@@ -57,6 +58,12 @@ public class RoutingControllerCarLifecycleTest
       }
 
       @Override
+      public MapObject getStartPoint()
+      {
+        return start;
+      }
+
+      @Override
       public MapObject getEndPoint()
       {
         return destination;
@@ -66,6 +73,7 @@ public class RoutingControllerCarLifecycleTest
     final PlaceScreen screen = mock(PlaceScreen.class);
     setField(screen, PlaceScreen.class, "mRoutingController", controller);
     setField(screen, PlaceScreen.class, "mMapObject", destination);
+    setField(screen, PlaceScreen.class, "mMyPositionStart", mock(MyPositionStart.class));
     doCallRealMethod().when(screen).onCreate(any());
     doCallRealMethod().when(screen).onResume(any());
     final LifecycleOwner owner = mock(LifecycleOwner.class);

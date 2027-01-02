@@ -16,6 +16,9 @@ class ControlActionHandlerTest {
     fun exitNavigation() = assertAction("exit_navigation", "exitNavigation")
 
     @Test
+    fun resumeNavigation() = assertAction("resume_navigation", "resumeNavigation")
+
+    @Test
     fun followMode() = assertAction("follow_mode", "followMode")
 
     @Test

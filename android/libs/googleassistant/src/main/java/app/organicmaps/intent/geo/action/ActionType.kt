@@ -34,6 +34,7 @@ enum class ActionType(override val raw: String) : StringEnum {
     ReportPolice("report_police"),
     ReportRoadClosure("report_road_closure"),
     ReportTraffic("report_traffic"),
+    ResumeNavigation("resume_navigation"),
     RouteOverview("route_overview"),
     ShowAlternativeRoutes("show_alternative_routes"),
     ShowAlternates("show_alternates"),

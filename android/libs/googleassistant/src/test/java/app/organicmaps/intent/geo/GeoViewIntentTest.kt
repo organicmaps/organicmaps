@@ -36,6 +36,25 @@ class GeoViewIntentTest {
         assertTrue(parsed.lat.isNaN())
         assertTrue(parsed.lon.isNaN())
         assertEquals("restaurants nearby", parsed.query)
+        assertNull(parsed.entry)
+    }
+
+    @Test
+    fun fromIntent_parsesAssistantEntry() {
+        val uri = "geo:0,0?q=restaurants+nearby&entry=assistant"
+        ApiControllerMock.mockLatLon(uri, doubleArrayOf(Double.NaN, Double.NaN))
+
+        val parsed = GeoViewIntent.fromIntent(Intent(Intent.ACTION_VIEW).apply { data = android.net.Uri.parse(uri) })
+
+        assertEquals(GeoViewIntent.ASSISTANT_ENTRY, parsed?.entry)
+    }
+
+    @Test
+    fun fromIntent_leavesAPositionInTheQueryToMapLinks() {
+        val uri = "geo:0,0?q=12.34,56.78(Home)"
+        ApiControllerMock.mockGeoUrl(uri, 12.34, 56.78, label = "Home")
+
+        assertNull(GeoViewIntent.fromIntent(Intent(Intent.ACTION_VIEW).apply { data = android.net.Uri.parse(uri) }))
     }
 
     @Test

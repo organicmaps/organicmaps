@@ -5,6 +5,8 @@
 #include "app/organicmaps/sdk/Framework.hpp"
 #include "app/organicmaps/sdk/core/jni_helper.hpp"
 
+#include <limits>
+
 extern "C"
 {
 JNIEXPORT void Java_app_organicmaps_sdk_api_ApiController_nativeClearApiPoints(JNIEnv * env, jclass clazz)
@@ -18,20 +20,22 @@ JNIEXPORT jint Java_app_organicmaps_sdk_api_ApiController_nativeParseAndSetApiUr
   return static_cast<jint>(frm()->ParseAndSetApiURL(jni::ToNativeString(env, url)));
 }
 
-JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_api_ApiController_nativeParseLatLon(JNIEnv * env, jclass, jstring url)
+JNIEXPORT jobject Java_app_organicmaps_sdk_api_ApiController_nativeParseGeoUrl(JNIEnv * env, jclass, jstring url)
 {
-  auto const toJavaLatLon = [env](double lat, double lon)
-  {
-    double latlon[] = {lat, lon};
-    jdoubleArray jLatLon = env->NewDoubleArray(2);
-    env->SetDoubleArrayRegion(jLatLon, 0, 2, latlon);
-    return jLatLon;
-  };
+  static jclass const clazz = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/api/ParsedGeoUrl");
+  // Java signature : ParsedGeoUrl(double lat, double lon, String query, String label)
+  static jmethodID const ctor = jni::GetConstructorID(env, clazz, "(DDLjava/lang/String;Ljava/lang/String;)V");
 
   geo::GeoURLInfo info;
-  if (!geo::GeoParser().Parse(jni::ToNativeString(env, url), info) || !info.IsLatLonValid())
+  if (!geo::GeoParser().Parse(jni::ToNativeString(env, url), info))
     return nullptr;
-  return toJavaLatLon(info.m_lat, info.m_lon);
+
+  double constexpr kNoPosition = std::numeric_limits<double>::quiet_NaN();
+  bool const hasPosition = info.IsLatLonValid();
+  jni::TScopedLocalRef const query(env, jni::ToJavaString(env, info.m_query));
+  jni::TScopedLocalRef const label(env, jni::ToJavaString(env, info.m_label));
+  return env->NewObject(clazz, ctor, hasPosition ? info.m_lat : kNoPosition, hasPosition ? info.m_lon : kNoPosition,
+                        query.get(), label.get());
 }
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_api_ApiController_nativeGetParsedRoutingData(JNIEnv * env, jclass clazz)

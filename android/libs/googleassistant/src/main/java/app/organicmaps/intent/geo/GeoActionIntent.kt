@@ -16,6 +16,9 @@ import app.organicmaps.sdk.util.log.Logger
  * The main action type is defined by the act query parameter.
  * You can set additional parameters depending on the action type.
  *
+ * Android Auto passes the actions in navigation intents instead, with undocumented numbers for the action types,
+ * e.g. google.maps://maps.google.com/?act=5&notts=1.
+ *
  * @see <a href="https://developer.android.com/develop/devices/assistant/intents-assistant-nav-app#custom-action-intent-format">
  *     Intent format</a>
  *
@@ -70,20 +73,55 @@ private constructor(
         private val SUPPORTED_SCHEMES = setOf("geo.action", "geo.action.offline")
         private const val SEARCH_ID_KEY = "id"
 
+        // Android Auto numbers of the action types. Some actions come as geo:0,0?act=<number>.
+        private val ANDROID_AUTO_SCHEMES = setOf("google.maps", "geo", "geo.offline")
+        private val ANDROID_AUTO_ACTIONS = mapOf(
+            1 to ActionType.Mute,
+            2 to ActionType.Unmute,
+            3 to ActionType.ShowTraffic,
+            4 to ActionType.HideTraffic,
+            5 to ActionType.ShowSatellite,
+            6 to ActionType.HideSatellite,
+            7 to ActionType.ShowAlternates,
+            8 to ActionType.RouteOverview,
+            9 to ActionType.ExitNavigation,
+            16 to ActionType.Eta,
+            // Also for "recenter" and "show the map".
+            18 to ActionType.FollowMode,
+            28 to ActionType.FollowMode,
+            35 to ActionType.AvoidTolls,
+            36 to ActionType.AllowTolls,
+            37 to ActionType.AvoidFerries,
+            38 to ActionType.AllowFerries,
+            39 to ActionType.AvoidHighways,
+            40 to ActionType.AllowHighways,
+            47 to ActionType.ResumeNavigation,
+            49 to ActionType.ClearSearchResults,
+        )
+
+        // Android Auto asks to show the current position with geo:0,0?q=MY_LOCATION.
+        private const val QUERY_KEY = "q"
+        private const val MY_LOCATION_QUERY = "MY_LOCATION"
+
         const val DEFAULT_SEARCH_ID: Int = 0
 
+        /**
+         * Whether the intent asks for an action, including one with an unknown action type. Such intents must not be
+         * taken for a route, e.g. to the 0,0 of `geo:0,0?act=<number>`.
+         */
+        fun isAction(intent: Intent): Boolean = when (intent.scheme) {
+            in SUPPORTED_SCHEMES -> Intent.ACTION_VIEW == intent.action
+            in ANDROID_AUTO_SCHEMES -> ActionType.KEY in getQueryParameters(intent)
+            else -> false
+        }
+
         fun fromIntent(intent: Intent): GeoActionIntent? {
-            if (Intent.ACTION_VIEW != intent.action) return null
-
-            if (!SUPPORTED_SCHEMES.contains(intent.scheme)) return null
-
             val queryParams = getQueryParameters(intent)
-
-            val actionType = Enums.fromRaw<ActionType>(queryParams[ActionType.KEY])
-            if (actionType == null) {
-                Logger.w(TAG, "Unknown action type: ${queryParams[ActionType.KEY]}")
-                return null
-            }
+            val actionType = when (intent.scheme) {
+                in SUPPORTED_SCHEMES -> if (Intent.ACTION_VIEW == intent.action) parseActionType(queryParams) else null
+                in ANDROID_AUTO_SCHEMES -> parseAndroidAutoActionType(queryParams)
+                else -> null
+            } ?: return null
 
             val searchIdRaw = queryParams[SEARCH_ID_KEY]
             val searchId = if (actionType == ActionType.SelectSearchResult && searchIdRaw != null) {
@@ -102,6 +140,22 @@ private constructor(
                 Enums.fromRaw<RoadDirection>(queryParams[RoadDirection.KEY]),
                 searchId,
             )
+        }
+
+        private fun parseActionType(queryParams: Map<String, String>): ActionType? =
+            Enums.fromRaw<ActionType>(queryParams[ActionType.KEY]) ?: run {
+                Logger.w(TAG, "Unknown action type: ${queryParams[ActionType.KEY]}")
+                null
+            }
+
+        // Without the act parameter, the intent is a navigation or search one.
+        private fun parseAndroidAutoActionType(queryParams: Map<String, String>): ActionType? {
+            if (queryParams[QUERY_KEY] == MY_LOCATION_QUERY) return ActionType.MyLocation
+            val act = queryParams[ActionType.KEY] ?: return null
+            return act.toIntOrNull()?.let { ANDROID_AUTO_ACTIONS[it] } ?: run {
+                Logger.w(TAG, "Unknown Android Auto action type: $act")
+                null
+            }
         }
     }
 }
