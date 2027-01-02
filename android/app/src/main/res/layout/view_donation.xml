@@ -10,12 +10,10 @@
     app:cardUseCompatPadding="false">
 
   <androidx.constraintlayout.widget.ConstraintLayout
-      android:id="@+id/roundedContainer"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:background="@drawable/bg_donation_gradient"
-      android:clickable="false"
-      android:outlineProvider="background">
+      android:clickable="false">
 
     <View
         android:id="@+id/donation_backgroundPattern"
