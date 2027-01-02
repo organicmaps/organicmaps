@@ -224,7 +224,7 @@
     <!-- Settings «Satellite Imagery»: legal note that the user is responsible for the custom tile source they configure -->
     <string name="pref_bg_tiles_disclaimer">Vyanzo vya vigae maalum vinatolewa na wewe. Tumia tu huduma ambazo unaruhusiwa kuzifikia. Wewe ndiye unayehusika na utoaji sifa, masharti ya leseni, funguo za API, mgao na vikomo vya matumizi.</string>
     <!-- Settings «Route» category: «Tts enabled» title -->
-    <string name="pref_tts_enable_title">Tangaza Majina ya Mitaa</string>
+    <string name="pref_tts_enable_title">Maelekezo ya sauti</string>
     <!-- Settings «Route» category: «Tts announce street names» title -->
     <string name="pref_tts_street_names_title">Tangaza Majina ya Mitaa</string>
     <!-- Settings «Route» category: «Tts announce street names» description -->
@@ -863,6 +863,32 @@
     <string name="color_picker_hex_label">Rangi ya Hex ya sRGB #</string>
     <!-- Tab label for the grid color picker mode -->
     <string name="color_picker_grid">Grid</string>
+    <!-- Screen reader label of the maneuver arrow: going straight. -->
+    <string name="wear_turn_straight">Pita kabisa</string>
+    <!-- Screen reader label of the maneuver arrow: a right turn. -->
+    <string name="wear_turn_right">Zunguka upande wa kulia</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp right turn. -->
+    <string name="wear_turn_sharp_right">Fanya kulia mkali</string>
+    <!-- Screen reader label of the maneuver arrow: a slight right turn. -->
+    <string name="wear_turn_slight_right">Kaa kulia</string>
+    <!-- Screen reader label of the maneuver arrow: a left turn. -->
+    <string name="wear_turn_left">Zunguka upande wa kushoto</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp left turn. -->
+    <string name="wear_turn_sharp_left">Fanya kushoto mkali</string>
+    <!-- Screen reader label of the maneuver arrow: a slight left turn. -->
+    <string name="wear_turn_slight_left">Kaa kushoto</string>
+    <!-- Screen reader label of the maneuver arrow: a U-turn. -->
+    <string name="wear_turn_u_turn">Geuka urudi ulikotoka</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout with an unknown exit number. -->
+    <string name="wear_turn_roundabout">Ingia kwenye mzunguko</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout, %d is the exit number. -->
+    <string name="wear_turn_roundabout_exit">Mzunguko, njia ya kutoka %d</string>
+    <!-- Screen reader label of the maneuver arrow: the destination. -->
+    <string name="wear_turn_destination">Marudio</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the left. -->
+    <string name="wear_turn_exit_left">Toka kushoto</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the right. -->
+    <string name="wear_turn_exit_right">Toka kulia</string>
     <!-- Accessibility label for the voice-search mic button in the search bar -->
     <string name="voice_search">Utafutaji kwa sauti</string>
     <!-- Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair -->

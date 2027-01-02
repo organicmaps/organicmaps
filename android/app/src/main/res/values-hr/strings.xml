@@ -879,6 +879,32 @@
     <string name="color_picker_hex_label">sRGB heksadecimalna boja #</string>
     <!-- Tab label for the grid color picker mode -->
     <string name="color_picker_grid">Rešetka</string>
+    <!-- Screen reader label of the maneuver arrow: going straight. -->
+    <string name="wear_turn_straight">Idite ravno</string>
+    <!-- Screen reader label of the maneuver arrow: a right turn. -->
+    <string name="wear_turn_right">Skrenite desno</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp right turn. -->
+    <string name="wear_turn_sharp_right">Skrenite oštro desno</string>
+    <!-- Screen reader label of the maneuver arrow: a slight right turn. -->
+    <string name="wear_turn_slight_right">Držite se desno</string>
+    <!-- Screen reader label of the maneuver arrow: a left turn. -->
+    <string name="wear_turn_left">Skrenite lijevo</string>
+    <!-- Screen reader label of the maneuver arrow: a sharp left turn. -->
+    <string name="wear_turn_sharp_left">Skrenite oštro lijevo</string>
+    <!-- Screen reader label of the maneuver arrow: a slight left turn. -->
+    <string name="wear_turn_slight_left">Držite se lijevo</string>
+    <!-- Screen reader label of the maneuver arrow: a U-turn. -->
+    <string name="wear_turn_u_turn">Polukružno se okrenite</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout with an unknown exit number. -->
+    <string name="wear_turn_roundabout">Uđite u kružni tok</string>
+    <!-- Screen reader label of the maneuver arrow: a roundabout, %d is the exit number. -->
+    <string name="wear_turn_roundabout_exit">Kružni tok, izlaz %d</string>
+    <!-- Screen reader label of the maneuver arrow: the destination. -->
+    <string name="wear_turn_destination">Odredište</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the left. -->
+    <string name="wear_turn_exit_left">Izlaz lijevo</string>
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the right. -->
+    <string name="wear_turn_exit_right">Izlaz desno</string>
     <!-- Accessibility label for the voice-search mic button in the search bar -->
     <string name="voice_search">Glasovno pretraživanje</string>
     <!-- Accessibility label of the icon-only button beside the search field, shown while choosing or replacing a route point; it opens a full-screen map picker with a crosshair -->

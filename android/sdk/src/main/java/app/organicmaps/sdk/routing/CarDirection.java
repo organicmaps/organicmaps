@@ -3,9 +3,7 @@ package app.organicmaps.sdk.routing;
 import androidx.annotation.DrawableRes;
 import app.organicmaps.sdk.R;
 
-/**
- * IMPORTANT : Order of enum values MUST BE the same as native CarDirection enum.
- */
+/** JNI matches native CarDirection names, with None mapped to NoTurn. */
 public enum CarDirection
 {
   NoTurn(R.drawable.ic_turn_straight),

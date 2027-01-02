@@ -25,30 +25,30 @@
     <string name="wear_no_navigation_message">Åbn Organic Maps på din telefon for at starte navigationen.</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
     <string name="wear_navigation_active_message">Navigationen kører på din telefon.</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: going straight. -->
+    <!-- Screen reader label of the maneuver arrow: going straight. -->
     <string name="wear_turn_straight">Fortsæt lige ud</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a right turn. -->
+    <!-- Screen reader label of the maneuver arrow: a right turn. -->
     <string name="wear_turn_right">Drej til højre</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a sharp right turn. -->
+    <!-- Screen reader label of the maneuver arrow: a sharp right turn. -->
     <string name="wear_turn_sharp_right">Skarpt til højre</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a slight right turn. -->
+    <!-- Screen reader label of the maneuver arrow: a slight right turn. -->
     <string name="wear_turn_slight_right">Hold til højre</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a left turn. -->
+    <!-- Screen reader label of the maneuver arrow: a left turn. -->
     <string name="wear_turn_left">Drej til venstre</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a sharp left turn. -->
+    <!-- Screen reader label of the maneuver arrow: a sharp left turn. -->
     <string name="wear_turn_sharp_left">Skarpt til venstre</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a slight left turn. -->
+    <!-- Screen reader label of the maneuver arrow: a slight left turn. -->
     <string name="wear_turn_slight_left">Hold til venstre</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a U-turn. -->
+    <!-- Screen reader label of the maneuver arrow: a U-turn. -->
     <string name="wear_turn_u_turn">Vend om</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a roundabout with an unknown exit number. -->
+    <!-- Screen reader label of the maneuver arrow: a roundabout with an unknown exit number. -->
     <string name="wear_turn_roundabout">Kør ind i rundkørslen</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a roundabout, %d is the exit number. -->
+    <!-- Screen reader label of the maneuver arrow: a roundabout, %d is the exit number. -->
     <string name="wear_turn_roundabout_exit">Rundkørsel, afkørsel %d</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: the destination. -->
+    <!-- Screen reader label of the maneuver arrow: the destination. -->
     <string name="wear_turn_destination">Destination</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a highway exit on the left. -->
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the left. -->
     <string name="wear_turn_exit_left">Afkørsel til venstre</string>
-    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a highway exit on the right. -->
+    <!-- Screen reader label of the maneuver arrow: a highway exit on the right. -->
     <string name="wear_turn_exit_right">Afkørsel til højre</string>
 </resources>
