@@ -75,9 +75,15 @@ NSString * GetLocalizedMetadataValueString(MapObject::MetadataID metaID, std::st
         break;
       case MetadataID::FMD_PHONE_NUMBER:
       {
-        NSArray<NSString *> * phones = [ToNSString(value) componentsSeparatedByString:@";"];
+        // OSM uses ";" between numbers, but "," is also common in the data.
+        NSCharacterSet * separators = [NSCharacterSet characterSetWithCharactersInString:@";,"];
+        NSArray<NSString *> * phones = [ToNSString(value) componentsSeparatedByCharactersInSet:separators];
         NSMutableArray<PlacePagePhone *> * placePhones = [NSMutableArray new];
-        [phones enumerateObjectsUsingBlock:^(NSString * _Nonnull phone, NSUInteger idx, BOOL * _Nonnull stop) {
+        [phones enumerateObjectsUsingBlock:^(NSString * _Nonnull rawPhone, NSUInteger idx, BOOL * _Nonnull stop) {
+          NSString * phone =
+              [rawPhone stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+          if (phone.length == 0)
+            return;
           NSString * filteredDigits =
               [[phone componentsSeparatedByCharactersInSet:[[NSCharacterSet decimalDigitCharacterSet] invertedSet]]
                   componentsJoinedByString:@""];
