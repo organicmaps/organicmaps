@@ -4,7 +4,6 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.AttributeSet;
-import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
@@ -12,6 +11,8 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.HapticFeedbackConstantsCompat;
+import androidx.core.view.ViewCompat;
 import app.organicmaps.BuildConfig;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
@@ -55,6 +56,7 @@ public class DonationView extends FrameLayout
   private void init(@NonNull Context context)
   {
     LayoutInflater.from(context).inflate(R.layout.view_donation, this, true);
+    findViewById(R.id.roundedContainer).setClipToOutline(true);
   }
 
   @Override
@@ -134,7 +136,7 @@ public class DonationView extends FrameLayout
               .setDuration(PRESS_MS)
               .setInterpolator(mInterpolator)
               .withStartAction(() -> {
-                target.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+                ViewCompat.performHapticFeedback(target, HapticFeedbackConstantsCompat.CONTEXT_CLICK);
                 if (mHighlightOverlay != null)
                   mHighlightOverlay.animate().alpha(1f).setDuration(PRESS_MS).start();
               })
