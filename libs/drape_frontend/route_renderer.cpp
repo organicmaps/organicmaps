@@ -314,67 +314,59 @@ void RouteRenderer::CacheRouteArrows(ScreenBase const & screen, dp::DrapeID subr
   }
 }
 
+void RouteRenderer::SetPreview(std::vector<m2::PointD> && points)
+{
+  m_previewPoints = std::move(points);
+  InvalidatePreview();
+}
+
 void RouteRenderer::UpdatePreview(ScreenBase const & screen)
 {
-  // Do not allocate circle packs before there is anything to draw.
-  if (m_previewSegments.empty())
+  if (m_previewPoints.empty() || m_waitForPreviewRenderData || !NeedUpdatePreview(screen))
     return;
 
-  // Check if there are preview render data.
-  if (m_previewRenderData.empty() && !m_waitForPreviewRenderData)
-  {
-    m_previewPointsRequest(kPreviewPointsCount);
-    m_waitForPreviewRenderData = true;
-  }
-  if (m_waitForPreviewRenderData)
-    return;
-
-  // The preview uses dynamic buffers, so skip buffer rewrites while the dots are unchanged.
-  if (!NeedUpdatePreview(screen))
-    return;
-
-  ClearPreviewHandles();
   m_previewState.m_center = screen.GlobalRect().Center();
-
+  m_previewState.m_usedPacks = 0;
   float const previewCircleRadius = CalculateRadius(screen, kPreviewPointRadiusInPixel);
-  double const currentScaleGtoP = 1.0 / screen.GetScale();
-  double const radiusMercator = previewCircleRadius / currentScaleGtoP;
-  double const diameterMercator = 2.0 * radiusMercator;
-  double const gapMercator = diameterMercator;
+  double const radiusMercator = previewCircleRadius * screen.GetScale();
+  double const spacing = 4.0 * radiusMercator;
+  auto clipRect = screen.ClipRect();
+  clipRect.Inflate(radiusMercator, radiusMercator);
   dp::Color const circleColor = df::GetColorConstant(kRoutePreview);
+  CirclesPackHandle * handle = nullptr;
+  size_t pointIndex = 0;
 
-  for (auto const & previewSegment : m_previewSegments)
+  for (size_t i = 1; i < m_previewPoints.size(); ++i)
   {
-    auto const & info = previewSegment.second;
-    m2::PolylineD polyline = {info.m_startPoint, info.m_finishPoint};
-    double const segmentLen = polyline.GetLength();
-    auto circlesCount = static_cast<size_t>(segmentLen / (diameterMercator + gapMercator));
-    if (circlesCount == 0)
-      circlesCount = 1;
-    double const distDelta = segmentLen / circlesCount;
-    m2::PolylineDistanceScanner<double> pointByDist(polyline);
-    for (double d = distDelta * 0.5; d < segmentLen; d += distDelta)
+    auto const & start = m_previewPoints[i - 1];
+    auto const delta = m_previewPoints[i] - start;
+    auto const count = std::max<size_t>(1, static_cast<size_t>(delta.Length() / spacing));
+    auto const step = delta / static_cast<double>(count);
+    for (size_t j = 0; j < count; ++j)
     {
-      m2::PointD const pt = AdjustPointForViewport(pointByDist.GetPointByDistance(d), screen);
-      m2::RectD const circleRect(pt.x - radiusMercator, pt.y - radiusMercator, pt.x + radiusMercator,
-                                 pt.y + radiusMercator);
-      if (!screen.ClipRect().IsIntersect(circleRect))
+      auto const pt = AdjustPointForViewport(start + step * (j + 0.5), screen);
+      if (!clipRect.IsPointInside(pt))
         continue;
 
-      size_t pointIndex;
-      CirclesPackHandle * h = GetPreviewHandle(pointIndex);
-      if (h == nullptr)
+      if (!handle || pointIndex == handle->GetPointsCount())
       {
-        // There is no any available handle.
-        m_previewPointsRequest(kPreviewPointsCount);
-        m_waitForPreviewRenderData = true;
-        // A newly requested circle pack should participate in the next full rebuild.
-        InvalidatePreview();
-        return;
+        if (m_previewState.m_usedPacks == m_previewRenderData.size())
+        {
+          // Rebuild the whole preview when the next pack arrives, even if the screen hasn't moved.
+          InvalidatePreview();
+          m_waitForPreviewRenderData = true;
+          m_previewPointsRequest(kPreviewPointsCount);
+          return;
+        }
+        auto const & bucket = m_previewRenderData[m_previewState.m_usedPacks++]->m_bucket;
+        ASSERT_EQUAL(bucket->GetOverlayHandlesCount(), 1, ());
+        handle = static_cast<CirclesPackHandle *>(bucket->GetOverlayHandle(0).get());
+        handle->Clear();
+        pointIndex = 0;
       }
 
       m2::PointD const convertedPt = MapShape::ConvertToLocal(pt, m_previewState.m_center, kShapeCoordScalar);
-      h->SetPoint(pointIndex, convertedPt, previewCircleRadius, circleColor);
+      handle->SetPoint(pointIndex++, convertedPt, previewCircleRadius, circleColor);
     }
   }
 
@@ -401,29 +393,6 @@ bool RouteRenderer::NeedUpdatePreview(ScreenBase const & screen) const
 void RouteRenderer::InvalidatePreview()
 {
   m_previewState.m_isValid = false;
-}
-
-void RouteRenderer::ClearPreviewHandles()
-{
-  for (auto & handle : m_previewHandlesCache)
-  {
-    handle.first->Clear();
-    handle.second = 0;
-  }
-}
-
-CirclesPackHandle * RouteRenderer::GetPreviewHandle(size_t & index)
-{
-  for (auto & handle : m_previewHandlesCache)
-  {
-    if (handle.second < handle.first->GetPointsCount())
-    {
-      index = handle.second++;
-      return handle.first;
-    }
-  }
-  index = 0;
-  return nullptr;
 }
 
 // Route mask is used to adjust line color for subroutes after the first stop. So subroute to the first stop
@@ -471,10 +440,6 @@ void RouteRenderer::RenderSubroute(ref_ptr<dp::GraphicsContext> context, ref_ptr
 {
   ASSERT_LESS(subrouteDataIndex, subrouteInfo.m_subrouteData.size(), ());
   if (subrouteInfo.m_subrouteData[subrouteDataIndex]->m_renderProperty.m_buckets.empty())
-    return;
-
-  // Skip rendering of hidden subroutes.
-  if (m_hiddenSubroutes.find(subrouteInfo.m_subrouteId) != m_hiddenSubroutes.end())
     return;
 
   auto const & subrouteData = subrouteInfo.m_subrouteData[subrouteDataIndex];
@@ -541,11 +506,8 @@ void RouteRenderer::RenderSubrouteArrows(ref_ptr<dp::GraphicsContext> context, r
                                          SubrouteInfo const & subrouteInfo, ScreenBase const & screen,
                                          FrameValues const & frameValues)
 {
-  if (subrouteInfo.m_arrowsData == nullptr || subrouteInfo.m_arrowsData->m_renderProperty.m_buckets.empty() ||
-      m_hiddenSubroutes.find(subrouteInfo.m_subrouteId) != m_hiddenSubroutes.end())
-  {
+  if (subrouteInfo.m_arrowsData == nullptr || subrouteInfo.m_arrowsData->m_renderProperty.m_buckets.empty())
     return;
-  }
 
   dp::RenderState const & state = subrouteInfo.m_arrowsData->m_renderProperty.m_state;
   float const currentHalfWidth = GetCurrentHalfWidth(subrouteInfo);
@@ -581,11 +543,8 @@ void RouteRenderer::RenderSubrouteMarkers(ref_ptr<dp::GraphicsContext> context, 
                                           SubrouteInfo const & subrouteInfo, ScreenBase const & screen,
                                           FrameValues const & frameValues)
 {
-  if (subrouteInfo.m_markersData == nullptr || subrouteInfo.m_markersData->m_renderProperty.m_buckets.empty() ||
-      m_hiddenSubroutes.find(subrouteInfo.m_subrouteId) != m_hiddenSubroutes.end())
-  {
+  if (subrouteInfo.m_markersData == nullptr || subrouteInfo.m_markersData->m_renderProperty.m_buckets.empty())
     return;
-  }
 
   auto dist = static_cast<float>(kInvalidDistance);
   if (m_followingEnabled)
@@ -619,7 +578,7 @@ void RouteRenderer::RenderSubrouteMarkers(ref_ptr<dp::GraphicsContext> context, 
 void RouteRenderer::RenderPreviewData(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng,
                                       ScreenBase const & screen, FrameValues const & frameValues)
 {
-  if (m_waitForPreviewRenderData || m_previewSegments.empty() || m_previewRenderData.empty())
+  if (!HasPreviewData())
     return;
 
   gpu::MapProgramParams params;
@@ -633,10 +592,8 @@ void RouteRenderer::RenderPreviewData(ref_ptr<dp::GraphicsContext> context, ref_
   dp::ApplyState(context, program, state);
   mng->GetParamsSetter()->Apply(context, program, params);
 
-  ASSERT_EQUAL(m_previewRenderData.size(), m_previewHandlesCache.size(), ());
-  for (size_t i = 0; i < m_previewRenderData.size(); i++)
-    if (m_previewHandlesCache[i].second != 0)
-      m_previewRenderData[i]->m_bucket->Render(context, state.GetDrawAsLine());
+  for (size_t i = 0; i < m_previewState.m_usedPacks; ++i)
+    m_previewRenderData[i]->m_bucket->Render(context, state.GetDrawAsLine());
 }
 
 void RouteRenderer::RenderRoute(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng,
@@ -752,20 +709,11 @@ void RouteRenderer::AddPreviewRenderData(ref_ptr<dp::GraphicsContext> context,
                                          drape_ptr<CirclesPackRenderData> && renderData,
                                          ref_ptr<gpu::ProgramManager> mng)
 {
-  drape_ptr<CirclesPackRenderData> data = std::move(renderData);
   ref_ptr<dp::GpuProgram> program = mng->GetProgram(gpu::Program::CirclePoint);
   program->Bind();
-  data->m_bucket->GetBuffer()->Build(context, program);
-  m_previewRenderData.push_back(std::move(data));
+  renderData->m_bucket->GetBuffer()->Build(context, program);
+  m_previewRenderData.push_back(std::move(renderData));
   m_waitForPreviewRenderData = false;
-  InvalidatePreview();
-
-  // Save handle in the cache.
-  auto & bucket = m_previewRenderData.back()->m_bucket;
-  ASSERT_EQUAL(bucket->GetOverlayHandlesCount(), 1, ());
-  auto handle = static_cast<CirclesPackHandle *>(bucket->GetOverlayHandle(0).get());
-  handle->Clear();
-  m_previewHandlesCache.emplace_back(std::make_pair(handle, 0));
 }
 
 void RouteRenderer::ClearObsoleteData(int currentRecacheId)
@@ -799,7 +747,6 @@ void RouteRenderer::ClearContextDependentResources()
   }
 
   m_previewRenderData.clear();
-  m_previewHandlesCache.clear();
   m_waitForPreviewRenderData = false;
   InvalidatePreview();
 }
@@ -812,38 +759,6 @@ void RouteRenderer::UpdateDistanceFromBegin(double distanceFromBegin)
 void RouteRenderer::SetFollowingEnabled(bool enabled)
 {
   m_followingEnabled = enabled;
-}
-
-void RouteRenderer::AddPreviewSegment(dp::DrapeID id, PreviewInfo && info)
-{
-  m_previewSegments.insert(std::make_pair(id, std::move(info)));
-  InvalidatePreview();
-}
-
-void RouteRenderer::RemovePreviewSegment(dp::DrapeID id)
-{
-  if (m_previewSegments.erase(id) != 0)
-  {
-    // Removed segments should disappear even before the next preview rebuild.
-    ClearPreviewHandles();
-    InvalidatePreview();
-  }
-}
-
-void RouteRenderer::RemoveAllPreviewSegments()
-{
-  m_previewSegments.clear();
-  // Removed segments should disappear even before the next preview rebuild.
-  ClearPreviewHandles();
-  InvalidatePreview();
-}
-
-void RouteRenderer::SetSubrouteVisibility(dp::DrapeID id, bool isVisible)
-{
-  if (isVisible)
-    m_hiddenSubroutes.erase(id);
-  else
-    m_hiddenSubroutes.insert(id);
 }
 
 bool RouteRenderer::HasTransitData() const
@@ -871,6 +786,6 @@ bool RouteRenderer::HasData() const
 
 bool RouteRenderer::HasPreviewData() const
 {
-  return !m_previewSegments.empty() && !m_previewRenderData.empty();
+  return m_previewState.m_isValid && m_previewState.m_usedPacks != 0;
 }
 }  // namespace df

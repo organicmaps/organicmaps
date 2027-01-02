@@ -29,7 +29,6 @@
 #include "geometry/screenbase.hpp"
 #include "geometry/triangle2d.hpp"
 
-#include <atomic>
 #include <functional>
 #include <map>
 #include <utility>
@@ -201,10 +200,8 @@ public:
   void RemoveAlternativeSubroutes();
   void FollowRoute(int preferredZoomLevel, int preferredZoomLevel3d, bool enableAutoZoom, bool isArrowGlued);
   void DeactivateRouteFollowing();
-  void SetSubrouteVisibility(dp::DrapeID subrouteId, bool isVisible);
-  dp::DrapeID AddRoutePreviewSegment(m2::PointD const & startPt, m2::PointD const & finishPt);
-  void RemoveRoutePreviewSegment(dp::DrapeID segmentId);
-  void RemoveAllRoutePreviewSegments();
+  // Connect checkpoints with dots while the route builds. An empty list clears the preview.
+  void SetRoutePreview(std::vector<m2::PointD> const & points);
 
   void SetWidgetLayout(gui::TWidgetsLayoutInfo && info);
 
@@ -301,8 +298,6 @@ private:
   void RecacheGui(bool needResetOldGui);
   void RecacheMapShapes();
 
-  dp::DrapeID GenerateDrapeID();
-
   void PostUserMarksUpdate(UserMarksUpdate && update);
 
   static drape_ptr<UserMarkRenderParams> GenerateMarkRenderInfo(UserPointMark const * mark, dp::Color outlineColor,
@@ -328,7 +323,7 @@ private:
   bool m_choosePositionMode = false;
   bool m_kineticScrollEnabled = true;
 
-  std::atomic<dp::DrapeID> m_drapeIdGenerator = 0;
+  dp::DrapeID m_lastSubrouteId = 0;
 
   double m_startBackgroundTime = 0;
 

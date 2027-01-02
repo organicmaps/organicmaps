@@ -742,60 +742,16 @@ using FlushSubrouteArrowsMessage =
 using FlushSubrouteMarkersMessage =
     FlushRenderDataMessage<drape_ptr<SubrouteMarkersData>, Message::Type::FlushSubrouteMarkers>;
 
-class AddRoutePreviewSegmentMessage : public Message
+class SetRoutePreviewMessage : public Message
 {
 public:
-  AddRoutePreviewSegmentMessage(dp::DrapeID segmentId, m2::PointD const & startPt, m2::PointD const & finishPt)
-    : m_segmentId(segmentId)
-    , m_startPoint(startPt)
-    , m_finishPoint(finishPt)
-  {}
+  explicit SetRoutePreviewMessage(std::vector<m2::PointD> const & points) : m_points(points) {}
 
-  Type GetType() const override { return Type::AddRoutePreviewSegment; }
-
-  dp::DrapeID GetSegmentId() const { return m_segmentId; }
-  m2::PointD const & GetStartPoint() const { return m_startPoint; }
-  m2::PointD const & GetFinishPoint() const { return m_finishPoint; }
+  Type GetType() const override { return Type::SetRoutePreview; }
+  std::vector<m2::PointD> && AcceptPoints() { return std::move(m_points); }
 
 private:
-  dp::DrapeID m_segmentId;
-  m2::PointD m_startPoint;
-  m2::PointD m_finishPoint;
-};
-
-class RemoveRoutePreviewSegmentMessage : public Message
-{
-public:
-  RemoveRoutePreviewSegmentMessage() = default;
-
-  explicit RemoveRoutePreviewSegmentMessage(dp::DrapeID segmentId) : m_segmentId(segmentId), m_needRemoveAll(false) {}
-
-  Type GetType() const override { return Type::RemoveRoutePreviewSegment; }
-
-  dp::DrapeID GetSegmentId() const { return m_segmentId; }
-  bool NeedRemoveAll() const { return m_needRemoveAll; }
-
-private:
-  dp::DrapeID m_segmentId = 0;
-  bool m_needRemoveAll = true;
-};
-
-class SetSubrouteVisibilityMessage : public Message
-{
-public:
-  SetSubrouteVisibilityMessage(dp::DrapeID subrouteId, bool isVisible)
-    : m_subrouteId(subrouteId)
-    , m_isVisible(isVisible)
-  {}
-
-  Type GetType() const override { return Type::SetSubrouteVisibility; }
-
-  dp::DrapeID GetSubrouteId() const { return m_subrouteId; }
-  bool IsVisible() const { return m_isVisible; }
-
-private:
-  dp::DrapeID m_subrouteId;
-  bool m_isVisible;
+  std::vector<m2::PointD> m_points;
 };
 
 class UpdateMapStyleMessage : public Message
