@@ -52,7 +52,8 @@ public:
     TRACK_SELECTION,
     DEBUG_MARK,  // Plain "DEBUG" results in a name collision.
     COLORED,
-    ROUTE_ALT,    // Travel time balloon for the active route or an alternative.
+    ROUTE_ALT,  // Travel time balloon for the active route or an alternative.
+    WATER_TRANSFER,
     TRACK_ROUTE,  // Display-only checkpoints of the followed track.
     USER_MARK_TYPES_COUNT,
     USER_MARK_TYPES_COUNT_MAX = 1000,
