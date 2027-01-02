@@ -7658,7 +7658,7 @@ sl = Glasovna navodila
 sq = Udhëzimet Zanore
 sr = Гласовне инструкције
 sv = Röstinstruktioner
-sw = Tangaza Majina ya Mitaa
+sw = Maelekezo ya sauti
 th = คำแนะนำด้วยเสียง
 tr = Sesli Yönlendirme
 uk = Голосові інструкції
@@ -45733,8 +45733,8 @@ zh-Hans = 导航正在手机上运行。
 zh-Hant = 導航正在手機上執行。
 
 [wear_turn_straight]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: going straight.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: going straight.
+tags = android-app,android-wear
 en = Go straight
 af = Gaan reguit aan
 ar = إستمر إلى الأمام
@@ -45790,8 +45790,8 @@ zh-Hans = 继续直行
 zh-Hant = 繼續直行
 
 [wear_turn_right]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: a right turn.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: a right turn.
+tags = android-app,android-wear
 en = Turn right
 af = Draai regs
 ar = انعطف لليمين
@@ -45847,8 +45847,8 @@ zh-Hans = 右转
 zh-Hant = 右轉
 
 [wear_turn_sharp_right]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: a sharp right turn.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: a sharp right turn.
+tags = android-app,android-wear
 en = Sharp right
 af = Draai skerp regs
 ar = إلى أقصى اليمين
@@ -45904,8 +45904,8 @@ zh-Hans = 向右急转
 zh-Hant = 向右急轉
 
 [wear_turn_slight_right]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: a slight right turn.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: a slight right turn.
+tags = android-app,android-wear
 en = Keep right
 af = Hou regs
 ar = الزم اليمين
@@ -45961,8 +45961,8 @@ zh-Hans = 向右前方行驶
 zh-Hant = 向右前方行駛
 
 [wear_turn_left]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: a left turn.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: a left turn.
+tags = android-app,android-wear
 en = Turn left
 af = Draai links
 ar = انعطف لليسار
@@ -46018,8 +46018,8 @@ zh-Hans = 左转
 zh-Hant = 左轉
 
 [wear_turn_sharp_left]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: a sharp left turn.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: a sharp left turn.
+tags = android-app,android-wear
 en = Sharp left
 af = Draai skerp links
 ar = إلى أقصى اليسار
@@ -46075,8 +46075,8 @@ zh-Hans = 向左急转
 zh-Hant = 向左急轉
 
 [wear_turn_slight_left]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: a slight left turn.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: a slight left turn.
+tags = android-app,android-wear
 en = Keep left
 af = Hou links
 ar = الزم اليسار
@@ -46132,8 +46132,8 @@ zh-Hans = 向左前方行驶
 zh-Hant = 向左前方行駛
 
 [wear_turn_u_turn]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: a U-turn.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: a U-turn.
+tags = android-app,android-wear
 en = Make a U-turn
 af = Maak 'n U-draai
 ar = إستدر للعودة
@@ -46190,8 +46190,8 @@ zh-Hans = 掉头
 zh-Hant = 掉頭
 
 [wear_turn_roundabout]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: a roundabout with an unknown exit number.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: a roundabout with an unknown exit number.
+tags = android-app,android-wear
 en = Enter the roundabout
 af = Ry die verkeersirkel binne
 ar = ادخل الدوار
@@ -46248,8 +46248,8 @@ zh-Hans = 驶入环岛
 zh-Hant = 駛入環狀交叉路口
 
 [wear_turn_roundabout_exit]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: a roundabout, %d is the exit number.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: a roundabout, %d is the exit number.
+tags = android-app,android-wear
 en = Roundabout, exit %d
 af = Verkeersirkel, afrit %d
 ar = الدوار، المخرج %d
@@ -46306,8 +46306,8 @@ zh-Hans = 环岛，第 %d 个出口
 zh-Hant = 環狀交叉路口，第 %d 個出口
 
 [wear_turn_destination]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: the destination.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: the destination.
+tags = android-app,android-wear
 en = Destination
 af = Bestemming
 ar = الوجهة
@@ -46363,8 +46363,8 @@ zh-Hans = 目的地
 zh-Hant = 目的地
 
 [wear_turn_exit_left]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: a highway exit on the left.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: a highway exit on the left.
+tags = android-app,android-wear
 en = Exit left
 af = Afrit links
 ar = مخرج على اليسار
@@ -46420,8 +46420,8 @@ zh-Hans = 左侧出口
 zh-Hant = 左側出口
 
 [wear_turn_exit_right]
-comment = Screen reader label of the maneuver arrow in the Wear OS app: a highway exit on the right.
-tags = android-wear
+comment = Screen reader label of the maneuver arrow: a highway exit on the right.
+tags = android-app,android-wear
 en = Exit right
 af = Afrit regs
 ar = مخرج على اليمين
