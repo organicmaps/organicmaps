@@ -21,12 +21,9 @@ import androidx.annotation.StringRes;
 import app.organicmaps.sdk.BuildConfig;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
-import java.io.Closeable;
-import java.io.IOException;
 import java.text.DecimalFormatSymbols;
 import java.util.Currency;
 import java.util.Locale;
-import java.util.Map;
 
 @Keep
 public class Utils
@@ -254,44 +251,6 @@ public class Utils
     catch (Resources.NotFoundException ignored)
     {}
     return brand;
-  }
-
-  public static void closeSafely(@NonNull Closeable... closeable)
-  {
-    for (Closeable each : closeable)
-    {
-      if (each != null)
-      {
-        try
-        {
-          each.close();
-        }
-        catch (IOException e)
-        {
-          Logger.e(TAG, "Failed to close '" + each + "'", e);
-        }
-      }
-    }
-  }
-
-  public static <K, V> String mapPrettyPrint(Map<K, V> map)
-  {
-    if (map == null)
-      return "[null]";
-    if (map.isEmpty())
-      return "[]";
-
-    String joined = "";
-    for (final K key : map.keySet())
-    {
-      final String keyVal = key + "=" + map.get(key);
-      if (!joined.isEmpty())
-        joined = TextUtils.join(",", new Object[] {joined, keyVal});
-      else
-        joined = keyVal;
-    }
-
-    return "[" + joined + "]";
   }
 
   @SuppressWarnings("deprecated")

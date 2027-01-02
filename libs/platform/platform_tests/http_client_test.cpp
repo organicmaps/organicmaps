@@ -300,19 +300,6 @@ UNIT_TEST(HttpClient_SetRawHeader)
   TEST(result.m_serverResponse.find("hello123") != string::npos, (result.m_serverResponse));
 }
 
-UNIT_TEST(HttpClient_SetRawHeaders_Multiple)
-{
-  HttpClient client(kTestUrlEchoHeaders);
-  HttpClient::Headers headers;
-  headers["X-First"] = "one";
-  headers["X-Second"] = "two";
-  client.SetRawHeaders(headers);
-  auto result = RunAsync(client);
-  TEST(result.m_success, ());
-  TEST(result.m_serverResponse.find("one") != string::npos, (result.m_serverResponse));
-  TEST(result.m_serverResponse.find("two") != string::npos, (result.m_serverResponse));
-}
-
 // =====================================================================
 // Cookies
 // =====================================================================

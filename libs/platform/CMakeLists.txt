@@ -23,12 +23,8 @@ set(SRC
   gui_thread.hpp
   http_client.cpp
   http_client.hpp
-  http_payload.cpp
-  http_payload.hpp
   http_request.cpp
   http_request.hpp
-  http_uploader.hpp
-  http_uploader_background.hpp
   languages.hpp
   local_country_file.cpp
   local_country_file.hpp
@@ -49,8 +45,6 @@ set(SRC
   placement_settings.hpp
   preferred_languages.cpp
   preferred_languages.hpp
-  remote_file.cpp
-  remote_file.hpp
   secure_storage.hpp
   servers_list.cpp
   servers_list.hpp
@@ -81,9 +75,6 @@ if (PLATFORM_IPHONE)
     http_client_apple.mm
     http_session_manager.h
     http_session_manager.mm
-    http_uploader_apple.mm
-    http_uploader_background.hpp
-    http_uploader_background.mm
     localization.mm
     locale.mm
     network_policy_ios.h
@@ -134,8 +125,6 @@ else() # neither iPhone nor Android
       gui_thread_qt.cpp
       http_client_qt.cpp
       http_client_qt.hpp
-      http_uploader_background_dummy.cpp
-      http_uploader_dummy.cpp
       locale_std.cpp
       platform_win.cpp
       secure_storage_dummy.cpp
@@ -145,8 +134,6 @@ else() # neither iPhone nor Android
       connection_status_apple.mm
       gui_thread_apple.mm
       http_client_apple.mm
-      http_uploader_apple.mm
-      http_uploader_background_dummy.cpp
       locale.mm
       platform_mac.mm
       platform_unix_impl.cpp
@@ -160,8 +147,6 @@ else() # neither iPhone nor Android
       gui_thread_qt.cpp
       http_client_qt.cpp
       http_client_qt.hpp
-      http_uploader_dummy.cpp
-      http_uploader_background_dummy.cpp
       locale_std.cpp
       platform_linux.cpp
       platform_linux_migration.hpp
@@ -200,7 +185,6 @@ target_link_libraries(${PROJECT_NAME}
       -framework\ Foundation
       -framework\ Network
       -framework\ CFNetwork
-      -framework\ Security  # SecPKCS12Import
       >
 )
 

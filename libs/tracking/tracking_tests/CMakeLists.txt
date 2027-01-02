@@ -2,7 +2,7 @@ project(tracking_tests)
 
 set(
   SRC
-  archival_reporter_tests.cpp
+  archive_tests.cpp
   protocol_test.cpp
   reporter_test.cpp
 )
