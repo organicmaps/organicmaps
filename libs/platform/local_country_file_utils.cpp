@@ -13,6 +13,7 @@
 #include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
+#include <filesystem>
 #include <memory>
 
 #include "defines.hpp"
@@ -124,6 +125,14 @@ string GetFilePath(int64_t version, string const & dataDir, string const & count
   return base::JoinPath(dir, strings::to_string(version), filename);
 }
 
+void DeleteDownloadArtifacts(string const & readyPath)
+{
+  ASSERT(readyPath.ends_with(READY_FILE_EXTENSION), (readyPath));
+  Platform::RemoveFileIfExists(readyPath);
+  Platform::RemoveFileIfExists(readyPath + RESUME_FILE_EXTENSION);
+  Platform::RemoveFileIfExists(readyPath + DOWNLOADING_FILE_EXTENSION);
+}
+
 void DeleteDownloaderFilesForCountry(int64_t version, CountryFile const & countryFile)
 {
   DeleteDownloaderFilesForCountry(version, string(), countryFile);
@@ -131,15 +140,8 @@ void DeleteDownloaderFilesForCountry(int64_t version, CountryFile const & countr
 
 void DeleteDownloaderFilesForCountry(int64_t version, string const & dataDir, CountryFile const & countryFile)
 {
-  // Terrain blocks are not countries and have their own artifacts cleanup in Storage.
   for (auto const type : {MapFileType::Map, MapFileType::Diff})
-  {
-    string const path = GetFileDownloadPath(version, dataDir, countryFile, type);
-    ASSERT(path.ends_with(READY_FILE_EXTENSION), ());
-    Platform::RemoveFileIfExists(path);
-    Platform::RemoveFileIfExists(path + RESUME_FILE_EXTENSION);
-    Platform::RemoveFileIfExists(path + DOWNLOADING_FILE_EXTENSION);
-  }
+    DeleteDownloadArtifacts(GetFileDownloadPath(version, dataDir, countryFile, type));
 
   // Delete the diff that was downloaded but wasn't applied.
   {
@@ -341,7 +343,14 @@ std::string PrepareDirToDownloadCountry(int64_t version, std::string const & dat
   if (version == 0)
     return dir;
   dir = base::JoinPath(dir, strings::to_string(version));
-  return (Platform::MkDirChecked(dir) ? dir : std::string());
+  std::error_code ec;
+  std::filesystem::create_directory(dir, ec);
+  if (ec)
+  {
+    LOG(LWARNING, ("Cannot prepare map directory", dir, ec.message()));
+    return {};
+  }
+  return dir;
 }
 
 string GetFileDownloadPath(int64_t version, string const & dataDir, string const & countryName, MapFileType type)
