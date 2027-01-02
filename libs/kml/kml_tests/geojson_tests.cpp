@@ -1135,19 +1135,19 @@ UNIT_TEST(GeoJson_Parse_Timestamps_CountMismatch)
 
 UNIT_TEST(GeoJson_Parse_Timestamps_OutOfRangeNumber)
 {
+  // Out of time_t, and milliseconds instead of seconds: the year 55840, which a file can't keep.
+  // Both pairs are ordered, so the check of the order can't hide an invalid time.
   std::string_view constexpr input = R"({
-  "type": "FeatureCollection",
-  "features": [{
     "type": "Feature",
-    "properties": {"coordTimes": [1e300, -1e300]},
-    "geometry": {"type": "LineString", "coordinates": [[8.0, 47.0], [8.1, 47.1]]}
-  }]
-})";
-
+    "properties": {"coordTimes": [[-1e300, 1e300], [1700000000000, 1700000001000]]},
+    "geometry": {"type": "MultiLineString", "coordinates": [[[8,47],[8.1,47.1]],[[8.2,47.2],[8.3,47.3]]]}
+  })";
   auto data = LoadGeojsonFromString(input);
   kml::NormalizeImportedTracks(data);
   TEST_EQUAL(data.m_tracksData.size(), 1, ());
-  TEST(!data.m_tracksData[0].m_geometry.HasTimestamps(), ());
+  auto const & geometry = data.m_tracksData.front().m_geometry;
+  TEST_EQUAL(geometry.m_lines.size(), 2, ());
+  TEST(!geometry.HasTimestamps(), ());
 }
 
 UNIT_TEST(GeoJson_Parse_InvalidCoordinates)

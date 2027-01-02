@@ -18,7 +18,6 @@ std::string DebugPrint(DayTimeType type);
 /// @param latitude - latutude, -90...+90 degrees
 /// @param longitude - longitude, -180...+180 degrees
 /// @returns day time type for a specified date for a specified location
-/// @note throws RootException if gmtime returns nullptr
 DayTimeType GetDayTime(time_t timeUtc, double latitude, double longitude);
 
 /// Returns the UTC time of sunrise for the local day represented by timeUtc.

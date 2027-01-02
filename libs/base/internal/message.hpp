@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
-#include <ctime>
 #include <deque>
 #include <functional>
 #include <initializer_list>
@@ -125,13 +124,9 @@ inline std::string DebugPrint(char32_t t)
   return internal::ToUtf8(std::u32string_view{&t, 1});
 }
 
-inline std::string DebugPrint(std::chrono::time_point<std::chrono::system_clock> const & ts)
-{
-  auto t = std::chrono::system_clock::to_time_t(ts);
-  std::string str = std::ctime(&t);
-  str.erase(std::remove(str.begin(), str.end(), '\n'), str.end());
-  return str;
-}
+/// The local time as the text of std::ctime(): "Sun Dec  6 12:34:56 2026".
+/// UTC as from base::TimestampToString() if the system gives no local time.
+std::string DebugPrint(std::chrono::time_point<std::chrono::system_clock> const & ts);
 
 template <typename U, typename V>
 std::string DebugPrint(std::pair<U, V> const & p)

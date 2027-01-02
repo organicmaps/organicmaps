@@ -51,8 +51,6 @@ public:
   static double LocalTime();
 };
 
-std::string FormatCurrentTime();
-
 /// Generates timestamp for a specified day.
 /// \param year     The number of years since 1900.
 /// \param month    The number of month since January, in the range 0 to 11.
@@ -65,12 +63,15 @@ uint64_t YYMMDDToSecondsSinceEpoch(uint32_t yymmdd);
 uint64_t SecondsSinceEpoch();
 
 /// Always creates strings in UTC time: 1997-07-16T07:30:15Z
-/// Returns empty string on error
+/// @return "INVALID_TIME_STAMP" for INVALID_TIME_STAMP and for a year which is not in [1, 9999].
 std::string TimestampToString(time_t time);
 
 std::string SecondsSinceEpochToString(uint64_t secondsSinceEpoch);
 
 time_t const INVALID_TIME_STAMP = -1;
+
+/// @return False for the times which TimestampToString can't write: INVALID_TIME_STAMP and a year out of [1, 9999].
+bool IsTimestampInStringRange(time_t time);
 
 /// Accepts strings in UTC format: 1997-07-16T07:30:15Z
 /// And with custom time offset:   1997-07-16T10:30:15+03:00

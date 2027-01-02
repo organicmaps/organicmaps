@@ -1,5 +1,7 @@
 #include "platform/localization.hpp"
 
+#include "base/gmtime.hpp"
+
 #include <QtCore/QCoreApplication>
 
 #include <algorithm>
@@ -34,9 +36,9 @@ std::string GetCurrencySymbol(std::string const & currencyCode)
 
 std::string GetLocalizedMyPositionBookmarkName()
 {
-  std::time_t t = std::time(nullptr);
+  std::tm const tm = base::LocalTime(std::time(nullptr));
   char buf[100] = {0};
-  (void)std::strftime(buf, sizeof(buf), "%Ec", std::localtime(&t));
+  (void)std::strftime(buf, sizeof(buf), "%Ec", &tm);
   return buf;
 }
 }  // namespace platform

@@ -11,6 +11,7 @@
 #include "geometry/point_with_altitude.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <limits>
 #include <map>
@@ -227,7 +228,16 @@ static time_t GeoJsonParseTimestamp(glz::generic const & value)
     double const bound = std::ldexp(1.0, std::numeric_limits<time_t>::digits);
     if (seconds < -bound || seconds >= bound)
       return base::INVALID_TIME_STAMP;
-    return static_cast<time_t>(seconds);
+    auto const stamp = static_cast<time_t>(seconds);
+    // The time goes through system_clock. Where it counts nanoseconds (libstdc++), it has only about 292 years
+    // to each side of 1970.
+    using ClockSeconds = std::chrono::seconds;
+    auto constexpr kClockMin = std::chrono::duration_cast<ClockSeconds>(TimestampClock::duration::min()).count();
+    auto constexpr kClockMax = std::chrono::duration_cast<ClockSeconds>(TimestampClock::duration::max()).count();
+    if (stamp < kClockMin || stamp > kClockMax)
+      return base::INVALID_TIME_STAMP;
+    // A year which can't be written to a file, as from milliseconds instead of seconds.
+    return base::IsTimestampInStringRange(stamp) ? stamp : base::INVALID_TIME_STAMP;
   }
   if (value.is_string())
     return base::StringToTimestamp(value.get_string());

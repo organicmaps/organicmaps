@@ -34,15 +34,7 @@ namespace routing
 /// hours and in case of invalid data we can show raw string and user will able to understand what
 /// it's supposed to be.
 ///
-/// This class also drops rules with old year range, like:
-///     "2010 - 2011"
-///     "2010 Arp 19 - 2014 May 20"
-///     etc.
-/// In case of mixed data:
-///     "2010 Arp 19 - 2014 May 20 ; 2020 Mo-Su"
-///     "2010 Arp 19 - 2014 May 20 ; Mo-Su 10:00-15:00"
-/// It leaves only fresh rules:
-///     "2020 Mo-Su" and "Mo-Su 10:00-15:00"
+/// Serialization skips rules with expired year ranges using the writer's local year.
 class OpeningHoursSerDes
 {
 public:
@@ -119,8 +111,7 @@ private:
 
   bool IsTwentyFourHourRule(osmoh::RuleSequence const & rule) const;
 
-  /// Writes pre-decomposed and validated rules. Extracted from SerializeImpl to avoid
-  /// calling the expensive DecomposeOh twice (once for trial serialization, once for real).
+  /// Writes pre-decomposed and validated rules. Reuse the decomposed rules for the trial and final writes.
   template <typename Writer>
   bool WriteDecomposedRules(BitWriter<Writer> & writer, std::vector<osmoh::RuleSequence> const & decomposedRules);
 
@@ -148,8 +139,14 @@ private:
 
   uint8_t GetBitsNumber(Header::Bits type) const;
   bool CheckYearRange(osmoh::MonthDay::TYear start, osmoh::MonthDay::TYear end) const;
+  uint16_t GetCurrentYear() const;
 
-  uint16_t m_currentYear;
+  /// @name Caches
+  /// @{
+  /// The local year of a writer, 0 before the first use. A reader doesn't need it, and the local time is not free:
+  /// each reader of max speeds and road access creates this class.
+  mutable uint16_t m_currentYear = 0;
+  /// @}
   bool m_serializeEverything = false;
   std::vector<Header::Bits> m_supportedFeatures;
   std::vector<Header::Bits> m_unsupportedFeatures;
