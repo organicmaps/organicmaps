@@ -526,7 +526,10 @@
     <string name="route_add_destination">गंतव्य जोडा</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">थांबा जोडा</string>
-    <string name="drag_to_reorder">पुनःक्रमवारी</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">वर हलवा</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">खाली हलवा</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">तुमची सर्व नकाशा संपादने स्वयंचलितपणे अपलोड करण्यासाठी कृपया OpenStreetMap वर लॉग इन करा. <a href="https://github.com/organicmaps/organicmaps/issues/6144">येथे</a> अधिक जाणून घ्या.</string>
     <string name="dialog_error_storage_title">स्टोरेज प्रवेश समस्या</string>

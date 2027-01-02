@@ -236,6 +236,10 @@
     <string name="route_add_destination">Amestar destín</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Amestar parada</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Mover p’arriba</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Mover p’abaxo</string>
     <string name="bookmark_lists">Llistes</string>
     <plurals name="bookmarks_places">
         <item quantity="one">%d marcador</item>

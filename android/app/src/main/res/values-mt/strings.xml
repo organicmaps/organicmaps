@@ -526,7 +526,10 @@
     <string name="route_add_destination">Żid destinazzjoni</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Żid waqfa</string>
-    <string name="drag_to_reorder">Irranġa mill-ġdid</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Mexxi ’l fuq</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Mexxi ’l isfel</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Illoggja f’ OpenStreetMap biex awtomatikament ittella’ l-editjar kollu tal-mappa tiegħek. Tgħallem aktar <a href="https://github.com/organicmaps/organicmaps/issues/6144">hawn</a>.</string>
     <string name="dialog_error_storage_title">Problema tal-aċċess għall-ħażna</string>

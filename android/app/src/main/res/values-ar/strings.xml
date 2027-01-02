@@ -526,7 +526,10 @@
     <string name="route_add_destination">إضافة وجهة</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">إضافة نقطة توقف</string>
-    <string name="drag_to_reorder">إعادة الترتيب</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">نقل لأعلى</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">نقل لأسفل</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">برجاء تسجيل الدخول إلى OpenStreetMap لتحميل جميع تعديلات الخريطة تلقائيًا. تعرف على المزيد <a href="https://github.com/organicmaps/organicmaps/issues/6144">هنا</a>.</string>
     <string name="dialog_error_storage_title">مشكلة الوصول للتخزين</string>

@@ -526,7 +526,10 @@
     <string name="route_add_destination">Ychwanegu cyrchfan</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Ychwanegu pwynt aros</string>
-    <string name="drag_to_reorder">Aildrefnu</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Symud i fyny</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Symud i lawr</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Mewngofnodwch i OpenStreetMap i uwchlwytho\'ch holl olygiadau map yn awtomatig. Dysgwch fwy <a href="https://github.com/organicmaps/organicmaps/issues/6144">yma</a>.</string>
     <string name="dialog_error_storage_title">Problem mynediad i\'r storfa</string>

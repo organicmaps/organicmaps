@@ -526,7 +526,10 @@
     <string name="route_add_destination">Voeg bestemming by</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Voeg stop by</string>
-    <string name="drag_to_reorder">Herordening</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Skuif op</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Skuif af</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Meld asseblief aan by OpenStreetMap om al jou kaartwysigings outomaties op te laai. Kom meer te wete <a href="https://github.com/organicmaps/organicmaps/issues/6144">hier</a>.</string>
     <string name="dialog_error_storage_title">Bergtoegangprobleem</string>

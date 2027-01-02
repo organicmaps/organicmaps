@@ -526,7 +526,10 @@
     <string name="route_add_destination">Ավելացնել նպատակակետ</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Ավելացնել կանգառ</string>
-    <string name="drag_to_reorder">Վերակարգավորել</string>
+    <!-- Move a route point one position up in the list. -->
+    <string name="move_up">Տեղափոխել վերև</string>
+    <!-- Move a route point one position down in the list. -->
+    <string name="move_down">Տեղափոխել ներքև</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Խնդրում ենք մուտք գործել OpenStreetMap, որպեսզի Ձեր քարտեզի փոփոխությունները ավտոմատ վերբեռնվեն: Իմացեք ավելին <a href="https://github.com/organicmaps/organicmaps/issues/6144">այստեղ</a>:</string>
     <string name="dialog_error_storage_title">Հիշողության հասանելիության խնդիր</string>
