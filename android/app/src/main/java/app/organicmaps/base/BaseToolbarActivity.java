@@ -100,8 +100,8 @@ public abstract class BaseToolbarActivity extends BaseMwmFragmentActivity
     return R.id.fragment_container;
   }
 
-  public Fragment stackFragment(@NonNull Class<? extends Fragment> fragmentClass, @Nullable String title,
-                                @Nullable Bundle args)
+  public void stackFragment(@NonNull Class<? extends Fragment> fragmentClass, @Nullable String title,
+                            @Nullable Bundle args)
   {
     final int resId = getFragmentContentResId();
     if (resId <= 0 || findViewById(resId) == null)
@@ -125,8 +125,6 @@ public abstract class BaseToolbarActivity extends BaseMwmFragmentActivity
         toolbar.setTitle(title);
       }
     }
-
-    return fragment;
   }
 
   @Override
