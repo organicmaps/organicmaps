@@ -521,7 +521,6 @@
     <string name="prefs_languages_information_off">Ar gyfer rhai ieithoedd, bydd angen i chi osod syntheseisydd lleferydd neu becyn iaith ychwanegol o\'r siop apiau (Google Play, Galaxy Store, App Gallery, FDroid).\nAgorwch osodiadau eich dyfais → Iaith a mewnbwn → Lleferydd → Allbwn testun i leferydd.\nYma gallwch reoli gosodiadau ar gyfer synthesis lleferydd (er enghraifft, lawrlwytho pecyn iaith ar gyfer defnydd all-lein) a dewis peiriant testun-i-leferydd arall.</string>
     <string name="prefs_languages_information_off_link">Am ragor o wybodaeth, gwiriwch y canllaw hwn.</string>
     <string name="transliteration_title">Trosi i\'r wyddor Ladin</string>
-    <string name="learn_more">Dysgu mwy</string>
     <string name="placepage_remove_stop">Dileu pwynt aros</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Ychwanegu cyrchfan</string>

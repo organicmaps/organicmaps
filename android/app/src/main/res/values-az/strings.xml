@@ -521,7 +521,6 @@
     <string name="prefs_languages_information_off">Bəzi dillər üçün tətbiq mağazasından (Google Play, Galaxy Store, App Gallery, FDroid) nitq sintezatoru və ya əlavə dil paketi quraşdırmalısınız.\nCihazınızın tənzimləmələrini açın → Dil və daxiletmə → Nitq → Mətnin səsləndirilməsi.\nBurada nitq sintezi tənzimləmələrini idarə edə (məsələn, oflayn istifadə üçün dil paketi yükləyə) və başqa nitq sintezatoru seçə bilərsiniz.</string>
     <string name="prefs_languages_information_off_link">Ətraflı məlumat üçün bu bələdçiyə baxın.</string>
     <string name="transliteration_title">Latın əlifbasına transliterasiya et</string>
-    <string name="learn_more">Ətraflı öyrən</string>
     <string name="placepage_remove_stop">Dayanacağı sil</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Təyinat yeri əlavə et</string>

@@ -521,7 +521,6 @@
     <string name="prefs_languages_information_off">Für einige Sprachen musst einen anderen Sprachgenerator oder ein zusätzliches Sprachpaket aus dem App Store installieren (Google Play, Galaxy Store, App Gallery, F-Droid).\nÖffne die Einstellungen deines Gerätes → Sprache und Eingabe → Sprache → Text-to-Speech-Ausgabe.\nHier kannst du die Einstellungen für Sprachsynthese verwalten (beispielsweise ein Sprachpaket für die Offline-Verwendung herunterladen) und ein anderes Sprachausgabeprogramm auswählen.</string>
     <string name="prefs_languages_information_off_link">Weitere Informationen findest du in dieser Anleitung.</string>
     <string name="transliteration_title">Transliteration ins lateinische Alphabet</string>
-    <string name="learn_more">Weitere Informationen</string>
     <string name="placepage_remove_stop">Stopp entfernen</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Ziel hinzufügen</string>

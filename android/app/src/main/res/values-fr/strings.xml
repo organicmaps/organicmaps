@@ -521,7 +521,6 @@
     <string name="prefs_languages_information_off">Pour certaines langues, vous devrez installer un synthétiseur vocal ou un pack de langue supplémentaire depuis une boutique d\'applications (Google Play, Galaxy Store, App Gallery, F-Droid).\nOuvrez les paramètres de votre appareil → Langue et saisie → Parole → Synthèse vocale.\nVous pourrez alors gérer les paramètres de synthèse vocale (par exemple, télécharger un pack de langue pour une utilisation hors ligne) et sélectionner un autre moteur de synthèse vocale.</string>
     <string name="prefs_languages_information_off_link">Pour plus d’informations, veuillez consulter ce guide.</string>
     <string name="transliteration_title">Translittéré en alphabet latin</string>
-    <string name="learn_more">En savoir plus</string>
     <string name="placepage_remove_stop">Supprimer l\'arrêt</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Ajouter une destination</string>

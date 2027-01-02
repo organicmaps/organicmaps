@@ -521,7 +521,6 @@
     <string name="prefs_languages_information_off">עבור שפות מסוימות, יהיה עליך להתקין סינתיסייזר דיבור או חבילת שפה נוספת מחנות האפליקציות (Google Play, Galaxy Store, App Gallery, FDroid).\nפתח את הגדרות המכשיר שלך → שפה וקלט → דיבור → פלט טקסט לדיבור.\nכאן תוכל לנהל את הגדרות סינתזת הדיבור (לדוגמה, להוריד חבילת שפה לשימוש במצב לא מקוון) ולבחור מנוע טקסט לדיבור אחר.</string>
     <string name="prefs_languages_information_off_link">למידע נוסף ניתן לקרוא את המדריך הזה.</string>
     <string name="transliteration_title">תעתיק לאותיות לטיניות</string>
-    <string name="learn_more">למידע נוסף</string>
     <string name="placepage_remove_stop">הסר עצירה</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">הוספת יעד</string>

@@ -521,7 +521,6 @@
     <string name="prefs_languages_information_off">برای برخی زبان‌ها، باید یک موتور تبدیل متن به گفتار یا بسته زبان اضافی را از فروشگاه برنامه (Google Play، Galaxy Store، App Gallery، FDroid) نصب کنید. \nبه تنظیمات دستگاه خود بروید ← زبان و ورودی ← گفتار ← خروجی تبدیل متن به گفتار. \nدر اینجا می‌توانید تنظیمات مربوط به تبدیل متن به گفتار را مدیریت کنید (به عنوان مثال، بسته زبان را برای استفاده آفلاین دانلود کنید) و یک موتور تبدیل متن به گفتار دیگر را انتخاب کنید.</string>
     <string name="prefs_languages_information_off_link">برای اطلاعات بیشتر لطفا این راهنما را بررسی کنید.</string>
     <string name="transliteration_title">ترجمه به الفبای لاتین</string>
-    <string name="learn_more">بیشتر بدانید</string>
     <string name="placepage_remove_stop">توقف را حذف کنید</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">افزودن مقصد</string>
