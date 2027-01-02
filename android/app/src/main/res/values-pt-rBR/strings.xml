@@ -50,16 +50,14 @@
     <string name="add_new_set">Adicionar novo conjunto</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Nome da lista de marcadores</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Marcadores</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Favoritos e trilhas</string>
     <!-- Header of settings activity where user defines storage path -->
     <string name="maps_storage">Salvar mapas para</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">Selecione o local para onde os mapas devem ser baixados.</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">Mapas baixados</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">Mapas baixados: %s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">%1$s livre de %2$s</string>
     <!-- Error moving map files from one storage to another -->
@@ -119,8 +117,6 @@
     <string name="email">E-mail</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Você tem certeza de que deseja sair da sua conta do OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Trilhas</string>
     <string name="share_my_location">Compartilhar a minha localização</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">Informações</string>
@@ -325,8 +321,6 @@
     <string name="editor_category_unsuitable_text">O Organic Maps permite que você adicione apenas categorias de pontos simples, o que significa que não há cidades, estradas, lagos, contornos de edifícios etc. Por favor, adicione essas categorias diretamente no <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Consulte nosso <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guia</a> para obter instruções detalhadas passo a passo.</string>
     <string name="downloader_no_downloaded_maps_title">Você não fez o download de nenhum mapa</string>
     <string name="downloader_no_downloaded_maps_message">Baixe mapas para pesquisar locais e usar navegação offline.</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
     <string name="placepage_more_button">Mais informações</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Editar marcador</string>
@@ -377,7 +371,6 @@
     <string name="prefs_languages_information">Utilizamos o sistema TTS (texto-para-voz) para instruções de voz. Muitos dispositivos do Android usam o TTS do Google, você pode baixá-lo ou atualizá-lo no Google Play</string>
     <string name="prefs_languages_information_off">Para alguns idiomas, você precisa instalar um sintetizador de fala ou um pacote adicional de linguagem da loja de aplicativo (Google Play Market, Samsung Apps).\nAbra as configurações do seu dispositivo → Idioma e entrada → Fala → Saída de texto para fala.\nAqui você pode gerenciar as configurações para o sintetizador de fala (por exemplo, baixar pacote de idioma para usar off-line) e selecionar outro motor de texto-para-fala.</string>
     <string name="transliteration_title">Transliterar para alfabeto latino</string>
-    <string name="learn_more">Saiba mais</string>
     <string name="placepage_remove_stop">Remover parada</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Adicionar destino</string>
@@ -467,13 +460,6 @@
     <string name="avoid_motorways">Evitar rodovias</string>
     <string name="unable_to_calc_alert_title">Incapaz de calcular rota</string>
     <string name="unable_to_calc_alert_subtitle">Infelizmente, não conseguimos encontrar uma rota, provavelmente por causa das opções escolhidas ou dados do OpenStreetMap em falta. Por favor, altere as configurações e tente novamente.</string>
-    <string name="toll_road">Pedágio</string>
-    <string name="unpaved_road">Pista não pavimentada</string>
-    <string name="ferry_crossing">Balsa</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Escadaria</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Cancela</string>
     <string name="trip_finished">Você chegou!</string>
     <string name="ok">Tudo bem</string>
     <!-- max. 10 symbols, both iOS and Android -->
@@ -482,11 +468,6 @@
     <string name="sort_bookmarks">Classificar marcadores</string>
     <!-- Android -->
     <string name="by_default">Por padrão</string>
-    <string name="week_ago_sorttype">Há uma semana</string>
-    <string name="month_ago_sorttype">Há um mês</string>
-    <string name="moremonth_ago_sorttype">Há mais de um mês</string>
-    <string name="moreyear_ago_sorttype">Há mais de um ano</string>
-    <string name="near_me_sorttype">Próximo de mim</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Não foi possível iniciar a navegação. Tente novamente.</string>
     <!-- Failed planning route message in navigation view -->
@@ -498,15 +479,7 @@
     <string name="placepage_replace_stop">Substituir a parada</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Alimentos</string>
-    <string name="tourist_places">Pontos turíticos</string>
-    <string name="swim_places">Nadar</string>
-    <string name="buildings">Edifícios</string>
-    <string name="parkings">Estacionamento</string>
-    <string name="fuel_places">Postos de gasolina</string>
-    <string name="medicine">Remédio</string>
     <string name="search_in_the_list">Buscar na lista</string>
-    <string name="religious_places">Locais religiosos</string>
     <string name="select_list">Escolher a lista</string>
     <!-- Layers menu: label of the 3D terrain layer button -->
     <string name="button_layer_terrain">Relevo 3D</string>

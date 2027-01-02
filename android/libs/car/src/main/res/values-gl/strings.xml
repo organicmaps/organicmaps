@@ -13,8 +13,6 @@
     <string name="close">Pechar</string>
     <string name="download">Descargar</string>
     <string name="download_resources">Antes de comezar, permita que descarguemos no seu dispositivo un mapamundi xeral. \nRequírense %s de almacenamento.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Marcadores</string>
     <!-- Settings button in system menu -->
     <string name="settings">Configuración</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Abre en %s</string>
     <string name="closes_in">Pecha en %s</string>
     <string name="closed">Pechado</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
     <string name="big_font">Aumentar tamaño do texto no mapa</string>
     <string name="transliteration_title">Transliteración ao alfabeto latino</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

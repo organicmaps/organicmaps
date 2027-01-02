@@ -3,8 +3,6 @@
 
   <style name="MwmWidget"/>
 
-  <style name="MwmWidget.ProgressWheel"/>
-
   <style name="MwmWidget.FrameLayout"/>
 
   <style name="MwmWidget.MapButton" parent="Theme.Material3.Dark">
@@ -110,20 +108,6 @@
     <item name="android:gravity">center</item>
   </style>
 
-    <style name="MwmWidget.Button.Primary.Rounded">
-        <item name="android:background">?primaryButtonBackground</item>
-        <item name="android:minWidth">@dimen/primary_button_min_width</item>
-        <item name="android:minHeight">@dimen/primary_button_min_height</item>
-        <item name="android:textColor">?accentButtonTextColor</item>
-        <item name="android:textSize">@dimen/text_size_body_3</item>
-        <item name="android:paddingStart">@dimen/margin_base</item>
-        <item name="android:paddingEnd">@dimen/margin_base</item>
-        <item name="textAllCaps">true</item>
-        <item name="android:gravity">center</item>
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">30dp</item>
-    </style>
-
   <style name="MwmWidget.Floating">
     <item name="android:elevation">@dimen/appbar_elevation</item>
   </style>
@@ -178,11 +162,6 @@
     <item name="textAllCaps">false</item>
   </style>
 
-  <style name="MwmWidget.ToolbarStyle.Light">
-    <item name="android:titleTextAppearance">@style/MwmTextAppearance.Toolbar.Title.Light</item>
-    <item name="titleTextAppearance">@style/MwmTextAppearance.Toolbar.Title.Light</item>
-  </style>
-
   <style name="MwmWidget.ToolbarStyle.NoElevation">
     <item name="android:elevation">0dp</item>
   </style>
@@ -193,18 +172,6 @@
     <item name="iconTint">@color/white_primary</item>
     <item name="actionButtonStyle">@style/AppTheme.Widget.ActionButton</item>
     <item name="actionMenuTextAppearance">@style/MwmTextAppearance.Body1</item>
-  </style>
-
-  <style name="MwmWidget.ToolbarTheme.Light" parent="MwmWidget.ToolbarTheme">
-    <item name="android:gravity">center_vertical</item>
-    <item name="colorAccent">@color/bg_window</item>
-  </style>
-
-  <style name="MwmWidget.ToolbarTheme.Transparent" parent="ThemeOverlay.MaterialComponents.Dark.ActionBar">
-    <item name="android:gravity">center_vertical</item>
-    <item name="colorAccent">@android:color/white</item>
-    <item name="android:windowActionBarOverlay">true</item>
-    <item name="windowActionBarOverlay">true</item>
   </style>
 
   <!-- Cannot inherit MwmWidget.ToolbarStyle: that family is a Dark.ActionBar overlay, where
@@ -335,11 +302,6 @@
     <item name="android:textAppearance">@style/MwmTextAppearance.RoutingDetail.Secondary</item>
   </style>
 
-  <style name="MwmWidget.TextView.PlanDetail.Status">
-    <item name="android:layout_gravity">center_vertical</item>
-    <item name="android:layout_centerVertical">true</item>
-  </style>
-
   <style name="MwmWidget.TextView.NavStreet">
     <item name="android:textAppearance">@style/MwmTextAppearance.NavStreet</item>
   </style>
@@ -348,16 +310,8 @@
     <item name="android:textAppearance">@style/MwmTextAppearance.NavNextTurn</item>
   </style>
 
-  <style name="MwmWidget.TextView.NavNextTurn.Exit">
-    <item name="android:textAppearance">@style/MwmTextAppearance.NavNextTurn.Exit</item>
-  </style>
-
   <style name="MwmWidget.FrameLayout.Elevation">
     <item name="android:foreground">@drawable/shadow_top</item>
-  </style>
-
-  <style name="MwmWidget.FrameLayout.BookmarkCategories">
-    <item name="android:background">?windowBackgroundForced</item>
   </style>
 
   <style name="MwmWidget.Counter">

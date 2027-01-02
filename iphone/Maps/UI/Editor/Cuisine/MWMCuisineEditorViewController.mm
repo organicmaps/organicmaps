@@ -6,28 +6,16 @@
 #include "indexer/cuisines.hpp"
 #include "indexer/search_string_utils.hpp"
 
-namespace
-{
-/// @returns pair.first in a separate vector.
-std::vector<std::string> SliceKeys(std::vector<std::pair<std::string, std::string>> const & v)
-{
-  std::vector<std::string> res;
-  for (auto const & kv : v)
-    res.push_back(kv.first);
-  return res;
-}
-}  // namespace
+#include <algorithm>
 
 @interface MWMCuisineEditorViewController () <UISearchBarDelegate, MWMKeyboardObserver>
 {
   osm::AllCuisines m_allCuisines;
   std::vector<std::string> m_selectedCuisines;
-  std::vector<std::string> m_displayedKeys;
-  std::vector<std::string> m_untranslatedKeys;
+  std::vector<osm::AllCuisines::value_type const *> m_displayedCuisines;
 }
 
 @property(nonatomic) UISearchController * searchViewController;
-@property(nonatomic) BOOL isSearch;
 
 @end
 
@@ -60,62 +48,25 @@ std::vector<std::string> SliceKeys(std::vector<std::pair<std::string, std::strin
 
 - (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)searchText
 {
-  m_displayedKeys.clear();
-  if (searchText.length)
-  {
-    self.isSearch = YES;
-    std::string const st = searchText.UTF8String;
-    for (auto const & kv : m_allCuisines)
-      if (search::ContainsNormalized(kv.second, st))
-        m_displayedKeys.push_back(kv.first);
-  }
-  else
-  {
-    self.isSearch = NO;
-    m_displayedKeys = SliceKeys(m_allCuisines);
-  }
+  [self filterCuisines:searchText.UTF8String];
   [self.tableView reloadData];
-}
-
-- (BOOL)searchBarShouldBeginEditing:(UISearchBar *)searchBar
-{
-  self.isSearch = NO;
-  [self searchBar:searchBar setActiveState:YES];
-  return YES;
-}
-
-- (BOOL)searchBarShouldEndEditing:(UISearchBar *)searchBar
-{
-  if (!searchBar.text.length)
-  {
-    self.isSearch = NO;
-    [self searchBar:searchBar setActiveState:NO];
-  }
-  return YES;
 }
 
 - (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar
 {
-  self.isSearch = NO;
   [searchBar resignFirstResponder];
   searchBar.text = @"";
-  [self searchBar:searchBar setActiveState:NO];
-  m_displayedKeys = SliceKeys(m_allCuisines);
-  [self.tableView reloadData];
+  [self searchBar:searchBar textDidChange:@""];
 }
 
 - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar
 {
   [searchBar resignFirstResponder];
 }
+
 - (UIBarPosition)positionForBar:(id<UIBarPositioning>)bar
 {
   return UIBarPositionTopAttached;
-}
-- (void)searchBar:(UISearchBar *)searchBar setActiveState:(BOOL)isActiveState
-{
-  if (!isActiveState)
-    m_displayedKeys = SliceKeys(m_allCuisines);
 }
 
 #pragma mark - Configuration
@@ -136,7 +87,6 @@ std::vector<std::string> SliceKeys(std::vector<std::pair<std::string, std::strin
 
 - (void)configSearchBar
 {
-  self.isSearch = NO;
   self.searchViewController = [[UISearchController alloc] initWithSearchResultsController:nil];
   self.searchViewController.obscuresBackgroundDuringPresentation = NO;
   self.searchViewController.hidesNavigationBarDuringPresentation = NO;
@@ -153,16 +103,17 @@ std::vector<std::string> SliceKeys(std::vector<std::pair<std::string, std::strin
 
 - (void)configData
 {
-  using namespace osm;
-  m_allCuisines = Cuisines::Instance().AllSupportedCuisines();
-  m_displayedKeys = SliceKeys(m_allCuisines);
+  m_allCuisines = osm::GetCuisines();
   m_selectedCuisines = [self.delegate selectedCuisines];
-  for (auto const & s : m_selectedCuisines)
-  {
-    std::string const translated = Cuisines::Instance().Translate(s);
-    if (translated.empty())
-      m_untranslatedKeys.push_back(s);
-  }
+  [self filterCuisines:""];
+}
+
+- (void)filterCuisines:(std::string const &)query
+{
+  m_displayedCuisines.clear();
+  for (auto const & cuisine : m_allCuisines)
+    if (query.empty() || search::ContainsNormalized(cuisine.second, query))
+      m_displayedCuisines.push_back(&cuisine);
 }
 
 #pragma mark - Actions
@@ -171,20 +122,11 @@ std::vector<std::string> SliceKeys(std::vector<std::pair<std::string, std::strin
 {
   [self.navigationController popViewControllerAnimated:YES];
 }
+
 - (void)onDone
 {
   [self.delegate setSelectedCuisines:m_selectedCuisines];
   [self onCancel];
-}
-
-#pragma mark - MWMCuisineEditorTableViewCellProtocol
-
-- (void)change:(std::string const &)key selected:(BOOL)selected
-{
-  if (selected)
-    m_selectedCuisines.push_back(key);
-  else
-    m_selectedCuisines.erase(std::find(m_selectedCuisines.begin(), m_selectedCuisines.end(), key));
 }
 
 #pragma mark - UITableViewDataSource
@@ -193,44 +135,17 @@ std::vector<std::string> SliceKeys(std::vector<std::pair<std::string, std::strin
                   cellForRowAtIndexPath:(NSIndexPath * _Nonnull)indexPath
 {
   UITableViewCell * cell = [tableView dequeueDefaultCellForIndexPath:indexPath];
-  NSInteger const index = indexPath.row;
-
-  auto const & dataSource = [self dataSourceForSection:indexPath.section];
-  std::string const & key = dataSource[index];
-  if (dataSource == m_displayedKeys)
-  {
-    std::string const translated = osm::Cuisines::Instance().Translate(m_displayedKeys[index]);
-    NSAssert(!translated.empty(), @"There are only localizable keys in m_displayedKeys!");
-    cell.textLabel.text = @(translated.c_str());
-  }
-  else
-  {
-    cell.textLabel.text = @(key.c_str());
-  }
-
-  BOOL const selected =
-      std::find(m_selectedCuisines.begin(), m_selectedCuisines.end(), key) != m_selectedCuisines.end();
+  auto const & [key, label] = *m_displayedCuisines[indexPath.row];
+  cell.textLabel.text = @(label.c_str());
+  BOOL const selected = std::ranges::find(m_selectedCuisines, key) != m_selectedCuisines.end();
   cell.accessoryType = selected ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
   cell.textLabel.numberOfLines = 0;
   return cell;
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView
-{
-  return self.isSearch ? 1 : !m_untranslatedKeys.empty() + !m_displayedKeys.empty();
-}
-
 - (NSInteger)tableView:(UITableView * _Nonnull)tableView numberOfRowsInSection:(NSInteger)section
 {
-  return [self dataSourceForSection:section].size();
-}
-
-- (std::vector<std::string> const &)dataSourceForSection:(NSInteger)section
-{
-  if (m_untranslatedKeys.empty())
-    return m_displayedKeys;
-  else
-    return self.isSearch ? m_displayedKeys : (section == 0 ? m_untranslatedKeys : m_displayedKeys);
+  return m_displayedCuisines.size();
 }
 
 #pragma mark - UITableViewDelegate
@@ -239,9 +154,18 @@ std::vector<std::string> SliceKeys(std::vector<std::pair<std::string, std::strin
 {
   UITableViewCell * cell = [tableView cellForRowAtIndexPath:indexPath];
   [cell setSelected:NO animated:YES];
-  BOOL const isAlreadySelected = cell.accessoryType == UITableViewCellAccessoryCheckmark;
-  cell.accessoryType = isAlreadySelected ? UITableViewCellAccessoryNone : UITableViewCellAccessoryCheckmark;
-  [self change:[self dataSourceForSection:indexPath.section][indexPath.row] selected:!isAlreadySelected];
+  auto const & key = m_displayedCuisines[indexPath.row]->first;
+  auto const it = std::ranges::find(m_selectedCuisines, key);
+  if (it == m_selectedCuisines.end())
+  {
+    m_selectedCuisines.push_back(key);
+    cell.accessoryType = UITableViewCellAccessoryCheckmark;
+  }
+  else
+  {
+    m_selectedCuisines.erase(it);
+    cell.accessoryType = UITableViewCellAccessoryNone;
+  }
 }
 
 @end

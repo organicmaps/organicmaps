@@ -781,9 +781,9 @@
 "avoid_motorways" = "Уникати автострад";
 "unable_to_calc_alert_title" = "Неможливо побудувати маршрут";
 "unable_to_calc_alert_subtitle" = "Не вдалося знайти маршрут. Це може бути пов'язано з вашими параметрами прокладання маршруту або неповними даними OpenStreetMap. Змініть параметри і спробуйте ще раз.";
-"toll_road" = "Платна дорога";
-"unpaved_road" = "Ґрунтова дорога";
-"ferry_crossing" = "Поромна переправа";
+"road_warning_toll" = "Платна дорога";
+"road_warning_unpaved" = "Ґрунтова дорога";
+"road_warning_ferry" = "Поромна переправа";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Сходи";

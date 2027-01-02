@@ -81,11 +81,6 @@ public class StoragePathManager
       }
     };
 
-    mContext.registerReceiver(mInternalReceiver, getMediaChangesIntentFilter());
-  }
-
-  private static IntentFilter getMediaChangesIntentFilter()
-  {
     final IntentFilter filter = new IntentFilter();
     filter.addAction(Intent.ACTION_MEDIA_MOUNTED);
     filter.addAction(Intent.ACTION_MEDIA_REMOVED);
@@ -98,7 +93,7 @@ public class StoragePathManager
     filter.addAction(Intent.ACTION_MEDIA_NOFS);
     filter.addDataScheme(ContentResolver.SCHEME_FILE);
 
-    return filter;
+    mContext.registerReceiver(mInternalReceiver, filter);
   }
 
   public void stopExternalStorageWatching()

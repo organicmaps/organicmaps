@@ -20,6 +20,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 @MainThread
 public enum BookmarkManager {
@@ -394,7 +395,7 @@ public enum BookmarkManager {
     // See IsBadCharForPath()
     filename = filename.replaceAll("[:/\\\\<>\"|?*]", "");
 
-    final String lowerCaseFilename = filename.toLowerCase(java.util.Locale.ROOT);
+    final String lowerCaseFilename = filename.toLowerCase(Locale.ROOT);
     // Check that filename contains bookmarks extension.
     for (String ext : BOOKMARKS_EXTENSIONS)
     {
@@ -474,7 +475,7 @@ public enum BookmarkManager {
       // XML-based (KML, GPX)
       if (buf[i] == '<')
       {
-        String s = new String(buf, i, len - i).toLowerCase();
+        final String s = new String(buf, i, len - i).toLowerCase(Locale.ROOT);
         if (s.contains("<kml"))
           return ".kml";
         if (s.contains("<gpx"))

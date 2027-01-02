@@ -13,8 +13,6 @@
     <string name="close">बंद करना</string>
     <string name="download">डाउन लोड करना</string>
     <string name="download_resources">ऐप का उपयोग शुरू करने से पहले, कृपया अपने डिवाइस पर सामान्य विश्व मानचित्र डाउनलोड करें।\nयह %s स्टोरेज का उपयोग करेगा।</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">बुकमार्क</string>
     <!-- Settings button in system menu -->
     <string name="settings">समायोजन</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">%s में खुल जाएगा</string>
     <string name="closes_in">%s में बंद हो जाता है</string>
     <string name="closed">बंद</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">मिनट</string>
     <string name="big_font">मानचित्र लेबल के लिए आकार बढ़ाएँ</string>
     <string name="transliteration_title">लैटिन में लिप्यंतरण</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

@@ -13,8 +13,6 @@
     <string name="close">ปิด</string>
     <string name="download">ดาวน์โหลด</string>
     <string name="download_resources">ก่อนที่คุณจะเริ่มต้น โปรดให้เราดาวน์โหลดแผนที่โลกลงในอุปกรณ์ของคุณ\nจำเป็นต้องใช้ %s ของข้อมูล</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">บุ๊กมาร์ก</string>
     <!-- Settings button in system menu -->
     <string name="settings">การตั้งค่า</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">เปิดใน %s</string>
     <string name="closes_in">ปิดใน %s</string>
     <string name="closed">ปิด</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">น.</string>
     <string name="big_font">เพิ่มขนาดฟอนต์บนแผนที่</string>
     <string name="transliteration_title">การทับศัพท์เป็นภาษาละติน</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

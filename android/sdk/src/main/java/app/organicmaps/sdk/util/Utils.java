@@ -19,6 +19,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import app.organicmaps.sdk.BuildConfig;
+import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
 import java.io.Closeable;
 import java.io.IOException;
@@ -128,13 +129,7 @@ public class Utils
     return currencyCode;
   }
 
-  /**
-   * Returns a string value for the specified key. If the value is not found then its key will be
-   * returned.
-   *
-   * @return string value or its key if there is no string for the specified key.
-   */
-  // Called from JNI.
+  /** Called from JNI. Return the key when the host has no matching resource. */
   @Keep
   @SuppressWarnings("unused")
   @NonNull
@@ -142,49 +137,24 @@ public class Utils
   {
     @StringRes
     final int stringId = getStringIdByKey(context, key);
-    if (stringId == INVALID_ID || stringId == View.NO_ID)
-      return key;
-
-    try
-    {
-      return context.getString(stringId);
-    }
-    catch (Resources.NotFoundException e)
-    {
-      Logger.e(TAG, "Failed to get value for string '" + key + "'", e);
-    }
-    return key;
+    return stringId == INVALID_ID ? key : context.getString(stringId);
   }
 
   @StringRes
   @SuppressLint("DiscouragedApi")
   public static int getStringIdByKey(@NonNull Context context, @NonNull String key)
   {
-    try
-    {
-      return STRING_ID_CACHE.get(key, () -> {
-        @StringRes
-        final int stringId = context.getResources().getIdentifier(key, "string", context.getPackageName());
-        if (stringId == INVALID_ID || stringId == View.NO_ID)
-        {
-          final Resources.NotFoundException exception =
-              new Resources.NotFoundException("String id '" + key + "' is not found");
-          Logger.e(TAG, "Failed to get string with id '" + key + "'", exception);
-          if (BuildConfig.BUILD_TYPE.equals("debug") || BuildConfig.BUILD_TYPE.equals("beta"))
-            Toast.makeText(context, "Add string id for '" + key + "'!", Toast.LENGTH_LONG).show();
-        }
-        return stringId;
-      });
-    }
-    catch (RuntimeException e)
-    {
-      Logger.e(TAG, "Failed to get string with id '" + key + "'", e);
-      if (BuildConfig.BUILD_TYPE.equals("debug") || BuildConfig.BUILD_TYPE.equals("beta"))
+    return STRING_ID_CACHE.get(key, () -> {
+      @StringRes
+      final int id = context.getResources().getIdentifier(key, "string", context.getPackageName());
+      if (id == INVALID_ID)
       {
-        Toast.makeText(context, "Add string id for '" + key + "'!", Toast.LENGTH_LONG).show();
+        Logger.e(TAG, "Missing string resource: " + key);
+        if (BuildConfig.BUILD_TYPE.equals("debug") || BuildConfig.BUILD_TYPE.equals("beta"))
+          UiThread.run(() -> Toast.makeText(context, "Add string id for '" + key + "'!", Toast.LENGTH_LONG).show());
       }
-    }
-    return INVALID_ID;
+      return id;
+    });
   }
 
   /**
@@ -261,12 +231,6 @@ public class Utils
       return "";
 
     String key = "type." + type.replace('-', '.').replace(':', '_');
-    return getLocalizedFeatureByKey(context, key);
-  }
-
-  @NonNull
-  private static String getLocalizedFeatureByKey(@NonNull Context context, @NonNull String key)
-  {
     return getStringValueByKey(context, key);
   }
 

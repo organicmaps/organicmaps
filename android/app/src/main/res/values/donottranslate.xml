@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <!-- Font names -->
-  <string name="robotoLight" translatable="false">sans-serif-light</string>
   <string name="robotoRegular" translatable="false">sans-serif</string>
   <string name="robotoMedium" translatable="false">sans-serif-medium</string>
 
@@ -75,7 +74,7 @@
   <string name="twitter" translatable="false">X (Twitter)</string>
   <string name="vk" translatable="false">VK</string>
 
+  <!-- External storage -->
   <string name="external_storages_category" translatable="false">external_storages_category</string>
   <string name="storage_profiles" translatable="false">storage_profiles</string>
-
 </resources>

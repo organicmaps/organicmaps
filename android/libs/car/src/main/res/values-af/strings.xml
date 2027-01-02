@@ -13,8 +13,6 @@
     <string name="close">Sluit</string>
     <string name="download">Laai af</string>
     <string name="download_resources">Voordat u die toep begin gebruik, moet u asb. die algemene wêreldkaart na u toestel aflaai.\nDit sal %s se spasie opneem.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Boekmerke</string>
     <!-- Settings button in system menu -->
     <string name="settings">Instellings</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Open oor %s</string>
     <string name="closes_in">Sluit oor %s</string>
     <string name="closed">Gesluit</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
     <string name="big_font">Vergroot lettergrootte op kaart</string>
     <string name="transliteration_title">Transliterasie in Latynse alfabet</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

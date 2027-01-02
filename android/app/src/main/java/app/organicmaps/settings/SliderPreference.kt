@@ -7,6 +7,7 @@ import android.widget.TextView
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import app.organicmaps.R
+import app.organicmaps.sdk.util.StringUtils
 import com.google.android.material.slider.Slider
 
 /** Picks a percentage with a slider and shows it next to the title. */
@@ -26,7 +27,7 @@ class SliderPreference(context: Context, attrs: AttributeSet?) : Preference(cont
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
 
-        (holder.findViewById(R.id.slider_value) as TextView).text = value.toString()
+        (holder.findViewById(R.id.slider_value) as TextView).text = StringUtils.formatUsingSystemLocale("%d", value)
 
         val slider = holder.findViewById(R.id.slider) as Slider
         slider.contentDescription = title

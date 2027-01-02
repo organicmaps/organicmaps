@@ -13,8 +13,6 @@
     <string name="close">Закрити</string>
     <string name="download">Завантажити</string>
     <string name="download_resources">Перш ніж почати користуватися додатком, завантажте оглядову мапу світу на свій пристрій.\nВона використовуватиме %s пам’яті.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Мітки</string>
     <!-- Settings button in system menu -->
     <string name="settings">Налаштування</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Відкривається через %s</string>
     <string name="closes_in">Зачиняється через %s</string>
     <string name="closed">Зачинено</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">хв</string>
     <string name="big_font">Збільшити розмір шрифту на мапі</string>
     <string name="transliteration_title">Транслітерувати латиницею</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

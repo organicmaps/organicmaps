@@ -1,13 +1,15 @@
 #pragma once
 
-#include "routing/base/astar_algorithm.hpp"
 #include "routing/checkpoints.hpp"
 #include "routing/regions_decl.hpp"
 #include "routing/router_delegate.hpp"
+#include "routing/segment.hpp"
 
 #include "base/thread.hpp"
 
+#include <memory>
 #include <set>
+#include <string>
 #include <vector>
 
 namespace routing
@@ -27,15 +29,8 @@ public:
   std::set<std::string> MoveMwmNames() { return std::move(m_mwmNames); }
 
 private:
-  template <typename Vertex, typename Edge, typename Weight>
-  RouterResultCode ConvertResult(typename AStarAlgorithm<Vertex, Edge, Weight>::Result result) const;
-
-  RouterResultCode CalculateSubrouteNoLeapsMode(IndexGraphStarter & starter, std::vector<Segment> & subroute,
-                                                m2::PointD const & startCheckpoint,
-                                                m2::PointD const & finishCheckpoint);
-
-  // Gets checkpoint with |index| from |m_checkpoints| and returns its location and mwm number.
-  std::pair<m2::PointD, std::string> GetCheckpointRegion(size_t index) const;
+  /// @return False if there is no path or the search is cancelled.
+  bool CalculateSubrouteNoLeapsMode(IndexGraphStarter & starter, std::vector<Segment> & subroute);
 
   CountryFileGetterFn const m_countryFileGetterFn;
   std::shared_ptr<NumMwmIds> m_numMwmIds;

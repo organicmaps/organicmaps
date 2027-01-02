@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resources.getIdentifier() hides these lookups from the resource shrinker. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_bookmark_*,
+                @string/*_sorttype,
+                @string/animals,
+                @string/areas_title,
+                @string/bookmarks,
+                @string/buildings,
+                @string/category_entertainment,
+                @string/category_water,
+                @string/day,
+                @string/food_places,
+                @string/ft,
+                @string/fuel_places,
+                @string/hotels,
+                @string/hour,
+                @string/kilometers_per_hour
+                @string/km,
+                @string/m,
+                @string/medicine,
+                @string/mi,
+                @string/miles_per_hour
+                @string/minute,
+                @string/money,
+                @string/mountains,
+                @string/museums,
+                @string/parkings,
+                @string/parks,
+                @string/religious_places,
+                @string/road_warning_*,
+                @string/second,
+                @string/shops,
+                @string/swim_places,
+                @string/tourist_places,
+                @string/tracks_title,
+                @string/type.*"/>

@@ -13,8 +13,6 @@
     <string name="close">Bezárás</string>
     <string name="download">Letöltés</string>
     <string name="download_resources">Mielőtt elkezdené használni az alkalmazást, töltse le az áttekintő világtérképet az eszközére. \nEz %s tárhelyet fog igénybe venni.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Könyvjelzők</string>
     <!-- Settings button in system menu -->
     <string name="settings">Beállítások</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Kinyit %s múlva</string>
     <string name="closes_in">Bezár %s múlva</string>
     <string name="closed">Zárva</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">p</string>
     <string name="big_font">Betűméret növelése a térképen</string>
     <string name="transliteration_title">Átírás latin betűkre</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

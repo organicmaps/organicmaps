@@ -70,8 +70,6 @@
     <string name="add_new_set">Dodaj novi popis</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Ime popisa zabilješki</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Zabilješke</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Zabilješke i putevi</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -86,8 +84,8 @@
     <string name="maps_storage">Sačuvaj karte u</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">Odaberite mapu u koju ćete preuzeti karte.</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">Preuzete karte</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">Preuzete karte: %s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">%1$s slobodno od %2$s</string>
     <!-- Question dialog for transferring maps from one storage to another -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Hotel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Zanimljivosti</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Zabava</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ATM</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Policija</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Reciklaža</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Voda</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Sadržaji za kampere</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMap podaci: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Stvarno se želiš odjaviti sa svog OpenStreetMap računa?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Putevi</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Područja</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Bez naziva</string>
     <!-- Length of track in cell that describes route -->
@@ -476,18 +466,6 @@
     <string name="downloader_no_downloaded_maps_title">Niste preuzeli nijednu kartu</string>
     <string name="downloader_no_downloaded_maps_message">Preuzmite karte za pretraživanje i navigaciju izvan mreže.</string>
     <string name="current_location_unknown_error_title">Trenutna lokacija je nepoznata.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">h</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Više</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Uredi zabilješku</string>
@@ -541,7 +519,6 @@
     <string name="prefs_languages_information_off">Za neke jezike morat ćete instalirati sintesizer govora ili dodatni jezični paket iz trgovine aplikacijama (Google Play, Galaxy Store, App Gallery, FDroid).\nOtvorite postavke uređaja → Jezik i unos → Govor → Izlaz tekst u govor.\nOvdje možete upravljati postavkama za sintetički govor (na primjer, preuzeti jezični paket za rad bez interneta) i odabrati drugi mehanizam pretvaranja teksta u govor.</string>
     <string name="prefs_languages_information_off_link">Za više informacija pogledajte ovaj vodič.</string>
     <string name="transliteration_title">Transliterirati u latinično pismo</string>
-    <string name="learn_more">Saznajte više</string>
     <string name="placepage_remove_stop">Ukloni Stop</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Dodaj odredište</string>
@@ -673,9 +650,6 @@
     <string name="avoid_motorways">Izbjegni autoputeve</string>
     <string name="unable_to_calc_alert_title">Nije moguće izračunati rutu</string>
     <string name="unable_to_calc_alert_subtitle">Nije pronađena ruta. To može biti uzrokovano vašim opcijama za rutiranje ili nepotpunim podacima OpenStreetMapa. Molimo promijenite svoje opcije za rutiranje i pokušajte ponovno.</string>
-    <string name="toll_road">Cesta sa cestarinom</string>
-    <string name="unpaved_road">Neasfaltirana cesta</string>
-    <string name="ferry_crossing">Prijevoz trajektom</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Da</string>
     <!-- A generic "No" button in dialogs -->
@@ -704,12 +678,6 @@
     <string name="by_date">Po datumu</string>
     <!-- Android -->
     <string name="by_name">Po imenu</string>
-    <string name="week_ago_sorttype">Prije tjedan dana</string>
-    <string name="month_ago_sorttype">Prije mjesec dana</string>
-    <string name="moremonth_ago_sorttype">Više od mjesec dana</string>
-    <string name="moreyear_ago_sorttype">Više od godinu dana</string>
-    <string name="near_me_sorttype">U mojoj blizini</string>
-    <string name="others_sorttype">Drugo</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Nije moguće pokrenuti navigaciju. Molimo pokušajte ponovno.</string>
     <!-- Failed planning route message in navigation view -->
@@ -724,22 +692,7 @@
     <string name="placepage_replace_stop">Zamijeni Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Hrana</string>
-    <string name="tourist_places">Atrakcije</string>
-    <string name="museums">Muzeji</string>
-    <string name="parks">Parkovi</string>
-    <string name="swim_places">Plivanje</string>
-    <string name="mountains">Planine</string>
-    <string name="animals">Životinje</string>
-    <string name="hotels">Hoteli</string>
-    <string name="buildings">Zgrade</string>
-    <string name="money">Novac</string>
-    <string name="shops">Dućani</string>
-    <string name="parkings">Parkiralište</string>
-    <string name="fuel_places">Benzinske stanice</string>
-    <string name="medicine">Medicina</string>
     <string name="search_in_the_list">Traži u popisu</string>
-    <string name="religious_places">Vjerska mjesta</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Odaberi</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

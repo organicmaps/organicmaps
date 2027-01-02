@@ -70,8 +70,6 @@
     <string name="add_new_set">एक नई सूची जोड़ें</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">बुकमार्क सूची का नाम</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">बुकमार्क</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">बुकमार्क और ट्रैक</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -86,8 +84,8 @@
     <string name="maps_storage">इसमें मानचित्र सहेजें</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">मानचित्र डाउनलोड करने के लिए फ़ोल्डर का चयन करें.</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">मानचित्र डाउनलोड किए गए</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">मानचित्र डाउनलोड किए गए: %s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">%2$s में से %1$s मुफ्त</string>
     <!-- Question dialog for transferring maps from one storage to another -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">होटल</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">जगहें</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">मनोरंजन</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">एटीएम</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">थाना</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">पुनर्चक्रण</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">जल</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">आरवी सुविधाएं</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">OpenStreetMap डेटा: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">क्या आप वाकई अपने OpenStreetMap खाते से लॉग आउट करना चाहते हैं?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">पटरियों</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">क्षेत्र</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">कोई नाम नहीं</string>
     <!-- Length of track in cell that describes route -->
@@ -478,18 +468,6 @@
     <string name="downloader_no_downloaded_maps_title">आपने कोई भी नक्शा डाउनलोड नहीं किया है</string>
     <string name="downloader_no_downloaded_maps_message">ऑफ़लाइन खोज और नेविगेशन के लिए मानचित्र डाउनलोड करें।</string>
     <string name="current_location_unknown_error_title">वर्तमान स्थान अज्ञात है।</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">किमी/घंटा</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">mph</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">घंटे</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">मिनट</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">दिन</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">सेकंड</string>
     <string name="placepage_more_button">और</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">बुकमार्क संपादित करें</string>
@@ -543,7 +521,6 @@
     <string name="prefs_languages_information_off">कुछ भाषाओं के लिए, आपको ऐप स्टोर (Google Play, Galaxy Store, App Gallery, FDroid) से एक स्पीच सिंथेसाइज़र या एक अतिरिक्त भाषा पैक इंस्टॉल करना होगा।\nअपने डिवाइस की सेटिंग्स खोलें → भाषा और इनपुट → स्पीच → टेक्स्ट टू स्पीच आउटपुट.\nयहां आप वाक् संश्लेषण के लिए सेटिंग्स प्रबंधित कर सकते हैं (उदाहरण के लिए, ऑफ़लाइन उपयोग के लिए भाषा पैक डाउनलोड करें) और एक अन्य टेक्स्ट-टू-स्पीच इंजन का चयन कर सकते हैं।</string>
     <string name="prefs_languages_information_off_link">अधिक जानकारी के लिए कृपया इस गाइड को देखें।</string>
     <string name="transliteration_title">लैटिन में लिप्यंतरण</string>
-    <string name="learn_more">और जानें</string>
     <string name="placepage_remove_stop">रोक हटाएँ</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">गंतव्य जोड़ें</string>
@@ -665,9 +642,6 @@
     <string name="avoid_motorways">फ़्रीवेज़ से बचें</string>
     <string name="unable_to_calc_alert_title">मार्ग की गणना करने में असमर्थ</string>
     <string name="unable_to_calc_alert_subtitle">कोई मार्ग नहीं मिल सका. यह आपके रूटिंग विकल्पों या अधूरे OpenStreetMap डेटा के कारण हो सकता है। कृपया अपने रूटिंग विकल्प बदलें और पुनः प्रयास करें।</string>
-    <string name="toll_road">शुल्क मार्ग</string>
-    <string name="unpaved_road">अनपक्की सड़क</string>
-    <string name="ferry_crossing">फेरी क्रॉसिंग</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">हॉं</string>
     <!-- A generic "No" button in dialogs -->
@@ -696,12 +670,6 @@
     <string name="by_date">दिनांक के अनुसार</string>
     <!-- Android -->
     <string name="by_name">नाम द्वारा</string>
-    <string name="week_ago_sorttype">एक हफ्ता पहले</string>
-    <string name="month_ago_sorttype">एक महीने पहले</string>
-    <string name="moremonth_ago_sorttype">एक महीने से भी अधिक पहले</string>
-    <string name="moreyear_ago_sorttype">एक साल से भी अधिक पहले</string>
-    <string name="near_me_sorttype">मेरे पास</string>
-    <string name="others_sorttype">अन्य</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">नेविगेशन शुरू नहीं हो सका। कृपया फिर से प्रयास करें।</string>
     <!-- Failed planning route message in navigation view -->
@@ -716,22 +684,7 @@
     <string name="placepage_replace_stop">स्टॉप बदलें</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">खाना</string>
-    <string name="tourist_places">दृश्य</string>
-    <string name="museums">संग्रहालय</string>
-    <string name="parks">पार्क</string>
-    <string name="swim_places">तैराकी</string>
-    <string name="mountains">पहाड़</string>
-    <string name="animals">जानवर</string>
-    <string name="hotels">होटल</string>
-    <string name="buildings">इमारतें</string>
-    <string name="money">पैसा</string>
-    <string name="shops">दुकान</string>
-    <string name="parkings">पार्किंग</string>
-    <string name="fuel_places">गैस स्टेशन</string>
-    <string name="medicine">दवा</string>
     <string name="search_in_the_list">सूची में खोजें</string>
-    <string name="religious_places">धार्मिक स्थल</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">चुनें</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

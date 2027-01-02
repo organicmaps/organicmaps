@@ -586,6 +586,15 @@ std::string GetCurrentOrig()
     return arr[0];
 }
 
+std::string GetCurrentUiLocale()
+{
+#ifdef OMIM_OS_ANDROID
+  return GetAndroidSystemLanguage();
+#else
+  return GetCurrentOrig();
+#endif
+}
+
 namespace
 {
 // Delimiters between subtags: "-" (BCP 47), "_" (POSIX), "#" (Java's Locale.toString() prefixes the

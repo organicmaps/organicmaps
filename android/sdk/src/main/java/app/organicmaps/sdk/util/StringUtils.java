@@ -1,6 +1,7 @@
 package app.organicmaps.sdk.util;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -25,6 +26,20 @@ public class StringUtils
   public static String formatUsingSystemLocale(String pattern, Object... args)
   {
     return String.format(Locale.getDefault(), pattern, args);
+  }
+
+  @NonNull
+  public static String formatOpeningHoursInterval(@NonNull Resources resources, long minutes)
+  {
+    if (minutes < 60)
+      return formatUsingSystemLocale("%d %s", minutes, resources.getString(R.string.minute));
+
+    final String hour = resources.getString(R.string.hour);
+    if (minutes % 60 == 0)
+      return formatUsingSystemLocale("%d %s", minutes / 60, hour);
+
+    return formatUsingSystemLocale("%d %s %d %s", minutes / 60, hour, minutes % 60,
+                                   resources.getString(R.string.minute));
   }
 
   /**

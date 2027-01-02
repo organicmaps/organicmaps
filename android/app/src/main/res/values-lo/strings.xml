@@ -70,8 +70,6 @@
     <string name="add_new_set">ເພີ່ມລາຍການໃໝ່</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">ຊື່ລາຍການບຸກມາກ</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">ບຸກມາກ</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">ບຸກມາກ ແລະ ເສັ້ນທາງ</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -86,8 +84,8 @@
     <string name="maps_storage">ບັນທຶກແຜນທີ່ໄວ້ທີ່</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">ເລືອກໂຟນເດີເພື່ອດາວໂຫລດແຜນທີ່ໄວ້.</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">ແຜນທີ່ທີ່ດາວໂຫລດແລ້ວ</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">ແຜນທີ່ທີ່ດາວໂຫລດແລ້ວ: %s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">ວ່າງ %1$s ຈາກ %2$s</string>
     <!-- Question dialog for transferring maps from one storage to another -->
@@ -141,10 +139,6 @@
     <string name="data_version">ຂໍ້ມູນ OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການອອກຈາກລະບົບ OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">ເສັ້ນທາງ</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">ເຂດ</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">ບໍ່ມີຊື່</string>
     <!-- Length of track in cell that describes route -->
@@ -432,18 +426,6 @@
     <string name="downloader_no_downloaded_maps_title">ທ່ານຍັງບໍ່ໄດ້ດາວໂຫລດແຜນທີ່ໃດໆ</string>
     <string name="downloader_no_downloaded_maps_message">ດາວໂຫລດແຜນທີ່ເພື່ອຄົ້ນຫາ ແລະ ນຳທາງແບບອອບລາຍ.</string>
     <string name="current_location_unknown_error_title">ບໍ່ຮູ້ຕຳແໜ່ງປັດຈຸບັນ.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">ກມ/ຊມ</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">ໄມ/ຊມ</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">ຊມ</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">ນາທີ</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">ມື້</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">ວິ</string>
     <string name="placepage_more_button">ເພີ່ມເຕີມ</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">ແກ້ໄຂບຸກມາກ</string>
@@ -497,7 +479,6 @@
     <string name="prefs_languages_information_off">ສຳລັບບາງພາສາ, ທ່ານຈະຕ້ອງຕິດຕັ້ງເຄື່ອງສັງເຄາະສຽງ ຫຼື ຊຸດພາສາເພີ່ມເຕີມຈາກແອັບສະໂຕ (Google Play, Galaxy Store, App Gallery, FDroid).\nເປີດການຕັ້ງຄ່າອຸປະກອນຂອງທ່ານ → ພາສາ ແລະ ການປ້ອນຂໍ້ມູນ → ສຽງ → ການອອກສຽງ Text to speech.\nຢູ່ບ່ອນນີ້ທ່ານສາມາດຈັດການການຕັ້ງຄ່າສຳລັບການສັງເຄາະສຽງ (ຕົວຢ່າງ: ດາວໂຫລດຊຸດພາສາສຳລັບໃຊ້ແບບອອບລາຍ) ແລະ ເລືອກເຄື່ອງຈັກ text-to-speech ອື່ນ.</string>
     <string name="prefs_languages_information_off_link">ສຳລັບຂໍ້ມູນເພີ່ມເຕີມ ກະລຸນາກວດເບິ່ງຄຳແນະນຳນີ້.</string>
     <string name="transliteration_title">ຖອດອັກສອນເປັນພາສາລາແຕັງ</string>
-    <string name="learn_more">ຮຽນຮູ້ເພີ່ມເຕີມ</string>
     <string name="placepage_remove_stop">ເອົາຈຸດແວ່ພັກອອກ</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">ເພີ່ມປາຍທາງ</string>
@@ -621,15 +602,6 @@
     <string name="avoid_motorways">ເລ່ຽງທາງດ່ວນ</string>
     <string name="unable_to_calc_alert_title">ບໍ່ສາມາດຄິດໄລ່ເສັ້ນທາງໄດ້</string>
     <string name="unable_to_calc_alert_subtitle">ບໍ່ພົບເສັ້ນທາງ. ນີ້ອາດຈະເກີດຈາກຕົວເລືອກການສ້າງເສັ້ນທາງຂອງທ່ານ ຫຼື ຂໍ້ມູນ OpenStreetMap ບໍ່ສົມບູນ. ກະລຸນາປ່ຽນຕົວເລືອກການສ້າງເສັ້ນທາງຂອງທ່ານ ແລະ ລອງໃໝ່.</string>
-    <string name="toll_road">ທາງເສຍຄ່າທຳນຽມ</string>
-    <string name="unpaved_road">ທາງບໍ່ປູຢາງ</string>
-    <string name="ferry_crossing">ຈຸດຂ້າມເຮືອຟາກ</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">ຂັ້ນໄດ</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">ປະຕູຮົ້ວ</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">ໄມ້ກັ້ນຍົກ</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">ແມ່ນ</string>
     <!-- A generic "No" button in dialogs -->
@@ -658,12 +630,6 @@
     <string name="by_date">ຕາມວັນທີ</string>
     <!-- Android -->
     <string name="by_name">ຕາມຊື່</string>
-    <string name="week_ago_sorttype">ໜຶ່ງອາທິດຜ່ານມາ</string>
-    <string name="month_ago_sorttype">ໜຶ່ງເດືອນຜ່ານມາ</string>
-    <string name="moremonth_ago_sorttype">ຫຼາຍກວ່າໜຶ່ງເດືອນຜ່ານມາ</string>
-    <string name="moreyear_ago_sorttype">ຫຼາຍກວ່າໜຶ່ງປີຜ່ານມາ</string>
-    <string name="near_me_sorttype">ໃກ້ຂ້ອຍ</string>
-    <string name="others_sorttype">ອື່ນໆ</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">ບໍ່ສາມາດເລີ່ມການນໍາທາງໄດ້. ກະລຸນາລອງອີກຄັ້ງ.</string>
     <!-- Failed planning route message in navigation view -->
@@ -678,22 +644,7 @@
     <string name="placepage_replace_stop">ປ່ຽນແທນຈຸດແວ່ພັກ</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">ອາຫານ</string>
-    <string name="tourist_places">ສະຖານທີ່ທ່ອງທ່ຽວ</string>
-    <string name="museums">ພິພິທະພັນ</string>
-    <string name="parks">ສວນສາທາລະນະ</string>
-    <string name="swim_places">ບ່ອນລອຍນ້ຳ</string>
-    <string name="mountains">ພູເຂົາ</string>
-    <string name="animals">ສັດ</string>
-    <string name="hotels">ໂຮງແຮມ</string>
-    <string name="buildings">ອາຄານ</string>
-    <string name="money">ການເງິນ</string>
-    <string name="shops">ຮ້ານຄ້າ</string>
-    <string name="parkings">ບ່ອນຈອດລົດ</string>
-    <string name="fuel_places">ປ້ຳນ້ຳມັນ</string>
-    <string name="medicine">ການແພດ</string>
     <string name="search_in_the_list">ຄົ້ນຫາໃນລາຍການ</string>
-    <string name="religious_places">ສະຖານທີ່ທາງສາດສະໜາ</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">ເລືອກ</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

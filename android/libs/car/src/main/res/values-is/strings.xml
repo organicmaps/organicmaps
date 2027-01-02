@@ -13,8 +13,6 @@
     <string name="close">Loka</string>
     <string name="download">Sækja</string>
     <string name="download_resources">Áður en þú byrjar skaltu sækja heims-yfirlitskortið yfir á tækið þitt.\nÞað mun nota %s af tiltæku minni.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Bókamerki</string>
     <!-- Settings button in system menu -->
     <string name="settings">Stillingar</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Opnar eftir %s</string>
     <string name="closes_in">Lokar eftir %s</string>
     <string name="closed">Lokað</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">mín</string>
     <string name="big_font">Auka stærð á skýringum</string>
     <string name="transliteration_title">Umrita yfir í latneskt stafróf</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

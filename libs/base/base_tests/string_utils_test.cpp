@@ -7,7 +7,6 @@
 #include <fstream>
 #include <limits>
 #include <string>
-#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -23,17 +22,6 @@ namespace string_utils_test
 {
 using strings::Normalize, strings::MakeUniString;
 using strings::UniChar, strings::UniString, strings::MakeLowerCase, strings::LowerUniChar;
-
-UNIT_TEST(UniStringView)
-{
-  for (size_t size : {0, 3, 64})
-  {
-    UniString const text(size, U'ё');
-    std::u32string_view const view{text};
-    TEST_EQUAL(view.size(), size, ());
-    TEST(view.data() == text.data(), (size));
-  }
-}
 
 UNIT_TEST(LowerUniChar)
 {

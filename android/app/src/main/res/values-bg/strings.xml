@@ -70,8 +70,6 @@
     <string name="add_new_set">Добавяне на нова група</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Име на група</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Отметки</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Отметки и пътеки</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -86,8 +84,8 @@
     <string name="maps_storage">Запаметяване на карти в</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">Изберете мястото, където картите трябва да се изтеглят</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">Карти</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">Карти: %s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">%1$s свободни от %2$s</string>
     <!-- Question dialog for transferring maps from one storage to another -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Хотел</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Забележителности</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Развлечения</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Банкомат</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Полиция</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Рециклиране</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Вода</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">За RV</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">Данни на OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Сигурни ли сте, че искате да излезете от профила си в OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Пътеки</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Зони</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Без име</string>
     <!-- Length of track in cell that describes route -->
@@ -478,18 +468,6 @@
     <string name="downloader_no_downloaded_maps_title">Не сте изтеглили никакви карти</string>
     <string name="downloader_no_downloaded_maps_message">Изтеглете картите, от които се нуждаете, за да намирате места и да навигирате без интернет.</string>
     <string name="current_location_unknown_error_title">Настоящото местоположение е неизвестно.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">км/ч</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">мили/ч</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">ч</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">мин</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">д</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">сек</string>
     <string name="placepage_more_button">Още</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Редакция на отметка</string>
@@ -543,7 +521,6 @@
     <string name="prefs_languages_information_off">За някои езици може да се наложи да инсталирате допълнителен синтезатор на реч (TTS) от магазина за приложения (Google Play Магазин, Galaxy Store).\nЗа да настроите синтезатора на реч, отидете в Настройки → Езици и въвеждане → Синтезиран говор.\nТук можете да инсталирате допълнителни езикови пакети или да изберете синтезатор на реч.</string>
     <string name="prefs_languages_information_off_link">За повече информация вижте това ръководство.</string>
     <string name="transliteration_title">Изпиши на латиница</string>
-    <string name="learn_more">Научете повече</string>
     <string name="placepage_remove_stop">Премахване на спирка</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Добави дестинация</string>
@@ -667,15 +644,6 @@
     <string name="avoid_motorways">Избягвайте магистралата</string>
     <string name="unable_to_calc_alert_title">Не е възможнос изчисляване на маршрут</string>
     <string name="unable_to_calc_alert_subtitle">За съжаление не успяхме да намерим маршрут, вероятно поради избраните от вас параметри. Моля, променете настройките и опитайте отново.</string>
-    <string name="toll_road">Път с винетка</string>
-    <string name="unpaved_road">Път без настилка</string>
-    <string name="ferry_crossing">Преминаване с ферибот</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Стълби</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Врата</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Вдигаща се преграда</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Да</string>
     <!-- A generic "No" button in dialogs -->
@@ -704,12 +672,6 @@
     <string name="by_date">По дата</string>
     <!-- Android -->
     <string name="by_name">По име</string>
-    <string name="week_ago_sorttype">Преди седмица</string>
-    <string name="month_ago_sorttype">Преди месец</string>
-    <string name="moremonth_ago_sorttype">Преди повече от месец</string>
-    <string name="moreyear_ago_sorttype">Преди повече от година</string>
-    <string name="near_me_sorttype">На близо</string>
-    <string name="others_sorttype">Други</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Не е възможно да се стартира навигацията. Моля, опитайте отново.</string>
     <!-- Failed planning route message in navigation view -->
@@ -724,22 +686,7 @@
     <string name="placepage_replace_stop">Замяна на спирката</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Храна</string>
-    <string name="tourist_places">Забележителности</string>
-    <string name="museums">Музеи</string>
-    <string name="parks">Паркове</string>
-    <string name="swim_places">Плуване</string>
-    <string name="mountains">Планини</string>
-    <string name="animals">Животни</string>
-    <string name="hotels">Хотели</string>
-    <string name="buildings">Сгради</string>
-    <string name="money">Пари</string>
-    <string name="shops">Магазини</string>
-    <string name="parkings">Паркинги</string>
-    <string name="fuel_places">Бензиностанции</string>
-    <string name="medicine">Лечение</string>
     <string name="search_in_the_list">Търсене в списъка</string>
-    <string name="religious_places">Храмове</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Избор</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

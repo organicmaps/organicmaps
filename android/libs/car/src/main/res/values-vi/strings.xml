@@ -13,8 +13,6 @@
     <string name="close">Đóng</string>
     <string name="download">Tải xuống</string>
     <string name="download_resources">Trước khi bạn bắt đầu, hãy để chúng tôi tải bản đồ thế giới vào thiết bị của bạn.\nBản đồ này cần %s dữ liệu.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Đánh dấu</string>
     <!-- Settings button in system menu -->
     <string name="settings">Thiết lập</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Mở trong %s</string>
     <string name="closes_in">Đóng trong %s</string>
     <string name="closed">Đã đóng</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">phút</string>
     <string name="big_font">Tăng kích cỡ phông chữ trên bản đồ</string>
     <string name="transliteration_title">Chuyển ngữ sang chữ Latinh</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

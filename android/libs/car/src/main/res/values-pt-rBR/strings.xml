@@ -10,8 +10,6 @@
     <string name="country_status_download_failed">O download falhou</string>
     <string name="download">Baixar</string>
     <string name="download_resources">Antes de começar, vamos baixar a visão geral mundial para o seu dispositivo.\nÉ necessário %s de armazenamento.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Marcadores</string>
 
     <!-- SECTION: Search categories -->
     <!-- Search category for grocery stores; any changes should be duplicated in categories.txt @category_food! -->

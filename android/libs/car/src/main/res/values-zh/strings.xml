@@ -13,8 +13,6 @@
     <string name="close">关闭</string>
     <string name="download">下载</string>
     <string name="download_resources">在您开始使用此应用程序之前，请下载全球地图到您的设备。\n它将使用 %s 的存储空间。</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">书签</string>
     <!-- Settings button in system menu -->
     <string name="settings">设置</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">将于 %s 后营业</string>
     <string name="closes_in">将于 %s 后不营业</string>
     <string name="closed">已停止营业</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">分钟</string>
     <string name="big_font">增大地图上的字体大小</string>
     <string name="transliteration_title">拉丁字母音译</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

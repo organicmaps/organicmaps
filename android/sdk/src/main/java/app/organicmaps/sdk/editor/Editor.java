@@ -11,6 +11,7 @@ import app.organicmaps.sdk.editor.data.LocalizedName;
 import app.organicmaps.sdk.editor.data.LocalizedStreet;
 import app.organicmaps.sdk.editor.data.NamesDataSource;
 import app.organicmaps.sdk.util.Config;
+import app.organicmaps.sdk.util.KeyValue;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
@@ -178,17 +179,9 @@ public final class Editor
   public static native void nativeRollbackMapObject();
   public static native void nativeCreateStandaloneNote(double lat, double lon, String text);
 
-  /**
-   * @return all cuisines keys.
-   */
-  public static native String[] nativeGetCuisines();
-
-  /**
-   * @return selected cuisines keys.
-   */
+  /** @return OSM cuisine keys and localized labels in display order. */
+  public static native KeyValue[] nativeGetCuisines();
   public static native String[] nativeGetSelectedCuisines();
-  public static native String[] nativeFilterCuisinesKeys(String substr);
-  public static native String[] nativeTranslateCuisines(String[] keys);
   public static native void nativeSetSelectedCuisines(String[] keys);
   /**
    * @return properly formatted and appended cuisines string to display in UI.

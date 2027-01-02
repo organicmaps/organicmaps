@@ -409,48 +409,12 @@ JNIEXPORT void Java_app_organicmaps_sdk_editor_Editor_nativeAddToRecentCategorie
 
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_editor_Editor_nativeGetCuisines(JNIEnv * env, jclass clazz)
 {
-  auto const & cuisines = osm::Cuisines::Instance().AllSupportedCuisines();
-  std::vector<std::string> keys;
-  keys.reserve(cuisines.size());
-  for (auto const & cuisine : cuisines)
-    keys.push_back(cuisine.first);
-  return jni::ToJavaStringArray(env, keys);
+  return jni::ToKeyValueArray(env, osm::GetCuisines());
 }
 
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_editor_Editor_nativeGetSelectedCuisines(JNIEnv * env, jclass clazz)
 {
   return jni::ToJavaStringArray(env, g_editableMapObject.GetCuisines());
-}
-
-JNIEXPORT jobjectArray Java_app_organicmaps_sdk_editor_Editor_nativeFilterCuisinesKeys(JNIEnv * env, jclass thiz,
-                                                                                       jstring jSubstr)
-{
-  std::string const substr = jni::ToNativeString(env, jSubstr);
-  bool const noFilter = substr.length() == 0;
-  auto const & cuisines = osm::Cuisines::Instance().AllSupportedCuisines();
-  std::vector<std::string> keys;
-  keys.reserve(cuisines.size());
-
-  for (auto const & [key, label] : cuisines)
-    if (noFilter || search::ContainsNormalized(key, substr) || search::ContainsNormalized(label, substr))
-      keys.push_back(key);
-
-  return jni::ToJavaStringArray(env, keys);
-}
-
-JNIEXPORT jobjectArray Java_app_organicmaps_sdk_editor_Editor_nativeTranslateCuisines(JNIEnv * env, jclass clazz,
-                                                                                      jobjectArray jKeys)
-{
-  int const length = env->GetArrayLength(jKeys);
-  auto const & cuisines = osm::Cuisines::Instance();
-  std::vector<std::string> translations;
-  translations.reserve(length);
-  for (int i = 0; i < length; i++)
-  {
-    std::string const key = jni::ToNativeString(env, static_cast<jstring>(env->GetObjectArrayElement(jKeys, i)));
-    translations.push_back(cuisines.Translate(key));
-  }
-  return jni::ToJavaStringArray(env, translations);
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_editor_Editor_nativeSetSelectedCuisines(JNIEnv * env, jclass clazz,

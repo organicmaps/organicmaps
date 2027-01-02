@@ -70,8 +70,6 @@
     <string name="add_new_set">Ongeza Orodha Mpya</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Jina la Orodha ya Alamisho</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Alamisho</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Alamisho na Njia</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -86,8 +84,8 @@
     <string name="maps_storage">Hifadhi ramani kwenye</string>
     <!-- Detailed description of Maps Storage settings button -->
     <string name="maps_storage_summary">Chagua folda ya kupakua ramani.</string>
-    <!-- E.g. "Downloaded maps: 500Mb" in Maps Storage settings -->
-    <string name="maps_storage_downloaded">Ramani zilizopakuliwa</string>
+    <!-- Downloaded maps and their total size in Maps Storage settings. %@ is a formatted size such as 500 MB -->
+    <string name="maps_storage_downloaded">Ramani zilizopakuliwa: %s</string>
     <!-- Free space out of total storage size in Maps Storage settings, e.g. "300 MB free of 2 GB" -->
     <string name="maps_storage_free_size">%1$s bure kati ya %2$s</string>
     <!-- Question dialog for transferring maps from one storage to another -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Hoteli</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Vivutio</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Burudani</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ATM</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Polisi</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Urejelezaji</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Maji</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Kwa RV</string>
 
@@ -187,10 +181,6 @@
     <string name="data_version">Data ya OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Je, una uhakika unataka kuondoka kwenye akaunti yako ya OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Njia</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Maeneo</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Hakuna jina</string>
     <!-- Length of track in cell that describes route -->
@@ -476,18 +466,6 @@
     <string name="downloader_no_downloaded_maps_title">Haujapakua ramani yoyote</string>
     <string name="downloader_no_downloaded_maps_message">Pakua ramani ili kutafuta na kuvinjari bila muunganisho.</string>
     <string name="current_location_unknown_error_title">Mahali pa sasa halijulikani.</string>
-    <!-- abbreviation for kilometers per hour -->
-    <string name="kilometers_per_hour">km/h</string>
-    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
-    <string name="miles_per_hour">maili kwa saa</string>
-    <!-- Short label for hours (time unit), placed after a number -->
-    <string name="hour">h</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">dak</string>
-    <!-- Short label for days (time unit), placed after a number -->
-    <string name="day">d</string>
-    <!-- Short label for seconds (time unit), placed after a number -->
-    <string name="second">s</string>
     <string name="placepage_more_button">Zaidi</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
     <string name="placepage_edit_bookmark_button">Hariri alama ya ukurasa</string>
@@ -541,7 +519,6 @@
     <string name="prefs_languages_information_off">Kwa baadhi ya lugha, utahitaji kusakinisha programu nyingine ya kusanidi usemi au kifurushi cha ziada cha lugha kutoka kwenye duka la programu-tumizi (Google Play, Galaxy Store, App Gallery, FDroid).\nFungua mipangilio ya kifaa chako → Lugha na Ingizo → Usemi → Tokeo la maandishi kuwa usemi.\nHapa unaweza kusimamia usanidi wa usemi (kwa mfano, kupakua kifurushi cha lugha ili utumie nje ya mtandao) na uchague injini nyingine ya maandishi-kuwa-usemi.</string>
     <string name="prefs_languages_information_off_link">Kwa maelezo zaidi tafadhali tazama mwongozo huu.</string>
     <string name="transliteration_title">Tafsiri kwa lugha ya Kilatini</string>
-    <string name="learn_more">Jua mengi zaidi</string>
     <string name="placepage_remove_stop">Ondoa eneo la kusimama</string>
     <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
     <string name="route_add_destination">Ongeza marudio</string>
@@ -665,9 +642,6 @@
     <string name="avoid_motorways">Epuka barabara</string>
     <string name="unable_to_calc_alert_title">Haiwezi kukokotoa njia</string>
     <string name="unable_to_calc_alert_subtitle">Bahati mbaya hatukuweza kupata njia labda kwa sababu ya machaguo msingi. Tafadhali badili mipangilio na jaribu tena</string>
-    <string name="toll_road">Barabara ya kulipia</string>
-    <string name="unpaved_road">Barabara ya vumbi</string>
-    <string name="ferry_crossing">Kivuko cha feri</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Ndio</string>
     <!-- A generic "No" button in dialogs -->
@@ -696,12 +670,6 @@
     <string name="by_date">Kwa tarehe</string>
     <!-- Android -->
     <string name="by_name">Kwa Jina</string>
-    <string name="week_ago_sorttype">Wiki moja iliyopita</string>
-    <string name="month_ago_sorttype">Mwezi mmoja uliopita</string>
-    <string name="moremonth_ago_sorttype">Zaidi ya mwezi mmoja uliopita</string>
-    <string name="moreyear_ago_sorttype">Zaidi ya mwaka mmoja uliopita</string>
-    <string name="near_me_sorttype">Karibu yangu</string>
-    <string name="others_sorttype">Nyingine</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Haiwezekani kuanzisha urambazaji. Tafadhali jaribu tena.</string>
     <!-- Failed planning route message in navigation view -->
@@ -716,22 +684,7 @@
     <string name="placepage_replace_stop">Badilisha Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Chakula</string>
-    <string name="tourist_places">Vivutio</string>
-    <string name="museums">Makumbusho</string>
-    <string name="parks">Hifadhi</string>
-    <string name="swim_places">Kuogelea</string>
-    <string name="mountains">Milima</string>
-    <string name="animals">Wanyama</string>
-    <string name="hotels">Hoteli</string>
-    <string name="buildings">Majengo</string>
-    <string name="money">Fedha</string>
-    <string name="shops">Maduka</string>
-    <string name="parkings">Maegesho</string>
-    <string name="fuel_places">Kituo cha gesi</string>
-    <string name="medicine">Dawa</string>
     <string name="search_in_the_list">Tafuta kwenye orodha</string>
-    <string name="religious_places">Sehemu za ibada</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Chagua</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->

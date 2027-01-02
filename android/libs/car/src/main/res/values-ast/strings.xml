@@ -8,8 +8,6 @@
     <string name="search">Guetar</string>
     <string name="close">Zarrar</string>
     <string name="download">Baxar</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Marcadores</string>
     <!-- Settings button in system menu -->
     <string name="settings">Configuración</string>
 
@@ -39,8 +37,6 @@
     <string name="twentyfour_seven">24/7</string>
     <string name="midnight">Medianueche</string>
     <string name="noon">Mediudía</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">min</string>
     <string name="driving_options_title">Opciones d’encaminamientu</string>
     <string name="trip_finished">Aportesti.</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->

@@ -1,6 +1,10 @@
 #include "platform/localization.hpp"
 
-#include "platform/settings.hpp"
+#include "base/assert.hpp"
+#include "base/checked_cast.hpp"
+#include "base/logging.hpp"
+
+#include <unicode/ucol.h>
 
 #include <string>
 
@@ -43,6 +47,32 @@ LocalizedUnits const & GetLocalizedUnits(measurement_utils::Units units, Measure
   UNREACHABLE();
 }
 }  // namespace
+
+StringCollator::StringCollator(std::string const & locale) : m_collator(nullptr, ucol_close)
+{
+  UErrorCode status = U_ZERO_ERROR;
+  m_collator.reset(ucol_open(locale.c_str(), &status));
+  if (U_SUCCESS(status))
+    ucol_setAttribute(m_collator.get(), UCOL_NUMERIC_COLLATION, UCOL_ON, &status);
+  if (U_FAILURE(status))
+  {
+    // Android may fail to unpack the ICU data when storage is full.
+    LOG(LWARNING, ("Cannot create collator for", locale, u_errorName(status)));
+    m_collator.reset();
+  }
+}
+
+bool StringCollator::operator()(std::string_view lhs, std::string_view rhs) const
+{
+  if (!m_collator)
+    return lhs < rhs;
+
+  UErrorCode status = U_ZERO_ERROR;
+  auto const result = ucol_strcollUTF8(m_collator.get(), lhs.data(), base::asserted_cast<int32_t>(lhs.size()),
+                                       rhs.data(), base::asserted_cast<int32_t>(rhs.size()), &status);
+  ASSERT(U_SUCCESS(status), (u_errorName(status)));
+  return result == UCOL_LESS;
+}
 
 LocalizedUnits const & GetLocalizedDistanceUnits()
 {

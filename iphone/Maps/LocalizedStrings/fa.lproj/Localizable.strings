@@ -781,9 +781,9 @@
 "avoid_motorways" = "از بزرگراه دوری کنید";
 "unable_to_calc_alert_title" = "امکان محاسبه مسیر نیست";
 "unable_to_calc_alert_subtitle" = "مسیر یافت نشد. این مشکل ممکن است به دلیل تنظیمات مسیر‌یابی شما یا داده‌های ناقص OpenStreetMap باشد. لطفا تنظیمات مسیر‌یابی خود را تغییر دهید و دوباره امتحان کنید.";
-"toll_road" = "جاده دارای عوارض";
-"unpaved_road" = "جاده آسفالت نشده";
-"ferry_crossing" = "گذرگاه جاده‌ای";
+"road_warning_toll" = "جاده دارای عوارض";
+"road_warning_unpaved" = "جاده آسفالت نشده";
+"road_warning_ferry" = "گذرگاه جاده‌ای";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "پله‌ها";

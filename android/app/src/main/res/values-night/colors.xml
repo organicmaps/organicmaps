@@ -3,11 +3,8 @@
   <color name="cursor_edit_field">@color/text_light</color>
 
   <color name="base_accent">#FF4BB9E6</color>
-  <color name="base_accent_pressed">#FF3C9BBE</color>
 
   <color name="icon_tint">#FFC4C6C7</color>
-
-  <color name="icon_tint_light">#FF76797C</color>
 
   <color name="divider">#1EFFFFFF</color>
 
@@ -21,13 +18,8 @@
 
   <color name="bg_menu">#CC2D3237</color>
 
-  <color name="bg_statusbar">#121417</color>
-
   <!-- Buttons -->
   <color name="button_pressed">#40CCCCCC</color>
-  <color name="button_disabled">@color/white_12</color>
-  <color name="button_text">#FFFFFFFF</color>
-  <color name="button_text_disabled">#4CFFFFFF</color>
 
   <color name="button_accent_normal">@color/base_accent</color>
   <color name="button_accent_pressed">#FF3C9BBE</color>
@@ -55,10 +47,7 @@
   <color name="settings_segment_active_bg">@color/white_24</color>
   <color name="settings_section_title">@color/base_accent</color>
   <color name="routing_button_tint">#FFFFFFFF</color>
-  <color name="routing_bottom_button_activated_bg">#FFFFFFFF</color>
-  <color name="routing_bottom_button_bg">@color/bg_menu</color>
   <color name="widget_accent">@color/light_green</color>
   <color name="widget_text_primary">@color/white_primary</color>
   <color name="widget_text_secondary">@color/white_secondary</color>
-
 </resources>

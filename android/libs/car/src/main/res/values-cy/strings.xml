@@ -13,8 +13,6 @@
     <string name="close">Cau</string>
     <string name="download">Lawrlwytho</string>
     <string name="download_resources">Cyn i chi ddechrau defnyddio\'r ap, lawrlwythwch fap trosolwg y byd i\'ch dyfais.\nBydd yn defnyddio %s o storfa.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Nodau tudalen</string>
     <!-- Settings button in system menu -->
     <string name="settings">Gosodiadau</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Yn agor mewn %s</string>
     <string name="closes_in">Yn cau mewn %s</string>
     <string name="closed">Ar gau</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">mun</string>
     <string name="big_font">Cynyddu maint labeli\'r map</string>
     <string name="transliteration_title">Trosi i\'r wyddor Ladin</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

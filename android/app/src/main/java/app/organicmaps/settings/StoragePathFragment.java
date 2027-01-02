@@ -76,8 +76,8 @@ public class StoragePathFragment extends BaseMwmFragment
   {
     final long dirSize = StorageUtils.getDirSizeRecursively(new File(Framework.nativeGetWritableDir()),
                                                             StoragePathManager.MOVABLE_FILES_FILTER);
-    mHeader.setText(getString(R.string.maps_storage_downloaded) + ": "
-                    + Formatter.formatShortFileSize(requireActivity(), dirSize));
+    mHeader.setText(
+        getString(R.string.maps_storage_downloaded, Formatter.formatShortFileSize(requireActivity(), dirSize)));
     mAdapter.update(dirSize);
   }
 

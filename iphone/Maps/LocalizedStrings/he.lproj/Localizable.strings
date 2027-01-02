@@ -781,9 +781,9 @@
 "avoid_motorways" = "הימנע מכבישים מהירים";
 "unable_to_calc_alert_title" = "לא ניתן לחשב מסלול";
 "unable_to_calc_alert_subtitle" = "לא נמצא מסלול. ייתכן כי זה נגרם מאפשרויות המסלול שלך או ממידע לא שלם של OpenStreetMap. נא לשנות אפשרויות מסלול ולנסות שנית.";
-"toll_road" = "כביש אגרה";
-"unpaved_road" = "דרך לא סלולה";
-"ferry_crossing" = "מעבורת";
+"road_warning_toll" = "כביש אגרה";
+"road_warning_unpaved" = "דרך לא סלולה";
+"road_warning_ferry" = "מעבורת";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "מדרגות";

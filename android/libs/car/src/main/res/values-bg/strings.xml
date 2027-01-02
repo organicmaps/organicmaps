@@ -13,8 +13,6 @@
     <string name="close">Затваряне</string>
     <string name="download">Изтегляне</string>
     <string name="download_resources">Преди да започнете да използвате приложението, позволете ни да изтеглим основната карта на света на вашето устройство. \nТова ще използва %s от паметта.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Отметки</string>
     <!-- Settings button in system menu -->
     <string name="settings">Настройки</string>
 
@@ -73,8 +71,6 @@
     <string name="opens_in">Отваря се в %s</string>
     <string name="closes_in">Приключва в %s</string>
     <string name="closed">Затворено</string>
-    <!-- Short label for minutes (time unit), placed after a number -->
-    <string name="minute">мин</string>
     <string name="big_font">Увеличаване на размера на шрифта в картата</string>
     <string name="transliteration_title">Изпиши на латиница</string>
     <!-- this text will be shown in application notification preferences opposite checkbox which enable/disable downloader notifications. Devices on Android 8+ are affected. -->

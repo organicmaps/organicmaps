@@ -29,11 +29,6 @@
 #include <string>
 #include <vector>
 
-namespace platform
-{
-class StringCollator;
-}  // namespace platform
-
 namespace storage
 {
 class CountryInfoGetter;
@@ -280,7 +275,7 @@ public:
     SortingType m_sortingType = SortingType::ByType;
     bool m_hasMyPosition = false;
     m2::PointD m_myPosition = {0.0, 0.0};
-    // BCP 47 locale for name sorting; empty uses the current device locale.
+    // Name sorting uses the current UI locale unless a BCP 47 language tag is supplied.
     std::string m_locale;
     OnResults m_onResults;
   };
@@ -747,7 +742,7 @@ private:
   using SortTrackData = SortItemData<kml::TrackData>;
   using SortAreaData = SortItemData<kml::AreaData>;
 
-  void GetSortedCategoryImpl(SortParams const & params, std::vector<SortBookmarkData> const & bookmarksForSort,
+  void GetSortedCategoryImpl(SortParams const & params, std::vector<SortBookmarkData> & bookmarksForSort,
                              std::vector<SortTrackData> & tracksForSort, std::vector<SortAreaData> & areasForSort,
                              SortedBlocksCollection & sortedBlocks);
 
@@ -755,8 +750,6 @@ private:
                       SortedBlocksCollection & sortedBlocks);
   static void SortByTime(std::vector<SortBookmarkData> const & bookmarksForSort, SortedBlocksCollection & sortedBlocks);
   static void SortByType(std::vector<SortBookmarkData> const & bookmarksForSort, SortedBlocksCollection & sortedBlocks);
-  static void SortByName(std::vector<SortBookmarkData> const & bookmarksForSort,
-                         platform::StringCollator const & collator, SortedBlocksCollection & sortedBlocks);
 
   using AddressesCollection = std::vector<std::pair<kml::MarkId, search::ReverseGeocoder::RegionAddress>>;
   void PrepareBookmarksAddresses(std::vector<SortBookmarkData> & bookmarksForSort, AddressesCollection & newAddresses);

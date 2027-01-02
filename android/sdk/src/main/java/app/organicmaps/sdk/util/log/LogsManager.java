@@ -1,7 +1,6 @@
 package app.organicmaps.sdk.util.log;
 
 import android.Manifest;
-import android.annotation.TargetApi;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -289,7 +288,6 @@ public final class LogsManager
     return sb.toString();
   }
 
-  @TargetApi(Build.VERSION_CODES.LOLLIPOP)
   private static class ImplApi21
   {
     @SuppressWarnings("deprecation")
