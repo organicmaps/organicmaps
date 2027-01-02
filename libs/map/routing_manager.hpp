@@ -180,6 +180,8 @@ public:
   void BuildRoute(uint32_t timeoutSec = routing::RouterDelegate::kNoTimeout);
   bool HaveRoutePlanningOptionsChanged() const;
   void SetUserCurrentPosition(m2::PointD const & position);
+  // Track following and Ruler survive changes to the installed maps.
+  bool ShouldResetOnMapChange() const;
   void ResetRoutingSession();
   // Mobile clients disable route following when a preview starts somewhere other than My Position.
   bool DisableFollowMode();
