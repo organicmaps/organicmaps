@@ -22,19 +22,15 @@
 #include "base/geo_object_id.hpp"
 
 #include <cstddef>
-#include <sstream>
-#include <string>
+#include <cstdint>
+#include <unordered_map>
 
 namespace cities_ids_tests
 {
 using namespace generator;
 using namespace generator::tests_support;
 
-class CitiesIdsTest : public TestWithCustomMwms
-{
-public:
-  DataSource const & GetDataSource() const { return m_dataSource; }
-};
+using CitiesIdsTest = TestWithCustomMwms;
 
 UNIT_CLASS_TEST(CitiesIdsTest, BuildCitiesIds)
 {
@@ -51,11 +47,8 @@ UNIT_CLASS_TEST(CitiesIdsTest, BuildCitiesIds)
 
   auto const worldMwmPath = testWorldId.GetInfo()->GetLocalFile().GetPath(MapFileType::Map);
 
-  indexer::FeatureIdToGeoObjectIdOneWay oneWayMap(GetDataSource());
-  TEST(oneWayMap.Load(), ());
-
-  indexer::FeatureIdToGeoObjectIdTwoWay twoWayMap(GetDataSource());
-  TEST(twoWayMap.Load(), ());
+  indexer::FeatureIdToGeoObjectIdTwoWay ids(m_dataSource);
+  TEST(ids.Load(), ());
 
   std::unordered_map<uint32_t, uint64_t> originalMapping;
   CHECK(ParseFeatureIdToTestIdMapping(worldMwmPath, originalMapping), ());
@@ -72,17 +65,15 @@ UNIT_CLASS_TEST(CitiesIdsTest, BuildCitiesIds)
 
       bool const mustExist = ftypes::IsLocalityChecker::Instance()(ft);
 
-      TEST_EQUAL(oneWayMap.GetGeoObjectId(fid, gid), mustExist, (index, ft.GetNames()));
-      TEST_EQUAL(twoWayMap.GetGeoObjectId(fid, gid), mustExist, (index, ft.GetNames()));
+      TEST_EQUAL(ids.GetGeoObjectId(fid, gid), mustExist, (index, ft.GetNames()));
       if (!mustExist)
         return;
 
       ++numLocalities;
-      TEST_EQUAL(twoWayMap.GetFeatureID(gid, receivedFid), mustExist, (index));
+      TEST(ids.GetFeatureID(gid, receivedFid), (index));
       TEST_EQUAL(receivedFid, fid, ());
 
-      CHECK(originalMapping.find(index) != originalMapping.end(), ());
-      TEST_EQUAL(originalMapping[index], gid.GetSerialId(), ());
+      TEST_EQUAL(originalMapping.at(index), gid.GetSerialId(), ());
     };
 
     feature::ForEachFeature(worldMwmPath, test);

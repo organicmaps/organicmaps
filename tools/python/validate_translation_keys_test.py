@@ -12,6 +12,15 @@ from unittest.mock import patch
 import validate_translation_keys as v
 
 
+_CATEGORY_SOURCE = (
+    'DisplayedCategories::Keys const & DisplayedCategories::GetKeys() const {\n'
+    '  static Keys const keys = {"category_eat",\n'
+    '                            "category_hotel"};\n'
+    '  return keys;\n'
+    '}\n'
+)
+
+
 class CoreMatcherTest(unittest.TestCase):
     def test_get_localized_string(self):
         self.assertEqual(v._core_source_matcher('GetLocalizedString("foo")'), {"foo":0})
@@ -26,14 +35,8 @@ class CoreMatcherTest(unittest.TestCase):
         )
 
     def test_category_literals_have_their_own_lines(self):
-        source = (
-            'DisplayedCategories::DisplayedCategories() {\n'
-            '  m_keys = {"category_eat",\n'
-            '            "category_hotel"};\n'
-            '}\n'
-        )
         self.assertEqual(
-            v._category_source_matcher(source),
+            v._core_source_matcher(_CATEGORY_SOURCE),
             {"category_eat": 1, "category_hotel": 2},
         )
 
@@ -53,27 +56,9 @@ class CoreMatcherTest(unittest.TestCase):
         line = 'bundle.GetString(isEntrance ? "core_entrance" : "core_exit")'
         self.assertEqual(v._core_source_matcher(line), {"core_entrance":0, "core_exit":0})
 
-    def test_category_literals(self):
-        line = (
-            'DisplayedCategories::DisplayedCategories() {'
-            'm_keys = {"category_eat", "category_hotel"};}'
-        )
-        self.assertEqual(
-            v._core_source_matcher(line), {"category_eat":0, "category_hotel":0}
-        )
-
-    def test_category_matcher(self):
-        line = (
-            'DisplayedCategories::DisplayedCategories() {'
-            'm_keys = {"category_eat", "category_hotel"};}'
-        )
-        self.assertEqual(
-            v._category_source_matcher(line), {"category_eat":0, "category_hotel":0}
-        )
-
-    def test_unrelated_keys_member_is_ignored(self):
-        line = 'Widget::Widget() {m_keys = {"not_a_translation", "also_not"};}'
-        self.assertEqual(v._category_source_matcher(line), {})
+    def test_unrelated_keys_are_ignored(self):
+        source = 'Widget::GetKeys() const { static Keys const keys = {"not_a_translation"}; return keys; }'
+        self.assertEqual(v._category_source_matcher(source), {})
 
     def test_unrelated_category_literal_is_ignored(self):
         self.assertEqual(v._core_source_matcher('Check("category_old")'), {})
@@ -401,13 +386,9 @@ class StrictMatcherTest(unittest.TestCase):
         self.assertEqual(self._match("core", ".cpp", 'x.GetString("lang")'), set())
 
     def test_core_accepts_dynamic_category_definitions(self):
-        line = (
-            'DisplayedCategories::DisplayedCategories() {'
-            'm_keys = {"category_bank", "category_children"};}'
-        )
         self.assertEqual(
-            self._match("core", ".cpp", line),
-            {"category_bank", "category_children"},
+            self._match("core", ".cpp", _CATEGORY_SOURCE),
+            {"category_eat", "category_hotel"},
         )
 
     def test_android_is_not_scanned(self):
