@@ -31,7 +31,7 @@ struct ThreadedListProcessor : public threads::IRoutine
   {
     while (!m_p.IsCancelled())
     {
-      int res = m_p.Front(true /* doPop */);
+      int res = m_p.PopFront();
       {
         std::lock_guard<std::mutex> resGuard(m_resMutex);
         m_res.push_back(res);
@@ -88,7 +88,7 @@ UNIT_TEST(ThreadedList_Fifo)
     p.PushBack(i);
   for (int i = 0; i < 3; ++i)
   {
-    int const value = p.Front(true /* doPop */);
+    int const value = p.PopFront();
     TEST_EQUAL(value, i, ());
   }
 }
