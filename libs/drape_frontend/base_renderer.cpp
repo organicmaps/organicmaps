@@ -1,6 +1,7 @@
 #include "drape_frontend/base_renderer.hpp"
 #include "drape_frontend/message_subclasses.hpp"
 
+#include <chrono>
 #include <utility>
 
 #if defined(OMIM_METAL_AVAILABLE)
@@ -61,6 +62,21 @@ void BaseRenderer::IterateRenderLoopImpl()
 {
   RenderFrame();
   CheckRenderingEnabled();
+}
+
+void BaseRenderer::ProcessFrameFailure(dp::FrameStatus status)
+{
+  using namespace std::chrono;
+  ASSERT(status != dp::FrameStatus::Ready, ());
+  constexpr auto kRetryInterval = milliseconds(16);
+  auto const timeout = status == dp::FrameStatus::RetryLater ? kRetryInterval : milliseconds::max();
+  if (!ProcessSingleMessage(true /* waitForMessage */, timeout))
+    return;
+
+  // One acquisition timeout per message can stall the whole queue during surface transitions.
+  auto const deadline = steady_clock::now() + kRetryInterval;
+  while (IsRenderingEnabled() && steady_clock::now() < deadline && ProcessSingleMessage(false /* waitForMessage */))
+  {}
 }
 
 void BaseRenderer::SetRenderingEnabled(ref_ptr<dp::GraphicsContextFactory> contextFactory)
