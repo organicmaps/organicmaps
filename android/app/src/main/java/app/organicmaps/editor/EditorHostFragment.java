@@ -43,12 +43,19 @@ public class EditorHostFragment
 
   enum Mode
   {
-    MAP_OBJECT,
-    OPENING_HOURS,
-    STREET,
-    CUISINE,
-    LANGUAGE,
-    SELF_SERVICE
+    MAP_OBJECT(EditorFragment.class),
+    OPENING_HOURS(TimetableContainerFragment.class),
+    STREET(StreetFragment.class),
+    CUISINE(CuisineFragment.class),
+    LANGUAGE(LanguagesFragment.class),
+    SELF_SERVICE(SelfServiceFragment.class);
+
+    private final String mFragmentTag;
+
+    Mode(Class<? extends Fragment> fragmentClass)
+    {
+      mFragmentTag = fragmentClass.getName();
+    }
   }
 
   private Mode mMode;
@@ -171,8 +178,8 @@ public class EditorHostFragment
       mEditorState = Utils.getParcelable(savedInstanceState, STATE_EDITOR, Fragment.SavedState.class);
     }
 
-    if (getChildFragmentManager().findFragmentByTag(EditorFragment.class.getName()) == null)
-      editMapObject();
+    if (getChildFragmentManager().findFragmentByTag(Mode.MAP_OBJECT.mFragmentTag) == null)
+      editMapObject(false /* focusToLastName */);
     else
       showMapObjectToolbar();
 
@@ -194,7 +201,7 @@ public class EditorHostFragment
       @Override
       protected void onTextChanged(String query)
       {
-        Fragment fragment = getChildFragmentManager().findFragmentByTag(CuisineFragment.class.getName());
+        Fragment fragment = getChildFragmentManager().findFragmentByTag(Mode.CUISINE.mFragmentTag);
         if (fragment != null)
           ((CuisineFragment) fragment).setFilter(query);
       }
@@ -212,32 +219,26 @@ public class EditorHostFragment
   {
     switch (mMode)
     {
-    case OPENING_HOURS, STREET, CUISINE, LANGUAGE, SELF_SERVICE -> editMapObject();
+    case OPENING_HOURS, STREET, CUISINE, LANGUAGE, SELF_SERVICE -> editMapObject(false /* focusToLastName */);
     default -> Utils.navigateToParent(requireActivity());
     }
     return true;
   }
 
-  protected void editMapObject()
-  {
-    editMapObject(false /* focusToLastName */);
-  }
-
-  protected void editMapObject(boolean focusToLastName)
+  private void editMapObject(boolean focusToLastName)
   {
     showMapObjectToolbar();
     Bundle args = new Bundle();
     if (focusToLastName)
       args.putInt(EditorFragment.LAST_INDEX_OF_NAMES_ARRAY, mNames.size() - 1);
     FragmentManager fragmentManager = getChildFragmentManager();
-    final Fragment editorFragment = fragmentManager.getFragmentFactory().instantiate(requireActivity().getClassLoader(),
-                                                                                     EditorFragment.class.getName());
+    final String tag = Mode.MAP_OBJECT.mFragmentTag;
+    final Fragment editorFragment =
+        fragmentManager.getFragmentFactory().instantiate(requireActivity().getClassLoader(), tag);
     editorFragment.setArguments(args);
     editorFragment.setInitialSavedState(mEditorState);
     mEditorState = null;
-    fragmentManager.beginTransaction()
-        .replace(R.id.fragment_container, editorFragment, EditorFragment.class.getName())
-        .commit();
+    fragmentManager.beginTransaction().replace(R.id.fragment_container, editorFragment, tag).commit();
   }
 
   private void showMapObjectToolbar()
@@ -252,22 +253,22 @@ public class EditorHostFragment
   {
     final Bundle args = new Bundle();
     args.putString(TimetableContainerFragment.EXTRA_TIME, Editor.nativeGetOpeningHours());
-    editWithFragment(Mode.OPENING_HOURS, R.string.editor_time_title, args, TimetableContainerFragment.class, false);
+    editWithFragment(Mode.OPENING_HOURS, R.string.editor_time_title, args, false);
   }
 
   protected void editStreet()
   {
-    editWithFragment(Mode.STREET, R.string.choose_street, null, StreetFragment.class, false);
+    editWithFragment(Mode.STREET, R.string.choose_street, null, false);
   }
 
   protected void editCuisine()
   {
-    editWithFragment(Mode.CUISINE, R.string.select_cuisine, null, CuisineFragment.class, true);
+    editWithFragment(Mode.CUISINE, R.string.select_cuisine, null, true);
   }
 
   protected void editSelfService()
   {
-    editWithFragment(Mode.SELF_SERVICE, R.string.select_option, null, SelfServiceFragment.class, false);
+    editWithFragment(Mode.SELF_SERVICE, R.string.select_option, null, false);
   }
 
   protected void addLanguage()
@@ -277,24 +278,20 @@ public class EditorHostFragment
     for (LocalizedName name : mNames)
       languages.add(name.lang);
     args.putStringArrayList(LanguagesFragment.EXISTING_LOCALIZED_NAMES, languages);
-    editWithFragment(Mode.LANGUAGE, R.string.choose_language, args, LanguagesFragment.class, false);
+    editWithFragment(Mode.LANGUAGE, R.string.choose_language, args, false);
   }
 
-  private void editWithFragment(Mode newMode, @StringRes int toolbarTitle, @Nullable Bundle args,
-                                Class<? extends Fragment> fragmentClass, boolean showSearch)
+  private void editWithFragment(Mode newMode, @StringRes int toolbarTitle, @Nullable Bundle args, boolean showSearch)
   {
     mEditorState = getChildFragmentManager().saveFragmentInstanceState(getEditorFragment());
     mMode = newMode;
     getToolbarController().setTitle(toolbarTitle);
     showSearchControls(showSearch);
-    FragmentManager fragmentManager = requireActivity().getSupportFragmentManager();
-    final Fragment fragment =
-        fragmentManager.getFragmentFactory().instantiate(requireActivity().getClassLoader(), fragmentClass.getName());
+    final FragmentManager fragmentManager = getChildFragmentManager();
+    final String tag = newMode.mFragmentTag;
+    final Fragment fragment = fragmentManager.getFragmentFactory().instantiate(requireActivity().getClassLoader(), tag);
     fragment.setArguments(args);
-    getChildFragmentManager()
-        .beginTransaction()
-        .replace(R.id.fragment_container, fragment, fragmentClass.getName())
-        .commit();
+    fragmentManager.beginTransaction().replace(R.id.fragment_container, fragment, tag).commit();
   }
 
   private void showSearchControls(boolean showSearch)
@@ -311,58 +308,49 @@ public class EditorHostFragment
   @NonNull
   private EditorFragment getEditorFragment()
   {
-    return (EditorFragment) getChildFragmentManager().findFragmentByTag(EditorFragment.class.getName());
+    return (EditorFragment) getChildFragmentManager().findFragmentByTag(Mode.MAP_OBJECT.mFragmentTag);
   }
 
   @Override
   public void onClick(View v)
   {
-    if (v.getId() == R.id.save)
-    {
-      switch (mMode)
-      {
-      case OPENING_HOURS ->
-      {
-        final String timetables = ((TimetableContainerFragment) getChildFragmentManager().findFragmentByTag(
-                                       TimetableContainerFragment.class.getName()))
-                                      .getTimetable();
-        Editor.nativeSetOpeningHours(timetables);
-        editMapObject();
-      }
-      case STREET ->
-        setStreet(
-            ((StreetFragment) getChildFragmentManager().findFragmentByTag(StreetFragment.class.getName())).getStreet());
-      case CUISINE ->
-      {
-        String[] cuisines =
-            ((CuisineFragment) getChildFragmentManager().findFragmentByTag(CuisineFragment.class.getName()))
-                .getCuisines();
-        Editor.nativeSetSelectedCuisines(cuisines);
-        editMapObject();
-      }
-      case SELF_SERVICE ->
-        setSelection(
-            Metadata.MetadataType.FMD_SELF_SERVICE,
-            ((SelfServiceFragment) getChildFragmentManager().findFragmentByTag(SelfServiceFragment.class.getName()))
-                .getSelection());
-      case LANGUAGE -> editMapObject();
-      case MAP_OBJECT ->
-      {
-        if (!getEditorFragment().setEdits())
-          return;
+    if (v.getId() != R.id.save)
+      return;
 
-        // Save object edits
-        if (!MwmApplication.prefs(requireContext()).contains(NOOB_ALERT_SHOWN))
-        {
-          showNoobDialog();
-        }
-        else
-        {
-          saveNote();
-          saveMapObjectEdits();
-        }
+    // The toolbar can change before the child fragment transaction runs.
+    final Fragment fragment = getChildFragmentManager().findFragmentById(R.id.fragment_container);
+    if (fragment == null || !mMode.mFragmentTag.equals(fragment.getTag()))
+      return;
+
+    switch (mMode)
+    {
+    case OPENING_HOURS ->
+    {
+      Editor.nativeSetOpeningHours(((TimetableContainerFragment) fragment).getTimetable());
+      editMapObject(false /* focusToLastName */);
+    }
+    case CUISINE ->
+    {
+      Editor.nativeSetSelectedCuisines(((CuisineFragment) fragment).getCuisines());
+      editMapObject(false /* focusToLastName */);
+    }
+    // These pickers apply the choice immediately. Save without a choice leaves the value alone.
+    case STREET, SELF_SERVICE, LANGUAGE -> editMapObject(false /* focusToLastName */);
+    case MAP_OBJECT ->
+    {
+      if (!((EditorFragment) fragment).setEdits())
+        return;
+
+      if (!MwmApplication.prefs(requireContext()).contains(NOOB_ALERT_SHOWN))
+      {
+        showNoobDialog();
       }
+      else
+      {
+        saveNote();
+        saveMapObjectEdits();
       }
+    }
     }
   }
 
@@ -422,16 +410,21 @@ public class EditorHostFragment
         .show();
   }
 
-  public void setStreet(LocalizedStreet street)
+  // A second picker tap can arrive after handing off the draft and before replace() runs.
+  void setStreet(LocalizedStreet street)
   {
+    if (mMode != Mode.STREET)
+      return;
     Editor.nativeSetStreet(street);
-    editMapObject();
+    editMapObject(false /* focusToLastName */);
   }
 
-  public void setSelection(Metadata.MetadataType metadata, String selection)
+  void setSelfService(String selection)
   {
-    Editor.nativeSetMetadata(metadata.toInt(), selection);
-    editMapObject();
+    if (mMode != Mode.SELF_SERVICE)
+      return;
+    Editor.nativeSetMetadata(Metadata.MetadataType.FMD_SELF_SERVICE.toInt(), selection);
+    editMapObject(false /* focusToLastName */);
   }
 
   public boolean addingNewObject()
@@ -442,8 +435,10 @@ public class EditorHostFragment
   @Override
   public void onLanguageSelected(Language lang)
   {
-    String name = "";
-    addName(Editor.nativeMakeLocalizedName(lang.code, name));
+    if (mMode != Mode.LANGUAGE)
+      return;
+
+    addName(Editor.nativeMakeLocalizedName(lang.code, ""));
     editMapObject(true /* focusToLastName */);
   }
 }

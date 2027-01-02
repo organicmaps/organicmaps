@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
 import app.organicmaps.sdk.editor.Editor;
@@ -15,57 +16,50 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 public class PhoneListAdapter extends RecyclerView.Adapter<PhoneListAdapter.ViewHolder>
 {
-  private List<String> phonesData = new ArrayList<>();
-  private List<String> sourcePhonesData = null;
-  private final String rawPhonesData; // Source phone list
+  private final String mRawPhones;
+  private final List<String> mSourcePhones = new ArrayList<>();
+  private final List<String> mPhones;
 
-  public PhoneListAdapter(String phoneList)
+  PhoneListAdapter(@NonNull String source, @Nullable List<String> draft)
   {
-    rawPhonesData = phoneList;
-
-    if (TextUtils.isEmpty(phoneList))
+    mRawPhones = source;
+    for (String phone : source.split(";"))
     {
-      phonesData.add("");
-      return;
+      phone = phone.trim();
+      if (!phone.isEmpty())
+        mSourcePhones.add(phone);
     }
 
-    phonesData = new ArrayList<>();
-    for (String p : phoneList.split(";"))
-    {
-      p = p.trim();
-      if (TextUtils.isEmpty(p))
-        continue;
-      phonesData.add(p);
-    }
-
-    sourcePhonesData = new ArrayList<>(phonesData); // Store copy of all phones to check for edits
-    phonesData.add("");
+    mPhones = new ArrayList<>(draft == null ? mSourcePhones : draft);
+    if (draft == null)
+      mPhones.add("");
   }
 
-  // Extract non-empty phones rows.
+  // Include incomplete and empty rows. The last row is the input for adding a number.
+  @NonNull
+  ArrayList<String> getDraft()
+  {
+    return new ArrayList<>(mPhones);
+  }
+
   private List<String> nonBlankRows()
   {
-    List<String> rows = new ArrayList<>();
-    for (String p : phonesData)
+    final List<String> rows = new ArrayList<>();
+    for (String phone : mPhones)
     {
-      p = p.trim();
-      if (TextUtils.isEmpty(p))
-        continue;
-      rows.add(p);
+      phone = phone.trim();
+      if (!phone.isEmpty())
+        rows.add(phone);
     }
-
     return rows;
   }
 
-  // Compare `phonesData` list and `sourecPhoneData` to find any differences.
-  // Ignore empty elements of `phonesData`.
-  public boolean hasEdits()
+  boolean hasEdits()
   {
-    return !nonBlankRows().equals(sourcePhonesData);
+    return !nonBlankRows().equals(mSourcePhones);
   }
 
   @NonNull
@@ -78,39 +72,20 @@ public class PhoneListAdapter extends RecyclerView.Adapter<PhoneListAdapter.View
   @Override
   public void onBindViewHolder(@NonNull PhoneListAdapter.ViewHolder holder, int position)
   {
-    holder.setPhone(phonesData.get(position));
-    holder.setNewPhoneRow(position == phonesData.size() - 1);
+    holder.setPhone(mPhones.get(position));
+    holder.setNewPhoneRow(position == mPhones.size() - 1);
   }
 
   @Override
   public int getItemCount()
   {
-    return phonesData.size();
-  }
-
-  @Override
-  public long getItemId(int position)
-  {
-    return position;
+    return mPhones.size();
   }
 
   public String getPhoneList()
   {
-    if (!hasEdits())
-      return rawPhonesData; // Return unchanged phones value
-
-    StringBuilder sb = new StringBuilder();
-    for (String p : phonesData)
-    {
-      p = p.trim();
-      if (!TextUtils.isEmpty(p))
-      {
-        if (sb.length() > 0)
-          sb.append(';');
-        sb.append(p);
-      }
-    }
-    return sb.toString();
+    final List<String> rows = nonBlankRows();
+    return rows.equals(mSourcePhones) ? mRawPhones : TextUtils.join(";", rows);
   }
 
   protected class ViewHolder extends RecyclerView.ViewHolder implements View.OnClickListener
@@ -131,8 +106,7 @@ public class PhoneListAdapter extends RecyclerView.Adapter<PhoneListAdapter.View
         {
           UiUtils.setInputError(phoneInput,
                                 Editor.nativeIsPhoneValid(s.toString()) ? 0 : R.string.error_enter_correct_phone);
-          PhoneListAdapter.this.updatePhoneItem(ViewHolder.this.getBindingAdapterPosition(),
-                                                mInput.getText().toString());
+          updatePhoneItem(getBindingAdapterPosition(), s.toString());
           if (isNewPhoneRow)
             setNewPhoneRow(false); // When user edits text in new phone row then it's not a new phone row anymore
         }
@@ -176,20 +150,20 @@ public class PhoneListAdapter extends RecyclerView.Adapter<PhoneListAdapter.View
 
   private void updatePhoneItem(int position, String text)
   {
-    if (position == -1)
+    if (position == RecyclerView.NO_POSITION)
       return;
 
-    phonesData.set(position, text);
-    if (position == phonesData.size() - 1 && !text.isEmpty())
+    mPhones.set(position, text);
+    if (position == mPhones.size() - 1 && !text.isEmpty())
     {
-      phonesData.add("");
-      notifyItemInserted(phonesData.size() - 1);
+      mPhones.add("");
+      notifyItemInserted(mPhones.size() - 1);
     }
   }
 
   void deleteItem(int position)
   {
-    phonesData.remove(position);
+    mPhones.remove(position);
     notifyItemRemoved(position);
   }
 
@@ -198,9 +172,9 @@ public class PhoneListAdapter extends RecyclerView.Adapter<PhoneListAdapter.View
     if (!hasEdits())
       return -1; // Do not validate phones if there were no edits
 
-    for (int i = 0; i < phonesData.size(); i++)
+    for (int i = 0; i < mPhones.size(); i++)
     {
-      String number = phonesData.get(i);
+      String number = mPhones.get(i);
       if (!Editor.nativeIsPhoneValid(number))
         return i;
     }

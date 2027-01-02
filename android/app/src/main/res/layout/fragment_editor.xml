@@ -6,8 +6,7 @@
   android:layout_width="match_parent"
   android:layout_height="match_parent"
   android:clipToPadding="false"
-  tools:context=".editor.EditorActivity"
-  tools:ignore="DuplicateIds">
+  tools:context=".editor.EditorActivity">
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -24,43 +23,24 @@
     <androidx.cardview.widget.CardView
       android:id="@+id/cv__category"
       style="@style/MwmWidget.Editor.CardView">
-      <RelativeLayout
-        android:id="@+id/category"
+      <LinearLayout
         style="@style/MwmWidget.Editor.MetadataBlock"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
         android:layout_marginBottom="0dp"
+        android:orientation="vertical"
         android:padding="@dimen/margin_half_plus">
-        <ImageView
-          android:id="@+id/icon"
-          style="@style/MwmWidget.Editor.MetadataIcon"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_centerVertical="true"
-          android:layout_marginEnd="@dimen/margin_half_plus"
-          android:layout_marginStart="@dimen/margin_quarter"
-          tools:src="@drawable/ic_operator"
-          app:tint="?iconTint" />
-
         <TextView
-          android:id="@+id/title"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:layout_alignParentTop="true"
           android:layout_marginStart="@dimen/margin_quarter"
-          android:layout_toEndOf="@id/icon"
           android:text="@string/editor_edit_place_category_title"
-          android:textAppearance="@style/MwmTextAppearance.Body4"
-          tools:text="Trololo"/>
+          android:textAppearance="@style/MwmTextAppearance.Body4"/>
         <TextView
-          android:id="@+id/name"
+          android:id="@+id/editor_category_name"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:layout_alignStart="@id/title"
-          android:layout_below="@id/title"
-          android:textAppearance="@style/MwmTextAppearance.Body1"
-          tools:text="Ololo"/>
-      </RelativeLayout>
+          android:layout_marginStart="@dimen/margin_quarter"
+          android:textAppearance="@style/MwmTextAppearance.Body1"/>
+      </LinearLayout>
     </androidx.cardview.widget.CardView>
     <androidx.cardview.widget.CardView
       android:id="@+id/cv__name"
@@ -369,7 +349,6 @@
     </androidx.cardview.widget.CardView>
 
     <androidx.cardview.widget.CardView
-      android:id="@+id/cv__more"
       style="@style/MwmWidget.Editor.CardView">
       <LinearLayout
         android:layout_width="match_parent"
@@ -383,14 +362,13 @@
           android:text="@string/editor_other_info"
           android:textAppearance="@style/MwmTextAppearance.Body3"/>
         <com.google.android.material.textfield.TextInputLayout
-          android:id="@+id/custom_input"
           style="@style/MwmWidget.Editor.CustomTextInput"
           android:gravity="center_vertical"
           android:minHeight="74dp"
           android:textColorHint="?android:textColorSecondary"
           app:hintEnabled="false">
           <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/input"
+            android:id="@+id/editor_note"
             style="@style/MwmWidget.Editor.FieldLayout.EditText"
             android:inputType="textMultiLine"
             android:hint="@string/editor_note_hint"/>
@@ -398,7 +376,6 @@
       </LinearLayout>
     </androidx.cardview.widget.CardView>
     <androidx.cardview.widget.CardView
-      android:id="@+id/cv__more"
       style="@style/MwmWidget.Editor.CardView"
       android:layout_marginTop="@dimen/margin_double"
       android:layout_marginBottom="@dimen/margin_base">
