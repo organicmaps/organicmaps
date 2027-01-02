@@ -613,7 +613,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     {
       diffMidpoint = m_vehicleType == VehicleType::Transit
                        ? altRoute.FindMaxDiffMidpointByGeometry(route.GetRouteSegments())
-                       : altRoute.FindMaxDiffMidpoint(route.GetRouteSegments());
+                       : altRoute.FindMaxDiffMidpoint(route);
     }
 
     result.MakeFrom(GetName(), std::move(route));
@@ -625,7 +625,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       auto & active = result.GetActive();
       diffMidpoint = m_vehicleType == VehicleType::Transit
                        ? active.FindMaxDiffMidpointByGeometry(altRoute.GetRouteSegments())
-                       : active.FindMaxDiffMidpoint(altRoute.GetRouteSegments());
+                       : active.FindMaxDiffMidpoint(altRoute);
       if (diffMidpoint)
         active.SetDiffMidpoint(*diffMidpoint);
 

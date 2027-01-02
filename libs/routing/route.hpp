@@ -313,8 +313,10 @@ public:
 
   /// \returns The midpoint of the longest stretch that differs from |origin|, or nullopt if
   /// the total differing length falls below the threshold.
-  /// Diff is measured by real road-segment feature identity (suitable for road vehicles).
-  std::optional<m2::PointD> FindMaxDiffMidpoint(std::vector<RouteSegment> const & origin) const;
+  /// Diff is measured by real road-segment feature identity (suitable for road vehicles), plus
+  /// exact segment geometry: a road shared by two adjacent maps carries different mwm/feature
+  /// ids in each copy, so segments with identical endpoints count as shared too.
+  std::optional<m2::PointD> FindMaxDiffMidpoint(RouteBase const & origin) const;
 
   /// \brief Same as FindMaxDiffMidpoint but measures the diff by junction geometry instead of
   /// feature identity. Used for transit, where the routes are distinguished by fake transit
