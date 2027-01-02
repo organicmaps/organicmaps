@@ -40,6 +40,7 @@ import app.organicmaps.sdk.car.CarSensorsManager;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.renderer.RendererFactory;
 import app.organicmaps.sdk.display.DisplayManager;
+import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationState;
@@ -135,6 +136,11 @@ public class NavigationStartFailureTest
   @Implements(value = MapManager.class, isInAndroidSdk = false)
   public static class ShadowMapManager
   {
+    @Implementation
+    protected static void nativeGetAttributes(CountryItem country)
+    {
+      country.present = "World".equals(country.id) || "WorldCoasts".equals(country.id);
+    }
   }
 
   private MockedStatic<Logger> mLog;

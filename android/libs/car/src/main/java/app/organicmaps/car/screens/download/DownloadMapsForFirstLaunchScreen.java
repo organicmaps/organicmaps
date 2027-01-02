@@ -16,15 +16,18 @@ class DownloadMapsForFirstLaunchScreen extends DownloadMapsScreen implements Use
   {
     super(builder);
     disableCancelAction();
-    getMissingMaps().add(CountryItem.fill(DownloaderHelpers.WORLD_MAPS[0]));
-    getMissingMaps().add(CountryItem.fill(DownloaderHelpers.WORLD_MAPS[1]));
+    for (String id : DownloaderHelpers.WORLD_MAPS)
+      getMissingMaps().add(CountryItem.fill(id));
   }
 
   @Override
   public void onResume(@NonNull LifecycleOwner owner)
   {
     super.onResume(owner);
-    // Include the current region in the initial World download when a location is available.
+    // Only the optional region after the World maps follows the latest location.
+    final var maps = getMissingMaps();
+    if (maps.size() > DownloaderHelpers.WORLD_MAPS.length)
+      maps.remove(DownloaderHelpers.WORLD_MAPS.length);
     final Location location = getLocationHelper().getSavedLocation();
     if (location == null)
       return;
@@ -33,7 +36,7 @@ class DownloadMapsForFirstLaunchScreen extends DownloadMapsScreen implements Use
       return;
     final CountryItem countryItem = CountryItem.fill(countryId);
     if (!countryItem.present)
-      getMissingMaps().add(countryItem);
+      maps.add(countryItem);
   }
 
   @NonNull
