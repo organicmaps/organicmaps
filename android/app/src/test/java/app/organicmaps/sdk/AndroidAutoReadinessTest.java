@@ -5,8 +5,10 @@ import static app.organicmaps.sdk.util.Config.setFirstStartDialogSeen;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -87,10 +89,10 @@ import org.robolectric.annotation.Implements;
                    AndroidAutoReadinessTest.MapStorage.class})
 public class AndroidAutoReadinessTest
 {
-  private final MapsReadiness mReadiness = new MapsReadiness();
+  private MapsReadiness mReadiness;
   private final List<String> mDelivered = new ArrayList<>();
   private final RoutingController mRouting = mock(RoutingController.class);
-  private final DisplayManager mDisplay = new DisplayManager();
+  private DisplayManager mDisplay;
   private final OrganicMaps mSdk = mock(OrganicMaps.class);
   private final Renderer mRenderer = mock(Renderer.class);
   private MockedStatic<RoutingController> mController;
@@ -123,8 +125,8 @@ public class AndroidAutoReadinessTest
     final Application application = RuntimeEnvironment.getApplication();
     shadowOf(application)
         .grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION);
+    startProcess();
     when(mSdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
-    when(mSdk.getMapsReadiness()).thenReturn(mReadiness);
     when(mSdk.getFlavor()).thenReturn("google");
     mRenderers = mockStatic(RendererFactory.class);
     mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(mRenderer);
@@ -160,7 +162,7 @@ public class AndroidAutoReadinessTest
       final var service = Robolectric.buildService(AndroidAutoService.class).create();
       try
       {
-        createSession(service.get().onCreateSession());
+        createSession(service.get().onCreateSession(), new Intent(Intent.ACTION_MAIN));
         moveTo(Lifecycle.State.STARTED);
         assertFalse(mDisplay.isCarDisplayUsed());
         mRenderers.verifyNoInteractions();
@@ -176,7 +178,7 @@ public class AndroidAutoReadinessTest
         assertTrue(mContext.hasCalledFinishCarApp());
         moveTo(Lifecycle.State.DESTROYED);
 
-        createSession(service.get().onCreateSession());
+        createSession(service.get().onCreateSession(), new Intent(Intent.ACTION_MAIN));
         moveTo(Lifecycle.State.STARTED);
         verify(host, times(2)).initOrganicMaps();
         config.verify(() -> setFirstStartDialogSeen(any()));
@@ -472,6 +474,93 @@ public class AndroidAutoReadinessTest
     assertSame(mRoot, mScreens.getTop());
   }
 
+  @Test
+  public void onlyTheAlreadyDispatchedLaunchIsSkippedAfterProcessDeath()
+  {
+    mReadiness.complete();
+    createSession(intent("first"));
+    moveTo(Lifecycle.State.STARTED);
+    startProcess();
+    mReadiness.complete();
+    createSession(intent("first"));
+    moveTo(Lifecycle.State.STARTED);
+    assertEquals(List.of("geo:1,2?q=first"), mDelivered);
+    moveTo(Lifecycle.State.DESTROYED);
+    startProcess();
+    mReadiness.complete();
+    createSession(intent("first"));
+    moveTo(Lifecycle.State.STARTED);
+    assertEquals(List.of("geo:1,2?q=first", "geo:1,2?q=first"), mDelivered);
+  }
+
+  @Test
+  public void endingTheSessionKeepsTheCarTheme()
+  {
+    mReadiness.complete();
+    createSession(intent("Home"));
+    mTheme.when(() -> ThemeUtils.setThemeMode(mContext, ThemeUtils.ThemeMode.NIGHT, false)).thenCallRealMethod();
+    mTheme.when(() -> ThemeUtils.getThemeMode(mContext)).thenCallRealMethod();
+    moveTo(Lifecycle.State.STARTED);
+    ThemeUtils.setThemeMode(mContext, ThemeUtils.ThemeMode.NIGHT, false);
+    moveTo(Lifecycle.State.DESTROYED);
+    assertEquals(ThemeUtils.ThemeMode.NIGHT, ThemeUtils.getThemeMode(mContext));
+  }
+
+  @Test
+  public void identicalNewRequestStillPendingAtProcessDeathIsDelivered()
+  {
+    mReadiness.complete();
+    createSession(intent("Home"));
+    moveTo(Lifecycle.State.STARTED);
+    moveTo(Lifecycle.State.CREATED);
+    mSession.onNewIntent(intent("Home"));
+    startProcess();
+    mReadiness.complete();
+    createSession(intent("Home"));
+    moveTo(Lifecycle.State.STARTED);
+    assertEquals(List.of("geo:1,2?q=Home", "geo:1,2?q=Home"), mDelivered);
+  }
+
+  @Test
+  public void crashInAnEarlierQueuedRequestDoesNotConsumeTheLatestReceipt()
+  {
+    final Intent first = intent("Home");
+    createSession(first);
+    mSession.onNewIntent(intent("Home"));
+    moveTo(Lifecycle.State.STARTED);
+    mIntents.when(() -> IntentUtils.processIntent(any(), any(), any(), same(first)))
+        .thenThrow(new IllegalStateException("Process stopped during the first dispatch"));
+    assertThrows(IllegalStateException.class, mReadiness::complete);
+
+    startProcess();
+    mReadiness.complete();
+    createSession(intent("Home"));
+    moveTo(Lifecycle.State.STARTED);
+    assertEquals(List.of("geo:1,2?q=Home"), mDelivered);
+  }
+
+  @Test
+  public void differentDestinationIsDeliveredAfterProcessDeath()
+  {
+    final Intent first = intent("Home");
+    final Intent second = intent("Work");
+    mReadiness.complete();
+    createSession(first);
+    moveTo(Lifecycle.State.STARTED);
+    startProcess();
+    mReadiness.complete();
+    createSession(second);
+    moveTo(Lifecycle.State.STARTED);
+    assertEquals(List.of(first.getDataString(), second.getDataString()), mDelivered);
+  }
+
+  private void startProcess()
+  {
+    mReadiness = new MapsReadiness();
+    when(mSdk.getMapsReadiness()).thenReturn(mReadiness);
+    mDisplay = new DisplayManager();
+  }
+
   private void saveRoute()
   {
     when(mRouting.hasSavedRoute()).thenReturn(true);
@@ -480,17 +569,22 @@ public class AndroidAutoReadinessTest
 
   private void createSession()
   {
+    createSession(new Intent(Intent.ACTION_MAIN));
+  }
+
+  private void createSession(Intent launch)
+  {
     mSession = new AndroidAutoSession(mSdk, mDisplay, SessionInfo.DEFAULT_SESSION_INFO, true);
-    createSession(mSession);
+    createSession(mSession, launch);
     assertTrue(mRoot instanceof MapScreen);
   }
 
-  private void createSession(Session session)
+  private void createSession(Session session, Intent launch)
   {
     mContext = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
     mContext.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.getLatest()));
     mContext.overrideCarService(AppManager.class, mock(AppManager.class));
-    final SessionController host = new SessionController(session, mContext, new Intent(Intent.ACTION_MAIN));
+    final SessionController host = new SessionController(session, mContext, launch);
     moveTo(Lifecycle.State.CREATED);
     host.moveToState(Lifecycle.State.CREATED);
     mScreens = mContext.getCarService(TestScreenManager.class);
