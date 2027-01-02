@@ -23,7 +23,6 @@ public class DonationView extends FrameLayout
   private final View mCardRoot;
   private final View mHighlightOverlay;
   private final View mActionButton;
-  private final Runnable mReleaseButton;
 
   private boolean mAnimating;
 
@@ -51,7 +50,6 @@ public class DonationView extends FrameLayout
     mCardRoot = findViewById(R.id.donationRoot);
     mHighlightOverlay = findViewById(R.id.donation_highlightOverlay);
     mActionButton = findViewById(R.id.donation_actionButton);
-    mReleaseButton = () -> mActionButton.setPressed(false);
     mActionButton.setOnClickListener(v -> animateDonation());
 
     if (BuildConfig.DEBUG)
@@ -81,7 +79,7 @@ public class DonationView extends FrameLayout
     mHighlightOverlay.setAlpha(0f);
     mActionButton.drawableHotspotChanged(mActionButton.getWidth() * 0.2f, mActionButton.getHeight() * 0.2f);
     mActionButton.setPressed(true);
-    mActionButton.postDelayed(mReleaseButton, 80);
+    mActionButton.postDelayed(() -> mActionButton.setPressed(false), 80);
 
     mCardRoot.animate()
         .scaleX(PULSE_SCALE)
@@ -116,14 +114,9 @@ public class DonationView extends FrameLayout
   @Override
   protected void onDetachedFromWindow()
   {
+    // Cancelling the card animator prevents its end actions from running after detach.
     mCardRoot.animate().cancel();
     mHighlightOverlay.animate().cancel();
-    mActionButton.removeCallbacks(mReleaseButton);
-    mActionButton.setPressed(false);
-    mCardRoot.setScaleX(1f);
-    mCardRoot.setScaleY(1f);
-    mHighlightOverlay.setAlpha(0f);
-    mAnimating = false;
     super.onDetachedFromWindow();
   }
 }
