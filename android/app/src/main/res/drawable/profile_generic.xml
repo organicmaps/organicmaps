@@ -1,6 +1,6 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="1000dp"
-    android:height="1000dp"
+    android:width="56dp"
+    android:height="56dp"
     android:viewportWidth="1000"
     android:viewportHeight="1000"
     android:tint="?attr/colorControlNormal">
