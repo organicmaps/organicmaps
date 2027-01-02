@@ -6,6 +6,13 @@ Or to build beta apks for all flavors: './gradlew assembleBeta'
 
 To see all available build targets './gradlew tasks'
 
+To list the projects discovered under android/, run './gradlew projects'.
+Add a build.gradle to a module directory and Gradle will include it automatically.
+For example, libs/example/build.gradle becomes :libs:example.
+Discovery skips hidden directories, src, build and nativeOutputs.
+Modules whose build scripts the F-Droid scanner removes must also be included explicitly
+in settings.gradle.
+
 To remove all intermediate build files run './gradlew clean'
 
 See ../docs/INSTALL.md for more detailed instructions.
