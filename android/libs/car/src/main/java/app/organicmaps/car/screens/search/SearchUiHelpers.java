@@ -1,5 +1,7 @@
 package app.organicmaps.car.screens.search;
 
+import static app.organicmaps.sdk.util.StringUtils.formatOpeningHoursInterval;
+
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -65,8 +67,8 @@ public final class SearchUiHelpers
     case SearchResult.OPEN_NOW_YES:
       if (searchResult.description.minutesUntilClosed < 60) // less than 1 hour
       {
-        final String time = searchResult.description.minutesUntilClosed + " "
-                          + carContext.getString(app.organicmaps.sdk.R.string.minute);
+        final String time =
+            formatOpeningHoursInterval(carContext.getResources(), searchResult.description.minutesUntilClosed);
         text = carContext.getString(R.string.closes_in, time);
         color = Colors.OPENING_HOURS_CLOSES_SOON;
       }
@@ -80,7 +82,7 @@ public final class SearchUiHelpers
       if (searchResult.description.minutesUntilOpen < 60) // less than 1 hour
       {
         final String time =
-            searchResult.description.minutesUntilOpen + " " + carContext.getString(app.organicmaps.sdk.R.string.minute);
+            formatOpeningHoursInterval(carContext.getResources(), searchResult.description.minutesUntilOpen);
         text = carContext.getString(R.string.opens_in, time);
       }
       else
