@@ -21,7 +21,9 @@
     <string name="ft">fot</string>
 
     <!-- SECTION: gps strings -->
-    <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
+    <!-- Shown on the watch when no phone with a version of Organic Maps that supports Wear OS is reachable. -->
+    <string name="wear_no_phone_message">Anslut en telefon med Google Play-tjänster och senaste Organic Maps från Play Butik.</string>
+    <!-- Shown on the watch when a compatible phone is reachable and navigation is inactive. -->
     <string name="wear_no_navigation_message">Öppna Organic Maps på telefonen för att starta navigeringen.</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
     <string name="wear_navigation_active_message">Navigeringen pågår på telefonen.</string>

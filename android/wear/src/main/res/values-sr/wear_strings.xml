@@ -21,7 +21,9 @@
     <string name="ft">ft</string>
 
     <!-- SECTION: gps strings -->
-    <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
+    <!-- Shown on the watch when no phone with a version of Organic Maps that supports Wear OS is reachable. -->
+    <string name="wear_no_phone_message">Повежите телефон који има Google Play услуге и најновији Organic Maps из Play продавнице.</string>
+    <!-- Shown on the watch when a compatible phone is reachable and navigation is inactive. -->
     <string name="wear_no_navigation_message">Отворите Organic Maps на телефону да бисте покренули навигацију.</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
     <string name="wear_navigation_active_message">Навигација је покренута на телефону.</string>

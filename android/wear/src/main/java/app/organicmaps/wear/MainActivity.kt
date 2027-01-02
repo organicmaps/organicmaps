@@ -55,6 +55,7 @@ class MainActivity :
     private lateinit var title: TextView
     private lateinit var subtitle: TextView
     private lateinit var turnIcon: ImageView
+    private lateinit var turnDistance: LinearLayout
     private lateinit var turnDistanceValue: TextView
     private lateinit var turnDistanceUnit: TextView
     private lateinit var nextStreet: TextView
@@ -122,6 +123,7 @@ class MainActivity :
         super.onCreate(savedInstanceState)
 
         setupViews()
+        renderNavigationDetails(null)
 
         val clients = wearClientsFactory(this)
         dataClient = clients.dataClient
@@ -176,7 +178,7 @@ class MainActivity :
                 textSize = 14f
             }
 
-        val turnDistance =
+        turnDistance =
             LinearLayout(this).apply {
                 gravity = Gravity.CENTER
                 orientation = LinearLayout.HORIZONTAL
@@ -214,7 +216,6 @@ class MainActivity :
         )
         return ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(size, size)
-            visibility = View.GONE
         }
     }
 
@@ -250,8 +251,8 @@ class MainActivity :
         // persistent item so a state change cannot be missed between the initial read and listener
         // registration.
         val generation = uiState.resume()
-        // Neither message is known to be right until the mode is read.
-        subtitle.text = ""
+        // No status is known to be right until the phone lookup and, if a phone is found, the state read finish.
+        clearStatus()
 
         registerReceiver(
             screenReceiver,
@@ -323,13 +324,13 @@ class MainActivity :
     }
 
     override fun onPause() {
+        expireDetails()
         uiState.pause()
         unregisterReceiver(screenReceiver)
         messageListenerReady = false
         registrationsAwaitingRetry.clear()
         handler.removeCallbacksAndMessages(null)
         refreshGeneration += 1
-        renderNavigationDetails(null)
 
         dataClient
             .removeListener(this)
@@ -425,7 +426,18 @@ class MainActivity :
 
     private fun applyPhoneNodes(nodes: Set<Node>, generation: Int) {
         val companion = NavigationStateSource.selectCompanion(nodes)
-        if (companion == null) render(WearNavigationMode.NORMAL) else readNavigationState(companion, generation)
+        if (companion == null) {
+            render(WearNavigationMode.NORMAL, R.string.wear_no_phone_message)
+        } else {
+            // Only the phone hint hides the title without turn details.
+            if (uiState.details == null && title.visibility == View.GONE) clearStatus()
+            readNavigationState(companion, generation)
+        }
+    }
+
+    private fun clearStatus() {
+        subtitle.text = ""
+        title.visibility = View.VISIBLE
     }
 
     private fun readNavigationState(companion: Node, generation: Int) {
@@ -496,17 +508,22 @@ class MainActivity :
     private fun isResumed(generation: Int): Boolean = uiState.isCurrent(generation)
 
     // A failed read or a wake-up leaves the mode unknown: the screen shows no status and asks the phone for no details.
-    private fun render(mode: WearNavigationMode?) {
+    private fun render(mode: WearNavigationMode?, idleMessage: Int = R.string.wear_no_navigation_message) {
         uiState.setMode(mode)
         updateActiveConsumer()
 
         if (mode != WearNavigationMode.NAVIGATION) cancelStaleDetailsTimer()
         subtitle.text = when (mode) {
             WearNavigationMode.NAVIGATION -> getString(R.string.wear_navigation_active_message)
-            WearNavigationMode.NORMAL -> getString(R.string.wear_no_navigation_message)
+            WearNavigationMode.NORMAL -> getString(idleMessage)
             null -> ""
         }
         renderNavigationDetails(uiState.details)
+        // The hint already names the app and needs the space on a small round screen.
+        val phoneHint = idleMessage == R.string.wear_no_phone_message
+        if (phoneHint) title.visibility = View.GONE
+        // On screens narrower than 208 dp the round edge can cut off 14sp text at the largest font size.
+        subtitle.textSize = if (phoneHint && resources.configuration.screenWidthDp < 208) 12f else 14f
     }
 
     // Called only while resumed: Android does not allow starting a foreground service from the background.
@@ -546,16 +563,22 @@ class MainActivity :
         title.visibility = idleVisibility
         subtitle.visibility = idleVisibility
 
+        // Empty text rows would push the hint into the curved edge of the screen.
+        val detailsVisibility = if (details == null) View.GONE else View.VISIBLE
+        turnDistance.visibility = detailsVisibility
+        nextStreet.visibility = detailsVisibility
+        remaining.visibility = detailsVisibility
+
         val turn = details?.turn
-        if (turn == null) {
-            turnIcon.visibility = View.GONE
-        } else {
+        turnIcon.visibility = if (turn == null) View.GONE else View.VISIBLE
+        if (details == null) return
+
+        if (turn != null) {
             turnIcon.setImageResource(turnIconRes(turn, details.roundaboutExit))
             turnIcon.contentDescription = turnDescription(turn, details.roundaboutExit)
-            turnIcon.visibility = View.VISIBLE
         }
 
-        val distanceToTurn = details?.distanceToTurn
+        val distanceToTurn = details.distanceToTurn
 
         if (distanceToTurn == null) {
             turnDistanceValue.text = ""
@@ -566,15 +589,15 @@ class MainActivity :
         }
 
         nextStreet.maxLines = if (turn == null) 2 else 1
-        nextStreet.text = details?.nextStreet.orEmpty()
+        nextStreet.text = details.nextStreet.orEmpty()
 
         val remainingParts = mutableListOf<String>()
 
-        details?.remainingDistance?.let { distance ->
+        details.remainingDistance?.let { distance ->
             remainingParts += "${distance.value} ${unitText(distance.unit)}"
         }
 
-        formatRemainingTime(details?.remainingTimeSeconds)?.let { time ->
+        formatRemainingTime(details.remainingTimeSeconds)?.let { time ->
             remainingParts += time
         }
 

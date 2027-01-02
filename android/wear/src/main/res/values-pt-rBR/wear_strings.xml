@@ -6,7 +6,9 @@
     <string name="km">km</string>
 
     <!-- SECTION: gps strings -->
-    <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
+    <!-- Shown on the watch when no phone with a version of Organic Maps that supports Wear OS is reachable. -->
+    <string name="wear_no_phone_message">Conecte um celular que tenha o Google Play Services e a versão mais recente do Organic Maps da Play Store.</string>
+    <!-- Shown on the watch when a compatible phone is reachable and navigation is inactive. -->
     <string name="wear_no_navigation_message">Abra o Organic Maps no celular para iniciar a navegação.</string>
     <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
     <string name="wear_navigation_active_message">A navegação está em andamento no celular.</string>

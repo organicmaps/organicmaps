@@ -2,11 +2,13 @@ package app.organicmaps.wear
 
 import android.net.Uri
 import app.organicmaps.wear.protocol.WearNavigationData
+import app.organicmaps.wear.protocol.WearNavigationMode
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.CapabilityInfo
 import com.google.android.gms.wearable.DataEventBuffer
+import com.google.android.gms.wearable.DataItem
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,6 +29,81 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.PAUSED)
 @Config(sdk = [35])
 class MainActivityStateRetryRobolectricTest : MainActivityTestBase() {
+    @Test
+    fun reconnectReplacesPhoneHintWithNavigationPrompt() {
+        publishedMode = WearNavigationMode.NORMAL
+        val controller = createActivity()
+        val activity = controller.get()
+        val screen = activity.window.decorView
+        val phoneHint = activity.getString(R.string.wear_no_phone_message)
+        val navigationPrompt = activity.getString(R.string.wear_no_navigation_message)
+        mainLooper.idle()
+        assertTrue(containsText(screen, phoneHint))
+        assertFalse(containsText(screen, navigationPrompt))
+
+        val read = TaskCompletionSource<DataItem>()
+        `when`(dataClient.getDataItem(any(Uri::class.java))).thenReturn(read.task)
+        activity.onCapabilityChanged(reachablePhone)
+        mainLooper.idle()
+        assertFalse(containsText(screen, phoneHint))
+        assertFalse(containsText(screen, navigationPrompt))
+        assertTrue(containsText(screen, activity.getString(R.string.app_name)))
+
+        read.setResult(cachedNavigationMode())
+        mainLooper.idle()
+        assertFalse(containsText(screen, phoneHint))
+        assertTrue(containsText(screen, navigationPrompt))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun phoneHintKeepsTitleHiddenOnPauseUntilResume() {
+        val controller = createActivity()
+        val activity = controller.get()
+        val screen = activity.window.decorView
+        val title = activity.getString(R.string.app_name)
+        mainLooper.idle()
+        assertTrue(containsText(screen, activity.getString(R.string.wear_no_phone_message)))
+
+        controller.pause()
+        assertFalse(containsText(screen, title))
+        controller.resume()
+        assertTrue(containsText(screen, title))
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun disconnectDuringRefreshReplacesTurnWithPhoneHintAndIgnoresLateRead() {
+        phoneOnline = true
+        val controller = createActivity()
+        val activity = controller.get()
+        val screen = activity.window.decorView
+        mainLooper.idle()
+        deliverDetails(activity, "Current street")
+
+        val read = TaskCompletionSource<DataItem>()
+        `when`(dataClient.getDataItem(any(Uri::class.java))).thenReturn(read.task)
+        activity.onDataChanged(mock(DataEventBuffer::class.java))
+        mainLooper.idle()
+        assertTrue(containsText(screen, "Current street"))
+
+        val disconnected = mock(CapabilityInfo::class.java)
+        `when`(disconnected.name).thenReturn(WearNavigationData.CAPABILITY_PHONE_APP)
+        `when`(disconnected.nodes).thenReturn(emptySet())
+        activity.onCapabilityChanged(disconnected)
+        mainLooper.idle()
+        val phoneHint = activity.getString(R.string.wear_no_phone_message)
+        assertTrue(containsText(screen, phoneHint))
+        assertFalse(containsText(screen, "Current street"))
+
+        read.setResult(cachedNavigationMode())
+        mainLooper.idle()
+        deliverDetails(activity, "Late street")
+        assertTrue(containsText(screen, phoneHint))
+        assertFalse(containsText(screen, "Late street"))
+        controller.pause().stop().destroy()
+    }
+
     @Test
     fun failedPhoneLookupOnWakeUpIsRetriedWithoutAnotherWakeUp() {
         assertFailedReadOnWakeUpIsRetried {
@@ -57,6 +134,7 @@ class MainActivityStateRetryRobolectricTest : MainActivityTestBase() {
         assertFalse(containsText(activity.window.decorView, "Missed street"))
         // The phone may still navigate, so the screen does not ask to start navigation.
         assertFalse(containsText(activity.window.decorView, activity.getString(R.string.wear_no_navigation_message)))
+        assertFalse(containsText(activity.window.decorView, activity.getString(R.string.wear_no_phone_message)))
 
         mainLooper.idleFor(2, TimeUnit.SECONDS)
         deliverDetails(activity, "Next street")
