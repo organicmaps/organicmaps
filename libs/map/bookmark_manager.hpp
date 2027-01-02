@@ -456,6 +456,8 @@ public:
                          std::vector<kml::TrackStopData> stops, std::string routerType,
                          kml::Properties properties = {});
 
+  kml::TrackId CloneTrack(kml::TrackId srcTrackId, std::string const & newName);
+
   /// Creates a temporary track from relation data. Replaces any previous temp track.
   kml::TrackId SetTempRelationTrack(kml::TrackData && trackData);
   /// Removes the current temporary relation track, if any.

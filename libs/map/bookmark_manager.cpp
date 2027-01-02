@@ -289,6 +289,10 @@ std::vector<decltype(T::m_id)> CollectIds(std::vector<T> const & items)
     ids.push_back(item.m_id);
   return ids;
 }
+void StripSyncProperties(kml::Properties & properties)
+{
+  std::erase_if(properties, [](auto const & kv) { return kv.first.starts_with("sync"); });
+}
 }  // namespace
 
 BookmarkManager::BookmarkManager(Callbacks && callbacks)
@@ -891,11 +895,11 @@ std::vector<BookmarkManager::SortingType> BookmarkManager::GetAvailableSortingTy
   }
 
   auto const hasTimestamp = [](kml::Timestamp const & timestamp) { return !kml::IsEqual(timestamp, kml::Timestamp{}); };
-  byTimeChecked = byTimeChecked || std::ranges::any_of(group->GetUserLines(), [&](kml::TrackId trackId) {
-    return hasTimestamp(GetTrack(trackId)->GetData().m_timestamp);
-  }) || std::ranges::any_of(group->GetUserAreas(), [&](kml::AreaId areaId) {
-    return hasTimestamp(GetArea(areaId)->m_timestamp);
-  });
+  byTimeChecked = byTimeChecked ||
+                  std::ranges::any_of(group->GetUserLines(), [&](kml::TrackId trackId)
+  { return hasTimestamp(GetTrack(trackId)->GetData().m_timestamp); }) ||
+                  std::ranges::any_of(group->GetUserAreas(),
+                                      [&](kml::AreaId areaId) { return hasTimestamp(GetArea(areaId)->m_timestamp); });
 
   std::vector<SortingType> sortingTypes;
   if (byTypeChecked)
@@ -1364,6 +1368,33 @@ kml::TrackId BookmarkManager::SaveRoute(kml::TrackGeometry points, std::string c
   auto const trackId = track->GetId();
   AttachTrack(trackId, groupId);
   return trackId;
+}
+
+kml::TrackId BookmarkManager::CloneTrack(kml::TrackId srcTrackId, std::string const & newName)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+
+  auto const * srcTrack = GetTrack(srcTrackId);
+  if (srcTrack == nullptr)
+    return kml::kInvalidTrackId;
+
+  auto const groupId = srcTrack->GetGroupId();
+  if (!IsBookmarkCategory(groupId))
+    return kml::kInvalidTrackId;
+
+  kml::TrackData trackData = srcTrack->GetData();
+  trackData.m_id = UserMarkIdStorage::Instance().GetNextTrackId();
+  trackData.m_name.clear();
+  kml::SetDefaultStr(trackData.m_name, newName);
+  trackData.m_timestamp = kml::TimestampClock::now();
+  StripSyncProperties(trackData.m_properties);
+
+  auto editSession = GetEditSession();
+  auto const * dstTrack = editSession.CreateTrack(std::move(trackData));
+  auto const dstTrackId = dstTrack->GetId();
+  AttachTrack(dstTrackId, groupId);
+  UpdateTrackMarksVisibility(groupId);
+  return dstTrackId;
 }
 
 kml::TrackId BookmarkManager::SetTempRelationTrack(kml::TrackData && trackData)

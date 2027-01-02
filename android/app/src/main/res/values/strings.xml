@@ -303,6 +303,7 @@
     <!-- location service disabled -->
     <string name="enable_location_services">Please enable Location Services</string>
     <string name="save">Save</string>
+    <string name="save_as">Save As…</string>
     <string name="create">create</string>
     <!-- Settings «Map» category: «Appearance» title -->
     <string name="pref_appearance_title">Appearance</string>
