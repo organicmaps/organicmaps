@@ -1,10 +1,10 @@
 #pragma once
 
+#include "routing/base/small_list.hpp"
 #include "routing/edge_estimator.hpp"
 #include "routing/fake_ending.hpp"
 #include "routing/fake_graph.hpp"
 #include "routing/fake_vertex.hpp"
-#include "routing/gate_access.hpp"
 #include "routing/latlon_with_altitude.hpp"
 #include "routing/route_weight.hpp"
 #include "routing/segment.hpp"
@@ -55,9 +55,7 @@ public:
   std::set<Segment> const & GetFake(Segment const & real) const;
   bool FindReal(Segment const & fake, Segment & real) const;
 
-  // Fills |out| with gate accesses (see GateAccess) within |radiusM| of |point| (mercator) matching
-  // |isEnter|.
-  void GetGatesNear(m2::PointD const & point, double radiusM, bool isEnter, GateAccessesT & out) const;
+  SmallList<Segment> GetGateProjections(Segment const & road, bool isEnter) const;
 
   void Fill(transit::GraphData const & transitData, Endings const & gateEndings);
 
@@ -71,27 +69,19 @@ private:
   Segment GetTransitSegment(uint32_t segmentIdx) const;
   Segment GetNewTransitSegment() const;
 
-  // Adds gate to fake graph. Also adds gate to temporary stopToBack, stopToFront maps used while
-  // TransitGraph::Fill.
   void AddGate(transit::Gate const & gate, FakeEnding const & ending,
                std::map<transit::StopId, LatLonWithAltitude> const & stopCoords, bool isEnter,
                StopToSegmentsMap & stopToBack, StopToSegmentsMap & stopToFront);
 
-  // Adds transit edge to fake graph, returns corresponding transit segment. Also adds gate to
-  // temporary stopToBack, stopToFront maps used while TransitGraph::Fill.
   Segment AddEdge(transit::Edge const & edge, std::map<transit::StopId, LatLonWithAltitude> const & stopCoords,
                   StopToSegmentsMap & stopToBack, StopToSegmentsMap & stopToFront);
 
-  // Adds connections to fake graph.
   void AddConnections(StopToSegmentsMap const & connections, StopToSegmentsMap const & stopToBack,
                       StopToSegmentsMap const & stopToFront, bool isOutgoing);
 
   NumMwmId const m_mwmId = kFakeNumMwmId;
   std::shared_ptr<EdgeEstimator> m_estimator;
   FakeGraph m_fake;
-
-  // Pedestrian access points of all gates, recorded while filling the graph (see AddGate).
-  GateAccessesT m_gateAccesses;
 
   std::map<Segment, transit::Edge> m_segmentToEdgeSubway;
   std::map<Segment, GateInfo> m_segmentToGateSubway;

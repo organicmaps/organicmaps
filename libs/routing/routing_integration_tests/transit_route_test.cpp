@@ -6,6 +6,8 @@
 
 #include "base/logging.hpp"
 
+#include <utility>
+
 namespace transit_route_test
 {
 using namespace routing;
@@ -191,10 +193,7 @@ UNIT_TEST(Transit_NewYork_GrassmereToPleasantPlains)
   integration::CheckSubwayExistence(*routeResult.first);
 }
 
-// Buenos Aires: transit routing returns a primary route plus a "less-walking / fewer-transfers"
-// alternative produced by IndexRouter::CalculateRoute (the alt is computed with a 2x walking +
-// 2x transfer penalty). The alternative walks noticeably less than the primary, trading the saved
-// walking for more in-transit time.
+// The Buenos Aires alternative trades a longer ride for less walking.
 UNIT_TEST(Transit_BuenosAires_SubwayVsBusAlternative)
 {
   TRoutesResult const routesResult = integration::CalculateRoutes(
@@ -216,7 +215,6 @@ UNIT_TEST(Transit_BuenosAires_SubwayVsBusAlternative)
 
   integration::CheckSubwayExistence(primary);
 
-  // The alternative is the less-walking variant — it walks noticeably less than the primary.
   TEST_LESS(integration::GetWalkDistanceMeters(alt), integration::GetWalkDistanceMeters(primary), ());
 
   // Reference lengths from a Buenos Aires run; loose tolerance — exact geometry is data-dependent.
@@ -224,10 +222,7 @@ UNIT_TEST(Transit_BuenosAires_SubwayVsBusAlternative)
   integration::TestRouteLength(alt, 6076.72, 0.1);
 }
 
-// Buenos Aires: a short hop served by two buses (41 and 118BA) sharing the same stops. The default
-// route just walks (faster for such a short distance), so we raise the transit walking penalty to
-// force the bus, then build the Place Page breakdown with the real TransitRouteDisplay and verify the
-// bus step lists BOTH parallel line numbers ("41, 118BA", see GetSharedLineNumbers).
+// Buses 41 and 118BA share both stops, so the primary route should list them in one step.
 UNIT_TEST(Transit_BuenosAires_ParallelBusNumbers)
 {
   auto & components = integration::GetVehicleComponents(VehicleType::Transit);
@@ -239,8 +234,6 @@ UNIT_TEST(Transit_BuenosAires_ParallelBusNumbers)
 
   TransitRouteInfo const info = integration::GetTransitRouteInfo(components, *res.first[0]);
 
-  // The whole bus leg is a single step (same board/alight for both lines, even if intermediate stops
-  // differ) listing both parallel lines.
   size_t busSteps = 0;
   for (auto const & step : info.m_steps)
   {
@@ -333,6 +326,26 @@ void TestTransitStartEndWalk(Route const & route, m2::PointD const & start, m2::
   TEST_LESS(walkFromAlight, maxFactor * directFromAlight + kSlackMeters, ());
 }
 }  // namespace
+
+// Follow the footways past Hamburger Platz without cutting across the block to a stop (#14814).
+// The 50 m limit allows the 43 m connection to the nearest road on older maps.
+UNIT_TEST(Transit_Berlin_WalkNearHamburgerPlatz)
+{
+  auto & components = integration::GetVehicleComponents(VehicleType::Transit);
+  auto const footway = mercator::FromLatLon(52.55447, 13.43979);
+  auto const tramStop = mercator::FromLatLon(52.553465, 13.435245);
+  for (auto const & [start, finish] : {std::pair{footway, tramStop}, std::pair{tramStop, footway}})
+  {
+    auto const [route, code] = integration::CalculateRoute(components, start, {0.0, 0.0}, finish);
+    TEST_EQUAL(code, RouterResultCode::NoError, ());
+    TEST(route, ());
+
+    auto const & segments = route->GetRouteSegments();
+    for (size_t i = 0; i < segments.size(); ++i)
+      if (segments[i].GetSegment().IsFakeCreated())
+        TEST_LESS(route->GetSegLenMeters(i), 50.0, (start, finish));
+  }
+}
 
 // St. Petersburg: a bus route whose start/finish stops are right next to the checkpoints. The
 // pedestrian legs onto/off the bus must not detour to a far highway junction and back.

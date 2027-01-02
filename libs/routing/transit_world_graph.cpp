@@ -27,7 +27,7 @@ void TransitWorldGraph::GetEdgeList(astar::VertexData<Segment, RouteWeight> cons
                                     bool useRoutingOptions, bool useAccessConditional, SegmentEdgeListT & edges)
 {
   auto const & segment = vertexData.m_vertex;
-  auto & transitGraph = GetTransitGraph(segment.GetMwmId());
+  auto const & transitGraph = GetTransitGraph(segment.GetMwmId());
 
   if (TransitGraph::IsTransitSegment(segment))
   {
@@ -40,20 +40,14 @@ void TransitWorldGraph::GetEdgeList(astar::VertexData<Segment, RouteWeight> cons
     }
 
     Segment real;
-    if (transitGraph.FindReal(segment, real))
+    if (transitGraph.FindReal(segment, real) &&
+        transitGraph.GetJunction(segment, isOutgoing) == GetJunction(real, isOutgoing))
     {
-      bool const haveSameFront = GetJunction(segment, true /* front */) == GetJunction(real, true);
-      bool const haveSameBack = GetJunction(segment, false /* front */) == GetJunction(real, false);
-      astar::VertexData const data(real, vertexData.m_realDistance);
-      if (isOutgoing && haveSameFront)
-      {
-        AddRealEdges(data, isOutgoing, useRoutingOptions, edges);
-      }
-      else if (!isOutgoing && haveSameBack)
+      size_t const first = edges.size();
+      AddRealEdges({real, vertexData.m_realDistance}, isOutgoing, useRoutingOptions, edges);
+      if (!isOutgoing)
       {
         // Each new edge prices the whole road or its border twin.
-        size_t const first = edges.size();
-        AddRealEdges(data, isOutgoing, useRoutingOptions, edges);
         double const fraction = GetSegmentLengthFraction(*this, segment, real);
         for (size_t i = first; i < edges.size(); ++i)
         {
@@ -76,17 +70,18 @@ void TransitWorldGraph::GetEdgeList(astar::VertexData<Segment, RouteWeight> cons
     auto const & edgeSegment = edge.GetTarget();
     for (auto const & s : transitGraph.GetFake(edgeSegment))
     {
-      bool const haveSameFront = GetJunction(edgeSegment, true /* front */) == GetJunction(s, true);
-      bool const haveSameBack = GetJunction(edgeSegment, false /* front */) == GetJunction(s, false);
+      if (GetJunction(edgeSegment, !isOutgoing) != transitGraph.GetJunction(s, !isOutgoing))
+        continue;
+
       // An edge is priced by the segment it enters plus the crossing penalties. Outgoing: |edge|
       // prices the whole |edgeSegment|, but only its part of real |s| is entered. Ingoing: |segment|
       // is entered and is already priced in |edge|.
-      if (isOutgoing && haveSameBack)
+      if (isOutgoing)
       {
         double const fraction = GetSegmentLengthFraction(*this, s, edgeSegment);
         fakeFromReal.emplace_back(s, edge.GetWeightComponents().ForSegmentFraction(fraction));
       }
-      else if (!isOutgoing && haveSameFront)
+      else
       {
         fakeFromReal.emplace_back(s, edge.GetWeightComponents());
       }
@@ -132,7 +127,7 @@ RouteWeight TransitWorldGraph::CalcSegmentWeight(Segment const & segment, EdgeEs
 {
   if (TransitGraph::IsTransitSegment(segment))
   {
-    TransitGraph & transitGraph = GetTransitGraph(segment.GetMwmId());
+    auto const & transitGraph = GetTransitGraph(segment.GetMwmId());
 
     Segment real;
     if (transitGraph.FindReal(segment, real))
@@ -214,12 +209,6 @@ std::unique_ptr<TransitInfo> TransitWorldGraph::GetTransitInfo(Segment const & s
   return {};
 }
 
-void TransitWorldGraph::GetGatesNear(NumMwmId mwmId, m2::PointD const & point, double radiusM, bool isEnter,
-                                     GateAccessesT & out)
-{
-  GetTransitGraph(mwmId).GetGatesNear(point, radiusM, isEnter, out);
-}
-
 void TransitWorldGraph::GetTwinsInner(Segment const & segment, bool isOutgoing, TwinSegmentsListT & twins)
 {
   if (m_mode == WorldGraphMode::SingleMwm || !m_crossMwmGraph || !m_crossMwmGraph->IsTransition(segment, isOutgoing))
@@ -242,7 +231,7 @@ void TransitWorldGraph::AddRealEdges(astar::VertexData<Segment, RouteWeight> con
   GetTwins(segment, isOutgoing, useRoutingOptions, edges);
 }
 
-TransitGraph & TransitWorldGraph::GetTransitGraph(NumMwmId mwmId)
+TransitGraph const & TransitWorldGraph::GetTransitGraph(NumMwmId mwmId)
 {
   auto & indexGraph = GetIndexGraph(mwmId);
   return m_transitLoader->GetTransitGraph(mwmId, indexGraph);

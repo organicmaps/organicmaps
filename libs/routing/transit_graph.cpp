@@ -103,15 +103,14 @@ std::set<Segment> const & TransitGraph::GetFake(Segment const & real) const
   return m_fake.GetFake(real);
 }
 
-void TransitGraph::GetGatesNear(m2::PointD const & point, double radiusM, bool isEnter, GateAccessesT & out) const
+SmallList<Segment> TransitGraph::GetGateProjections(Segment const & road, bool isEnter) const
 {
-  for (auto const & access : m_gateAccesses)
-  {
-    if (access.m_isEnter != isEnter)
-      continue;
-    if (mercator::DistanceOnEarth(point, mercator::FromLatLon(access.m_projection.m_junction.GetLatLon())) <= radiusM)
-      out.push_back(access);
-  }
+  // Each road part leads to an entrance or comes from an exit. AddGate indexes both road directions.
+  SmallList<Segment> projections;
+  for (auto const & part : GetFake(road))
+    for (auto const & projection : GetFakeEdges(part, isEnter /* isOutgoing */))
+      projections.push_back(projection);
+  return projections;
 }
 
 bool TransitGraph::FindReal(Segment const & fake, Segment & real) const
@@ -216,9 +215,6 @@ void TransitGraph::AddGate(transit::Gate const & gate, FakeEnding const & ending
                                 isEnter ? projection.m_junction : ending.m_originJunction,
                                 isEnter ? ending.m_originJunction : projection.m_junction, FakeVertex::Type::PureFake);
     m_fake.AddStandaloneVertex(projectionSegment, projectionVertex);
-
-    // Record the gate's pedestrian access so nearby checkpoints can use it as a snap candidate.
-    m_gateAccesses.emplace_back(projection, projectionSegment, isEnter);
 
     // Add fake parts of real
     FakeVertex forwardPartOfReal(

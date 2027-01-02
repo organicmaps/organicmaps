@@ -6,7 +6,6 @@
 #include "routing/fake_feature_ids.hpp"
 #include "routing/fake_graph.hpp"
 #include "routing/fake_vertex.hpp"
-#include "routing/gate_access.hpp"
 #include "routing/guides_graph.hpp"
 #include "routing/index_graph.hpp"
 #include "routing/latlon_with_altitude.hpp"
@@ -89,11 +88,6 @@ public:
   RoutingOptions GetRoutingOptions(Segment const & segment) const;
 
   uint32_t GetNumFakeSegments() const { return base::checked_cast<uint32_t>(m_fake.GetSize()); }
-
-  // Connects nearby transit gate snapping candidates to their transit board/alight segments. The
-  // corresponding gate projections must already be present in the start/finish endings used to
-  // construct this starter.
-  void ConnectGateAccessesToTransit(GateAccessesT const & gates, bool isStart);
 
   std::set<NumMwmId> GetMwms() const;
   std::set<NumMwmId> const & GetStartMwms() const { return m_start.m_mwmIds; }
@@ -186,12 +180,9 @@ public:
   // Start or finish ending information.
   struct Ending
   {
-    void FillMwmIds();
     // Fake segment id.
     uint32_t m_id = 0;
-    // Real segments connected to the ending.
-    std::set<Segment> m_real;
-    // Mwm ids of connected segments to the ending.
+    // Maps containing the snapped segments.
     std::set<NumMwmId> m_mwmIds;
   };
 
@@ -212,6 +203,12 @@ private:
   // generate proper fake edges in case both endings have projections to the same segment.
   void AddEnding(FakeEnding const & thisEnding, FakeEnding const & otherEnding, bool isStart, bool strictForward);
 
+  Segment AddProjection(Segment const & endpoint, Projection const & projection, LatLonWithAltitude const * other,
+                        bool isStart, bool allowBackward);
+
+  Segment AddPartOfReal(Segment const & projectionSegment, Segment const & road, LatLonWithAltitude const & projection,
+                        LatLonWithAltitude const & other, bool isStart);
+
   static Segment GetFakeSegment(uint32_t segmentIdx)
   {
     // We currently ignore |isForward| and use FakeGraph to get ingoing/outgoing.
@@ -224,9 +221,6 @@ private:
 
   void GetEdgesList(astar::VertexData<Vertex, Weight> const & vertexData, bool isOutgoing, bool useAccessConditional,
                     EdgeListT & edges) const;
-
-  void AddStart(FakeEnding const & startEnding, FakeEnding const & finishEnding, bool strictForward);
-  void AddFinish(FakeEnding const & finishEnding, FakeEnding const & startEnding);
 
   // Adds fake edges of type PartOfReal which correspond real edges from |edges| and are connected
   // to |segment|

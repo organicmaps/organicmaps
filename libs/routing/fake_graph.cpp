@@ -13,7 +13,9 @@ namespace routing
 void FakeGraph::AddStandaloneVertex(Segment const & newSegment, FakeVertex const & newVertex)
 {
   m_segmentToVertex[newSegment] = newVertex;
-  m_vertexToSegment[newVertex] = newSegment;
+  // Only the starter looks up guide connections by geometry.
+  if (newSegment.IsFakeCreated())
+    m_vertexToSegment[newVertex] = newSegment;
 }
 
 void FakeGraph::AddVertex(Segment const & existentSegment, Segment const & newSegment, FakeVertex const & newVertex,
@@ -129,16 +131,6 @@ bool FakeGraph::FindReal(Segment const & fake, Segment & real) const
     return false;
 
   real = it->second;
-  return true;
-}
-
-bool FakeGraph::FindSegment(FakeVertex const & vertex, Segment & segment) const
-{
-  auto const it = m_vertexToSegment.find(vertex);
-  if (it == m_vertexToSegment.end())
-    return false;
-
-  segment = it->second;
   return true;
 }
 
