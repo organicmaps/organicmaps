@@ -1,6 +1,5 @@
 package app.organicmaps.sdk.downloader;
 
-import android.annotation.TargetApi;
 import android.content.Context;
 import app.organicmaps.sdk.R;
 import app.organicmaps.sdk.util.log.Logger;
@@ -17,14 +16,11 @@ import javax.net.ssl.X509TrustManager;
 
 // Fix missing root certificates for HTTPS connections on Android 7 and below:
 // https://community.letsencrypt.org/t/letsencrypt-certificates-fails-on-android-phones-running-android-7-or-older/205686
-@TargetApi(24)
 public class Android7RootCertificateWorkaround
 {
   private static final String TAG = Android7RootCertificateWorkaround.class.getSimpleName();
 
-  @TargetApi(24)
   private static SSLSocketFactory mSslSocketFactory;
-  @TargetApi(24)
   private static X509TrustManager mTrustManager;
 
   public static SSLSocketFactory getSslSocketFactory()
