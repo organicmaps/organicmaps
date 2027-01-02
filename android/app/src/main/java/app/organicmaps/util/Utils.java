@@ -32,6 +32,7 @@ import androidx.annotation.DimenRes;
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.annotation.StringRes;
 import androidx.core.app.NavUtils;
 import androidx.core.os.BundleCompat;
@@ -86,6 +87,7 @@ public class Utils
     prefs.edit().putBoolean("battery_optimization_warning_seen", true).apply();
   }
 
+  @RequiresApi(Build.VERSION_CODES.M)
   private static void openBatteryOptimizationSettings(@NonNull Activity activity)
   {
     final List<Intent> intents = new ArrayList<>();
