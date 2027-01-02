@@ -549,10 +549,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       }
     });
 
-    tabAdapter.setTabSelectedListener(tab -> {
-      mToolbarController.deactivate();
-      mSearchViewModel.notifyHistoryChanged();
-    });
+    tabAdapter.setTabSelectedListener(tab -> mToolbarController.deactivate());
     pager.post(() -> updateNestedScrollingForTab(tabAdapter, pager.getCurrentItem()));
 
     // The tab fragments missed the initial inset dispatch — replay it now.
@@ -667,11 +664,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   void showSingleResultOnMap(@NonNull SearchResult result, int resultIndex)
   {
     final String query = getQuery();
-    if (Config.isSearchHistoryEnabled())
-    {
-      SearchRecents.add(query, requireContext());
-      mSearchViewModel.notifyHistoryChanged();
-    }
+    SearchRecents.add(query, requireContext());
     SearchEngine.INSTANCE.setQuery(query);
     mToolbarController.deactivate();
 
@@ -791,11 +784,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   @Override
   public void onSearchCategorySelected(@Nullable String category)
   {
-    if (Config.isSearchHistoryEnabled() && category != null)
-    {
+    if (category != null)
       SearchRecents.add(category.trim(), requireContext());
-      mSearchViewModel.notifyHistoryChanged();
-    }
     mToolbarController.setQuery(category, true);
     mToolbarController.deactivate();
     mSearchFragmentListener.onSearchClicked();
@@ -1088,11 +1078,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     @Override
     protected boolean onStartSearchClick()
     {
-      if (Config.isSearchHistoryEnabled())
-      {
-        SearchRecents.add(getQuery(), requireContext());
-        mSearchViewModel.notifyHistoryChanged();
-      }
+      SearchRecents.add(getQuery(), requireContext());
       deactivate();
       mSearchFragmentListener.onQuerySubmitted();
       // During navigation the map follows the current position, so the viewport is not overridden;

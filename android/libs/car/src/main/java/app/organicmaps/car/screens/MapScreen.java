@@ -13,6 +13,7 @@ import androidx.car.app.model.ItemList;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.core.graphics.drawable.IconCompat;
+import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.screens.bookmarks.BookmarkCategoriesScreen;
 import app.organicmaps.car.screens.search.SearchScreen;
@@ -22,20 +23,39 @@ import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
+import app.organicmaps.sdk.search.SearchRecents;
 
 public class MapScreen extends BaseMapScreen
 {
+  // The host can still display suggestions while the map screen is covered.
+  private final Runnable mUpdateSuggestions = () -> SuggestionsHelpers.updateSuggestions(getCarContext());
+
   public MapScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                    @NonNull Renderer surfaceRenderer)
   {
     super(carContext, organicMapsContext, surfaceRenderer);
   }
 
+  @Override
+  public void onCreate(@NonNull LifecycleOwner owner)
+  {
+    super.onCreate(owner);
+    SearchRecents.addChangeListener(mUpdateSuggestions);
+  }
+
+  @Override
+  public void onDestroy(@NonNull LifecycleOwner owner)
+  {
+    SearchRecents.removeChangeListener(mUpdateSuggestions);
+    super.onDestroy(owner);
+  }
+
   @NonNull
   @Override
   protected Template onGetTemplateImpl()
   {
-    SuggestionsHelpers.updateSuggestions(getCarContext());
+    SearchRecents.refresh();
+    mUpdateSuggestions.run();
 
     final MapWithContentTemplate.Builder builder = new MapWithContentTemplate.Builder();
     builder.setMapController(UiHelpers.createMapController(getCarContext(), getSurfaceRenderer(), getLocationHelper()));
