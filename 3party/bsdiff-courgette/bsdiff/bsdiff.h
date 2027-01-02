@@ -86,6 +86,7 @@
 #include "base/string_utils.hpp"
 #include "base/timer.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <sstream>
@@ -384,7 +385,6 @@ template <typename OldReader, typename NewSink, typename PatchReader>
 BSDiffStatus ApplyBinaryPatch(OldReader & old_reader, NewSink & new_sink,
                               PatchReader & patch_reader, const base::Cancellable & cancellable)
 {
-  ReaderSource<OldReader> old_source(old_reader);
   ReaderSource<PatchReader> patch_source(patch_reader);
 
   MBSPatchHeader header;
@@ -392,18 +392,21 @@ BSDiffStatus ApplyBinaryPatch(OldReader & old_reader, NewSink & new_sink,
   if (ret != OK)
     return ret;
 
-  const auto old_size = static_cast<size_t>(old_source.Size());
-  std::vector<uint8_t> old_buf(old_size);
-  old_source.Read(old_buf.data(), old_buf.size());
-
-  const uint8_t* old_start = old_buf.data();
-  const uint8_t* old_end = old_buf.data() + old_buf.size();
-  const uint8_t* old_position = old_start;
-
+  const auto old_size = old_reader.Size();
   if (old_size != header.slen)
     return UNEXPECTED_ERROR;
 
-  if (CalculateCrc(old_start, old_size) != header.scrc32)
+  std::array<uint8_t, 64 * 1024> buffer;
+  uint32_t crc = 0;
+  for (uint64_t offset = 0; offset < old_size;) {
+    if (cancellable.IsCancelled())
+      return CANCELLED;
+    const auto size = static_cast<uint32_t>(std::min<uint64_t>(buffer.size(), old_size - offset));
+    old_reader.Read(offset, buffer.data(), size);
+    crc = static_cast<uint32_t>(crc32(crc, buffer.data(), size));
+    offset += size;
+  }
+  if (~crc != header.scrc32)
     return CRC_ERROR;
 
   CHECK_GREATER_OR_EQUAL(kNumStreams, 6, ());
@@ -415,6 +418,8 @@ BSDiffStatus ApplyBinaryPatch(OldReader & old_reader, NewSink & new_sink,
   patch_streams.reserve(kNumStreams);
   for (size_t i = 0; i < kNumStreams; ++i) {
     uint64_t size = static_cast<uint64_t>(stream_sizes[i]);
+    if (size > patch_source.Size())
+      return UNEXPECTED_ERROR;
     patch_streams.emplace_back(ReaderSource<PatchReader>(patch_source.SubReader(size)));
   }
 
@@ -425,21 +430,8 @@ BSDiffStatus ApplyBinaryPatch(OldReader & old_reader, NewSink & new_sink,
   auto & diff_bytes = patch_streams[4];
   auto & extra_bytes = patch_streams[5];
 
-  std::vector<uint8_t> extra_bytes_buf(static_cast<size_t>(extra_bytes.Size()));
-  extra_bytes.Read(extra_bytes_buf.data(), extra_bytes_buf.size());
-
-  const uint8_t* extra_start = extra_bytes_buf.data();
-  const uint8_t* extra_end = extra_bytes_buf.data() + extra_bytes_buf.size();
-  const uint8_t* extra_position = extra_start;
-
-//  if (header->dlen && !new_sink->Reserve(header->dlen))
-//    return MEM_ERROR;
-
   auto pending_diff_zeros = ReadVarUint<uint32_t>(diff_skips);
-
-  // We will check whether the application process has been cancelled
-  // upon copying every |kCheckCancelledPeriod| bytes from the old file.
-  constexpr size_t kCheckCancelledPeriod = 100 * 1024;
+  uint64_t old_position = 0;
 
   while (control_stream_copy_counts.Size() > 0) {
     if (cancellable.IsCancelled())
@@ -453,42 +445,40 @@ BSDiffStatus ApplyBinaryPatch(OldReader & old_reader, NewSink & new_sink,
     LOG(LDEBUG, ("Applying block:  copy:", copy_count, "extra:", extra_count, "seek:", seek_adjustment));
 #endif
 
-    // Byte-wise arithmetically add bytes from old file to bytes from the diff
-    // block.
-    if (copy_count > static_cast<size_t>(old_end - old_position))
+    if (copy_count > old_size - old_position || extra_count > extra_bytes.Size())
       return UNEXPECTED_ERROR;
 
-    // Add together bytes from the 'old' file and the 'diff' stream.
-    for (size_t i = 0; i < copy_count; ++i) {
-      if (i > 0 && i % kCheckCancelledPeriod == 0 && cancellable.IsCancelled())
+    while (copy_count > 0) {
+      if (cancellable.IsCancelled())
         return CANCELLED;
-
-      uint8_t diff_byte = 0;
-      if (pending_diff_zeros) {
-        --pending_diff_zeros;
-      } else {
-        pending_diff_zeros = ReadVarUint<uint32_t>(diff_skips);
-        diff_byte = ReadPrimitiveFromSource<uint8_t>(diff_bytes);
+      const auto size = static_cast<uint32_t>(std::min<size_t>(buffer.size(), copy_count));
+      old_reader.Read(old_position, buffer.data(), size);
+      for (size_t i = 0; i < size; ++i) {
+        if (pending_diff_zeros) {
+          --pending_diff_zeros;
+        } else {
+          pending_diff_zeros = ReadVarUint<uint32_t>(diff_skips);
+          buffer[i] += ReadPrimitiveFromSource<uint8_t>(diff_bytes);
+        }
       }
-      uint8_t byte = old_position[i] + diff_byte;
-      WriteToSink(new_sink, byte);
+      new_sink.Write(buffer.data(), size);
+      copy_count -= size;
+      old_position += size;
     }
-    old_position += copy_count;
 
-    // Copy bytes from the extra block.
-    if (extra_count > static_cast<size_t>(extra_end - extra_position))
+    while (extra_count > 0) {
+      if (cancellable.IsCancelled())
+        return CANCELLED;
+      const auto size = static_cast<uint32_t>(std::min<size_t>(buffer.size(), extra_count));
+      extra_bytes.Read(buffer.data(), size);
+      new_sink.Write(buffer.data(), size);
+      extra_count -= size;
+    }
+
+    const auto next_position = static_cast<int64_t>(old_position) + seek_adjustment;
+    if (next_position < 0 || static_cast<uint64_t>(next_position) > old_size)
       return UNEXPECTED_ERROR;
-
-    new_sink.Write(extra_position, extra_count);
-
-    extra_position += extra_count;
-
-    // "seek" forwards (or backwards) in oldfile.
-    if (old_position + seek_adjustment < old_start ||
-        old_position + seek_adjustment > old_end)
-      return UNEXPECTED_ERROR;
-
-    old_position += seek_adjustment;
+    old_position = static_cast<uint64_t>(next_position);
   }
 
   if (control_stream_copy_counts.Size() > 0 ||

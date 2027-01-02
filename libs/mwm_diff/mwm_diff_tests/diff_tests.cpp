@@ -8,8 +8,9 @@
 #include "coding/internal/file_data.hpp"
 
 #include "base/file_name_utils.hpp"
-#include "base/logging.hpp"
 #include "base/scope_guard.hpp"
+
+#include "std/target_os.hpp"
 
 #include <vector>
 
@@ -20,8 +21,6 @@ using std::string, std::vector;
 
 UNIT_TEST(IncrementalUpdates_Smoke)
 {
-  base::ScopedLogAbortLevelChanger ignoreLogError(base::LogLevel::LCRITICAL);
-
   string const oldMwmPath = base::JoinPath(GetPlatform().ResourcesDir(), "minsk-pass.mwm");
   string const newMwmPath1 = base::JoinPath(GetPlatform().WritableDir(), "minsk-pass-new1.mwm");
   string const newMwmPath2 = base::JoinPath(GetPlatform().WritableDir(), "minsk-pass-new2.mwm");
@@ -58,6 +57,11 @@ UNIT_TEST(IncrementalUpdates_Smoke)
   TEST_EQUAL(ApplyDiff(oldMwmPath, newMwmPath2, diffPath, cancellable), DiffApplicationResult::Ok, ());
 
   TEST(base::IsEqualFiles(newMwmPath1, newMwmPath2), ());
+  TEST_EQUAL(ApplyDiff(newMwmPath1, newMwmPath2, diffPath, cancellable), DiffApplicationResult::Failed, ());
+#if defined(OMIM_OS_LINUX)
+  TEST_EQUAL(ApplyDiff(oldMwmPath, "/dev/full", diffPath, cancellable), DiffApplicationResult::Failed, ());
+#endif
+  TEST_EQUAL(ApplyDiff(oldMwmPath, newMwmPath2, diffPath, cancellable, 1), DiffApplicationResult::Failed, ());
 
   cancellable.Cancel();
   TEST_EQUAL(ApplyDiff(oldMwmPath, newMwmPath2, diffPath, cancellable), DiffApplicationResult::Cancelled, ());

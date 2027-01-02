@@ -1,8 +1,8 @@
 #include "mwm_diff/diff.hpp"
 
-#include "coding/buffered_file_writer.hpp"
 #include "coding/file_reader.hpp"
 #include "coding/file_writer.hpp"
+#include "coding/internal/file_data.hpp"
 #include "coding/reader.hpp"
 #include "coding/write_to_sink.hpp"
 #include "coding/writer.hpp"
@@ -10,9 +10,11 @@
 
 #include "base/assert.hpp"
 #include "base/cancellable.hpp"
-#include "base/checked_cast.hpp"
 #include "base/logging.hpp"
+#include "base/scope_guard.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <iterator>
 #include <vector>
@@ -23,7 +25,7 @@ namespace
 {
 enum Version
 {
-  // Format Version 0: bsdiff+gzip.
+  // Format Version 0: bsdiff+zlib.
   VERSION_V0 = 0,
   VERSION_LATEST = VERSION_V0
 };
@@ -57,37 +59,60 @@ bool MakeDiffVersion0(FileReader & oldReader, FileReader & newReader, FileWriter
   return true;
 }
 
-generator::mwm_diff::DiffApplicationResult ApplyDiffVersion0(FileReader & oldReader, FileWriter & newWriter,
-                                                             ReaderSource<FileReader> & diffFileSource,
-                                                             base::Cancellable const & cancellable)
+using generator::mwm_diff::DiffApplicationResult;
+
+DiffApplicationResult InflatePatch(ReaderSource<FileReader> & source, base::Cancellable const & cancellable,
+                                   size_t maxInflatedSize, std::vector<uint8_t> & patch)
 {
-  using generator::mwm_diff::DiffApplicationResult;
+  z_stream stream{};
+  if (inflateInit(&stream) != Z_OK)
+    return DiffApplicationResult::Failed;
+  SCOPE_GUARD(end, [&] { inflateEnd(&stream); });
 
-  std::vector<uint8_t> diffBuf;
+  std::array<uint8_t, 32 * 1024> input;
+  std::array<uint8_t, 32 * 1024> output;
+  // A growing buffer can temporarily hold two large copies of the patch.
+  patch.reserve(maxInflatedSize);
+  for (;;)
   {
-    std::string deflatedDiff;
-    deflatedDiff.resize_and_overwrite(base::checked_cast<size_t>(diffFileSource.Size()),
-                                      [&](std::string::value_type * p, size_t n)
+    if (cancellable.IsCancelled())
+      return DiffApplicationResult::Cancelled;
+    if (stream.avail_in == 0 && source.Size() != 0)
     {
-      diffFileSource.Read(p, n);
-      return n;
-    });
+      stream.avail_in = static_cast<uInt>(std::min<uint64_t>(input.size(), source.Size()));
+      source.Read(input.data(), stream.avail_in);
+      stream.next_in = input.data();
+    }
 
-    using Inflate = coding::ZLib::Inflate;
-    Inflate inflate(Inflate::Format::ZLib);
-    // Decompression: typical ratio ~3-5x
-    diffBuf.reserve(deflatedDiff.size() * 4);
-    inflate(deflatedDiff.data(), deflatedDiff.size(), std::back_inserter(diffBuf));
+    stream.next_out = output.data();
+    stream.avail_out = static_cast<uInt>(output.size());
+    int const status = inflate(&stream, Z_NO_FLUSH);
+    if (status != Z_OK && status != Z_STREAM_END)
+      return DiffApplicationResult::Failed;
+
+    auto const size = output.size() - stream.avail_out;
+    if (size > maxInflatedSize - patch.size())
+    {
+      LOG(LWARNING, ("Map patch exceeds its decompression budget", maxInflatedSize));
+      return DiffApplicationResult::Failed;
+    }
+    patch.insert(patch.end(), output.begin(), output.begin() + size);
+    if (status == Z_STREAM_END)
+      return source.Size() == 0 && stream.avail_in == 0 ? DiffApplicationResult::Ok : DiffApplicationResult::Failed;
   }
-  // Our bsdiff assumes that both the old mwm and the diff files are correct and
-  // does no checks when using its readers.
-  // Yet sometimes we observe corrupted files in the logs, and to avoid
-  // crashes from such files the exception-throwing version of MemReader is used here.
-  // |oldReader| is a FileReader so it throws exceptions too but we
-  // are more confident in the uncorrupted status of the old file because
-  // its checksum is compared to the one stored in the diff file.
-  MemReaderWithExceptions diffMemReader(diffBuf.data(), diffBuf.size());
+}
 
+DiffApplicationResult ApplyDiffVersion0(FileReader & oldReader, base::FileData & newWriter,
+                                        ReaderSource<FileReader> & diffFileSource,
+                                        base::Cancellable const & cancellable, size_t maxInflatedSize)
+{
+  std::vector<uint8_t> patch;
+  auto const inflated = InflatePatch(diffFileSource, cancellable, maxInflatedSize, patch);
+  if (inflated != DiffApplicationResult::Ok)
+    return inflated;
+
+  // Patch streams are downloaded input and can end before a control record is complete.
+  MemReaderWithExceptions diffMemReader(patch.data(), patch.size());
   auto const status = bsdiff::ApplyBinaryPatch(oldReader, newWriter, diffMemReader, cancellable);
 
   if (status == bsdiff::BSDiffStatus::CANCELLED)
@@ -99,7 +124,7 @@ generator::mwm_diff::DiffApplicationResult ApplyDiffVersion0(FileReader & oldRea
   if (status == bsdiff::BSDiffStatus::OK)
     return DiffApplicationResult::Ok;
 
-  LOG(LERROR, ("Could not apply patch with bsdiff:", status));
+  LOG(LWARNING, ("Could not apply map patch:", status));
   return DiffApplicationResult::Failed;
 }
 }  // namespace
@@ -137,33 +162,40 @@ bool MakeDiff(std::string const & oldMwmPath, std::string const & newMwmPath, st
 }
 
 DiffApplicationResult ApplyDiff(std::string const & oldMwmPath, std::string const & newMwmPath,
-                                std::string const & diffPath, base::Cancellable const & cancellable)
+                                std::string const & diffPath, base::Cancellable const & cancellable,
+                                size_t maxInflatedSize)
 {
   try
   {
     FileReader oldReader(oldMwmPath);
-    BufferedFileWriter newWriter(newMwmPath);
     FileReader diffFileReader(diffPath);
 
     ReaderSource<FileReader> diffFileSource(diffFileReader);
     auto const version = ReadPrimitiveFromSource<uint32_t>(diffFileSource);
 
-    switch (version)
+    if (version != VERSION_V0)
     {
-    case VERSION_V0: return ApplyDiffVersion0(oldReader, newWriter, diffFileSource, cancellable);
-    default: LOG(LERROR, ("Unknown version format of mwm diff:", version)); return DiffApplicationResult::Failed;
+      LOG(LWARNING, ("Unknown map patch version", version));
+      return DiffApplicationResult::Failed;
     }
+
+    // FileData closes without throwing, so only the explicit flush can report a buffered write failure.
+    base::FileData output(newMwmPath, base::FileData::Op::WRITE_TRUNCATE);
+    auto const result = ApplyDiffVersion0(oldReader, output, diffFileSource, cancellable, maxInflatedSize);
+    if (result == DiffApplicationResult::Ok)
+      output.Flush();
+    return result;
   }
   catch (Reader::Exception const & e)
   {
-    LOG(LERROR, ("Could not open file for reading when applying a patch:", e.Msg()));
+    LOG(LWARNING, ("Cannot read map patch inputs:", e.Msg()));
   }
   catch (Writer::Exception const & e)
   {
-    LOG(LERROR, ("Could not open file for writing when applying a patch:", e.Msg()));
+    LOG(LWARNING, ("Cannot write map patch output:", e.Msg()));
   }
 
-  return cancellable.IsCancelled() ? DiffApplicationResult::Cancelled : DiffApplicationResult::Failed;
+  return DiffApplicationResult::Failed;
 }
 
 std::string DebugPrint(DiffApplicationResult result)
