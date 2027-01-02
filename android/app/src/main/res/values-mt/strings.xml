@@ -906,6 +906,8 @@
     <string name="track_recording_finish">Temm</string>
     <!-- Accessibility label for the button that reverses the complete planned route, including intermediate stops. -->
     <string name="reverse_route">Aqleb ir-rotta</string>
+    <!-- Elevation above sea level on the chart and in the OpenStreetMap editor. -->
+    <string name="elevation">Altitudni</string>
     <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
     <string name="transit_details_title">Dettalji tal-vjaġġ</string>
     <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->

@@ -2,12 +2,23 @@ package app.organicmaps.widget.placepage;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.os.Build;
+import android.os.Bundle;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.SeekBar;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import app.organicmaps.R;
+import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.util.StringUtils;
 import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.components.YAxis;
+import com.github.mikephil.charting.data.LineDataSet;
 import com.github.mikephil.charting.highlight.Highlight;
 import com.github.mikephil.charting.utils.MPPointD;
 
@@ -52,6 +63,82 @@ public class ElevationProfileChart extends LineChart
   {
     super.init();
     mTouchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+    setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+  }
+
+  private boolean canAdjustSelection()
+  {
+    return mTouchEnabled && isEnabled() && !isEmpty() && getData().getXMax() > 0;
+  }
+
+  @Override
+  public void onInitializeAccessibilityNodeInfo(@NonNull AccessibilityNodeInfo info)
+  {
+    super.onInitializeAccessibilityNodeInfo(info);
+    info.setContentDescription(getContext().getText(R.string.elevation));
+    if (!canAdjustSelection())
+      return;
+
+    final float max = getData().getXMax();
+    final Highlight point = getUserHighlight();
+    final float x = point == null ? 0 : point.getX();
+    info.setClassName(SeekBar.class.getName());
+    final var node = AccessibilityNodeInfoCompat.wrap(info);
+    if (point != null)
+    {
+      final String distance = StringUtils.nativeFormatDistance(x).toString(getContext());
+      node.setStateDescription(
+          getContext().getString(R.string.comma_separated_pair, Framework.nativeFormatAltitude(point.getY()),
+                                 getContext().getText(R.string.placepage_distance) + " " + distance));
+    }
+    node.setRangeInfo(
+        new AccessibilityNodeInfoCompat.RangeInfoCompat(AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_FLOAT, 0, max, x));
+    if (x > 0)
+      info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+    if (x < max)
+      info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
+      info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
+  }
+
+  @Override
+  public boolean performAccessibilityAction(int action, @Nullable Bundle args)
+  {
+    if (!canAdjustSelection())
+      return super.performAccessibilityAction(action, args);
+
+    final float max = getData().getXMax();
+    final float selected = getHighlightX();
+    final float current = Float.isNaN(selected) ? 0 : selected;
+    final float target;
+    // Match a seek bar with twenty steps, independent of the current zoom.
+    if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+      target = Math.min(max, current + max / 20);
+    else if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+      target = Math.max(0, current - max / 20);
+    else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+             && action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId() && args != null)
+      target = args.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, Float.NaN);
+    else
+      return super.performAccessibilityAction(action, args);
+
+    if (!(target >= 0 && target <= max) || target == selected)
+      return false;
+    highlightValue(highlightAt(target), true);
+    if (mSelectionFinishedListener != null)
+      mSelectionFinishedListener.onSelectionFinished(target);
+    sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);
+    return true;
+  }
+
+  @NonNull
+  public Highlight highlightAt(float distance)
+  {
+    final var entry = SmoothLineChartRenderer.FollowedSection.entryAt(getData(), distance);
+    if (entry != null)
+      return new Highlight(distance, entry.getY(), 0);
+    final LineDataSet profile = (LineDataSet) getData().getDataSetByIndex(0);
+    return ElevationChartUtils.highlightAt(profile.getEntries(), distance);
   }
 
   @Override
@@ -62,8 +149,8 @@ public class ElevationProfileChart extends LineChart
   }
 
   /**
-   * Reports the selected X when the finger that changed the selection lifts, and restores the selection a cancelled
-   * gesture started from. A zoomed-in chart can still fling the selection after the lift, which is not reported.
+   * Reports a committed selection after a finger lift or accessibility action.
+   * Cancelling restores the original point. A continuing fling does not commit again.
    */
   public void setOnSelectionFinishedListener(@Nullable OnSelectionFinishedListener listener)
   {

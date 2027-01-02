@@ -9,6 +9,7 @@
   tools:ignore="Overdraw">
   <ImageView
     android:id="@+id/image"
+    android:importantForAccessibility="no"
     android:layout_width="@dimen/elevation_profile_marker_width"
     android:layout_height="@dimen/elevation_profile_marker_width"
     android:layout_centerVertical="true"
@@ -24,6 +25,7 @@
     tools:ignore="UnusedAttribute">
     <ImageView
       android:id="@+id/floating_triangle"
+      android:importantForAccessibility="no"
       android:layout_width="@dimen/margin_half"
       android:layout_height="@dimen/margin_base"
       android:elevation="@dimen/margin_eighth"
@@ -45,6 +47,7 @@
       tools:ignore="UnusedAttribute">
       <ImageView
         android:id="@+id/distance_icon"
+        android:importantForAccessibility="no"
         android:layout_width="@dimen/margin_half_plus"
         android:layout_height="@dimen/margin_half_plus"
         app:srcCompat="@drawable/ic_distance_travelled"
@@ -70,6 +73,7 @@
         android:orientation="horizontal">
         <ImageView
           android:id="@+id/triangle"
+          android:importantForAccessibility="no"
           android:layout_width="@dimen/margin_half_plus_eight"
           android:layout_height="@dimen/margin_half_plus_eight"
           app:srcCompat="?elevationProfileSelectedPointTriangle" />
