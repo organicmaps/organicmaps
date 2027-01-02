@@ -1224,9 +1224,9 @@
 <translation>Internet access</translation>
 </message>
 <message id="elevation">
-<extracomment>Elevation above sea level field in the OpenStreetMap editor.</extracomment>
+<extracomment>Elevation above sea level on the chart and in the OpenStreetMap editor.</extracomment>
 <source>Elevation</source>
-<translation>Elevation</translation>
+<translation>Altitud</translation>
 </message>
 <message id="apartment_numbers">
 <extracomment>Apartment numbers field in the OpenStreetMap address editor.</extracomment>
