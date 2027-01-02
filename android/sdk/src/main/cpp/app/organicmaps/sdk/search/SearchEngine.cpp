@@ -88,10 +88,10 @@ jobject ToJavaResult(search::Result const & result, bool hasPosition, double lat
   if (result.HasPoint())
     ll = mercator::ToLatLon(result.GetFeatureCenter());
 
+  jni::TScopedLocalRef name(env, jni::ToJavaStringWithSupplementalCharsFix(env, result.GetString()));
   if (result.IsSuggest())
   {
-    jni::TScopedLocalRef name(env, jni::ToJavaString(env, result.GetString()));
-    jni::TScopedLocalRef suggest(env, jni::ToJavaString(env, result.GetSuggestionString()));
+    jni::TScopedLocalRef suggest(env, jni::ToJavaStringWithSupplementalCharsFix(env, result.GetSuggestionString()));
     return env->NewObject(g_resultClass, g_suggestConstructor, name.get(), suggest.get(), ll.m_lat, ll.m_lon,
                           ranges.get(), descRanges.get());
   }
@@ -108,7 +108,7 @@ jobject ToJavaResult(search::Result const & result, bool hasPosition, double lat
 
   std::string const localizedFeatureType = result.GetLocalizedFeatureType();
   jni::TScopedLocalRef featureType(env, jni::ToJavaString(env, localizedFeatureType));
-  jni::TScopedLocalRef address(env, jni::ToJavaString(env, result.GetAddress()));
+  jni::TScopedLocalRef address(env, jni::ToJavaStringWithSupplementalCharsFix(env, result.GetAddress()));
   jni::TScopedLocalRef dist(env, ToJavaDistance(env, distance));
   jni::TScopedLocalRef description(
       env, jni::ToJavaStringWithSupplementalCharsFix(env, result.GetFeatureDescription(localizedFeatureType)));
@@ -118,7 +118,6 @@ jobject ToJavaResult(search::Result const & result, bool hasPosition, double lat
                           description.get(), static_cast<jint>(result.IsOpenNow()), result.GetMinutesUntilOpen(),
                           result.GetMinutesUntilClosed(), static_cast<jboolean>(popularityHasHigherPriority)));
 
-  jni::TScopedLocalRef name(env, jni::ToJavaString(env, result.GetString()));
   jni::TScopedLocalRef popularity(env, env->NewObject(g_popularityClass, g_popularityConstructor,
                                                       /// @todo Restore when popularity will be available
                                                       0 /*static_cast<jint>(result.GetRankingInfo().m_popularity)*/));
