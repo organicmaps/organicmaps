@@ -16,14 +16,17 @@ but that generator does not exist yet: the old `countries_names.txt` source was 
 
 ## categories.txt format
 Search categories and synonyms. **Syntax (from file header BNF):**
-- Each category block: type line, then translation lines, then **empty line** (mandatory terminator)
+- Each category block ends with an **empty line** after the type and translation lines
+- Omit translation lines if the referenced groups supply all the terms
 - Type line: `osm-type[|osm-type...][|@group...]`
 - Translation line: `lang:synonym[|synonym...]`
 - `@group` references must be defined before use; `@category_*` groups appear in the search screen
 - Digits `1-9` before a synonym set minimum chars to trigger suggestion: `en:3Supermarket`
 - Emoji Unicode codes can be used as synonyms: `U+1F6B0`
-- A category also matches its sub-types unless a sub-type has its own entry: `historic-memorial`
-  does not match `historic-memorial-statue`, which has one (see the note in the `categories.txt` header)
+- Search uses the most specific category, stopping at two levels when looking for a parent.
+  For example, `leisure-swimming_pool-private` has its own entry, so `leisure-swimming_pool` excludes it
+- To share terms, list the subtype on the parent's type line (see `historic-memorial`)
+  or reference the same `@group` (see `@clothes`)
 
 Example:
 ```

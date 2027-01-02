@@ -1015,6 +1015,86 @@ UNIT_CLASS_TEST(ProcessorTest, TestCategories)
   TEST(ResultsMatch("residential", {ExactMatch(wonderlandId, namedResidential)}), ());
 }
 
+UNIT_CLASS_TEST(ProcessorTest, CategorySubtypes)
+{
+  TestPOI clothes({0, 0.01}, "", "en");
+  clothes.SetTypes({{"shop", "clothes", "women"}});
+  TestPOI memorial({0, 0.02}, "", "en");
+  memorial.SetTypes({{"historic", "memorial", "war_memorial"}});
+  TestPOI funicular({0, 0.03}, "", "en");
+  funicular.SetTypes({{"railway", "station", "funicular"}});
+  TestPOI info({0, 0.04}, "", "en");
+  info.SetTypes({{"tourism", "information", "visitor_centre"}});
+  TestPOI pool({0, 0.05}, "", "en");
+  pool.SetTypes({{"leisure", "swimming_pool", "private"}});
+  TestPOI workshop({0, 0.06}, "", "en");
+  workshop.SetTypes({{"shop", "car_repair", "tyres"}});
+  TestPOI hut({0, 0.07}, "", "en");
+  hut.SetTypes({{"amenity", "shelter", "basic_hut"}});
+  TestPOI leanTo({0, 0.08}, "", "en");
+  leanTo.SetTypes({{"amenity", "shelter", "lean_to"}});
+  TestPOI kiosk({0, 0.09}, "", "en");
+  kiosk.SetTypes({{"shop", "kiosk"}});
+  TestPOI metro({0, 0.10}, "South", "en");
+  metro.SetTypes({{"railway", "station", "subway"}});
+  TestPOI train({0, 0.11}, "Central", "en");
+  train.SetTypes({{"railway", "station"}});
+  TestPOI laundry({0, 0.12}, "", "en");
+  laundry.SetTypes({{"shop", "laundry"}});
+  TestPOI funeral({0, 0.13}, "", "en");
+  funeral.SetTypes({{"shop", "funeral_directors"}});
+
+  TestPOI church({0, 0.14}, "", "en");
+  church.SetTypes({{"amenity", "place_of_worship", "christian"}});
+  TestPOI mosque({0, 0.15}, "", "en");
+  mosque.SetTypes({{"amenity", "place_of_worship", "muslim"}});
+  TestPOI bombShelter({0, 0.16}, "", "en");
+  bombShelter.SetTypes({{"amenity", "shelter", "bomb_shelter"}});
+  TestPOI flare({0, 0.17}, "Burner", "en");
+  flare.SetTypes({{"man_made", "flare"}});
+  TestPOI tower({0, 0.18}, "Antenna", "en");
+  tower.SetTypes({{"man_made", "tower", "communication"}});
+  TestPOI company({0, 0.19}, "Acme", "en");
+  company.SetTypes({{"office", "company"}});
+  TestPOI embassy({0, 0.20}, "Consulate", "en");
+  embassy.SetTypes({{"office", "diplomatic"}});
+  TestPOI statue({0, 0.21}, "", "en");
+  statue.SetTypes({{"historic", "memorial", "statue"}});
+
+  auto const id = BuildCountry("Wonderland", [&](TestMwmBuilder & builder)
+  {
+    for (auto const * poi :
+         {&clothes, &memorial, &funicular, &info,   &pool,        &workshop, &hut,   &leanTo,  &kiosk,   &metro, &train,
+          &laundry, &funeral,  &church,    &mosque, &bombShelter, &flare,    &tower, &company, &embassy, &statue})
+      builder.Add(*poi);
+  });
+  SetViewport({-0.5, -0.5, 0.5, 0.5});
+
+  TEST(CategoryMatch("Shopping ", {ExactMatch(id, clothes)}), ());
+  TEST(CategoryMatch("Compras ", {ExactMatch(id, clothes)}, "pt-BR"), ());
+  TEST(CategoryMatch("Transport ", {ExactMatch(id, train), ExactMatch(id, funicular), ExactMatch(id, metro)}), ());
+  TEST(CategoryMatch("Train Station ", {ExactMatch(id, train)}), ());
+  TEST(ResultsMatch("train station ", {ExactMatch(id, train)}), ());
+  TEST(ResultsMatch("funicular ", {ExactMatch(id, funicular)}), ());
+  TEST(CategoryMatch("Sights ", {ExactMatch(id, memorial), ExactMatch(id, info), ExactMatch(id, statue)}), ());
+  TEST(CategoryMatch("Mechanic ", {ExactMatch(id, workshop)}), ());
+  Rules const retail = {ExactMatch(id, clothes), ExactMatch(id, kiosk)};
+  TEST(CategoryMatch("Shop ", retail), ());
+  TEST(ResultsMatch("shop ", retail), ());
+  TEST(ResultsMatch("store ", retail), ());
+  TEST(ResultsMatch("laundry ", {ExactMatch(id, laundry)}), ());
+  TEST(ResultsMatch("funeral home ", {ExactMatch(id, funeral)}), ());
+  TEST(CategoryMatch("Укрытие ", {ExactMatch(id, hut), ExactMatch(id, leanTo), ExactMatch(id, bombShelter)}, "ru"), ());
+  TEST(ResultsMatch("навес ", {ExactMatch(id, hut), ExactMatch(id, leanTo)}, "ru"), ());
+  TEST(ResultsMatch("igreja ", {ExactMatch(id, church)}, "pt-BR"), ());
+  TEST(ResultsMatch("статуя ", {ExactMatch(id, statue)}, "uk"), ());
+  TEST(ResultsMatch("gas flare ", {ExactMatch(id, flare)}), ());
+  TEST(ResultsMatch("tower ", {ExactMatch(id, tower)}), ());
+  TEST(ResultsMatch("company ", {ExactMatch(id, company)}), ());
+  TEST(ResultsMatch("office ", {ExactMatch(id, company), ExactMatch(id, embassy)}), ());
+  TEST(CategoryMatch("Swimming Pool ", {}), ());
+}
+
 // A separate test for the categorial search branch in the geocoder.
 UNIT_CLASS_TEST(ProcessorTest, TestCategorialSearch)
 {
@@ -1122,6 +1202,12 @@ UNIT_CLASS_TEST(ProcessorTest, TestCategorialSearch)
     Rules const rules = {ExactMatch(wonderlandId, hotelDeVille)};
     TEST(ResultsMatch("hotel de ville ", rules), ());
   }
+
+  // The hotel is in view. Only Everywhere can return the nightclub outside it.
+  SetViewport({-0.002, 0.008, 0.002, 0.012});
+  TEST(CategoryMatch("hotel ", {ExactMatch(wonderlandId, hotel1)}, "en", Mode::Viewport), ());
+  TEST(CategoryMatch("entertainment ", {}, "en", Mode::Viewport), ());
+  TEST(CategoryMatch("entertainment ", {ExactMatch(wonderlandId, nightclub)}), ());
 }
 
 #ifdef DEBUG

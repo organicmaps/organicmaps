@@ -28,9 +28,9 @@ void SearchTestBase::SetViewport(ms::LatLon const & ll, double radiusM)
   SetViewport(mercator::MetersToXY(ll.m_lon, ll.m_lat, radiusM));
 }
 
-bool SearchTestBase::CategoryMatch(std::string const & query, Rules const & rules, string const & locale /* = "en" */)
+bool SearchTestBase::CategoryMatch(std::string const & query, Rules const & rules, string const & locale, Mode mode)
 {
-  TestSearchRequest request(m_engine, query, locale, Mode::Everywhere, m_viewport);
+  TestSearchRequest request(m_engine, query, locale, mode, m_viewport);
   request.SetCategorial();
 
   request.Run();

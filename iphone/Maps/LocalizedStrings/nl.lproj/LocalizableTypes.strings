@@ -1004,7 +1004,7 @@
 "type.railway.disused" = "Ongebruikt spoor";
 "type.railway.disused.bridge" = "Ongebruikte spoorbrug";
 "type.railway.disused.tunnel" = "Ongebruikte spoortunnel";
-"type.railway.funicular" = "Tunnel";
+"type.railway.funicular" = "Kabelspoorweg";
 "type.railway.funicular.bridge" = "Kabelspoorbuur";
 "type.railway.funicular.tunnel" = "Kabelspoortunnel";
 "type.railway.halt" = "Station";
@@ -1053,7 +1053,7 @@
 "type.railway.rail.spur.tunnel" = "Spoortunnel";
 "type.railway.rail.service.tunnel" = "Spoortunnel";
 "type.railway.station" = "Station";
-"type.railway.station.funicular" = "Tunnel";
+"type.railway.station.funicular" = "Kabelspoorweg";
 "type.railway.station.light_rail" = "Station";
 "type.railway.station.light_rail.berlin" = "Station";
 "type.railway.station.light_rail.london" = "Station";

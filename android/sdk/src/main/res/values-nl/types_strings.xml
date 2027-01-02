@@ -864,7 +864,7 @@
     <string name="type.railway.disused">Ongebruikt spoor</string>
     <string name="type.railway.disused.bridge">Ongebruikte spoorbrug</string>
     <string name="type.railway.disused.tunnel">Ongebruikte spoortunnel</string>
-    <string name="type.railway.funicular">Tunnel</string>
+    <string name="type.railway.funicular">Kabelspoorweg</string>
     <string name="type.railway.funicular.bridge">Kabelspoorbuur</string>
     <string name="type.railway.funicular.tunnel">Kabelspoortunnel</string>
     <string name="type.railway.halt">Station</string>
@@ -910,7 +910,7 @@
     <string name="type.railway.rail.spur.tunnel">Spoortunnel</string>
     <string name="type.railway.rail.service.tunnel">Spoortunnel</string>
     <string name="type.railway.station">Station</string>
-    <string name="type.railway.station.funicular">Tunnel</string>
+    <string name="type.railway.station.funicular">Kabelspoorweg</string>
     <string name="type.railway.station.light_rail">Station</string>
     <string name="type.railway.station.light_rail.berlin">Station</string>
     <string name="type.railway.station.light_rail.london">Station</string>
