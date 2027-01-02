@@ -553,7 +553,7 @@
 
 /* login text field */
 "email_or_username" = "Correo electrónico ou usuario";
-"downloader_delete_map_dialog" = "Todas as edicións feitas ao mapa eliminaranse xunto con leste.";
+"downloader_delete_map_dialog" = "Todas as edicións feitas ao mapa eliminaranse xunto con el.";
 "downloader_update_maps" = "Actualizar mapas";
 "downloader_search_field_hint" = "Buscar o mapa";
 "common_check_internet_connection_dialog" = "Revise a configuración e asegúrese de que o seu dispositivo estea conectado a Internet.";

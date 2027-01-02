@@ -198,6 +198,7 @@
     <string name="email_or_username">Señes o nome d’usuariu</string>
     <!-- Building level -->
     <string name="level_value_generic">Nivel: %s</string>
+    <string name="downloader_delete_map_dialog">Al desaniciar el mapa tamién se desaniciarán toles tos ediciones.</string>
     <string name="downloader_update_maps">Anovar mapes</string>
     <string name="downloader_no_space_title">Nun hai espaciu bastante</string>
     <!-- Message shown when there is not enough space to download maps -->

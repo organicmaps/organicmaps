@@ -555,7 +555,7 @@
 "email_or_username" = "Correo electrónico o nombre de usuario";
 "downloader_delete_map_dialog" = "Todas las ediciones del mapa se eliminarán con él.";
 "downloader_update_maps" = "Actualizar mapas";
-"downloader_search_field_hint" = "Buscar en el mapa";
+"downloader_search_field_hint" = "Buscar mapa";
 "common_check_internet_connection_dialog" = "Asegúrate de que tu dispositivo está conectado a Internet.";
 "downloader_no_space_title" = "Espacio insuficiente";
 

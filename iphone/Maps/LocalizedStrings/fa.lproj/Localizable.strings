@@ -553,7 +553,7 @@
 
 /* login text field */
 "email_or_username" = "ایمیل یا نام کاربری";
-"downloader_delete_map_dialog" = "تمام ویرایش‌های که بر روی نقشه انجام داده اید به همراه نقشه حذف شد.";
+"downloader_delete_map_dialog" = "تمام ویرایش‌های شما روی نقشه همراه با خود نقشه حذف خواهند شد.";
 "downloader_update_maps" = "به‌روزرسانی نقشه‌ها";
 "downloader_search_field_hint" = "یافتن نقشه";
 "common_check_internet_connection_dialog" = "لطفا تنظیمات خود را بازبینی کنید و مطمئن شوید که ابزار شما به اینترنت متصل است.";

@@ -419,7 +419,7 @@
     <string name="email_or_username">ایمیل یا نام کاربری</string>
     <!-- Building level -->
     <string name="level_value_generic">سطح: %s</string>
-    <string name="downloader_delete_map_dialog">تمام ویرایش‌های که بر روی نقشه انجام داده اید به همراه نقشه حذف شد.</string>
+    <string name="downloader_delete_map_dialog">تمام ویرایش‌های شما روی نقشه همراه با خود نقشه حذف خواهند شد.</string>
     <string name="downloader_update_maps">به‌روزرسانی نقشه‌ها</string>
     <string name="downloader_search_field_hint">یافتن نقشه</string>
     <string name="common_check_internet_connection_dialog">لطفا تنظیمات خود را بازبینی کنید و مطمئن شوید که ابزار شما به اینترنت متصل است.</string>

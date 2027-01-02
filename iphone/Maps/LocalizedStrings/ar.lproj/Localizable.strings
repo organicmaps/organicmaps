@@ -577,7 +577,7 @@
 "login_to_make_edits_visible" = "أنشئ حساباً على OpenStreetMap أو سجّل الدخول لنشر تعديلاتك على الخريطة للعالم.";
 
 /* Downloaded 10 **of** 20 <- it is that "of" */
-"downloader_of" = "%1$d من%2$d";
+"downloader_of" = "%1$d من %2$d";
 "download_over_mobile_header" = "تنزيل باستخدام بيانات الجوال؟";
 "download_over_mobile_message" = "قد يكون هذا مكلفاً جداً في بعض الاحيان أو عند التجوال.";
 "error_enter_correct_house_number" = "أدخل رقم بناء صحيح";
