@@ -58,6 +58,8 @@ set(SRC
   search_api.hpp
   search_mark.cpp
   search_mark.hpp
+  speed_limit_signs.cpp
+  speed_limit_signs.hpp
   track.cpp
   track.hpp
   track_follow_data.cpp

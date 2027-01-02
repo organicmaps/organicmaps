@@ -2,6 +2,7 @@
 
 #include "map/road_warning_spans.hpp"
 #include "map/routing_mark.hpp"
+#include "map/speed_limit_signs.hpp"
 #include "map/track.hpp"
 
 #include "routing/absent_regions_finder.hpp"
@@ -464,50 +465,8 @@ void RoutingManager::UpdatePredictiveDrivingView()
   if (!route || route->GetRouteSegments().empty())
     return;
 
-  struct SpeedChangeInfo
-  {
-    m2::PointD m_point;
-    std::string m_title;
-  };
-
-  std::vector<SpeedChangeInfo> changes;
-  double prevSpeed = -2.0;  // -2.0 = uninitialized, -1.0 = unknown, 0.0 = unlimited, >0 = numeric km/h
-  auto const & segments = route->GetRouteSegments();
-
-  for (size_t i = 0; i < segments.size(); ++i)
-  {
-    auto const & seg = segments[i];
-    auto const speedLimit = seg.GetSpeedLimit(std::time(nullptr));
-
-    bool const isNumeric = speedLimit.IsNumeric();
-    bool const isNone = speedLimit.GetSpeed() == kNoneMaxSpeed;
-
-    if (isNumeric || isNone)
-    {
-      double const curSpeed = isNumeric ? speedLimit.GetSpeedKmPH() : 0.0;
-      std::string curTitle;
-      if (isNumeric)
-      {
-        double speed = curSpeed;
-        if (measurement_utils::GetMeasurementUnits() == measurement_utils::Units::Imperial)
-          speed = measurement_utils::KmphToMiph(curSpeed);
-        curTitle = strings::to_string(static_cast<int>(speed + 0.5));
-      }
-      else
-      {
-        curTitle = "—";  // End of all restrictions
-      }
-
-      if (prevSpeed >= -1.0 && curSpeed != prevSpeed)
-      {
-        // Place the sign at the end of the previous segment where the speed change happens.
-        m2::PointD const & point = (i > 0) ? segments[i - 1].GetJunction().GetPoint() : seg.GetJunction().GetPoint();
-        changes.push_back({point, curTitle});
-      }
-      prevSpeed = curSpeed;
-    }
-  }
-
+  auto const changes = speed_limit_signs::CollectSpeedLimitChanges(route->GetRouteSegments(), std::time(nullptr),
+                                                                   measurement_utils::GetMeasurementUnits());
   if (changes.empty())
     return;
 
