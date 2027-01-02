@@ -238,6 +238,11 @@
 <source>Tracks</source>
 <translation>Треки</translation>
 </message>
+<message id="areas_title">
+<extracomment>Title for the section of imported polygon areas (zones or regions) in a bookmark list</extracomment>
+<source>Areas</source>
+<translation>Зони</translation>
+</message>
 <message id="unnamed_area">
 <extracomment>Placeholder for an imported polygon area without a name.</extracomment>
 <source>No name</source>
@@ -534,15 +539,15 @@
 <source>Walking</source>
 <translation>Пішки</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
 <translation>Платна дорога</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
 <translation>Ґрунтова дорога</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>Поромна переправа</translation>
 </message>
@@ -681,7 +686,7 @@
 </message>
 <message id="religious_places">
 <source>Religious places</source>
-<translation>Святі місця</translation>
+<translation>Релігійні місця</translation>
 </message>
 <message id="button_layer_terrain">
 <extracomment>Layers menu: label of the 3D terrain layer button</extracomment>

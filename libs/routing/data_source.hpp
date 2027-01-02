@@ -5,10 +5,12 @@
 
 #include "indexer/data_source.hpp"
 
+#include "base/cancellable.hpp"
 #include "base/lru_cache.hpp"
 
 #include <map>
 #include <unordered_map>
+#include <utility>
 
 namespace routing
 {
@@ -27,6 +29,8 @@ class MwmDataSource
   // Cache is important for Cross-Mwm routing, where we need at least 2 sources simultaneously.
   LruCache<MwmSet::MwmId, std::unique_ptr<FeatureSource>> m_featureSources{4};
 
+  base::Cancellable const * m_cancellable = nullptr;
+
   MwmSet::MwmHandle const * GetHandleSafe(NumMwmId numMwmId)
   {
     ASSERT(m_numMwmIDs, ());
@@ -34,12 +38,29 @@ class MwmDataSource
     if (it == m_handles.end())
     {
       auto handle = m_dataSource.GetMwmHandleByCountryFile(m_numMwmIDs->GetFile(numMwmId));
+      // A map update cancels the calculation before it registers the new version: a handle taken after
+      // the cancellation can have a version other than the taken handles and the cached route.
+      if (m_cancellable && m_cancellable->IsCancelled())
+        MYTHROW(RoutingException, ("Route calculation is cancelled."));
       if (!handle.IsAlive())
         return nullptr;
 
       it = m_handles.emplace(numMwmId, std::move(handle)).first;
     }
     return &(it->second);
+  }
+
+  /// Takes the handle for |mwmId|'s country, if not taken yet.
+  /// Throws if the handle has another version: the mwm was updated during route calculation.
+  std::pair<NumMwmId, MwmSet::MwmHandle const &> GetIdAndHandle(MwmSet::MwmId const & mwmId)
+  {
+    ASSERT(m_numMwmIDs, ());
+    ASSERT(mwmId.GetInfo(), ());
+    auto const numMwmId = m_numMwmIDs->GetId(mwmId.GetInfo()->GetLocalFile().GetCountryFile());
+    auto const & handle = GetHandle(numMwmId);
+    if (handle.GetId() != mwmId)
+      MYTHROW(RoutingException, ("Mwm", mwmId, "was updated during route calculation."));
+    return {numMwmId, handle};
   }
 
 public:
@@ -49,11 +70,15 @@ public:
     , m_numMwmIDs(std::move(numMwmIDs))
   {}
 
+  /// A cancelled route calculation takes no new handles, see GetHandleSafe. FreeHandles resets |cancellable|.
+  void SetCancellable(base::Cancellable const & cancellable) { m_cancellable = &cancellable; }
+
   void FreeHandles()
   {
     m_featureSources.Clear();
     m_handles.clear();
     m_handles2.clear();
+    m_cancellable = nullptr;
   }
 
   bool IsLoaded(platform::CountryFile const & file) const { return m_dataSource.IsLoaded(file); }
@@ -67,18 +92,10 @@ public:
 
   MwmSet::MwmHandle const & GetHandle(NumMwmId numMwmId)
   {
-    ASSERT(m_numMwmIDs, ());
-    auto it = m_handles.find(numMwmId);
-    if (it == m_handles.end())
-    {
-      auto const file = m_numMwmIDs->GetFile(numMwmId);
-      auto handle = m_dataSource.GetMwmHandleByCountryFile(file);
-      if (!handle.IsAlive())
-        MYTHROW(RoutingException, ("Mwm", file, "cannot be loaded."));
-
-      it = m_handles.emplace(numMwmId, std::move(handle)).first;
-    }
-    return it->second;
+    auto const * handle = GetHandleSafe(numMwmId);
+    if (!handle)
+      MYTHROW(RoutingException, ("Mwm", m_numMwmIDs->GetFile(numMwmId), "cannot be loaded."));
+    return *handle;
   }
 
   MwmValue const & GetMwmValue(NumMwmId numMwmId) { return *GetHandle(numMwmId).GetValue(); }
@@ -94,8 +111,15 @@ public:
   MwmSet::MwmId GetMwmId(NumMwmId numMwmId) const
   {
     ASSERT(m_numMwmIDs, ());
+    // The mwm can be updated during route calculation: keep the version of the taken handle.
+    auto const it = m_handles.find(numMwmId);
+    if (it != m_handles.end())
+      return it->second.GetId();
     return m_dataSource.GetMwmIdByCountryFile(m_numMwmIDs->GetFile(numMwmId));
   }
+
+  /// Takes the handle for |mwmId|'s country, see GetIdAndHandle.
+  NumMwmId GetNumMwmId(MwmSet::MwmId const & mwmId) { return GetIdAndHandle(mwmId).first; }
 
   template <class FnT>
   void ForEachStreet(FnT && fn, m2::RectD const & rect)
@@ -114,7 +138,7 @@ public:
   {
     if (m_numMwmIDs)
     {
-      return GetHandle(m_numMwmIDs->GetId(mwmId.GetInfo()->GetLocalFile().GetCountryFile()));
+      return GetIdAndHandle(mwmId).second;
     }
     else
     {

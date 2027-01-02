@@ -46,7 +46,18 @@ Use [GitHub Actions](../.github/workflows/android-release-metadata.yaml).
 
 Use [GitHub Actions](../.github/workflows/android-release.yaml).
 
-Promote version to "Production" manually in Google Play Console.
+With `google` checked, Android Release submits the phone build for a staged production rollout (10% by default). Complete the rollout in Play Console.
+
+**First Wear OS release**
+
+1. Use an Android Release run with `google` checked and `wear` unchecked. This publishes the phone bundle and saves the watch bundle. Extract `wear-google-release.aab` from the `OrganicMaps-<phone version code>-wear-google-release.aab` artifact.
+2. Add the [Wear OS form factor](https://support.google.com/googleplay/android-developer/answer/13295490) in Play Console. Declare the watch's `specialUse` service under App content → Foreground service permissions. Put Wear OS screenshots in `android/<locale>/graphics/wear-screenshots/` in the screenshots repository and update the shared listing with [Android Release Metadata](../.github/workflows/android-release-metadata.yaml).
+3. Upload the watch bundle to a closed test track, complete testing and opt in to Wear OS under Advanced settings → Form factors.
+4. Once all phone users can update to a version with Wear OS support, promote the tested watch bundle to the Wear OS production track in Play Console. Review the release notes and select **Start rollout**.
+
+For subsequent builds, check both `google` and `wear` to create a Wear OS production draft. If the release with the highest version code on that track has notes, Gradle Play Publisher copies them into the draft. Add or update the notes before rolling out the draft manually.
+
+If only the Wear OS upload fails, upload the watch artifact of the run manually instead of re-running the job: a re-run publishes the phone bundle again, and Google Play rejects its already used version code.
 
 ### Decoding logs and stack traces from Google Play builds
 
@@ -61,6 +72,8 @@ Crashes and ANRs in Google Play Console are decoded automatically because the ma
    ```bash
    $ANDROID_HOME/cmdline-tools/latest/bin/retrace --regex '(?:.*?\bat\s+%c\.%m\s*\(%S\)\p{Z}*(?:~\[.*\])?)|(?:.*? %c\.%m:%l: .*)|(?:\s*(?:(?:Caused by|Suppressed):\s+)?%c(?::.*)?)|(?:(?:(?:%c|.*)?[:"]\s+)?%c(?::.*)?)' mapping.txt app.log
    ```
+
+Wear OS logs need the mapping of the watch app, which is optimized separately from the phone app and updates independently of it. Watch logs have no `App version:` line, so take the version code of the watch build that produced the log and drop its trailing `1` to get the artifact code (e.g. `261228081` → `26122808`). For release builds, extract `BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map` from `wear-google-release.aab` of the `OrganicMaps-<artifact code>-wear-google-release.aab` artifact and use it as `mapping.txt` in step 3. For beta builds, take `OrganicMaps-<artifact code>-wear-google-beta-mapping.txt` of the Android Beta run.
 
 ### Uploading a new version to Huawei AppGallery
 

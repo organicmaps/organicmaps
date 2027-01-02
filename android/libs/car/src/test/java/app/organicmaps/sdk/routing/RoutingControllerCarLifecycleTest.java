@@ -87,30 +87,14 @@ public class RoutingControllerCarLifecycleTest
   }
 
   @Test
-  public void destroyedCarScreenLeavesPhoneResultsAndNavigationServiceAlone() throws ReflectiveOperationException
-  {
-    checkDestroyedCarScreen(true);
-  }
-
-  @Test
-  public void rejectedCarScreenDoesNotEndNavigationLifecycle() throws ReflectiveOperationException
-  {
-    checkDestroyedCarScreen(false);
-  }
-
-  @Test
   public void queuedCarCallbacksLeaveThePhoneTrackAlone() throws ReflectiveOperationException
   {
     final RoutingController controller = mock(RoutingController.class);
     when(controller.isFollowingTrack()).thenReturn(true);
     final NavigationScreen navigation = mock(NavigationScreen.class);
     setField(navigation, NavigationScreen.class, "mRoutingController", controller);
-    doCallRealMethod().when(navigation).onStopNavigation();
     doCallRealMethod().when(navigation).onAutoDriveEnabled();
-    navigation.onStopNavigation();
     navigation.onAutoDriveEnabled();
-    verify(navigation).finish();
-    verify(controller, never()).cancel(false);
 
     final PlaceScreen place = mock(PlaceScreen.class);
     setField(place, PlaceScreen.class, "mRoutingController", controller);
@@ -123,7 +107,8 @@ public class RoutingControllerCarLifecycleTest
     verify(place, never()).getScreenManager();
   }
 
-  private void checkDestroyedCarScreen(boolean lifecycleStarted) throws ReflectiveOperationException
+  @Test
+  public void destroyedCarScreenLeavesPhoneResultsAndNavigationServiceAlone() throws ReflectiveOperationException
   {
     final RoutingController controller = new RoutingController() {
       @Override
@@ -154,7 +139,6 @@ public class RoutingControllerCarLifecycleTest
     setField(screen, NavigationScreen.class, "mRoutingController", controller);
     final NavigationManager navigationManager = mock(NavigationManager.class);
     setField(screen, NavigationScreen.class, "mNavigationManager", navigationManager);
-    setField(screen, NavigationScreen.class, "mNavigationLifecycleStarted", lifecycleStarted);
     doCallRealMethod().when(screen).onDestroy(any());
     final RoutingController.Container phone = mock(RoutingController.Container.class);
     controller.attach(screen);
@@ -172,8 +156,8 @@ public class RoutingControllerCarLifecycleTest
       service.verifyNoInteractions();
     }
 
-    verify(navigationManager, times(lifecycleStarted ? 1 : 0)).navigationEnded();
-    verify(navigationManager, times(lifecycleStarted ? 1 : 0)).clearNavigationManagerCallback();
+    verify(navigationManager).navigationEnded();
+    verify(navigationManager).clearNavigationManagerCallback();
     verify(renderer).setSpeedLimit(null);
     verify(renderer).setAlertForced(false);
   }

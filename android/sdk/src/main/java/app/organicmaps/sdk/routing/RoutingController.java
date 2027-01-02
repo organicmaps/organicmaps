@@ -183,6 +183,8 @@ public class RoutingController
       final boolean built = mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS;
       if (built)
         onBuiltRoute();
+      else if (mLastResultCode == ResultCodes.CANCELLED)
+        onRouteCancelled();
 
       // The core follows a track once a pending Start's approach is ready. Navigation observers must see it even
       // while the host is stopped; the host presents it in restore().
@@ -221,6 +223,24 @@ public class RoutingController
       mContainer.onBuiltRoute();
   }
 
+  @VisibleForTesting
+  void removeElevationActivePoint()
+  {
+    Framework.nativeRouteRemoveElevationActivePoint();
+  }
+
+  // The core has already dropped the route: Start must not see it as built, even while the host is stopped.
+  private void onRouteCancelled()
+  {
+    // A track keeps its entry marker.
+    if (!isFollowingTrack())
+      removeElevationActivePoint();
+    mCachedRoutingInfo = null;
+    mCachedTransitRouteInfo = null;
+    mLastBuildProgress = 0;
+    setBuildState(BuildState.NONE);
+  }
+
   private final RoutingProgressListener mRoutingProgressListener = progress ->
   {
     mLastBuildProgress = (int) progress;
@@ -230,9 +250,9 @@ public class RoutingController
   // Bookmark changes are published from inside Core's edit session; teardown must wait for it to finish.
   private final DataChangedListener mBookmarksListener = () -> UiThread.runLater(this::cancelIfFollowedTrackDeleted);
 
-  // Deleting the source track ends its route: the preview, a pending Start and navigation alike.
-  // Closing a relation place page clears its temporary track; routing owns the selected geometry.
-  private void cancelIfFollowedTrackDeleted()
+  // Closing a relation place page releases its temporary track. Routing owns the captured geometry.
+  @VisibleForTesting
+  void cancelIfFollowedTrackDeleted()
   {
     if (mState == State.NONE)
       return;
@@ -269,7 +289,6 @@ public class RoutingController
 
     if (mLastResultCode == ResultCodes.CANCELLED)
     {
-      setBuildState(BuildState.NONE);
       updatePlan();
       return;
     }
@@ -510,11 +529,18 @@ public class RoutingController
    */
   public void saveRoute()
   {
-    if (isNavigating() || (isPlanning() && isBuilt()))
-      Framework.nativeSaveRoutePoints();
+    // A map change cancels the route (NONE) but keeps its points. The core doesn't save an incomplete itinerary.
+    if (isNavigating() || (isPlanning() && (isBuilt() || mBuildState == BuildState.NONE)))
+      saveRoutePoints();
     else if (isPlanning())
       // A restart must not bring back an earlier route of this planning.
       Framework.nativeDeleteSavedRoutePoints();
+  }
+
+  @VisibleForTesting
+  void saveRoutePoints()
+  {
+    Framework.nativeSaveRoutePoints();
   }
 
   /**
@@ -798,9 +824,9 @@ public class RoutingController
   }
 
   /**
-   * A snapshot of the followed track, or {@code null} when no track is being followed. Later edits of the track don't
-   * change it. Deleting the track ends the route once the bookmark change is applied, so resolving the snapshot
-   * through the bookmark manager still needs an existence check.
+   * A snapshot of the followed track, or {@code null} when no track is being followed.
+   * Deleting a saved track ends its route once the bookmark change is applied.
+   * A relation preview keeps its captured geometry after the place page closes.
    */
   @Nullable
   public FollowedTrackInfo getFollowedTrackInfo()

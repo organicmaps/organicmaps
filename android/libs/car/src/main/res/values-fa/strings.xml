@@ -13,8 +13,6 @@
     <string name="close">بستن</string>
     <string name="download">دانلود</string>
     <string name="download_resources">قبل از استفاده از برنامه، اجازه دهید تا ما نقشه جهانی را بر روی موبایل شما دانلود کنیم. \nمقدار %s از حافظه شما اشغال می‌شود.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">نشانک‌ها</string>
     <!-- Settings button in system menu -->
     <string name="settings">تنظیمات</string>
 
@@ -111,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Organic Maps در Android Auto برای عملکرد بهتر به مجوزهای مکان نیاز دارد</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">اعطای مجوزها</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">آغاز بخش</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">پایان بخش</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">آغاز مسیر</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">پایان مسیر</string>
 </resources>

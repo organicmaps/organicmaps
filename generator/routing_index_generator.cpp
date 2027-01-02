@@ -187,7 +187,7 @@ public:
   RouteWeight GetCrossBorderPenalty(NumMwmId mwmId1, NumMwmId mwmId2) { return RouteWeight(0); }
   /// @}
 
-  ms::LatLon const & GetPoint(Segment const & s, bool forward) { return m_graph.GetPoint(s, forward); }
+  ms::LatLon GetPoint(Segment const & s, bool forward) { return m_graph.GetPoint(s, forward); }
 
   using SegmentEdgeListT = IndexGraph::SegmentEdgeListT;
   using EdgeListT = SegmentEdgeListT;
@@ -445,11 +445,10 @@ void FillWeights(string const & path, string const & mwmFile, string const & cou
         {
           RouteWeight weight;
           Segment parentSegment;
-          if (context.HasParent(jointSegment))
+          if (auto const * parent = context.FindParent(jointSegment))
           {
-            JointSegment const & parent = context.GetParent(jointSegment);
-            parentSegment = wrapper.GetSegmentFromJoint(parent, false /* start */);
-            weight = context.GetDistance(parent);
+            parentSegment = wrapper.GetSegmentFromJoint(*parent, false /* start */);
+            weight = context.GetDistance(*parent);
           }
           else
           {

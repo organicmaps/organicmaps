@@ -98,6 +98,30 @@
   </screenshots>
 
   <releases>
+   <release version="2026.12.23-2" date="2026-12-23">
+     <description>
+       <ul>
+         <li>OpenStreetMap data as of December 22, 2026</li>
+         <li>Regional map files now take up 7.4% less space in total than in the November release</li>
+         <li>On supported desktops, you can now grant or deny location access in the system permission dialog</li>
+         <li>Faster offline search and better address results in the United States and Canada</li>
+         <li>Walking routes now show warnings for difficult trails and paths that are hard to see</li>
+         <li>Fixed route failures and long detours near dead ends and disconnected roads</li>
+         <li>Only the selected track or trail shows direction arrows and start and finish markers</li>
+         <li>Imported tracks keep usable sections even when some timestamps are missing</li>
+         <li>Fixed missing bookmarks, track colors and line widths when importing KML files from Google Earth Pro and other apps</li>
+         <li>Fixed a bug that could make imported bookmark lists disappear after a restart</li>
+         <li>Added bomb shelters, cargo cableways and labels for garage complexes to the map</li>
+         <li>Serbian searches for mountain huts and shelters now work in both Cyrillic and Latin scripts</li>
+         <li>Zooming and returning to your location are smoother</li>
+         <li>Fixed bright triangles along roads on shaded terrain</li>
+         <li>Map downloads switch to another server sooner if one stops responding</li>
+         <li>Fixed crashes when updating or deleting a map while it was being drawn</li>
+         <li>Fixed a crash when updating a map during route calculation</li>
+         <li>Fixed saving place names in the OpenStreetMap editor</li>
+       </ul>
+     </description>
+   </release>
    <release version="2026.11.16-3" date="2026-11-16">
      <description>
        <ul>

@@ -781,9 +781,9 @@
 "avoid_motorways" = "Уникати автострад";
 "unable_to_calc_alert_title" = "Неможливо побудувати маршрут";
 "unable_to_calc_alert_subtitle" = "Не вдалося знайти маршрут. Це може бути пов'язано з вашими параметрами прокладання маршруту або неповними даними OpenStreetMap. Змініть параметри і спробуйте ще раз.";
-"toll_road" = "Платна дорога";
-"unpaved_road" = "Ґрунтова дорога";
-"ferry_crossing" = "Поромна переправа";
+"road_warning_toll" = "Платна дорога";
+"road_warning_unpaved" = "Ґрунтова дорога";
+"road_warning_ferry" = "Поромна переправа";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Сходи";
@@ -919,7 +919,7 @@
 "not_all_shown_bookmarks_carplay" = "Відображаються не всі мітки";
 "switch_to_phone_bookmarks_carplay" = "Перейдіть на телефон, щоб побачити всі мітки";
 "speedcams_alert_title_carplay_1" = "Камери";
-"speedcams_alert_title_carplay_2" = "Інфо о камерах";
+"speedcams_alert_title_carplay_2" = "Попередження про камери";
 "download_map_carplay" = "Завантажте мапи в додатку Organic Maps на своєму пристрої";
 "carplay_roundabout_exit" = "%@ з’їзд";
 
@@ -948,7 +948,7 @@
 "fuel_places" = "Заправки";
 "medicine" = "Медицина";
 "search_in_the_list" = "Пошук у списку";
-"religious_places" = "Святі місця";
+"religious_places" = "Релігійні місця";
 
 /* Button that starts multi-selection in a bookmark list. */
 "select" = "Вибрати";
@@ -958,7 +958,7 @@
 
 /* Action that clears the multi-selection in a bookmark list. */
 "deselect_all" = "Скасувати вибір";
-"transit_not_found" = "Навігація на метро ще недоступна в цьому регіоні";
+"transit_not_found" = "Навігація в метро у цьому регіоні ще недоступна";
 "dialog_pedestrian_route_is_long_header" = "Жодного маршруту метро не знайдено";
 "dialog_pedestrian_route_is_long_message" = "Виберіть початкову чи кінцеву точку маршруту ближче до станції метро";
 
@@ -1109,7 +1109,7 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "Показати зону";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Мапа";
 
 /* Message for the bug report alert. */
@@ -1137,7 +1137,7 @@
 "icloud_synchronization_error_alert_title" = "Збій синхронізації iCloud";
 
 /* iCloud error message: Failed to synchronize due to connection error */
-"icloud_synchronization_error_connection_error" = "Помилка: Не вдалося синхронізувати через помилку з'єднання";
+"icloud_synchronization_error_connection_error" = "Помилка: не вдалося синхронізувати через збій з'єднання";
 
 /* iCloud error message: Failed to synchronize due to iCloud quota exceeded */
 "icloud_synchronization_error_quota_exceeded" = "Помилка: Не вдалося синхронізувати через перевищення квоти iCloud";

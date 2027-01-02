@@ -145,15 +145,11 @@ public class NavMenu implements DefaultLifecycleObserver
 
   private void onTtsClicked()
   {
-    switch (TtsPlayer.getState())
-    {
-    case INITIALIZING: return;
-    case UNAVAILABLE:
-    case NEEDS_LANGUAGE: mNavMenuListener.onTtsVoiceSettingsClicked(); return;
-    case READY_ON:
-    case READY_OFF: TtsPlayer.setEnabled(!TtsPlayer.isEnabled()); return;
-    default: return;
-    }
+    final TtsPlayer.State state = TtsPlayer.getState();
+    if (state.isReady())
+      TtsPlayer.setEnabled(state == TtsPlayer.State.READY_OFF);
+    else if (state != TtsPlayer.State.INITIALIZING)
+      mNavMenuListener.onTtsVoiceSettingsClicked();
   }
 
   private void toggleNavMenu()

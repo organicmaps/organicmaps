@@ -15,6 +15,8 @@
 
 #include "coding/internal/file_data.hpp"
 
+#include "platform/preferred_languages.hpp"
+
 #include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
@@ -80,13 +82,18 @@ static UIColor * UIColorFromCoreColor(dp::Color const & color)
   return [UIColor colorWithRed:color.GetRedF() green:color.GetGreenF() blue:color.GetBlueF() alpha:color.GetAlphaF()];
 }
 
-static MWMArea * MakeAreaSnapshot(kml::AreaData const & area, MWMMarkGroupID groupId)
+static std::string GetMapLanguageNorm()
+{
+  return languages::Normalize(languages::GetCurrentMapLanguage());
+}
+
+static MWMArea * MakeAreaSnapshot(kml::AreaData const & area, MWMMarkGroupID groupId, std::string const & languageNorm)
 {
   auto const color = GetAreaColor(area.m_style);
   return [[MWMArea alloc] initWithAreaId:area.m_id
                                  groupId:groupId
-                                    name:@(GetPreferredBookmarkStr(area.m_name).c_str())
-                                   notes:@(GetPreferredBookmarkStr(area.m_description).c_str())
+                                    name:@(kml::GetPreferredBookmarkStr(area.m_name, languageNorm).c_str())
+                                   notes:@(kml::GetPreferredBookmarkStr(area.m_description, languageNorm).c_str())
                                    color:UIColorFromCoreColor(color)
                                  visible:area.m_visible];
 }
@@ -456,8 +463,9 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
   sortParams.m_sortingType = convertSortingTypeToCore(sortingType);
   sortParams.m_hasMyPosition = location != nil;
   sortParams.m_myPosition = myPosition;
-  sortParams.m_onResults = [weakSelf, sortId, completion](BookmarkManager::SortedBlocksCollection && sortedBlocks,
-                                                          BookmarkManager::SortParams::Status status)
+  sortParams.m_onResults =
+      [weakSelf, sortId, groupId, completion](BookmarkManager::SortedBlocksCollection && sortedBlocks,
+                                              BookmarkManager::SortParams::Status status)
   {
     __strong auto self = weakSelf;
     if (!self || sortId != self.lastSortId)
@@ -468,6 +476,7 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
     case BookmarkManager::SortParams::Status::Completed:
     {
       NSMutableArray * result = [NSMutableArray array];
+      auto const languageNorm = GetMapLanguageNorm();
       for (auto const & sortedBlock : sortedBlocks)
       {
         NSMutableArray * bookmarks = nil;
@@ -484,9 +493,17 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
           for (auto const & trackId : sortedBlock.m_trackIds)
             [tracks addObject:[[MWMTrack alloc] initWithTrackId:trackId trackData:self.bm.GetTrack(trackId)]];
         }
+        NSMutableArray * areas = nil;
+        if (sortedBlock.m_areaIds.size() > 0)
+        {
+          areas = [NSMutableArray array];
+          for (auto const & areaId : sortedBlock.m_areaIds)
+            [areas addObject:MakeAreaSnapshot(*self.bm.GetArea(areaId), groupId, languageNorm)];
+        }
         [result addObject:[[MWMBookmarksSection alloc] initWithTitle:@(sortedBlock.m_blockName.c_str())
                                                            bookmarks:bookmarks
-                                                              tracks:tracks]];
+                                                              tracks:tracks
+                                                               areas:areas]];
       }
       completion([result copy]);
       break;
@@ -729,7 +746,7 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
 {
   auto const & bm = self.bm;
   auto const * area = bm.GetArea(areaId);
-  return area ? MakeAreaSnapshot(*area, bm.GetAreaGroupId(areaId)) : nil;
+  return area ? MakeAreaSnapshot(*area, bm.GetAreaGroupId(areaId), GetMapLanguageNorm()) : nil;
 }
 
 - (BOOL)updateArea:(MWMAreaID)areaId
@@ -775,8 +792,9 @@ static void DeleteTemporaryBookmarksFile(std::string const & filePath)
   auto const & bm = self.bm;
   auto const & areaIds = bm.GetAreaIds(groupId);
   NSMutableArray<MWMArea *> * result = [NSMutableArray arrayWithCapacity:areaIds.size()];
+  auto const languageNorm = GetMapLanguageNorm();
   for (auto areaId : areaIds)
-    [result addObject:MakeAreaSnapshot(*bm.GetArea(areaId), groupId)];
+    [result addObject:MakeAreaSnapshot(*bm.GetArea(areaId), groupId, languageNorm)];
   return [result copy];
 }
 

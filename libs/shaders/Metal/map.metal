@@ -386,7 +386,6 @@ typedef struct
 {
   float4 position [[position]];
   float4 color;
-  //float2 halfLength;
 } LineFragment_T;
 
 vertex LineFragment_T vsLine(const LineVertex_T in [[stage_in]],
@@ -405,8 +404,6 @@ vertex LineFragment_T vsLine(const LineVertex_T in [[stage_in]],
                                                     uniforms.u_modelView, halfWidth);
   }
   
-  //out.halfLength = float2(sign(in.a_normal.z) * halfWidth, abs(in.a_normal.z));
-  
   float4 pos = float4(transformedAxisPos, in.a_position.z, 1.0) * uniforms.u_projection;
   out.position = ApplyPivotTransform(pos, uniforms.u_pivotTransform, 0.0);
   
@@ -418,15 +415,8 @@ vertex LineFragment_T vsLine(const LineVertex_T in [[stage_in]],
 
 fragment float4 fsLine(const LineFragment_T in [[stage_in]])
 {
-  // Disabled too agressive AA-like blurring of edges,
-  // see https://github.com/organicmaps/organicmaps/issues/6583.
-  //constexpr float kAntialiasingPixelsCount = 2.5;
-  
-  //float currentW = abs(in.halfLength.x);
-  //float diff = in.halfLength.y - currentW;
-  
+  // Avoid edge fading because it blurs thick lines (https://github.com/organicmaps/organicmaps/issues/6583).
   float4 color = in.color;
-  //color.a *= mix(0.3, 1.0, saturate(diff / kAntialiasingPixelsCount));
   return color;
 }
 
@@ -446,7 +436,6 @@ typedef struct
   float2 colorTexCoord;
   float2 maskTexCoord;
   float opacity;
-  //float2 halfLength;
 } DashedLineFragment_T;
 
 vertex DashedLineFragment_T vsDashedLine(const DashedLineVertex_T in [[stage_in]],
@@ -466,7 +455,6 @@ vertex DashedLineFragment_T vsDashedLine(const DashedLineVertex_T in [[stage_in]
   float uOffset = min(length(float4(kShapeCoordScalar, 0.0, 0.0, 0.0) * uniforms.u_modelView) * in.a_maskTexCoord.x, 1.0);
   out.maskTexCoord = float2(in.a_maskTexCoord.y + uOffset * in.a_maskTexCoord.z, in.a_maskTexCoord.w);
 
-  //out.halfLength = float2(sign(in.a_normal.z) * halfWidth, abs(in.a_normal.z));
   float4 pos = float4(transformedAxisPos, in.a_position.z, 1.0) * uniforms.u_projection;
 
   out.position = ApplyPivotTransform(pos, uniforms.u_pivotTransform, 0.0);

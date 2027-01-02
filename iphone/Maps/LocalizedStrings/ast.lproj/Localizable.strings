@@ -214,7 +214,7 @@
 "length" = "Llonxitú";
 "share_my_location" = "Compartir el mio allugamientu";
 "prefs_group_network" = "Rede";
-"prefs_group_route" = "Navigation";
+"prefs_group_route" = "Navegación";
 
 /* Setting name which enables or disables zoom buttons on the map screen. */
 "pref_zoom_title" = "“+” and “-” buttons on the map";
@@ -781,9 +781,9 @@
 "avoid_motorways" = "Avoid freeways";
 "unable_to_calc_alert_title" = "Unable to calculate route";
 "unable_to_calc_alert_subtitle" = "Nun pudo alcontrase una ruta. Quiciabes se deba a les opciones d’encaminamientu o a datos faltantes n’OpenStreetMap. Revisa les tos opciones d’encaminamientu y vuelvi intentalo.";
-"toll_road" = "Toll road";
-"unpaved_road" = "Unpaved road";
-"ferry_crossing" = "Ferry crossing";
+"road_warning_toll" = "Toll road";
+"road_warning_unpaved" = "Unpaved road";
+"road_warning_ferry" = "Ferry crossing";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Stairs";
@@ -1109,7 +1109,7 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "Amosar área";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Mapa";
 
 /* Message for the bug report alert. */

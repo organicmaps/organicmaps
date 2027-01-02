@@ -70,8 +70,6 @@
     <string name="add_new_set">Направи нову листу</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Назив листе маркера</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Маркери</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Маркери и путање</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Хотел</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Туристичка атракција</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Забава</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Банкомат</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Полиција</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Рециклажа</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Вода</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">За кампер возила</string>
 
@@ -187,20 +181,18 @@
     <string name="data_version">OpenStreetMap подаци: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Да ли сте сигурни да желите да се одјавите са OpenStreetMap налога?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Путање</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Зоне</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Без имена</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Дужина</string>
     <string name="share_my_location">Подели моју локацију</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">Општа подешавања</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">Информације</string>
     <string name="prefs_group_route">Навигација</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">Мапе и подаци</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">Напредно</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">Дугмад „+” и „-” на мапи</string>
     <string name="pref_zoom_summary">Прикажи на мапи</string>
@@ -670,15 +662,6 @@
     <string name="avoid_motorways">Избегавај аутопутеве</string>
     <string name="unable_to_calc_alert_title">Није могуће израчунати руту</string>
     <string name="unable_to_calc_alert_subtitle">Рута није пронађена. Узрок могу бити опције рутирања или непотпуни OpenStreetMap подаци. Молим Вас да промените ваше опције рутирања и покушате поново.</string>
-    <string name="toll_road">Путеви са путаринама</string>
-    <string name="unpaved_road">Неасфалтирани путеви</string>
-    <string name="ferry_crossing">Линије трајекта</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Степенице</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Капија</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Рампа</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Да</string>
     <!-- A generic "No" button in dialogs -->
@@ -707,12 +690,6 @@
     <string name="by_date">По датуму</string>
     <!-- Android -->
     <string name="by_name">По називу</string>
-    <string name="week_ago_sorttype">Пре недељу дана</string>
-    <string name="month_ago_sorttype">Пре месец дана</string>
-    <string name="moremonth_ago_sorttype">Пре више од месец дана</string>
-    <string name="moreyear_ago_sorttype">Пре више од годину дана</string>
-    <string name="near_me_sorttype">Близу мене</string>
-    <string name="others_sorttype">Остали</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Немогуће је покренути навигацију. Молимо покушајте поново.</string>
     <!-- Failed planning route message in navigation view -->
@@ -727,22 +704,7 @@
     <string name="placepage_replace_stop">Замени Stop</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Храна</string>
-    <string name="tourist_places">Атракције</string>
-    <string name="museums">Музеји</string>
-    <string name="parks">Паркови</string>
-    <string name="swim_places">Пливање</string>
-    <string name="mountains">Планине</string>
-    <string name="animals">Животиње</string>
-    <string name="hotels">Хотели</string>
-    <string name="buildings">Зграде</string>
-    <string name="money">Новац</string>
-    <string name="shops">Продавнице</string>
-    <string name="parkings">Паркинг</string>
-    <string name="fuel_places">Бензинске станице</string>
-    <string name="medicine">Медицина</string>
     <string name="search_in_the_list">Претражи листу</string>
-    <string name="religious_places">Верска места</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Изабери</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -903,6 +865,8 @@
     <string name="hide_area">Сакриј зону</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">Прикажи зону</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Мапа</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

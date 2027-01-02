@@ -458,8 +458,7 @@ private:
 
   void SetScreen(ScreenBase const & target, bool isAnim = false,
                  std::optional<ArrowPose> const & arrowTarget = std::nullopt,
-                 MapAnimation::Type type = MapAnimation::Type::Camera,
-                 std::optional<double> inheritedScaleTime = std::nullopt);
+                 MapAnimation::Type type = MapAnimation::Type::Camera, MapAnimation const * inherited = nullptr);
   void SetScreen(ScreenBase const & target, std::optional<MapAnimation> && animation,
                  std::optional<ArrowPose> const & arrowTarget);
   bool RetargetMove(ScreenBase const & target, std::optional<ArrowPose> const & arrowTarget, MapAnimation::Type type);
@@ -468,9 +467,11 @@ private:
                           int preferredZoomLevel, std::optional<double> autoScale, bool isAnim,
                           std::optional<ArrowPose> const & arrowTarget);
   void SetAutoPerspective(bool isAutoPerspective);
-  // The time left for the scale of a running animation that a request keeping the zoom changes to targetScale,
-  // nullopt when no zoom is running.
-  std::optional<double> GetInheritedScaleTime(double targetScale) const;
+  // The rest of the way of a moving arrow to the position.
+  m2::PointD GetArrowShift(m2::PointD const & position) const;
+  // The running animation whose scale a request keeping the zoom changes to targetScale, nullptr when the scale doesn't
+  // change.
+  MapAnimation const * GetInheritedAnimation(double targetScale) const;
 
   void ProcessTouch(TouchEvent const & touch);
 

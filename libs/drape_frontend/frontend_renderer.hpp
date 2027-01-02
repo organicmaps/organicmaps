@@ -9,7 +9,6 @@
 #include "drape_frontend/map_data_provider.hpp"
 #include "drape_frontend/my_position_controller.hpp"
 #include "drape_frontend/overlays_tracker.hpp"
-#include "drape_frontend/postprocess_renderer.hpp"
 #include "drape_frontend/render_group.hpp"
 #include "drape_frontend/render_state_extension.hpp"
 #include "drape_frontend/requested_tiles.hpp"
@@ -28,6 +27,7 @@
 
 #include "drape/overlay_tree.hpp"
 #include "drape/pointers.hpp"
+#include "drape/viewport.hpp"
 
 #include "platform/location.hpp"
 
@@ -53,6 +53,7 @@ namespace df
 {
 class DebugRectRenderer;
 class DrapeNotifier;
+class PostprocessRenderer;
 class ScenarioManager;
 struct ScenarioViewportRequest;
 class ScreenQuadRenderer;
@@ -100,7 +101,6 @@ public:
            UserPositionChangedHandler && positionChangedHandler, ref_ptr<RequestedTiles> requestedTiles,
            OverlaysShowStatsCallback && overlaysShowStatsCallback, bool allow3dBuildings, bool trafficEnabled,
            bool blockTapEvents, dp::BackgroundMode backgroundMode,
-           std::vector<PostprocessRenderer::Effect> && enabledEffects,
            OnGraphicsContextInitialized const & onGraphicsContextInitialized,
            dp::RenderInjectionHandler && renderInjectionHandler,
            MapDataProvider::TTileBackgroundReadFn && tileBackgroundReadFn,
@@ -117,7 +117,6 @@ public:
       , m_trafficEnabled(trafficEnabled)
       , m_blockTapEvents(blockTapEvents)
       , m_backgroundMode(backgroundMode)
-      , m_enabledEffects(std::move(enabledEffects))
       , m_renderInjectionHandler(std::move(renderInjectionHandler))
       , m_tileBackgroundReadFn(std::move(tileBackgroundReadFn))
       , m_cancelTileBackgroundReadingFn(std::move(cancelTileBackgroundReadingFn))
@@ -134,7 +133,6 @@ public:
     bool m_trafficEnabled;
     bool m_blockTapEvents;
     dp::BackgroundMode m_backgroundMode;
-    std::vector<PostprocessRenderer::Effect> m_enabledEffects;
     dp::RenderInjectionHandler m_renderInjectionHandler;
     MapDataProvider::TTileBackgroundReadFn m_tileBackgroundReadFn;
     MapDataProvider::TCancelTileBackgroundReadingFn m_cancelTileBackgroundReadingFn;
@@ -411,7 +409,6 @@ private:
   bool m_forceUpdateUserMarks;
 
   drape_ptr<PostprocessRenderer> m_postprocessRenderer;
-  std::vector<PostprocessRenderer::Effect> m_enabledOnStartEffects;
 
   bool m_isDebugRectRenderingEnabled = false;
   drape_ptr<DebugRectRenderer> m_debugRectRenderer;

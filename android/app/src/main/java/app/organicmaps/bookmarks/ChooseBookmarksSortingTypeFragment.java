@@ -95,15 +95,21 @@ public class ChooseBookmarksSortingTypeFragment
     if (availableSortingTypes == null)
       throw new AssertionError("Available sorting types can't be null.");
 
+    final int savedType = args.getInt(EXTRA_CURRENT_SORT_TYPE);
+    boolean savedTypeShown = false;
     for (@BookmarkCategory.SortingType int type : availableSortingTypes)
+    {
       UiUtils.show(view.findViewById(getViewId(type)));
-
-    int currentType = args.getInt(EXTRA_CURRENT_SORT_TYPE);
+      savedTypeShown |= type == savedType;
+    }
 
     RadioGroup radioGroup = view.findViewById(R.id.sorting_types);
     radioGroup.clearCheck();
-    radioGroup.check(getViewId(currentType));
+    radioGroup.check(savedTypeShown ? getViewId(savedType) : R.id.sort_by_default);
     radioGroup.setOnCheckedChangeListener(this);
+    // An already checked button reports no change, so resetting a saved sorting that is hidden needs a click.
+    if (savedType >= 0 && !savedTypeShown)
+      view.findViewById(R.id.sort_by_default).setOnClickListener(v -> resetSorting());
   }
 
   @Override

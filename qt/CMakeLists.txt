@@ -111,10 +111,7 @@ endfunction()
 
 # The bundle resources are only read on macOS, the other platforms resolve the data directory at run time.
 if (PLATFORM_MAC)
-  copy_resources(${RUNTIME_RESOURCES})
-  if (NOT WITH_SYSTEM_PROVIDED_3PARTY)
-    copy_resources(icudt78l.dat)
-  endif()
+  copy_resources(${RUNTIME_RESOURCES} ${OMIM_ICU_DATA_FILE})
   file(COPY ${PROJECT_SOURCE_DIR}/res/mac/${BUNDLE_ICON} DESTINATION ${RESOURCES_FOLDER})
 endif()
 

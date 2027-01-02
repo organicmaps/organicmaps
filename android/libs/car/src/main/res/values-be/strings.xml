@@ -13,8 +13,6 @@
     <string name="close">Закрыць</string>
     <string name="download">Спампаваць</string>
     <string name="download_resources">Перш чым пачаць карыстацца праграмай, спампуйце на сваю прыладу аглядную мапу свету. \nДля яе спатрэбіцца %s у сховішчы.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Закладкі</string>
     <!-- Settings button in system menu -->
     <string name="settings">Налады</string>
 
@@ -111,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Для эфектыўнай працы Organic Maps у Android Auto патрабуецца дазвол на вызначэнне месцазнаходжання</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Дазволіць</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Пачатак адрэзка</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Канец адрэзка</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Пачатак трэка</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Канец трэка</string>
 </resources>

@@ -4,13 +4,14 @@
 #include "coding/zip_creator.hpp"
 #include "coding/zip_reader.hpp"
 
-#include "base/logging.hpp"
 #include "base/macros.hpp"
 #include "base/scope_guard.hpp"
 
+#include "std/target_os.hpp"
+
 #include "3party/minizip/minizip.hpp"
 
-#include <exception>
+#include <filesystem>
 #include <string>
 
 namespace zip_reader_test
@@ -38,44 +39,18 @@ UNIT_TEST(ZipReaderSmoke)
     f.Write(zipBytes, ARRAY_SIZE(zipBytes) - 1);
   }
 
-  bool noException = true;
-  try
   {
     ZipFileReader r(ZIPFILE, "test.txt");
     string s;
     r.ReadAsString(s);
     TEST_EQUAL(s, "Test\n", ("Invalid zip file contents"));
   }
-  catch (exception const & e)
-  {
-    noException = false;
-    LOG(LERROR, (e.what()));
-  }
-  TEST(noException, ("Unhandled exception"));
 
   // invalid zip
-  noException = true;
-  try
-  {
-    ZipFileReader r("some_nonexisting_filename", "test.txt");
-  }
-  catch (exception const &)
-  {
-    noException = false;
-  }
-  TEST(!noException, ());
+  TEST_THROW(ZipFileReader r("some_nonexisting_filename", "test.txt"), Reader::OpenException, ());
 
   // invalid file inside zip
-  noException = true;
-  try
-  {
-    ZipFileReader r(ZIPFILE, "test");
-  }
-  catch (exception const &)
-  {
-    noException = false;
-  }
-  TEST(!noException, ());
+  TEST_THROW(ZipFileReader r(ZIPFILE, "test"), ZipFileReader::LocateZipException, ());
 
   FileWriter::DeleteFileX(ZIPFILE);
 }
@@ -92,8 +67,8 @@ UNIT_TEST(ZipReaderExactNameMatch)
   }
 
   TEST_NO_THROW({ ZipFileReader const r(ZIPFILE, "test.txt"); }, ());
-  // A different-case name must not resolve to "test.txt" (throws LocateZipException).
-  TEST_ANY_THROW({ ZipFileReader const r(ZIPFILE, "Test.txt"); }, ());
+  // A different-case name must not resolve to "test.txt".
+  TEST_THROW(ZipFileReader const r(ZIPFILE, "Test.txt"), ZipFileReader::LocateZipException, ());
 
   FileWriter::DeleteFileX(ZIPFILE);
 }
@@ -110,7 +85,7 @@ UNIT_TEST(ZipReaderWildcardNameMatch)
   TEST(CreateZipFromFiles({FILE}, {"test.*"}, ZIPFILE), ());
 
   TEST_NO_THROW({ ZipFileReader const r(ZIPFILE, "test.*"); }, ());
-  TEST_ANY_THROW({ ZipFileReader const r(ZIPFILE, "test.txt"); }, ());
+  TEST_THROW(ZipFileReader const r(ZIPFILE, "test.txt"), ZipFileReader::LocateZipException, ());
 
   FileWriter::DeleteFileX(ZIPFILE);
   FileWriter::DeleteFileX(FILE);
@@ -168,32 +143,17 @@ UNIT_TEST(ZipFilesList)
   }
   TEST(!ZipFileReader::IsZip(ZIPFILE_INVALID), ());
 
-  try
-  {
-    ZipFileReader::FileList files;
-    ZipFileReader::FilesList(ZIPFILE, files);
+  ZipFileReader::FileList files;
+  ZipFileReader::FilesList(ZIPFILE, files);
+  TEST_EQUAL(files.size(), 3, ());
+  TEST_EQUAL(files[0].first, "1.txt", ());
+  TEST_EQUAL(files[0].second, 2, ());
+  TEST_EQUAL(files[1].first, "2.txt", ());
+  TEST_EQUAL(files[1].second, 2, ());
+  TEST_EQUAL(files[2].first, "3.ttt", ());
+  TEST_EQUAL(files[2].second, 2, ());
 
-    TEST_EQUAL(files.size(), 3, ());
-    TEST_EQUAL(files[0].first, "1.txt", ());
-    TEST_EQUAL(files[0].second, 2, ());
-    TEST_EQUAL(files[1].first, "2.txt", ());
-    TEST_EQUAL(files[1].second, 2, ());
-    TEST_EQUAL(files[2].first, "3.ttt", ());
-    TEST_EQUAL(files[2].second, 2, ());
-  }
-  catch (exception const & e)
-  {
-    TEST(false, ("Can't get list of files inside zip", e.what()));
-  }
-
-  try
-  {
-    ZipFileReader::FileList files;
-    ZipFileReader::FilesList(ZIPFILE_INVALID, files);
-    TEST(false, ("This test shouldn't be reached - exception should be thrown"));
-  }
-  catch (exception const &)
-  {}
+  TEST_THROW(ZipFileReader::FilesList(ZIPFILE_INVALID, files), ZipFileReader::OpenZipException, ());
 
   FileWriter::DeleteFileX(ZIPFILE_INVALID);
   FileWriter::DeleteFileX(ZIPFILE);
@@ -286,6 +246,13 @@ UNIT_TEST(ZipExtract)
   }
   TEST_EQUAL(s, "Holalala\x0A", ());
   FileWriter::DeleteFileX(OUTFILE);
+
+#ifdef OMIM_OS_LINUX
+  // This small entry stays buffered until the final flush, when /dev/full reports ENOSPC.
+  std::filesystem::create_symlink("/dev/full", OUTFILE);
+  TEST_THROW(ZipFileReader::UnzipFile(ZIPFILE, files[0].first, OUTFILE), Writer::WriteException, ());
+  TEST(!std::filesystem::exists(OUTFILE), ());
+#endif
 
   FileWriter::DeleteFileX(ZIPFILE);
 }

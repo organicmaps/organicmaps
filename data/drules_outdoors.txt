@@ -2665,6 +2665,28 @@ type amenity-shelter-basic_hut
   z20
     symbol name=alpine_hut-m priority=3900
     caption primary[height=12 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6100
+type amenity-shelter-bomb_shelter
+  z14
+    symbol name=bomb_shelter-m priority=3900 min_distance=10
+    caption primary[height=11 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6100
+  z15
+    symbol name=bomb_shelter-m priority=3900 min_distance=10
+    caption primary[height=11 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6100
+  z16
+    symbol name=bomb_shelter-m priority=3900
+    caption primary[height=12 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6100
+  z17
+    symbol name=bomb_shelter-m priority=3900
+    caption primary[height=12 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6100
+  z18
+    symbol name=bomb_shelter-m priority=3900
+    caption primary[height=12 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6100
+  z19
+    symbol name=bomb_shelter-m priority=3900
+    caption primary[height=12 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6100
+  z20
+    symbol name=bomb_shelter-m priority=3900
+    caption primary[height=12 color=#00444444/#00A6A6A6 dy=1 optional] priority=-6100
 type amenity-shelter-lean_to
   z12
     symbol name=shelter-s priority=3900 min_distance=10

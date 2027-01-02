@@ -781,9 +781,9 @@
 "avoid_motorways" = "Tránh xa lộ";
 "unable_to_calc_alert_title" = "Không thể tạo tuyến đường";
 "unable_to_calc_alert_subtitle" = "Rất tiếc, chúng không thể tạo tuyến đường với những tùy chọn đã chọn. Hãy thay đổi thiết lập và thử lại";
-"toll_road" = "Đường trả phí";
-"unpaved_road" = "Đường đất";
-"ferry_crossing" = "Bến phà";
+"road_warning_toll" = "Đường trả phí";
+"road_warning_unpaved" = "Đường đất";
+"road_warning_ferry" = "Bến phà";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Bậc thang";
@@ -1109,7 +1109,7 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "Hiển thị khu vực";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Bản đồ";
 
 /* Message for the bug report alert. */

@@ -4,4 +4,16 @@
     <!-- SECTION: Uncategorized -->
     <!-- abbreviation for kilometers -->
     <string name="km">km</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Displayed in the Wear OS app when no navigation is active on the phone. -->
+    <string name="wear_no_navigation_message">Abra o Organic Maps no celular para iniciar a navegação.</string>
+    <!-- Wear OS notification during navigation. Also shown on the watch when turn details are unavailable. -->
+    <string name="wear_navigation_active_message">A navegação está em andamento no celular.</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a U-turn. -->
+    <string name="wear_turn_u_turn">Faça o retorno</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a roundabout with an unknown exit number. -->
+    <string name="wear_turn_roundabout">Entre na rotatória</string>
+    <!-- Screen reader label of the maneuver arrow in the Wear OS app: a roundabout, %d is the exit number. -->
+    <string name="wear_turn_roundabout_exit">Rotatória, saída %d</string>
 </resources>

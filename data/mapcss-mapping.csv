@@ -654,7 +654,7 @@ man_made|reservoir_covered;530;
 man_made|water_works;531;
 aerialway|goods;532;
 deprecated:leisure|landscape_reserve:01.2024;533;leisure|nature_reserve
-deprecated|deprecated;534;x
+amenity|shelter|bomb_shelter;[amenity=shelter][shelter_type=bomb_shelter],[military=bunker][bunker_type=bomb_shelter],[building=bunker][bunker_type=bomb_shelter];;name;int_name;534;
 deprecated|deprecated;535;x
 deprecated:boundary|administrative|state:04.2024;[boundary=administrative][border_type=state];x;name;int_name;536;
 deprecated|deprecated;537;x

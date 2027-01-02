@@ -653,9 +653,7 @@ void RoutingManager::RemoveRoute(bool deactivateFollowing)
 
 void RoutingManager::ClearAlternativeRoutes()
 {
-  // Synchronously clear ETA balloons. RemoveRoute uses RunTask(Gui) which only fires after
-  // the current GUI flow returns, leaving stale marks briefly visible; we call the same path
-  // directly since RoutingManager is GUI-thread-only.
+  // Clear the balloons synchronously. RemoveRoute queues a GUI task that would leave stale marks briefly visible.
   m_bmManager->GetEditSession().ClearGroup(UserMark::Type::ROUTE_ALT);
 
   m_drapeEngine.SafeCall(&df::DrapeEngine::RemoveAlternativeSubroutes);
@@ -739,9 +737,7 @@ void RoutingManager::CreateRouteAltMarks(routing::RoutesResult const & result)
     if (!r.IsValid())
       continue;
 
-    // Alts carry a divergence midpoint (set by IndexRouter::CalculateRoute) so the balloon lands
-    // where the alt actually differs from the active route. Active route has no diff — fall back
-    // to the geometric midpoint of the whole route.
+    // Prefer the longest stretch unique to this route so the balloon identifies the right line.
     auto const & diffMid = r.GetDiffMidpoint();
     m2::PointD const pivot = diffMid ? *diffMid : r.GetMidpoint();
     infos.push_back({pivot, platform::Duration(r.GetTotalTimeSec()).GetRoutingString(), i, i == result.m_activeIdx});
@@ -812,8 +808,7 @@ bool RoutingManager::InsertRoute(RoutesResult const & result)
   if (isTransitRoute)
     transitRouteDisplay = makeTransitRouteDisplay();
 
-  // In follow (navigation) mode only the active route is drawn — alternatives and ETA balloons
-  // would clutter the moving map and the ETA is shown in the navigation UI instead.
+  // Hide alternatives and travel time balloons during navigation to keep the moving map clear.
   bool const isFollowing = m_routingSession.IsFollowing();
   if (!isFollowing)
   {
@@ -1067,9 +1062,15 @@ bool RoutingManager::TryTapOnAlternativeRoute(m2::PointD const & mercator, doubl
 
 void RoutingManager::ResetRoutingSession()
 {
-  // Track following is geometric and independent of downloaded map data.
-  if (!IsFollowingTrack())
-    m_routingSession.Reset();
+  // Track following and Ruler are geometric and independent of downloaded map data.
+  if (IsFollowingTrack() || m_currentRouterType == RouterType::Ruler)
+    return;
+
+  // The reset cancels a pending build with its callbacks: clear the preview, even a failed one, and tell the planner.
+  bool const isPreview = IsRoutingActive() && !IsRoutingFollowing();
+  m_routingSession.Reset();
+  if (isPreview)
+    OnRemoveRoute(RouterResultCode::Cancelled);
 }
 
 void RoutingManager::CloseRouting(bool removeRoutePoints)

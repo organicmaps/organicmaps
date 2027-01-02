@@ -238,6 +238,11 @@
 <source>Tracks</source>
 <translation>Traciau</translation>
 </message>
+<message id="areas_title">
+<extracomment>Title for the section of imported polygon areas (zones or regions) in a bookmark list</extracomment>
+<source>Areas</source>
+<translation>Ardaloedd</translation>
+</message>
 <message id="unnamed_area">
 <extracomment>Placeholder for an imported polygon area without a name.</extracomment>
 <source>No name</source>
@@ -534,15 +539,15 @@
 <source>Walking</source>
 <translation>Cerdded</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
 <translation>Ffordd doll</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
 <translation>Ffordd heb ei phalmantu</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>Croesfan fferi</translation>
 </message>

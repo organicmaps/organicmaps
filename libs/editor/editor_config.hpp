@@ -7,8 +7,6 @@
 
 #include <pugixml.hpp>
 
-class Reader;
-
 namespace editor
 {
 struct TypeAggregatedDescription
@@ -32,15 +30,17 @@ struct TypeAggregatedDescription
 class EditorConfig
 {
 public:
-  EditorConfig() = default;
+  explicit EditorConfig(pugi::xml_document && doc);
+
+  static EditorConfig LoadFromLocal();
 
   // TODO(mgsergio): Reduce overhead by matching uint32_t types instead of strings.
   bool GetTypeDescription(std::vector<std::string> classificatorTypes, TypeAggregatedDescription & outDesc) const;
   std::vector<std::string> GetTypesThatCanBeAdded() const;
 
-  void SetConfig(pugi::xml_document const & doc);
-
 private:
+  EditorConfig() = default;
+
   pugi::xml_document m_document;
 };
 }  // namespace editor

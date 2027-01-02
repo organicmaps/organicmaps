@@ -34,6 +34,7 @@ import app.organicmaps.bookmarks.ChooseBookmarkCategoryFragment;
 import app.organicmaps.intent.Factory;
 import app.organicmaps.sdk.ChoosePositionMode;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.api.ApiController;
 import app.organicmaps.sdk.bookmarks.data.Bookmark;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
@@ -547,15 +548,13 @@ public class PlacePageController
 
   private void onTrackNavigateClicked()
   {
-    // mMapObject is set to null when the place page closes
-    // We don't want users to interact with the buttons when the PP is closing
+    // A tap can arrive while the place page is closing.
     if (mMapObject == null)
       return;
-    // The core rejects missing/degenerate tracks and leaves the current session untouched then:
-    // keep the place page open and say why nothing happened.
     final FollowTrackResult result = RoutingController.get().navigateTrack(((Track) mMapObject).getTrackId());
     if (result == FollowTrackResult.Ok)
-      close();
+      // Planning closes the sheet, but recreation can replay the native selection before the animation ends.
+      Framework.nativeDeactivatePopup();
     else
       Utils.showFollowTrackError(requireContext(), result);
   }
@@ -788,7 +787,7 @@ public class PlacePageController
     final Intent intent = activity.getIntent();
     final boolean showBackButton =
         (intent != null
-         && (Factory.isStartedForApiResult(intent) || !TextUtils.isEmpty(Framework.nativeGetParsedBackUrl())));
+         && (Factory.isStartedForApiResult(intent) || !TextUtils.isEmpty(ApiController.nativeGetParsedBackUrl())));
     mMapObject = mapObject;
     if (mapObject != null)
     {

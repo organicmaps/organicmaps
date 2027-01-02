@@ -1,6 +1,6 @@
 Organic Maps är en snabb och detaljerad offlinekarta och GPS-navigeringsapp för resor, vandring, trekking och cykeläventyr. Planera, importera och spela in rutter, och njut av smidig vägledning utan att tömma batteriet eller behöva internet. Utforska platser och navigera säkert under dina utomhusaktiviteter och resor runt om i världen. Appen erbjuder obegränsade kartnedladdningar och uppdateringar varannan vecka. Baserad på OpenStreetMap, skapad av volontärer, integritetsfokuserad, 100 % offline och helt gratis.
 
-<b>OFFLINE:</b> Appen fungerar 100 % offline — inklusive sökning och navigering. Du kan utforska kartan och navigera utan internet, vilket sparar mobildata och roamingavgifter. Och utan bakgrundsdataöverföringar håller batteriet mycket längre.
+<b>OFFLINE:</b> Appen fungerar 100 % offline — inklusive sökning och navigering. Du kan utforska kartan och navigera utan internet, vilket sparar mobildata och roamingavgifter.
 
 <b>SNABB:</b> Zoomning, sökning och ruttberäkningar fungerar märkbart snabbt.
 
@@ -15,6 +15,8 @@ Organic Maps är en snabb och detaljerad offlinekarta och GPS-navigeringsapp fö
 <b>UTFORSKA PLATSER:</b> Sök via adress, namn eller kategori. Upptäck miljontals POI:er och se detaljerad information såsom öppettider, Wikipedia-artiklar, rullstolstillgänglighet och mycket mer.
 
 <b>GPS-NAVIGERING:</b> Njut av röststyrd sväng-för-sväng-navigering. Skapa gång-, vandrings-, cykel- eller körvägar — även mellan städer, länder och med flera stopp. Hitta de bästa rutterna för tunnelbana och pendling. Stöd för Android Auto ingår.
+
+<b>WEAR OS:</b> Följ vägbeskrivningen från telefonen på klockan.
 
 <b>VANDRINGS- & CYKELLEDER FRÅN HELA VÄRLDEN:</b> Aktivera speciella kartlager för att upptäcka populära vandrings- och cykelleder världen över. Se färgmarkerade cykel- och MTB-rutter samt officiella vandringsleder.
 

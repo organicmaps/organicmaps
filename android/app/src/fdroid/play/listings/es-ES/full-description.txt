@@ -1,6 +1,6 @@
 Organic Maps es una aplicación rápida y detallada de mapas offline y navegación GPS para viajes, senderismo, trekking y aventuras en bicicleta. Planifica, importa y registra rutas, y disfruta de una guía fluida sin agotar la batería ni usar conexión a internet. Explora lugares y navega con seguridad durante tus aventuras al aire libre y viajes por el mundo. La aplicación ofrece descargas ilimitadas de mapas y actualizaciones quincenales. Basada en OpenStreetMap, creada por voluntarios, con privacidad primero, 100% offline y 100% gratuita.
 
-<b>OFFLINE:</b> La app funciona 100% offline — incluso la búsqueda y la navegación. Puedes explorar el mapa y navegar sin conexión, ahorrando datos móviles y evitando cargos de roaming. Y sin transferencias de datos en segundo plano, tu batería dura mucho más.
+<b>OFFLINE:</b> La app funciona 100% offline — incluso la búsqueda y la navegación. Puedes explorar el mapa y navegar sin conexión, ahorrando datos móviles y evitando cargos de roaming.
 
 <b>RÁPIDA:</b> El zoom, la búsqueda y los cálculos de rutas funcionan de forma notablemente rápida.
 
@@ -15,6 +15,8 @@ Organic Maps es una aplicación rápida y detallada de mapas offline y navegaci�
 <b>EXPLORAR LUGARES:</b> Busca por dirección, nombre o categoría, descubre millones de POIs y consulta información detallada como horarios de apertura, artículos de Wikipedia, accesibilidad para sillas de ruedas y otros datos útiles.
 
 <b>NAVEGACIÓN GPS:</b> Disfruta de indicaciones giro a giro con guía por voz. Crea rutas para caminar, hacer senderismo, ir en bicicleta o conducir — incluyendo rutas entre ciudades, países y múltiples puntos intermedios. Encuentra las mejores rutas para tus trayectos en metro y tus desplazamientos diarios. Compatible con Android Auto.
+
+<b>WEAR OS:</b> Sigue las indicaciones de tu teléfono en tu reloj.
 
 <b>SENDEROS DE TODO EL MUNDO:</b> Activa capas especiales del mapa para descubrir rutas populares de senderismo y ciclismo en todo el mundo, todas basadas en OpenStreetMap. Cambia entre capas para ver rutas en bicicleta y MTB marcadas por colores, así como senderos oficiales de caminata.
 

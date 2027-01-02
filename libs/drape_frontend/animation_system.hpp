@@ -20,14 +20,15 @@ public:
   bool IsCameraMoving() const { return m_map && !m_map->IsFinished(); }
   bool HasMapAnimation(MapAnimation::Type type) const { return m_map && m_map->GetType() == type; }
   MapAnimation const * GetMapAnimation() const { return m_map ? &*m_map : nullptr; }
-  double GetRemainingScaleTime(AnimationClock::time_point now) const
-  {
-    return m_map ? m_map->GetRemainingScaleTime(now) : 0.0;
-  }
 
   std::optional<ScreenBase> GetScreen(ScreenBase const & currentScreen) const;
   ScreenBase GetTargetScreen(ScreenBase const & currentScreen) const;
   std::optional<ArrowPose> GetArrowPose() const;
+  // The time until the arrow stops, or 0 for an arrow that doesn't move.
+  double GetArrowMoveTime(AnimationClock::time_point now) const
+  {
+    return m_arrow ? m_arrow->GetRemainingMoveTime(now) : 0.0;
+  }
 
   void StartMapAnimation(MapAnimation && animation) { m_map.emplace(std::move(animation)); }
   bool RetargetMove(ScreenBase const & endScreen, AnimationClock::time_point now)

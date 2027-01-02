@@ -144,16 +144,7 @@ void TestThrowingXML(std::string const & xml, ThrowingDispatcher & d)
   SequenceAdapter adapter(source);
   XMLSequenceParser parser(adapter, d);
 
-  bool thrown = false;
-  try
-  {
-    parser.Read();
-  }
-  catch (std::runtime_error const &)
-  {
-    thrown = true;
-  }
-  TEST(thrown, ());
+  TEST_THROW(parser.Read(), std::runtime_error, ());
 }
 
 UNIT_TEST(XmlParser_DispatcherExceptionOnPush)

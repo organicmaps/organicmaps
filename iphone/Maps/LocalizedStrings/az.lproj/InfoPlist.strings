@@ -7,14 +7,14 @@
 "search" = "Axtar";
 
 /* "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. */
-"bookmarks_and_tracks" = "Əlfəcinlər və Qeydlər";
+"bookmarks_and_tracks" = "Əlfəcinlər və treklər";
 
 
 /********** Other translations **********/
 
 
 /* Text in menu + Button in the main Help dialog. Used in home screen quick actions. */
-"report_a_bug" = "Problemi bildirin";
+"report_a_bug" = "Xəta bildir";
 
 
 /********** 3d touch strings **********/
@@ -28,4 +28,4 @@
 
 
 /* Needed to explain why we require access to GPS coordinates when the app is active. */
-"NSLocationWhenInUseUsageDescription" = "Cari yerinizin müəyyən edilməsi marşrutun izlənməsi və son səyahət edilmiş yol seçimlərinin saxlanmasında istifadə olunur.";
+"NSLocationWhenInUseUsageDescription" = "Naviqasiya və son keçdiyiniz yolu trek kimi saxlamaq üçün məkanınızı müəyyən etmək lazımdır.";

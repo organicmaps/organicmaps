@@ -104,13 +104,11 @@ using namespace storage;
 {
   auto & storage = GetFramework().GetStorage();
   CountryId const id = countryId.UTF8String;
-  NodeAttrs attrs;
-  storage.GetNodeAttrs(id, attrs);
-  // Only the Error state reports the size of the failed transfers.
-  if (attrs.m_status != NodeStatus::Error || attrs.m_downloadSize == 0)
+  auto const retry = storage.GetRetryInfo(id);
+  if (retry.m_numberOfMwmFilesToUpdate == 0)
     return YES;
 
-  if (!IsEnoughSpaceForDownload(attrs.m_downloadSize))
+  if (!IsEnoughSpaceForDownload(retry.m_totalSpaceInBytes))
   {
     if (error)
       *error = [NSError errorWithDomain:kStorageErrorDomain code:kStorageNotEnoughSpace userInfo:nil];

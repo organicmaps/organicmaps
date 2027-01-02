@@ -70,8 +70,6 @@
     <string name="add_new_set">Żid lista ġdida</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Isem tal-lista tal-Bookmark</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Werrejja</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Werrejja u Korsiji</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Lukanda</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Siti</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Divertiment</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ATM</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Puliżija</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Riċiklaġġ</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Ilma</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Faċilitajiet tal-RV</string>
 
@@ -187,20 +181,18 @@
     <string name="data_version">Dejta tal-OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Ċert li trid toħroġ mill-akkount tal-OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Korsa</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Żoni</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">L-ebda isem</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Tul</string>
     <string name="share_my_location">Ixxerja l-post tiegħi</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">Settings ġenerali</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">Informazzjoni</string>
     <string name="prefs_group_route">Navigazzjoni</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">Mapep u dejta</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">Avvanzat</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">Il-buttuni + u - fuq il-mappa</string>
     <string name="pref_zoom_summary">Uri fuq il-mappa</string>
@@ -678,9 +670,6 @@
     <string name="avoid_motorways">Evita l-passaġġi ħielsa</string>
     <string name="unable_to_calc_alert_title">Ir-rotta ma\' tistax tiġi kalkulata</string>
     <string name="unable_to_calc_alert_subtitle">Ma setgħetx tinstab rotta. Dan jista’ jkun ikkawżat mill-għażliet tar-rotta tiegħek jew mil-informazzjoni mhux kompluta ta’ OpenStreetMap. Ibdel l-għażliet tar-rotta tiegħek u erġa ’pprova.</string>
-    <string name="toll_road">Triq għall-pedaġġ</string>
-    <string name="unpaved_road">Triq mhux pavimentata</string>
-    <string name="ferry_crossing">Qsim bil-lanċa</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Iva</string>
     <!-- A generic "No" button in dialogs -->
@@ -709,12 +698,6 @@
     <string name="by_date">Skont id-data</string>
     <!-- Android -->
     <string name="by_name">Skont l-isem</string>
-    <string name="week_ago_sorttype">Ġimgħa ilu</string>
-    <string name="month_ago_sorttype">Xahar ilu</string>
-    <string name="moremonth_ago_sorttype">Aktar minn xahar ilu</string>
-    <string name="moreyear_ago_sorttype">Aktar minn sena ilu</string>
-    <string name="near_me_sorttype">Ħdejja</string>
-    <string name="others_sorttype">Oħrajn</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Ma setgħetx tinbeda n-navigazzjoni. Jekk jogħġbok erġa’ pprova.</string>
     <!-- Failed planning route message in navigation view -->
@@ -729,22 +712,7 @@
     <string name="placepage_replace_stop">Biddel Waqaf</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Ikel</string>
-    <string name="tourist_places">Siti</string>
-    <string name="museums">Mużewijiet</string>
-    <string name="parks">Parkijiet</string>
-    <string name="swim_places">Għawm</string>
-    <string name="mountains">Muntanji</string>
-    <string name="animals">Annimali</string>
-    <string name="hotels">Lukandi</string>
-    <string name="buildings">Bini</string>
-    <string name="money">Flus</string>
-    <string name="shops">Ħwienet</string>
-    <string name="parkings">Parkeġġi</string>
-    <string name="fuel_places">Stazzjonijiet tal-Gass</string>
-    <string name="medicine">Mediċina</string>
     <string name="search_in_the_list">Fittex fil-lista</string>
-    <string name="religious_places">Postijiet reliġjużi</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Agħżel</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -897,6 +865,8 @@
     <string name="hide_area">Aħbi ż-żona</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">Uri ż-żona</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Mappa</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

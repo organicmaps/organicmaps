@@ -13,8 +13,6 @@
     <string name="close">Funga</string>
     <string name="download">Pakua</string>
     <string name="download_resources">Kabla ya kuanza kutumia programu, tafadhali pakua ramani ya muhtasari wa dunia kwenye kifaa chako.  Itatumia %s ya hifadhi.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Alamisho</string>
     <!-- Settings button in system menu -->
     <string name="settings">Mipangilio</string>
 
@@ -111,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Organic Maps katika Android Auto zinahitaji ruhusa ya eneo ili kufanya kazi kwa ufanisi</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Toa ruhusa</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Mwanzo wa sehemu</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Mwisho wa sehemu</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Mwanzo wa njia</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Mwisho wa njia</string>
 </resources>

@@ -70,8 +70,6 @@
     <string name="add_new_set">Thêm Bộ Mới</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Đánh dấu Tên Bộ</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Đánh dấu</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Đánh dấu và dấu vết</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Khách sạn</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Điểm tham quan</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Giải trí</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ATM</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Cảnh sát</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Tái chế rác thải</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Nước</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Đối với RV</string>
 
@@ -187,20 +181,18 @@
     <string name="data_version">Dữ liệu OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Bạn có chắc chắn muốn đăng xuất khỏi tài khoản OpenStreetMap của mình không?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Dấu vết</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Khu vực</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Không có tên</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Độ dài</string>
     <string name="share_my_location">Chia sẻ Vị trí của tôi</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">Cài đặt chung</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">Thông tin</string>
     <string name="prefs_group_route">Điều hướng</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">Bản đồ và dữ liệu</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">Nâng cao</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">Nút + và - trên bản đồ</string>
     <string name="pref_zoom_summary">Hiển thị trên màn hình</string>
@@ -663,15 +655,6 @@
     <string name="avoid_motorways">Tránh xa lộ</string>
     <string name="unable_to_calc_alert_title">Không thể tạo tuyến đường</string>
     <string name="unable_to_calc_alert_subtitle">Rất tiếc, chúng không thể tạo tuyến đường với những tùy chọn đã chọn. Hãy thay đổi thiết lập và thử lại</string>
-    <string name="toll_road">Đường trả phí</string>
-    <string name="unpaved_road">Đường đất</string>
-    <string name="ferry_crossing">Bến phà</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Bậc thang</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Cổng</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Thanh Chắn</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Có</string>
     <!-- A generic "No" button in dialogs -->
@@ -700,12 +683,6 @@
     <string name="by_date">Theo ngày</string>
     <!-- Android -->
     <string name="by_name">Theo Tên</string>
-    <string name="week_ago_sorttype">Tuần trước</string>
-    <string name="month_ago_sorttype">Tháng trước</string>
-    <string name="moremonth_ago_sorttype">Hơn một tháng trước</string>
-    <string name="moreyear_ago_sorttype">Hơn một năm trước</string>
-    <string name="near_me_sorttype">Ở gần tôi</string>
-    <string name="others_sorttype">Khác</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Không thể bắt đầu điều hướng. Vui lòng thử lại.</string>
     <!-- Failed planning route message in navigation view -->
@@ -720,22 +697,7 @@
     <string name="placepage_replace_stop">Thay thế điểm dừng</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Đồ ăn</string>
-    <string name="tourist_places">Danh lam thắng cảnh</string>
-    <string name="museums">Bảo tàng</string>
-    <string name="parks">Công viên</string>
-    <string name="swim_places">Bơi lội</string>
-    <string name="mountains">Núi non</string>
-    <string name="animals">Động vật</string>
-    <string name="hotels">Khách sạn</string>
-    <string name="buildings">Tòa nhà</string>
-    <string name="money">Tiền</string>
-    <string name="shops">Cửa hàng</string>
-    <string name="parkings">Bãi đậu xe</string>
-    <string name="fuel_places">Trạm xăng dầu</string>
-    <string name="medicine">Y tế</string>
     <string name="search_in_the_list">Tìm trong danh sách</string>
-    <string name="religious_places">Những nơi tôn nghiêm</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Chọn</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -884,6 +846,8 @@
     <string name="hide_area">Ẩn khu vực</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">Hiển thị khu vực</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Bản đồ</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

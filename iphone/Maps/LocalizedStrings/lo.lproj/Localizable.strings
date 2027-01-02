@@ -781,9 +781,9 @@
 "avoid_motorways" = "ເລ່ຽງທາງດ່ວນ";
 "unable_to_calc_alert_title" = "ບໍ່ສາມາດຄິດໄລ່ເສັ້ນທາງໄດ້";
 "unable_to_calc_alert_subtitle" = "ບໍ່ພົບເສັ້ນທາງ. ນີ້ອາດຈະເກີດຈາກຕົວເລືອກການສ້າງເສັ້ນທາງຂອງທ່ານ ຫຼື ຂໍ້ມູນ OpenStreetMap ບໍ່ສົມບູນ. ກະລຸນາປ່ຽນຕົວເລືອກການສ້າງເສັ້ນທາງຂອງທ່ານ ແລະ ລອງໃໝ່.";
-"toll_road" = "ທາງເສຍຄ່າທຳນຽມ";
-"unpaved_road" = "ທາງບໍ່ປູຢາງ";
-"ferry_crossing" = "ຈຸດຂ້າມເຮືອຟາກ";
+"road_warning_toll" = "ທາງເສຍຄ່າທຳນຽມ";
+"road_warning_unpaved" = "ທາງບໍ່ປູຢາງ";
+"road_warning_ferry" = "ຈຸດຂ້າມເຮືອຟາກ";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "ຂັ້ນໄດ";
@@ -1109,7 +1109,7 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "ສະແດງເຂດ";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "ແຜນທີ່";
 
 /* Message for the bug report alert. */

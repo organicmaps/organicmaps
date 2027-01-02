@@ -70,8 +70,6 @@
     <string name="add_new_set">Ychwanegu rhestr newydd</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Enw\'r rhestr nodau tudalen</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Nodau tudalen</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Nodau tudalen a thraciau</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Gwesty</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Golygfeydd</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Adloniant</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Peiriant arian parod</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Heddlu</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Ailgylchu</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Dŵr</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Carafanio</string>
 
@@ -187,20 +181,18 @@
     <string name="data_version">Data OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Ydych chi\'n siŵr eich bod chi eisiau allgofnodi o\'ch cyfrif OpenStreetMap?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Traciau</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Ardaloedd</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Dim enw</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Hyd</string>
     <string name="share_my_location">Rhannu fy lleoliad</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">Gosodiadau cyffredinol</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">Gwybodaeth</string>
     <string name="prefs_group_route">Llywio</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">Mapiau a data</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">Uwch</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">Botymau “+” a “-” ar y map</string>
     <string name="pref_zoom_summary">Arddangos ar y map</string>
@@ -682,15 +674,6 @@
     <string name="avoid_motorways">Osgoi traffyrdd</string>
     <string name="unable_to_calc_alert_title">Methu cyfrifo llwybr</string>
     <string name="unable_to_calc_alert_subtitle">Ni ellid dod o hyd i lwybr. Gall hyn fod wedi\'i achosi gan eich opsiynau llwybro neu ddata OpenStreetMap anghyflawn. Newidiwch eich opsiynau llwybro a cheisiwch eto.</string>
-    <string name="toll_road">Ffordd doll</string>
-    <string name="unpaved_road">Ffordd heb ei phalmantu</string>
-    <string name="ferry_crossing">Croesfan fferi</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Grisiau</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Giât</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Giât godi</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Ydw</string>
     <!-- A generic "No" button in dialogs -->
@@ -719,12 +702,6 @@
     <string name="by_date">Yn ôl dyddiad</string>
     <!-- Android -->
     <string name="by_name">Yn ôl enw</string>
-    <string name="week_ago_sorttype">Wythnos yn ôl</string>
-    <string name="month_ago_sorttype">Mis yn ôl</string>
-    <string name="moremonth_ago_sorttype">Mwy na mis yn ôl</string>
-    <string name="moreyear_ago_sorttype">Mwy na blwyddyn yn ôl</string>
-    <string name="near_me_sorttype">Gerllaw</string>
-    <string name="others_sorttype">Eraill</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Methu dechrau llywio. Ceisiwch eto.</string>
     <!-- Failed planning route message in navigation view -->
@@ -739,22 +716,7 @@
     <string name="placepage_replace_stop">Disodli pwynt aros</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Bwyd</string>
-    <string name="tourist_places">Golygfeydd</string>
-    <string name="museums">Amgueddfeydd</string>
-    <string name="parks">Parciau</string>
-    <string name="swim_places">Nofio</string>
-    <string name="mountains">Mynyddoedd</string>
-    <string name="animals">Anifeiliaid</string>
-    <string name="hotels">Gwestai</string>
-    <string name="buildings">Adeiladau</string>
-    <string name="money">Arian</string>
-    <string name="shops">Siopau</string>
-    <string name="parkings">Parcio</string>
-    <string name="fuel_places">Gorsafoedd petrol</string>
-    <string name="medicine">Meddygaeth</string>
     <string name="search_in_the_list">Chwilio yn y rhestr</string>
-    <string name="religious_places">Mannau crefyddol</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Dewis</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -923,6 +885,8 @@
     <string name="hide_area">Cuddio ardal</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">Dangos ardal</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Map</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

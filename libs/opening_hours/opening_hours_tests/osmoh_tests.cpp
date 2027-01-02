@@ -1,6 +1,6 @@
 // Compatibility tests for the osmoh AST and OpeningHours facade (MIT,
-// (c) 2015 Mail.Ru Group). The AST backs GetRule() for the editor, routing
-// serdes and transit; evaluation follows the opening-hours-rs semantics.
+// (c) 2015 Mail.Ru Group). The AST backs GetRule() for the editor and routing
+// serialization. Evaluation follows the opening-hours-rs semantics.
 
 #include "testing/testing.hpp"
 
@@ -1376,6 +1376,8 @@ UNIT_TEST(OpeningHours_CommentRules)
     TEST(IsUnknown(oh, "2026-07-04 12:00"), ());  // Saturday
     TEST(IsOpen(oh, "2026-07-06 12:00"), ());     // Monday
     TEST(IsClosed(oh, "2026-07-06 9:00"), ());    // Monday, before opening
+    // Friday after closing, the next known opening is after the unknown weekend.
+    TEST_EQUAL(oh.GetInfo(MakeTimestamp("2026-07-03 18:00")).nextTimeOpen, MakeTimestamp("2026-07-06 10:00"), ());
   }
   {
     // A selector'd comment-only rule is unknown on its days, not open.

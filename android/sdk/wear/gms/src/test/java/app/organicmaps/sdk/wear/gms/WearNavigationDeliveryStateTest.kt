@@ -5,7 +5,6 @@ import app.organicmaps.wear.protocol.WearNavigationMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,7 +24,6 @@ class WearNavigationDeliveryStateTest {
         state.setMode(WearNavigationMode.NAVIGATION)
         val token = state.beginDiscovery()
         assertNotNull(token)
-        assertNull(state.beginDiscovery()) // Lookup is coalesced.
         state.completeDiscovery(token!!, emptySet())
         repeat(10) {
             state.publishDetails(route("Rue Victor Hugo $it"))

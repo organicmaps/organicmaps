@@ -2,6 +2,8 @@
 
 Thank you for your interest in contributing to Organic Maps (OM)!
 
+Use terms from the [Organic Maps glossary](GLOSSARY.md) in code identifiers, comments, issues, pull requests and documentation.
+
 ## How Can I Contribute?
 
 - [Donate](https://organicmaps.app/donate/)

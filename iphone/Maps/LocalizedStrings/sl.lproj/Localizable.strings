@@ -781,9 +781,9 @@
 "avoid_motorways" = "Izogibaj se avtocestam";
 "unable_to_calc_alert_title" = "Poti ni mogoče izračunati";
 "unable_to_calc_alert_subtitle" = "Poti ni bilo mogoče najti. To je lahko posledica vaših možnosti načrtovanja poti ali nepopolnih podatkov OpenStreetMap. Spremenite možnosti načrtovanja poti in poskusite znova.";
-"toll_road" = "Cestninska cesta";
-"unpaved_road" = "Makadamska cesta";
-"ferry_crossing" = "Prečkanje s trajektom";
+"road_warning_toll" = "Cestninska cesta";
+"road_warning_unpaved" = "Makadamska cesta";
+"road_warning_ferry" = "Prečkanje s trajektom";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Stopnice";
@@ -1109,7 +1109,7 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "Prikaži območje";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Zemljevid";
 
 /* Message for the bug report alert. */

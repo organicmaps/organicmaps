@@ -781,9 +781,9 @@
 "avoid_motorways" = "高速道路を避ける";
 "unable_to_calc_alert_title" = "ルートを計算できません";
 "unable_to_calc_alert_subtitle" = "ルートが計算できませんでした。 これは、経路オプションまたは不完全な OpenStreetMap データが原因である可能性があります。 経路オプションを変更して再試行してください。";
-"toll_road" = "有料道路";
-"unpaved_road" = "未舗装道路";
-"ferry_crossing" = "フェリー";
+"road_warning_toll" = "有料道路";
+"road_warning_unpaved" = "未舗装道路";
+"road_warning_ferry" = "フェリー";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "階段";
@@ -1109,7 +1109,7 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "エリアを表示";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "地図";
 
 /* Message for the bug report alert. */

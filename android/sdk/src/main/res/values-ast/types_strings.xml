@@ -76,6 +76,8 @@
     <string name="type.amenity.shelter">Refuxu</string>
     <!-- A weather shelter by the public transport stop. -->
     <string name="type.amenity.shelter.public_transport">Refuxu</string>
+    <!-- A civil defence shelter that protects people during air raids, missile or drone strikes. -->
+    <string name="type.amenity.shelter.bomb_shelter">Refuxu antiaéreu</string>
     <string name="type.amenity.telephone">Teléfonu</string>
     <string name="type.amenity.theatre">Teatru</string>
     <string name="type.amenity.university">Universidá</string>

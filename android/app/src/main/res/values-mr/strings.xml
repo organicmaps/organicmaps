@@ -70,8 +70,6 @@
     <string name="add_new_set">नवीन यादी जोडा</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">खूणपत्र यादीचे नाव</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">खूणपत्रे</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">खूणपत्रे आणि ट्रॅक</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">मुक्कामगृह</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">पर्यटन</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">मनोरंजन</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">ATM</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">पोलीस</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">भंगारवाला</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">पाणी</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">कँपिंग वाहन सोयी</string>
 
@@ -187,20 +181,18 @@
     <string name="data_version">OpenStreetMap डेटा: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">तुमची खात्री आहे की तुम्ही तुमच्या OpenStreetMap खात्यातून लॉग आउट करू इच्छिता?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">ट्रॅक</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">क्षेत्रे</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">नाव नाही</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">लांबी</string>
     <string name="share_my_location">माझे स्थान सामायिक करा</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">सर्वसामान्य सेटिंग</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">माहिती</string>
     <string name="prefs_group_route">मार्गनिर्देशन</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">नकाशे आणि डेटा</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">प्रगत</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">नकाशावर + आणि - बटणे</string>
     <string name="pref_zoom_summary">नकाशावर दाखवा</string>
@@ -666,15 +658,6 @@
     <string name="avoid_motorways">मोटरवे टाळा</string>
     <string name="unable_to_calc_alert_title">मार्गाची गणना करण्यात अक्षम</string>
     <string name="unable_to_calc_alert_subtitle">दुर्दैवाने, आम्ही मार्ग शोधू शकलो नाही. ह्याचे कारण कदाचित तुम्ही निवडलेले पर्याय असावे. कृपया सेटिंग बदला आणि पुन्हा प्रयत्न करा.</string>
-    <string name="toll_road">टोल मार्ग</string>
-    <string name="unpaved_road">कच्चे मार्ग</string>
-    <string name="ferry_crossing">जल मार्ग</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">पायऱ्या</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">दार</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">आडकाठी</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">होय</string>
     <!-- A generic "No" button in dialogs -->
@@ -703,12 +686,6 @@
     <string name="by_date">दिनांकानुसार</string>
     <!-- Android -->
     <string name="by_name">नावाने</string>
-    <string name="week_ago_sorttype">गेल्या आठवड्यात</string>
-    <string name="month_ago_sorttype">गेल्या महिन्यात</string>
-    <string name="moremonth_ago_sorttype">एक महिन्यापूर्वी</string>
-    <string name="moreyear_ago_sorttype">एक वर्षांपूर्वी</string>
-    <string name="near_me_sorttype">माझ्या जवळ</string>
-    <string name="others_sorttype">इतर</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">नॅव्हिगेशन सुरू करता येत नाही. कृपया पुन्हा प्रयत्न करा.</string>
     <!-- Failed planning route message in navigation view -->
@@ -723,22 +700,7 @@
     <string name="placepage_replace_stop">स्टॉप बदला</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">अन्न</string>
-    <string name="tourist_places">पर्यटन स्थळ</string>
-    <string name="museums">संग्रहालय</string>
-    <string name="parks">उद्यान</string>
-    <string name="swim_places">जलतरण</string>
-    <string name="mountains">पर्वत</string>
-    <string name="animals">प्राणी</string>
-    <string name="hotels">मुक्कामगृह</string>
-    <string name="buildings">इमारती</string>
-    <string name="money">पैसे</string>
-    <string name="shops">दुकान</string>
-    <string name="parkings">वाहनतळ</string>
-    <string name="fuel_places">पेट्रोल पंप</string>
-    <string name="medicine">औषध</string>
     <string name="search_in_the_list">यादीत शोधा</string>
-    <string name="religious_places">धार्मिक स्थळ</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">निवडा</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -891,6 +853,8 @@
     <string name="hide_area">क्षेत्र लपवा</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">क्षेत्र दाखवा</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">नकाशा</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

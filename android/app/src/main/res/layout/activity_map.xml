@@ -16,12 +16,18 @@
       android:layout_width="match_parent"
       android:layout_height="match_parent" />
 
-    <include
-      android:id="@+id/onmap_downloader"
-      layout="@layout/onmap_downloader"
-      android:layout_width="wrap_content"
+    <FrameLayout
+      android:id="@+id/onmap_downloader_container"
+      android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_centerInParent="true" />
+      android:layout_centerVertical="true">
+      <include
+        android:id="@+id/onmap_downloader"
+        layout="@layout/onmap_downloader"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center" />
+    </FrameLayout>
 
     <include
       android:id="@+id/position_chooser"

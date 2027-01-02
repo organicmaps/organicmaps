@@ -16,11 +16,9 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
-import androidx.preference.SeekBarPreference;
 import androidx.preference.TwoStatePreference;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
@@ -46,13 +44,10 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
   private ListPreference mTtsPrefLanguages;
   @NonNull
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private SeekBarPreference mTtsVolume;
+  private SliderPreference mTtsVolume;
   @NonNull
   @SuppressWarnings("NotNullFieldNotInitialized")
   private TwoStatePreference mTtsPrefStreetNames;
-  @NonNull
-  @SuppressWarnings("NotNullFieldNotInitialized")
-  private ListPreference mPrefLanguages;
   @NonNull
   @SuppressWarnings("NotNullFieldNotInitialized")
   private Preference mTtsLangInfo;
@@ -60,11 +55,13 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
   @SuppressWarnings("NotNullFieldNotInitialized")
   private Preference mTtsVoiceTest;
 
-  private List<String> mTtsTestStringArray;
-  private int mTestStringIndex;
+  @Nullable
+  private List<String> mTestPhrases;
+  private int mTestPhraseIndex;
 
   @NonNull
   private final Map<String, LanguageData> mLanguages = new HashMap<>();
+  @Nullable
   private LanguageData mCurrentLanguage;
   private String mSelectedLanguage;
 
@@ -78,31 +75,17 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
 
   private final Preference.OnPreferenceChangeListener mEnabledListener = (preference, newValue) ->
   {
-    final boolean set = (Boolean) newValue;
-    if (!set)
+    final boolean enabled = (Boolean) newValue;
+    if (enabled && mCurrentLanguage == null)
     {
-      TtsPlayer.setEnabled(false);
-      mTtsPrefLanguages.setVisible(false);
-      mTtsPrefStreetNames.setVisible(false);
-      mTtsVolume.setVisible(false);
-      updateGoogleTtsInfoSummary(R.string.prefs_languages_information_off);
-      mTtsVoiceTest.setVisible(false);
-      return true;
+      // Let the user install a voice before enabling playback.
+      mTtsPrefLanguages.setVisible(true);
+      return false;
     }
 
-    updateGoogleTtsInfoSummary(R.string.prefs_languages_information);
-    mTtsPrefLanguages.setVisible(true);
-    mTtsPrefStreetNames.setVisible(true);
-    mTtsVolume.setVisible(true);
-    mTtsVoiceTest.setVisible(true);
-
-    if (mCurrentLanguage != null && mCurrentLanguage.downloaded)
-    {
-      setLanguage(mCurrentLanguage);
-      return true;
-    }
-
-    return false;
+    TtsPlayer.setEnabled(enabled);
+    updateVoiceOptions(enabled);
+    return true;
   };
 
   private final Preference.OnPreferenceChangeListener mLangListener = (preference, newValue) ->
@@ -124,14 +107,6 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
     return false;
   };
 
-  private final Preference.OnPreferenceChangeListener mStreetNameListener = (preference, newValue) ->
-  {
-    boolean set = (Boolean) newValue;
-    Config.TTS.setAnnounceStreets(set);
-
-    return true;
-  };
-
   @Override
   protected int getXmlResources()
   {
@@ -147,6 +122,16 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
     mTtsPrefLanguages = getPreference(getString(R.string.pref_tts_language));
     mTtsPrefStreetNames = getPreference(getString(R.string.pref_tts_street_names));
     mTtsLangInfo = getPreference(getString(R.string.pref_tts_info));
+    mTtsPrefEnabled.setOnPreferenceChangeListener(mEnabledListener);
+    mTtsPrefLanguages.setOnPreferenceChangeListener(mLangListener);
+    mTtsPrefStreetNames.setOnPreferenceChangeListener((preference, newValue) -> {
+      Config.TTS.setAnnounceStreets((Boolean) newValue);
+      return true;
+    });
+    mTtsLangInfo.setOnPreferenceClickListener(preference -> {
+      Utils.openUrl(requireContext(), getString(R.string.google_play_tts_link));
+      return false;
+    });
 
     Preference mTtsOpenSystemSettings = getPreference(getString(R.string.pref_tts_open_system_settings));
     mTtsOpenSystemSettings.setOnPreferenceClickListener(pref -> {
@@ -167,27 +152,27 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
 
     mTtsVoiceTest = getPreference(getString(R.string.pref_tts_test_voice));
     mTtsVoiceTest.setOnPreferenceClickListener(pref -> {
-      if (mTtsTestStringArray == null)
-        return false;
-
+      if (mTestPhrases == null)
+      {
+        // Preview text follows the selected voice language, which can differ from the UI language.
+        final Configuration config = new Configuration(getResources().getConfiguration());
+        config.setLocale(mCurrentLanguage.locale);
+        mTestPhrases = Arrays.asList(
+            requireContext().createConfigurationContext(config).getResources().getStringArray(R.array.app_tips));
+        Collections.shuffle(mTestPhrases);
+        mTestPhraseIndex = 0;
+      }
       Utils.showSnackbar(view, getString(R.string.pref_tts_playing_test_voice));
-      TtsPlayer.INSTANCE.playTurnNotifications(new String[] {mTtsTestStringArray.get(mTestStringIndex)});
-      mTestStringIndex++;
-      if (mTestStringIndex >= mTtsTestStringArray.size())
-        mTestStringIndex = 0;
+      TtsPlayer.INSTANCE.speak(mTestPhrases.get(mTestPhraseIndex));
+      mTestPhraseIndex = (mTestPhraseIndex + 1) % mTestPhrases.size();
       return true;
     });
 
-    TtsPlayer.sOnReloadCallback = () ->
-    {
-      Toast.makeText(requireContext(), "TTS engine reloaded", Toast.LENGTH_SHORT).show();
-      updateTts();
-    };
+    TtsPlayer.sOnReloadCallback = this::updateTts;
 
     initVolume();
     initTtsLangInfoLink();
     initSpeedCamerasPrefs();
-    updateTts();
   }
 
   @Override
@@ -214,59 +199,38 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
       setLanguage(lang);
   }
 
-  private void enableListeners(boolean enable)
-  {
-    mTtsPrefEnabled.setOnPreferenceChangeListener(enable ? mEnabledListener : null);
-    mTtsPrefLanguages.setOnPreferenceChangeListener(enable ? mLangListener : null);
-    mTtsPrefStreetNames.setOnPreferenceChangeListener(enable ? mStreetNameListener : null);
-  }
-
   private void setLanguage(@NonNull LanguageData lang)
   {
     TtsPlayer.setEnabled(true);
     TtsPlayer.INSTANCE.setLanguage(lang);
-    mTtsPrefLanguages.setSummary(lang.name);
 
     updateTts();
   }
 
+  private void updateVoiceOptions(boolean enabled)
+  {
+    mTtsPrefLanguages.setVisible(enabled);
+    mTtsPrefStreetNames.setVisible(enabled);
+    mTtsVolume.setVisible(enabled);
+    mTtsVoiceTest.setVisible(enabled);
+    updateGoogleTtsInfoSummary(enabled);
+  }
+
   private void updateTts()
   {
-    enableListeners(false);
-
     final List<LanguageData> languages = TtsPlayer.INSTANCE.refreshLanguages();
+    final TtsPlayer.State state = TtsPlayer.getState();
+    final boolean canSelectVoice = state.isReady() || state == TtsPlayer.State.NEEDS_LANGUAGE;
+    mTtsPrefEnabled.setEnabled(canSelectVoice);
+    mTtsPrefEnabled.setSummary(canSelectVoice ? null : getText(R.string.pref_tts_unavailable));
+
     mLanguages.clear();
-    mCurrentLanguage = null;
-    mTtsTestStringArray = null;
-
-    if (languages.isEmpty())
-    {
-      mTtsPrefEnabled.setChecked(false);
-      mTtsPrefEnabled.setEnabled(false);
-      mTtsPrefEnabled.setSummary(R.string.pref_tts_unavailable);
-      mTtsPrefStreetNames.setVisible(false);
-      mTtsPrefLanguages.setVisible(false);
-      mTtsPrefLanguages.setSummary(null);
-      mTtsVolume.setVisible(false);
-      mTtsVoiceTest.setVisible(false);
-      updateGoogleTtsInfoSummary(R.string.prefs_languages_information_off);
-
-      enableListeners(true);
-      return;
-    }
-
-    mTtsPrefEnabled.setEnabled(true);
-    mTtsPrefEnabled.setSummary(null);
-
-    final boolean enabled = TtsPlayer.isEnabled();
-    updateGoogleTtsInfoSummary(enabled ? R.string.prefs_languages_information
-                                       : R.string.prefs_languages_information_off);
 
     final CharSequence[] entries = new CharSequence[languages.size()];
     final CharSequence[] values = new CharSequence[languages.size()];
     for (int i = 0; i < languages.size(); i++)
     {
-      LanguageData lang = languages.get(i);
+      final LanguageData lang = languages.get(i);
       entries[i] = lang.name;
       values[i] = lang.internalCode;
 
@@ -276,60 +240,36 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
     mTtsPrefLanguages.setEntries(entries);
     mTtsPrefLanguages.setEntryValues(values);
 
-    mCurrentLanguage = TtsPlayer.getSelectedLanguage(languages);
-    final boolean available = (mCurrentLanguage != null && mCurrentLanguage.downloaded);
-    mTtsPrefEnabled.setChecked(available && TtsPlayer.isEnabled());
-    mTtsPrefLanguages.setVisible(available && TtsPlayer.isEnabled());
-    mTtsPrefLanguages.setSummary(available ? mCurrentLanguage.name : null);
-    mTtsPrefLanguages.setValue(available ? mCurrentLanguage.internalCode : null);
-    mTtsPrefStreetNames.setVisible(enabled && available && TtsPlayer.isEnabled());
-    mTtsVolume.setVisible(enabled && available && TtsPlayer.isEnabled());
-    mTtsVoiceTest.setVisible(enabled && available && TtsPlayer.isEnabled());
-
-    if (available)
-    {
-      // Update array of TTS test strings. Strings are taken from resources using selected TTS language.
-      final Configuration config = new Configuration(getResources().getConfiguration());
-      config.setLocale(mCurrentLanguage.locale);
-      mTtsTestStringArray = Arrays.asList(
-          requireContext().createConfigurationContext(config).getResources().getStringArray(R.array.app_tips));
-      Collections.shuffle(mTtsTestStringArray);
-      mTestStringIndex = 0;
-    }
-
-    enableListeners(true);
+    mCurrentLanguage = state.isReady() ? TtsPlayer.getSelectedLanguage(languages) : null;
+    mTestPhrases = null;
+    mTtsPrefLanguages.setSummary(mCurrentLanguage == null ? null : mCurrentLanguage.name);
+    mTtsPrefLanguages.setValue(mCurrentLanguage == null ? null : mCurrentLanguage.internalCode);
+    final boolean enabled = mCurrentLanguage != null && state == TtsPlayer.State.READY_ON;
+    mTtsPrefEnabled.setChecked(enabled);
+    updateVoiceOptions(enabled);
   }
 
   @SuppressWarnings("ConstantConditions")
   private void initVolume()
   {
     mTtsVolume = getPreference(getString(R.string.pref_tts_volume));
-    mTtsVolume.setMin((int) (Config.TTS.Defaults.VOLUME_MIN * 100));
-    mTtsVolume.setMax((int) (Config.TTS.Defaults.VOLUME_MAX * 100));
-    mTtsVolume.setUpdatesContinuously(true);
     mTtsVolume.setOnPreferenceClickListener(preference -> {
-      setTtsVolume(Config.TTS.Defaults.VOLUME);
+      mTtsVolume.setValue(Math.round(Config.TTS.Defaults.VOLUME * 100));
+      TtsPlayer.INSTANCE.setVolume(Config.TTS.Defaults.VOLUME);
       return true;
     });
     mTtsVolume.setOnPreferenceChangeListener((preference, newValue) -> {
-      setTtsVolume(((float) ((int) newValue)) / 100);
+      TtsPlayer.INSTANCE.setVolume((int) newValue / 100f);
       return true;
     });
-    setTtsVolume(TtsPlayer.INSTANCE.getVolume());
+    mTtsVolume.setValue(Math.round(TtsPlayer.INSTANCE.getVolume() * 100));
   }
 
-  private void setTtsVolume(final float volume)
-  {
-    final int volumeInt = (int) (volume * 100);
-    mTtsVolume.setValue(volumeInt);
-    mTtsVolume.setSummary(Integer.toString(volumeInt));
-    TtsPlayer.INSTANCE.setVolume(volume);
-  }
-
-  private void updateGoogleTtsInfoSummary(@StringRes int textResId)
+  private void updateGoogleTtsInfoSummary(boolean enabled)
   {
     final String gpText = "Google Play";
-    final String text = getString(textResId);
+    final String text =
+        getString(enabled ? R.string.prefs_languages_information : R.string.prefs_languages_information_off);
     final int gpTextStart = text.indexOf(gpText);
     final int gpTextEnd = gpTextStart + gpText.length();
     final Spannable link = new SpannableString(text);
@@ -344,10 +284,6 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
       }, gpTextStart, gpTextEnd, 0);
     }
     mTtsLangInfo.setSummary(link);
-    mTtsLangInfo.setOnPreferenceClickListener(preference -> {
-      Utils.openUrl(requireContext(), requireContext().getString(R.string.google_play_tts_link));
-      return false;
-    });
   }
 
   private void initTtsLangInfoLink()

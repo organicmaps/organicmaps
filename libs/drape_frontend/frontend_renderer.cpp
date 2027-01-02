@@ -187,7 +187,6 @@ FrontendRenderer::FrontendRenderer(Params && params)
   , m_forceUpdateScene(false)
   , m_forceUpdateUserMarks(false)
   , m_postprocessRenderer(new PostprocessRenderer())
-  , m_enabledOnStartEffects(params.m_enabledEffects)
 #ifdef SCENARIO_ENABLE
   , m_scenarioManager(new ScenarioManager(this))
 #endif
@@ -861,9 +860,8 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
   {
     ref_ptr<EnableTransitSchemeMessage> msg = message;
     m_transitSchemeEnabled = msg->IsEnabled();
-    // Enabling anti aliasing destroys performance on some Android devices
-    // Jagged lines on subway lines are only visible on low density screens
-    // so we don't enable it here
+    // Enabling antialiasing for subway lines slows down some Android devices.
+    // Jagged edges are only noticeable on low-density screens.
     if (!msg->IsEnabled())
       m_transitSchemeRenderer->ClearContextDependentResources(make_ref(m_overlayTree));
     break;
@@ -973,13 +971,12 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     break;
   }
 
-  case Message::Type::SetPosteffectEnabled:
+  case Message::Type::SetAntialiasingEnabled:
   {
-    ref_ptr<SetPosteffectEnabledMessage> msg = message;
-    // Enabling anti aliasing destroys performance on some Android devices
 #ifndef OMIM_OS_IPHONE_SIMULATOR
+    ref_ptr<SetAntialiasingEnabledMessage> msg = message;
     CHECK(m_context != nullptr, ());
-    m_postprocessRenderer->SetEffectEnabled(m_context, msg->GetEffect(), msg->IsEnabled());
+    m_postprocessRenderer->SetAntialiasingEnabled(m_context, msg->IsEnabled());
 #endif
     break;
   }
@@ -1499,7 +1496,7 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
       clearBits |= dp::ClearBits::StencilBit;
 
     uint32_t storeBits = dp::ClearBits::ColorBit;
-    if (m_postprocessRenderer->IsEffectEnabled(PostprocessRenderer::Effect::Antialiasing))
+    if (m_postprocessRenderer->IsAntialiasingEnabled())
     {
       clearBits |= dp::ClearBits::StencilBit;
       storeBits |= dp::ClearBits::StencilBit;
@@ -2554,12 +2551,9 @@ void FrontendRenderer::OnContextCreate()
   }, [this](ScreenBase const & modelView) { PreRender3dLayer(modelView); });
 
 #ifndef OMIM_OS_IPHONE_SIMULATOR
-  for (auto const & effect : m_enabledOnStartEffects)
-    m_postprocessRenderer->SetEffectEnabled(m_context, effect, true /* enabled */);
-  m_enabledOnStartEffects.clear();
-
-  if (dp::SupportManager::Instance().IsAntialiasingEnabledByDefault() || m_screenshotMode)
-    m_postprocessRenderer->SetEffectEnabled(m_context, PostprocessRenderer::Antialiasing, true);
+  // Leave antialiasing off by default to save power.
+  if (m_screenshotMode)
+    m_postprocessRenderer->SetAntialiasingEnabled(m_context, true);
 #endif
 
   m_buildingsFramebuffer =

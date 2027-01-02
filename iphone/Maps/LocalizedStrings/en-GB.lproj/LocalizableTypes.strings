@@ -170,6 +170,9 @@
 /* A weather shelter by the public transport stop. */
 "type.amenity.shelter.public_transport" = "Shelter";
 
+/* A civil defence shelter that protects people during air raids, missile or drone strikes. */
+"type.amenity.shelter.bomb_shelter" = "Bomb Shelter";
+
 /* Compared to wilderness_hut its smaller and simpler, without a fireplace. */
 "type.amenity.shelter.basic_hut" = "Bivouac Hut";
 

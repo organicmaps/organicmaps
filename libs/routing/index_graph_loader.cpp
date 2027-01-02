@@ -232,11 +232,8 @@ void DeserializeIndexGraph(MwmValue const & mwmValue, VehicleType vehicleType, I
   if (vehicleType != VehicleType::Pedestrian)
   {
     RestrictionLoader restrictionLoader(mwmValue, graph);
-    if (restrictionLoader.HasRestrictions())
-    {
-      graph.SetRestrictions(restrictionLoader.StealRestrictions());
-      graph.SetUTurnRestrictions(restrictionLoader.StealNoUTurnRestrictions());
-    }
+    graph.SetRestrictions(restrictionLoader.StealRestrictions());
+    graph.SetUTurnRestrictions(restrictionLoader.StealNoUTurnRestrictions());
   }
 
   RoadAccess roadAccess;

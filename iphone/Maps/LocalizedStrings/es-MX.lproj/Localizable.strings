@@ -781,9 +781,9 @@
 "avoid_motorways" = "Evite las autopistas";
 "unable_to_calc_alert_title" = "No se puede construir una ruta";
 "unable_to_calc_alert_subtitle" = "No se ha podido encontrar una ruta. Esto puede deberse a sus opciones de ruta o a datos incompletos de OpenStreetMap. Cambia tus opciones de ruta y vuelve a intentarlo.";
-"toll_road" = "Autopista de peaje";
-"unpaved_road" = "Carretera sin asfaltar";
-"ferry_crossing" = "Travesía en transbordador";
+"road_warning_toll" = "Autopista de peaje";
+"road_warning_unpaved" = "Carretera sin asfaltar";
+"road_warning_ferry" = "Travesía en transbordador";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Escaleras";
@@ -1109,7 +1109,7 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "Mostrar área";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Mapa";
 
 /* Message for the bug report alert. */

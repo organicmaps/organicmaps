@@ -13,8 +13,6 @@
     <string name="close">Ġħalaq</string>
     <string name="download">Niżżel</string>
     <string name="download_resources">Qabel ma tibda tuża l-applikazzjoni, niżżel il-mappa ġenerali tad-dinja fuq l-apparat. \nDan ser juża %s ta\' storage.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Werrejja</string>
     <!-- Settings button in system menu -->
     <string name="settings">Settings</string>
 
@@ -111,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Organic Maps ġo’ Android Auto jeħtieġ permessi tal-post biex jaħdem b ‘mod effettiv</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Għati Permess</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Bidu tas-sezzjoni</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Tmiem tas-sezzjoni</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Bidu tat-traċċa</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Tmiem tat-traċċa</string>
 </resources>

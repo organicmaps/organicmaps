@@ -63,9 +63,6 @@ public slots:
   void SliderPressed();
   void SliderReleased();
 
-  void AntialiasingOn();
-  void AntialiasingOff();
-
 public:
   Q_SIGNAL void BeforeEngineCreation();
 

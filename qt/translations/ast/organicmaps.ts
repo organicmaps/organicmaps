@@ -238,6 +238,11 @@
 <source>Tracks</source>
 <translation>Trayeutos</translation>
 </message>
+<message id="areas_title">
+<extracomment>Title for the section of imported polygon areas (zones or regions) in a bookmark list</extracomment>
+<source>Areas</source>
+<translation>Árees</translation>
+</message>
 <message id="unnamed_area">
 <extracomment>Placeholder for an imported polygon area without a name.</extracomment>
 <source>No name</source>
@@ -245,7 +250,7 @@
 </message>
 <message id="prefs_group_route">
 <source>Navigation</source>
-<translation>Navigation</translation>
+<translation>Navegación</translation>
 </message>
 <message id="pref_map_style_title">
 <extracomment>Settings «Map» category: «Night style» title</extracomment>
@@ -534,15 +539,15 @@
 <source>Walking</source>
 <translation>A pie</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
 <translation>Toll road</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
 <translation>Unpaved road</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>Ferry crossing</translation>
 </message>

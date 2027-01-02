@@ -23,6 +23,10 @@ class WearNavigationUiStateTest {
         val newGeneration = state.resume()
         assertFalse(state.isCurrent(oldGeneration))
         assertTrue(state.isCurrent(newGeneration))
+        // The mode read before the pause may be outdated.
+        assertNull(state.mode)
+        assertFalse(state.acceptDetails(details("Unread mode")))
+        state.setMode(WearNavigationMode.NAVIGATION)
         assertTrue(state.acceptDetails(details("New street")))
         assertEquals("New street", state.details?.nextStreet)
     }

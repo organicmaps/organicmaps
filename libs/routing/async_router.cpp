@@ -142,9 +142,6 @@ AsyncRouter::~AsyncRouter()
   {
     lock_guard ul(m_guard);
 
-    // Delete AbsentRegionsFinder _before_ the delegate.
-    m_absentRegionsFinder.reset();
-
     ResetDelegate();
 
     m_threadExit = true;
@@ -323,6 +320,14 @@ void AsyncRouter::CalculateRoute()
     m_guides.clear();
     m_isCalculating = true;
   }
+
+  // The search for absent regions borrows the delegate: join it on every exit before releasing |delegateProxy|.
+  // Does nothing after GetAbsentRegions().
+  SCOPE_GUARD(joinRegionsSearch, [&absentRegionsFinder]
+  {
+    if (absentRegionsFinder)
+      absentRegionsFinder->GetAllRegions();
+  });
 
   auto result = std::make_shared<RoutesResult>(router->GetName(), routeId);
   RouterResultCode code = RouterResultCode::NoError;

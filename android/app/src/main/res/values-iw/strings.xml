@@ -70,8 +70,6 @@
     <string name="add_new_set">הוסף רשימה חדשה</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">שם רשימת הסימניות</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">סימניות</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">סימניות ומסלולים</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">בית מלון</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">נקודות עיניין</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">בידור</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">כספומט</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">משטרה</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">מיחזור</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">מים</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">עבור קרוואנים</string>
 
@@ -187,20 +181,18 @@
     <string name="data_version">נתוני OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">האם אתה בטוח שברצונך להתנתק מחשבון OpenStreetMap שלך?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">מסלולים</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">אזורים</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">ללא שם</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">אורך</string>
     <string name="share_my_location">שיתוף מיקום שלי</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">הגדרות כלליות</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">מידע</string>
     <string name="prefs_group_route">ניווט</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">מפות ונתונים</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">מתקדם</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">כפתורי + ו- על המפה</string>
     <string name="pref_zoom_summary">הצג על המסך</string>
@@ -667,15 +659,6 @@
     <string name="avoid_motorways">הימנע מכבישים מהירים</string>
     <string name="unable_to_calc_alert_title">לא ניתן לחשב מסלול</string>
     <string name="unable_to_calc_alert_subtitle">לא נמצא מסלול. ייתכן כי זה נגרם מאפשרויות המסלול שלך או ממידע לא שלם של OpenStreetMap. נא לשנות אפשרויות מסלול ולנסות שנית.</string>
-    <string name="toll_road">כביש אגרה</string>
-    <string name="unpaved_road">דרך לא סלולה</string>
-    <string name="ferry_crossing">מעבורת</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">מדרגות</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">שער</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">שער מתרומם</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">כן</string>
     <!-- A generic "No" button in dialogs -->
@@ -704,12 +687,6 @@
     <string name="by_date">לפי תאריך</string>
     <!-- Android -->
     <string name="by_name">לפי שם</string>
-    <string name="week_ago_sorttype">לפני שבוע</string>
-    <string name="month_ago_sorttype">לפני חודש</string>
-    <string name="moremonth_ago_sorttype">לפני יותר מחודש</string>
-    <string name="moreyear_ago_sorttype">לפני יותר משנה</string>
-    <string name="near_me_sorttype">קרוב אלי</string>
-    <string name="others_sorttype">אחרים</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">לא ניתן להפעיל את הניווט. אנא נסה שוב.</string>
     <!-- Failed planning route message in navigation view -->
@@ -724,22 +701,7 @@
     <string name="placepage_replace_stop">החלף תחנה</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">אוכל</string>
-    <string name="tourist_places">אטרקציות</string>
-    <string name="museums">מוזיאונים</string>
-    <string name="parks">פארקים</string>
-    <string name="swim_places">שחייה</string>
-    <string name="mountains">הרים</string>
-    <string name="animals">חיות</string>
-    <string name="hotels">בתי מלון</string>
-    <string name="buildings">מבנים</string>
-    <string name="money">כסף</string>
-    <string name="shops">חנויות</string>
-    <string name="parkings">חניות</string>
-    <string name="fuel_places">תחנות דלק</string>
-    <string name="medicine">רפואה</string>
     <string name="search_in_the_list">חפש ברשימה</string>
-    <string name="religious_places">מקומות דת</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">בחר</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -890,6 +852,8 @@
     <string name="hide_area">הסתר אזור</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">הצג אזור</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">מפה</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

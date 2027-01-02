@@ -3,6 +3,8 @@
 
 #include "geometry/mercator.hpp"
 
+#include "base/assert.hpp"
+
 namespace routing
 {
 AbsentRegionsFinder::AbsentRegionsFinder(CountryFileGetterFn countryFileGetter, LocalFileCheckerFn localFileChecker,
@@ -16,24 +18,11 @@ AbsentRegionsFinder::AbsentRegionsFinder(CountryFileGetterFn countryFileGetter, 
   CHECK(m_localFileCheckerFn, ());
 }
 
-AbsentRegionsFinder::~AbsentRegionsFinder()
-{
-  // Make sure the routing thread does not outlive the RouterDelegate it references via
-  // RegionsRouter::m_delegate. Otherwise the detached thread may call IsCancelled() on
-  // an already-destroyed Cancellable::m_mutex and abort.
-  if (m_routerThread)
-    m_routerThread->Cancel();
-}
-
 RouterResultCode AbsentRegionsFinder::GenerateAbsentRegions(Checkpoints const & checkpoints,
                                                             RouterDelegate const & delegate)
 {
+  ASSERT(!m_routerThread, ("The previous search is not joined"));
   m_absentRegions.clear();
-  if (m_routerThread)
-  {
-    m_routerThread->Cancel();
-    m_routerThread.reset();
-  }
 
   std::string currCountry, prevCountry;
   bool differentRegions = false;

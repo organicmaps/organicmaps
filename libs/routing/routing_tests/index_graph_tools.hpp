@@ -190,7 +190,7 @@ public:
 
   // Adds a weighted directed edge to the graph. Multi-edges are not supported.
   // *NOTE* The edges are added lazily, i.e. edge requests are only stored here
-  // and the graph itself is built only after a call to FindPath.
+  // and the graph itself is built only in FindPath and GetIngoingEdges.
   void AddDirectedEdge(Vertex from, Vertex to, double weight);
 
   // Sets access for previously added edge.
@@ -199,13 +199,17 @@ public:
   void SetEdgeAccessConditional(Vertex from, Vertex to, RoadAccess::Type type, std::string const & condition);
   void SetEdgeMaxspeed(Vertex from, Vertex to, routing::Maxspeed const & maxspeed);
 
-  // Sets access type for previously added point.
+  // Sets access of the vertex for all its edges added so far.
   void SetVertexAccess(Vertex v, RoadAccess::Type type);
   /// \param |condition| in osm opening hours format.
   void SetVertexAccessConditional(Vertex v, RoadAccess::Type type, std::string const & condition);
 
   // Finds a path between the start and finish vertices. Returns true iff a path exists.
   bool FindPath(Vertex start, Vertex finish, double & pathWeight, std::vector<Edge> & pathEdges) const;
+
+  // Returns the edges to which the backward search can go from the edge |from| -> |to| at the current time.
+  // A path in a small graph is found by the forward wave only, it doesn't check the access at the start of an edge.
+  std::vector<Edge> GetIngoingEdges(Vertex from, Vertex to) const;
 
   template <typename T>
   void SetCurrentTimeGetter(T && getter)
@@ -280,6 +284,10 @@ AStarAlgorithm<Segment, SegmentEdge, RouteWeight>::Result CalculateRoute(IndexGr
 void TestRouteGeometry(IndexGraphStarter & starter,
                        AStarAlgorithm<Segment, SegmentEdge, RouteWeight>::Result expectedRouteResult,
                        std::vector<m2::PointD> const & expectedRouteGeom);
+
+// For the tests that don't check U-turns.
+void ConvertRestrictionsOnlyToNo(IndexGraph const & graph, RestrictionVec const & restrictionsOnly,
+                                 RestrictionVec & restrictionsNo);
 
 /// \brief Applies |restrictions| to graph in |restrictionTest| and
 /// tests the resulting route.

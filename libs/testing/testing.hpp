@@ -197,26 +197,29 @@ CommandLineOptions const & GetTestingOptions();
   while (0)
 
 // TODO(AlexZ): Add more cool macroses (or switch all unit tests to gtest).
-#define TEST_THROW(X, exception, msg)                                                                                 \
-  do                                                                                                                  \
-  {                                                                                                                   \
-    bool expected_exception = false;                                                                                  \
-    try                                                                                                               \
-    {                                                                                                                 \
-      X;                                                                                                              \
-    }                                                                                                                 \
-    catch (std::exception const &)                                                                                    \
-    {                                                                                                                 \
-      expected_exception = true;                                                                                      \
-    }                                                                                                                 \
-    catch (...)                                                                                                       \
-    {                                                                                                                 \
-      ::base::OnTestFailed(SRC(), ::base::Message("Unexpected exception at TEST(" #X ")", ::base::Message msg));      \
-    }                                                                                                                 \
-    if (!expected_exception)                                                                                          \
-      ::base::OnTestFailed(SRC(), ::base::Message("Expected exception " #exception " was not thrown in TEST(" #X ")", \
-                                                  ::base::Message msg));                                              \
-  }                                                                                                                   \
+// A failed TEST in X keeps its own report and isn't taken for ExceptionT, which can be its base.
+#define TEST_THROW(X, ExceptionT, msg)                                                                               \
+  do                                                                                                                 \
+  {                                                                                                                  \
+    try                                                                                                              \
+    {                                                                                                                \
+      X;                                                                                                             \
+    }                                                                                                                \
+    catch (::TestFailureException const &)                                                                           \
+    {                                                                                                                \
+      throw;                                                                                                         \
+    }                                                                                                                \
+    catch (ExceptionT const &)                                                                                       \
+    {                                                                                                                \
+      break;                                                                                                         \
+    }                                                                                                                \
+    catch (...)                                                                                                      \
+    {                                                                                                                \
+      ::base::OnTestFailed(SRC(), ::base::Message("Unexpected exception at TEST(" #X ")", ::base::Message msg));     \
+    }                                                                                                                \
+    ::base::OnTestFailed(SRC(), ::base::Message("Expected exception " #ExceptionT " was not thrown in TEST(" #X ")", \
+                                                ::base::Message msg));                                               \
+  }                                                                                                                  \
   while (0)
 
 #define TEST_NO_THROW(X, msg)                                                                                        \

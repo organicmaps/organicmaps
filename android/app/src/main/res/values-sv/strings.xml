@@ -70,8 +70,6 @@
     <string name="add_new_set">Lägg till ny samling</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Bokmärkessamlingens namn</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Bokmärken</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Bokmärken och spår</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Hotell</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Sevärdheter</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Underhållning</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">Bankomat</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Polis</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Återvinning</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Vatten</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">För husbil</string>
 
@@ -187,20 +181,18 @@
     <string name="data_version">OpenStreetMap-data: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Är du säker på att du vill logga ut från ditt OpenStreetMap-konto?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Spår</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Områden</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Inget namn</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Längd</string>
     <string name="share_my_location">Dela min plats</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">Allmänna inställningar</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">Information</string>
     <string name="prefs_group_route">Navigering</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">Kartor och data</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">Avancerat</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">Knapparna + och - på kartan</string>
     <string name="pref_zoom_summary">Visa på kartan</string>
@@ -666,15 +658,6 @@
     <string name="avoid_motorways">Undvik motorvägen</string>
     <string name="unable_to_calc_alert_title">Det går inte att hitta rutt</string>
     <string name="unable_to_calc_alert_subtitle">Tyvärr kunde vi inte hitta en rutt. Detta kan bero på dina ruttpreferenser eller ofullständigt kartunderlag i OpenStreetMap. Ändra gärna dina val och försök igen.</string>
-    <string name="toll_road">Betalväg</string>
-    <string name="unpaved_road">Oasfalterad väg</string>
-    <string name="ferry_crossing">Färjetrafik</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Trappa</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Grind</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Bom</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Ja</string>
     <!-- A generic "No" button in dialogs -->
@@ -703,12 +686,6 @@
     <string name="by_date">Efter datum</string>
     <!-- Android -->
     <string name="by_name">Efter namn</string>
-    <string name="week_ago_sorttype">En vecka sedan</string>
-    <string name="month_ago_sorttype">En månad sedan</string>
-    <string name="moremonth_ago_sorttype">Över en månad sedan</string>
-    <string name="moreyear_ago_sorttype">Över ett år sedan</string>
-    <string name="near_me_sorttype">Nära mig</string>
-    <string name="others_sorttype">Andra</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Det går inte att starta navigeringen. Försök igen.</string>
     <!-- Failed planning route message in navigation view -->
@@ -723,22 +700,7 @@
     <string name="placepage_replace_stop">Byt ut stopp</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Mat</string>
-    <string name="tourist_places">Sevärdheter</string>
-    <string name="museums">Museer</string>
-    <string name="parks">Parker</string>
-    <string name="swim_places">Simning</string>
-    <string name="mountains">Berg</string>
-    <string name="animals">Djur</string>
-    <string name="hotels">Hotell</string>
-    <string name="buildings">Byggnader</string>
-    <string name="money">Pengar</string>
-    <string name="shops">Butiker</string>
-    <string name="parkings">Parkeringsplatser</string>
-    <string name="fuel_places">Bensinstationer</string>
-    <string name="medicine">Medicin</string>
     <string name="search_in_the_list">Sök i listan</string>
-    <string name="religious_places">Heliga platser</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Markera</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -899,6 +861,8 @@
     <string name="hide_area">Dölj område</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">Visa område</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Karta</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

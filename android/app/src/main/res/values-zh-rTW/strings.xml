@@ -70,8 +70,6 @@
     <string name="add_new_set">新增新的書籤列表</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">書籤列表名稱</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">書籤</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">書籤和軌跡</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">旅館</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">旅遊景點</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">娛樂</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">自動提款機</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">警察局</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">回收</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">水</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">露營車設施</string>
 
@@ -187,20 +181,18 @@
     <string name="data_version">OpenStreetMap 數據：%s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">您確定要登出您的 OpenStreetMap 帳戶嗎？</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">軌跡</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">區域</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">無名稱</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">長度</string>
     <string name="share_my_location">分享我的位置</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">一般設定</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">資訊</string>
     <string name="prefs_group_route">導航</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">地圖和資料</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">進階</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">地圖上的「+」和「-」按鈕</string>
     <string name="pref_zoom_summary">在螢幕上顯示</string>
@@ -666,15 +658,6 @@
     <string name="avoid_motorways">避開高速公路</string>
     <string name="unable_to_calc_alert_title">無法規劃路線</string>
     <string name="unable_to_calc_alert_subtitle">很遺憾，我們無法使用所選的繞行設定規劃路線。請更改設定，然後重試。</string>
-    <string name="toll_road">收費公路</string>
-    <string name="unpaved_road">未鋪面道路</string>
-    <string name="ferry_crossing">渡輪</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">階梯</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">門</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">遮斷機</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">是</string>
     <!-- A generic "No" button in dialogs -->
@@ -703,12 +686,6 @@
     <string name="by_date">按時間</string>
     <!-- Android -->
     <string name="by_name">按名字</string>
-    <string name="week_ago_sorttype">一週前</string>
-    <string name="month_ago_sorttype">一個月前</string>
-    <string name="moremonth_ago_sorttype">一個多月前</string>
-    <string name="moreyear_ago_sorttype">一年多以前</string>
-    <string name="near_me_sorttype">在我附近</string>
-    <string name="others_sorttype">其他</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">無法啟動導航。請重試。</string>
     <!-- Failed planning route message in navigation view -->
@@ -723,22 +700,7 @@
     <string name="placepage_replace_stop">更换停机坪</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">食物</string>
-    <string name="tourist_places">旅遊景點</string>
-    <string name="museums">博物館</string>
-    <string name="parks">公園</string>
-    <string name="swim_places">游泳</string>
-    <string name="mountains">山峰</string>
-    <string name="animals">動物</string>
-    <string name="hotels">旅館</string>
-    <string name="buildings">建築物</string>
-    <string name="money">貨幣</string>
-    <string name="shops">商店</string>
-    <string name="parkings">停車場</string>
-    <string name="fuel_places">加油站</string>
-    <string name="medicine">醫療</string>
     <string name="search_in_the_list">在列表中搜尋</string>
-    <string name="religious_places">宗教場所</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">選擇</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -899,6 +861,8 @@
     <string name="hide_area">隱藏區域</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">顯示區域</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">地圖</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

@@ -52,7 +52,7 @@ public:
     TRACK_SELECTION,
     DEBUG_MARK,  // Plain "DEBUG" results in a name collision.
     COLORED,
-    ROUTE_ALT,    // ETA balloon attached to a route variant (active or alternative).
+    ROUTE_ALT,    // Travel time balloon for the active route or an alternative.
     TRACK_ROUTE,  // Display-only checkpoints of the followed track.
     USER_MARK_TYPES_COUNT,
     USER_MARK_TYPES_COUNT_MAX = 1000,

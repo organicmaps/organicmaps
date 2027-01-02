@@ -358,7 +358,7 @@ private:
   void DeactivateHotelSearchMark();
 
 public:
-  /// @return true if a transit route selection was recovered (PP re-activated).
+  /// @return true if the transit route selection and its stop's place page were restored.
   bool DeactivateMapSelection();
   void DeactivateMapSelectionCircle(bool restoreViewport);
   /// @param keepInView Scroll the map to the point even when it is out of view, for chart drags. Restores pass false:
@@ -491,14 +491,13 @@ public:
   /// Finishes recording and returns the point count. The backup is retained until save or discard.
   size_t StopTrackRecording();
   void DiscardTrackRecording();
-  /// Returns true when finalization created a bookmark track. Bookmark persistence is asynchronous.
+  /// Returns true when the recording was added to a list as a track. The list is saved asynchronously.
   bool SaveTrackRecordingWithName(std::string const & name);
   bool IsTrackRecordingEnabled() const;
 
+  /// Saves the calculated path as a track and opens its place page on success.
   bool SaveRoute();
-  /// Returns the elevation profile data of the currently recorded track.
-  /// To get the data on the every track recording state update, this function should be called after receiving the
-  /// callback from the `SetTrackRecordingUpdateHandler`.
+  /// Read the live recording's elevation profile after each SetTrackRecordingUpdateHandler callback.
   static ElevationInfo const & GetTrackRecordingElevationInfo();
 
   void SetMapStyle(MapStyle mapStyle);
@@ -548,7 +547,7 @@ public:
   void ShowRouteTransit(uint32_t relID);
   // Returns the ref string of the currently selected transit route, or empty if none.
   std::string GetActiveTransitRouteRef() const;
-  // Is called on PT PP close. Clears drape's transit scheme if ShowRouteTransit above was called before.
+  // Ends the transit route preview while preserving the user's subway layer.
   void HideRouteTransitIfNeeded();
 
   // Cancels all searches, then selects the result via SelectSearchResult.

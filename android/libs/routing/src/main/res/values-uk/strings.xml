@@ -41,7 +41,7 @@
     <string name="ok">Ок</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="transit_not_found">Навігація на метро ще недоступна в цьому регіоні</string>
+    <string name="transit_not_found">Навігація в метро у цьому регіоні ще недоступна</string>
     <string name="dialog_pedestrian_route_is_long_header">Жодного маршруту метро не знайдено</string>
     <string name="dialog_pedestrian_route_is_long_message">Виберіть початкову чи кінцеву точку маршруту ближче до станції метро</string>
 </resources>

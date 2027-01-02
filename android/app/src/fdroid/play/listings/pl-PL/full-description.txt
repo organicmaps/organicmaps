@@ -1,6 +1,6 @@
 Organic Maps to szybka i szczegółowa mapa turystyczna oraz nawigacja GPS offline po polsku – do podróży, wędrówek i przejażdżek rowerowych. Planuj, importuj i zapisuj trasy, ciesz się płynną nawigacją bez rozładowywania baterii i bez potrzeby połączenia z internetem. Aplikacja oferuje nieograniczone pobieranie map i aktualizacje co dwa tygodnie. Bazuje na OpenStreetMap, tworzona jest przez wolontariuszy, z pełnym poszanowaniem prywatności, działa w 100% offline i jest w pełni darmowa.
 
-<b>OFFLINE:</b> Aplikacja działa w pełni offline, w tym wyszukiwanie i nawigacja. Możesz korzystać z map i nawigować bez połączenia z internetem, oszczędzając transfer danych i unikając opłat roamingowych. Brak transferów w tle oznacza też dłuższe działanie baterii.
+<b>OFFLINE:</b> Aplikacja działa w pełni offline, w tym wyszukiwanie i nawigacja. Możesz korzystać z map i nawigować bez połączenia z internetem, oszczędzając transfer danych i unikając opłat roamingowych.
 
 <b>SZYBKO:</b> Powiększanie mapy, wyszukiwanie i obliczanie tras działają wyjątkowo szybko.
 
@@ -15,6 +15,8 @@ Organic Maps to szybka i szczegółowa mapa turystyczna oraz nawigacja GPS offli
 <b>ODKRYWAJ MIEJSCA:</b> Szukaj po adresie, nazwie lub kategorii, odkrywaj miliony ciekawych miejsc i sprawdzaj szczegóły, takie jak godziny otwarcia, artykuły z Wikipedii, dostępność dla wózków inwalidzkich i inne przydatne dane.
 
 <b>NAWIGACJA GPS:</b> Korzystaj z głosowej nawigacji zakręt po zakręcie. Twórz trasy piesze, górskie, rowerowe i samochodowe — także między miastami i krajami, z wieloma punktami pośrednimi. Obsługiwany Android Auto.
+
+<b>WEAR OS:</b> Śledź wskazówki z telefonu na zegarku.
 
 <b>SZLAKI TURYSTYCZNE I ROWEROWE Z CAŁEGO ŚWIATA:</b> Włącz specjalne warstwy mapy, aby odkrywać popularne trasy piesze i rowerowe na całym świecie, wszystkie z OpenStreetMap. Przełączaj warstwy, aby zobaczyć kolorowe trasy rowerowe i MTB oraz oficjalne szlaki turystyczne.
 

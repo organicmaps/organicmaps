@@ -456,7 +456,8 @@ extension SearchOnMapViewController: UITableViewDataSource {
     case .suggestion:
       let cell = tableView.dequeueReusableCell(cell: SearchSuggestionCell.self, indexPath: indexPath)
       cell.configure(with: result, isPartialMatching: true)
-      cell.isLastCell = indexPath.row == searchResults.suggestionsCount - 1
+      let nextRow = indexPath.row + 1
+      cell.isLastCell = nextRow == searchResults.count || searchResults[nextRow].itemType != .suggestion
       return cell
     @unknown default:
       fatalError("Unknown item type")

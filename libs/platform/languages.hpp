@@ -38,6 +38,7 @@ namespace routing::turns::sound
  */
 auto constexpr kLanguageList = std::to_array<std::pair<std::string_view, std::string_view>>({
     {"en", "English"},
+    {"az", "Azərbaycanca"},
     {"id", "Bahasa Indonesia"},
     {"ca", "Català"},
     {"da", "Dansk"},

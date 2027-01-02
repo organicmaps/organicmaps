@@ -1,19 +1,23 @@
 package app.organicmaps;
 
-import android.content.Intent;
+import android.graphics.Color;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.Lifecycle;
-import app.organicmaps.base.BaseMwmFragmentActivity;
 import app.organicmaps.sdk.MapsReadiness;
 import app.organicmaps.sdk.display.DisplayChangedListener;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.display.DisplayType;
 
-public class MapPlaceholderActivity extends BaseMwmFragmentActivity implements DisplayChangedListener
+// BaseMwmFragmentActivity would redirect to a new splash and cancel the pending display choice on restore.
+public class MapPlaceholderActivity extends AppCompatActivity implements DisplayChangedListener
 {
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
@@ -23,23 +27,26 @@ public class MapPlaceholderActivity extends BaseMwmFragmentActivity implements D
   private MapsReadiness mMapsReadiness;
   private boolean mRemoveDisplayListener = true;
   @NonNull
-  private final Runnable mOpenMapWhenReady = this::openMap;
+  private final Runnable mFinishWhenReady = this::finishIfPhoneSelected;
 
   @Override
-  protected boolean requiresMapsReady()
+  protected void onCreate(@Nullable Bundle savedInstanceState)
   {
-    return false;
-  }
+    super.onCreate(savedInstanceState);
+    final MwmApplication app = MwmApplication.from(this);
+    mDisplayManager = app.getDisplayManager();
+    if (!mDisplayManager.isCarConnected())
+    {
+      // A restored placeholder may have no car session after process death.
+      returnToSplash();
+      return;
+    }
 
-  @Override
-  protected void onSafeCreate(@Nullable Bundle savedInstanceState)
-  {
-    super.onSafeCreate(savedInstanceState);
+    EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT));
+    setVolumeControlStream(AudioManager.STREAM_MUSIC);
     setContentView(R.layout.activity_map_placeholder);
 
-    final MwmApplication app = MwmApplication.from(this);
     mMapsReadiness = app.getMapsReadiness();
-    mDisplayManager = app.getDisplayManager();
     mDisplayManager.addListener(DisplayType.Device, this);
 
     findViewById(R.id.btn_continue).setOnClickListener(view -> {
@@ -59,7 +66,7 @@ public class MapPlaceholderActivity extends BaseMwmFragmentActivity implements D
   @Override
   protected void onPause()
   {
-    mMapsReadiness.cancel(mOpenMapWhenReady);
+    mMapsReadiness.cancel(mFinishWhenReady);
     super.onPause();
   }
 
@@ -80,7 +87,7 @@ public class MapPlaceholderActivity extends BaseMwmFragmentActivity implements D
   {
     if (mDisplayManager.isCarDisplayUsed())
     {
-      mMapsReadiness.cancel(mOpenMapWhenReady);
+      mMapsReadiness.cancel(mFinishWhenReady);
       updateHandoffUi();
     }
     onTaskFinishedCallback.run();
@@ -101,24 +108,27 @@ public class MapPlaceholderActivity extends BaseMwmFragmentActivity implements D
   private void waitForMapsIfPhoneSelected()
   {
     if (mDisplayManager.isDeviceDisplayUsed())
-      mMapsReadiness.runWhenReady(mOpenMapWhenReady);
+      mMapsReadiness.runWhenReady(mFinishWhenReady);
   }
 
-  private void openMap()
+  private void finishIfPhoneSelected()
   {
     // Display ownership changes before the handoff callback reaches this activity.
-    if (!mDisplayManager.isDeviceDisplayUsed() || isFinishing())
-      return;
+    if (mDisplayManager.isDeviceDisplayUsed() && !isFinishing())
+      returnToSplash();
+  }
 
+  private void returnToSplash()
+  {
     mRemoveDisplayListener = false;
-    startActivity(new Intent(this, MwmActivity.class).putExtra(MwmActivity.EXTRA_UPDATE_THEME, true));
+    setResult(RESULT_OK);
     finish();
   }
 
   @Override
-  protected void onSafeDestroy()
+  protected void onDestroy()
   {
-    super.onSafeDestroy();
+    super.onDestroy();
     // Removing the listener would return the display to the car; the recreated screen replaces it instead.
     if (mRemoveDisplayListener && !isChangingConfigurations())
       mDisplayManager.removeListener(DisplayType.Device);

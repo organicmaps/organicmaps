@@ -46,6 +46,9 @@ public class SplashActivity extends AppCompatActivity
   private ActivityResultLauncher<Intent> mApiRequest;
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
+  private ActivityResultLauncher<Intent> mDisplayChoice;
+  @SuppressWarnings("NotNullFieldNotInitialized")
+  @NonNull
   private ActivityResultLauncher<String[]> mPermissionRequest;
   @NonNull
   private ActivityResultLauncher<SharingUtils.SharingIntent> mShareLauncher;
@@ -73,13 +76,31 @@ public class SplashActivity extends AppCompatActivity
       finish();
     });
     mShareLauncher = SharingUtils.RegisterLauncher(this);
+    mDisplayChoice = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+      if (result.getResultCode() == RESULT_OK)
+        getIntent().putExtra(MwmActivity.EXTRA_UPDATE_THEME, true);
+      else
+        finish();
+    });
+  }
 
+  private void resumeStartup()
+  {
     final DisplayManager displayManager = MwmApplication.from(this).getDisplayManager();
 
     if (displayManager.isCarDisplayUsed() && MwmApplication.from(this).getOrganicMaps().arePlatformAndCoreInitialized())
     {
-      startActivity(new Intent(this, MapPlaceholderActivity.class));
-      finish();
+      // Keep the original request, its URI grants and its result recipient in this activity.
+      mDisplayChoice.launch(new Intent(this, MapPlaceholderActivity.class));
+    }
+    else if (!Config.isLocationRequested() && !LocationUtils.checkLocationPermission(this))
+    {
+      Logger.d(TAG, "Requesting location permissions");
+      mPermissionRequest.launch(new String[] {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION});
+    }
+    else
+    {
+      UiThread.runLater(mInitCoreDelayedTask, DELAY);
     }
   }
 
@@ -87,16 +108,8 @@ public class SplashActivity extends AppCompatActivity
   protected void onResume()
   {
     super.onResume();
-    if (mCanceled)
-      return;
-    if (!Config.isLocationRequested() && !LocationUtils.checkLocationPermission(this))
-    {
-      Logger.d(TAG, "Requesting location permissions");
-      mPermissionRequest.launch(new String[] {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION});
-      return;
-    }
-
-    UiThread.runLater(mInitCoreDelayedTask, DELAY);
+    if (!mCanceled && !isFinishing())
+      resumeStartup();
   }
 
   @Override
@@ -105,16 +118,6 @@ public class SplashActivity extends AppCompatActivity
     super.onPause();
     UiThread.cancelDelayedTasks(mInitCoreDelayedTask);
     MwmApplication.from(this).getMapsReadiness().cancel(mMapsReadyTask);
-  }
-
-  @Override
-  protected void onDestroy()
-  {
-    super.onDestroy();
-    mPermissionRequest.unregister();
-    mPermissionRequest = null;
-    mApiRequest.unregister();
-    mApiRequest = null;
   }
 
   private void showFatalErrorDialog(@StringRes int titleId, @StringRes int messageId, Exception error)

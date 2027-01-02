@@ -781,9 +781,9 @@
 "avoid_motorways" = "Otobandan kaçın";
 "unable_to_calc_alert_title" = "Rota hesaplanamıyor";
 "unable_to_calc_alert_subtitle" = "Rota bulunamadı. Bunun nedeni, belirlediğiniz seçenekler ya da eksik OpenStreetMap verisi olabilir. Lütfen rota seçeneklerinizi değiştirin ve yeniden deneyin.";
-"toll_road" = "Paralı yol";
-"unpaved_road" = "Asfaltsız yol";
-"ferry_crossing" = "Vapur geçişi";
+"road_warning_toll" = "Paralı yol";
+"road_warning_unpaved" = "Asfaltsız yol";
+"road_warning_ferry" = "Vapur geçişi";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Merdiven";
@@ -1109,7 +1109,7 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "Alanı göster";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Harita";
 
 /* Message for the bug report alert. */

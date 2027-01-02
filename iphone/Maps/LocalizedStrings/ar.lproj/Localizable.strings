@@ -781,9 +781,9 @@
 "avoid_motorways" = "تجنب الطريق السريع";
 "unable_to_calc_alert_title" = "لا يمكن حساب الطريق";
 "unable_to_calc_alert_subtitle" = "نأسف، لم نعثر على الطريق ربما بسبب الخيارات التي قمت بتحديدها. يرجى تغيير الإعدادات والمحاولة مجددًا.";
-"toll_road" = "طريق برسوم مرور";
-"unpaved_road" = "طريق غير معبد";
-"ferry_crossing" = "استخدام عبّارة";
+"road_warning_toll" = "طريق برسوم مرور";
+"road_warning_unpaved" = "طريق غير معبد";
+"road_warning_ferry" = "استخدام عبّارة";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "درج";
@@ -1109,7 +1109,7 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "عرض المنطقة";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "الخريطة";
 
 /* Message for the bug report alert. */

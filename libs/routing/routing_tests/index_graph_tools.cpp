@@ -4,6 +4,7 @@
 
 #include "routing/base/routing_result.hpp"
 #include "routing/geometry.hpp"
+#include "routing/restriction_loader.hpp"
 #include "routing/routing_helpers.hpp"
 #include "routing/transit_world_graph.hpp"
 
@@ -167,6 +168,8 @@ TestIndexGraphTopology::TestIndexGraphTopology(uint32_t numVertices) : m_numVert
 
 void TestIndexGraphTopology::AddDirectedEdge(Vertex from, Vertex to, double weight)
 {
+  CHECK_LESS(from, m_numVertices, ());
+  CHECK_LESS(to, m_numVertices, ());
   AddDirectedEdge(m_edgeRequests, from, to, weight);
 }
 
@@ -223,21 +226,18 @@ void TestIndexGraphTopology::SetVertexAccess(Vertex v, RoadAccess::Type type)
       r.m_fromAccessType = type;
       found = true;
     }
-    else if (r.m_to == v)
+    if (r.m_to == v)
     {
       r.m_toAccessType = type;
       found = true;
     }
-
-    if (found)
-      break;
   }
   CHECK(found, ("Cannot set access for vertex that is not in the graph", v));
 }
 
 void TestIndexGraphTopology::SetVertexAccessConditional(Vertex v, RoadAccess::Type type, string const & condition)
 {
-  osmoh::OpeningHours openingHours(condition);
+  osmoh::OpeningHours const openingHours(condition);
   CHECK(openingHours.IsValid(), (condition));
 
   bool found = false;
@@ -245,17 +245,14 @@ void TestIndexGraphTopology::SetVertexAccessConditional(Vertex v, RoadAccess::Ty
   {
     if (r.m_from == v)
     {
-      r.m_fromAccessConditionalType.Insert(type, std::move(openingHours));
+      r.m_fromAccessConditionalType.Insert(type, osmoh::OpeningHours(openingHours));
       found = true;
     }
-    else if (r.m_to == v)
+    if (r.m_to == v)
     {
-      r.m_toAccessConditionalType.Insert(type, std::move(openingHours));
+      r.m_toAccessConditionalType.Insert(type, osmoh::OpeningHours(openingHours));
       found = true;
     }
-
-    if (found)
-      break;
   }
   CHECK(found, ("Cannot set access for vertex that is not in the graph", v));
 }
@@ -336,6 +333,27 @@ bool TestIndexGraphTopology::FindPath(Vertex start, Vertex finish, double & path
   pathEdges.pop_back();
 
   return true;
+}
+
+vector<TestIndexGraphTopology::Edge> TestIndexGraphTopology::GetIngoingEdges(Vertex from, Vertex to) const
+{
+  auto const it = find_if(m_edgeRequests.begin(), m_edgeRequests.end(),
+                          [&](EdgeRequest const & r) { return r.m_from == from && r.m_to == to; });
+  CHECK(it != m_edgeRequests.end(), (from, to));
+
+  Builder builder(m_numVertices);
+  builder.SetCurrentTimeGetter(m_currentTimeGetter);
+  builder.BuildGraphFromRequests(m_edgeRequests);
+  WorldGraphForAStar graph(builder.PrepareIndexGraph());
+
+  Segment const segment(kTestNumMwmId, it->m_id, 0 /* segmentIdx */, true /* forward */);
+  WorldGraphForAStar::EdgeListT ingoing;
+  graph.GetIngoingEdgesList({segment, RouteWeight(0.0)}, ingoing);
+
+  vector<Edge> edges;
+  for (auto const & e : ingoing)
+    edges.push_back(builder.m_segmentToEdge.at(e.GetTarget()));
+  return edges;
 }
 
 void TestIndexGraphTopology::AddDirectedEdge(vector<EdgeRequest> & edgeRequests, Vertex from, Vertex to,
@@ -552,6 +570,13 @@ void TestRouteGeometry(IndexGraphStarter & starter, AlgorithmForWorldGraph::Resu
       TEST(false, ("Point with number:", i, "doesn't equal to expected."));
     }
   }
+}
+
+void ConvertRestrictionsOnlyToNo(IndexGraph const & graph, RestrictionVec const & restrictionsOnly,
+                                 RestrictionVec & restrictionsNo)
+{
+  vector<RestrictionUTurn> noUTurns;
+  routing::ConvertRestrictionsOnlyToNo(graph, restrictionsOnly, restrictionsNo, noUTurns);
 }
 
 void TestRestrictions(vector<m2::PointD> const & expectedRouteGeom, AlgorithmForWorldGraph::Result expectedRouteResult,

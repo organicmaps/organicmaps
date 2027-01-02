@@ -13,8 +13,6 @@
     <string name="close">Aizvērt</string>
     <string name="download">Lejupielādēt</string>
     <string name="download_resources">Pirms sākt izmantot lietotni lejupielādējiet pasaules pārskata karti.\nTā ierīces krātuvē aizņems %s vietas.</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Grāmatzīmes</string>
     <!-- Settings button in system menu -->
     <string name="settings">Iestatījumi</string>
 
@@ -111,4 +109,14 @@
     <string name="aa_request_permission_activity_text">Organic Maps lietotnei ir nepieciešama atrašanās vietas atļauja sekmīgai Android Auto darbībai</string>
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">Atļaut piekļuvi</string>
+
+    <!-- SECTION: gps strings -->
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Posma sākums</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Posma beigas</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Pēdojuma sākums</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Pēdojuma beigas</string>
 </resources>

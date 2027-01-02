@@ -781,9 +781,9 @@
 "avoid_motorways" = "Izvairīties no automaģistrālēm";
 "unable_to_calc_alert_title" = "Neizdevās aprēķināt maršrutu";
 "unable_to_calc_alert_subtitle" = "Maršrutu neatrada. Iespējams, maršruta iestatījumi ir pārāk ierobežojoši vai trūkst „OpenStreetMap“ datu. Mēģiniet mainīt iestatījumus un atkārtot.";
-"toll_road" = "Maksas ceļš";
-"unpaved_road" = "Neasfaltēts ceļš";
-"ferry_crossing" = "Prāmja pārceltuve";
+"road_warning_toll" = "Maksas ceļš";
+"road_warning_unpaved" = "Neasfaltēts ceļš";
+"road_warning_ferry" = "Prāmja pārceltuve";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_steps" = "Stairs";
@@ -1109,7 +1109,7 @@
 /* Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map */
 "show_area" = "Rādīt zonu";
 
-/* Main screen title "Map" displayed in the navigation back button's menu. */
+/* Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. */
 "map" = "Karte";
 
 /* Message for the bug report alert. */

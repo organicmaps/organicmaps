@@ -473,17 +473,9 @@ UNIT_TEST(Kml_V10MM_TrackThroughV9Binary)
   auto rejects = [&]()
   {
     std::vector<uint8_t> output;
-    bool rejected = false;
-    try
-    {
-      MemWriter sink(output);
-      kml::binary::SerializerKml(imported).Serialize(sink);
-    }
-    catch (kml::binary::SerializerKml::SerializeException const &)
-    {
-      rejected = true;
-    }
-    TEST(rejected, ());
+    MemWriter sink(output);
+    TEST_THROW(kml::binary::SerializerKml(imported).Serialize(sink), kml::binary::SerializerKml::SerializeException,
+               ());
     TEST(output.empty(), ("Unsupported geometry must not produce a partial KMB"));
   };
   rejects();  // Two track lines cannot fit in V9 KMB.

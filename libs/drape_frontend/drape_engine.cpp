@@ -6,7 +6,6 @@
 #include "drape_frontend/visual_params.hpp"
 
 #include "drape/drape_routine.hpp"
-#include "drape/support_manager.hpp"
 
 #include "indexer/map_style_reader.hpp"
 
@@ -75,19 +74,6 @@ DrapeEngine::DrapeEngine(Params && params)
 
   (void)Get(kBookmarksTextPlacement, m_bookmarksTextPlacement);
 
-  std::vector<PostprocessRenderer::Effect> effects;
-
-  //  bool enabledAntialiasing;
-  //  if (!settings::Get(dp::kSupportedAntialiasing, enabledAntialiasing))
-  //    enabledAntialiasing = false;
-
-  // Turn off AA for a while by energy-saving issues.
-  // if (enabledAntialiasing)
-  //{
-  //  LOG(LINFO, ("Antialiasing is enabled"));
-  //  effects.push_back(PostprocessRenderer::Antialiasing);
-  //}
-
   MyPositionController::Params mpParams(mode, base::Timer::LocalTime() - m_startBackgroundTime, params.m_hints,
                                         params.m_isRoutingActive, params.m_isAutozoomEnabled,
                                         std::bind(&DrapeEngine::MyPositionModeChanged, this, _1, _2));
@@ -97,9 +83,9 @@ DrapeEngine::DrapeEngine(Params && params)
       std::move(mpParams), m_viewport, std::bind(&DrapeEngine::ModelViewChanged, this, _1),
       std::bind(&DrapeEngine::TapEvent, this, _1), std::bind(&DrapeEngine::UserPositionChanged, this, _1, _2),
       make_ref(m_requestedTiles), std::move(params.m_overlaysShowStatsCallback), params.m_allow3dBuildings,
-      params.m_trafficEnabled, params.m_blockTapEvents, params.m_backgroundMode, std::move(effects),
-      params.m_onGraphicsContextInitialized, std::move(params.m_renderInjectionHandler),
-      params.m_model.ReadTileBackgroundFn(), params.m_model.CancelTileBackgroundReadingFn());
+      params.m_trafficEnabled, params.m_blockTapEvents, params.m_backgroundMode, params.m_onGraphicsContextInitialized,
+      std::move(params.m_renderInjectionHandler), params.m_model.ReadTileBackgroundFn(),
+      params.m_model.CancelTileBackgroundReadingFn());
 
   BackendRenderer::Params brParams(
       params.m_apiVersion, frParams.m_commutator, frParams.m_oglContextFactory, frParams.m_texMng, params.m_model,
@@ -912,17 +898,10 @@ void DrapeEngine::RemoveAllCustomFeatures()
                                   make_unique_dp<RemoveCustomFeaturesMessage>(), MessagePriority::Normal);
 }
 
-void DrapeEngine::SetPosteffectEnabled(PostprocessRenderer::Effect effect, bool enabled)
+void DrapeEngine::SetAntialiasingEnabled(bool enabled)
 {
-  if (effect == df::PostprocessRenderer::Antialiasing)
-  {
-    LOG(LINFO, ("Antialiasing is", (enabled ? "enabled" : "disabled")));
-    settings::Set(dp::kSupportedAntialiasing, enabled);
-  }
-
   m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread,
-                                  make_unique_dp<SetPosteffectEnabledMessage>(effect, enabled),
-                                  MessagePriority::Normal);
+                                  make_unique_dp<SetAntialiasingEnabledMessage>(enabled), MessagePriority::Normal);
 }
 
 void DrapeEngine::RunFirstLaunchAnimation()

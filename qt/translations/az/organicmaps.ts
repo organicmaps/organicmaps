@@ -14,12 +14,12 @@
 </message>
 <message id="download_maps">
 <source>Download Maps</source>
-<translation>Xəritəni yüklə</translation>
+<translation>Xəritələri yüklə</translation>
 </message>
 <message id="downloading">
 <extracomment>Settings/Downloader - info for country which started downloading</extracomment>
 <source>Downloading…</source>
-<translation>Endirilir…</translation>
+<translation>Yüklənir…</translation>
 </message>
 <message id="kilometres">
 <extracomment>Choose measurement on first launch alert - choose metric system button</extracomment>
@@ -48,11 +48,11 @@
 </message>
 <message id="about_menu_title">
 <source>About Organic Maps</source>
-<translation>Organic Maps Haqqında</translation>
+<translation>Organic Maps haqqında</translation>
 </message>
 <message id="close">
 <source>Close</source>
-<translation>Yaxın</translation>
+<translation>Bağla</translation>
 </message>
 <message id="download">
 <source>Download</source>
@@ -66,7 +66,7 @@
 <message id="bookmarks_and_tracks">
 <extracomment>&quot;Bookmarks and Tracks&quot; dialog title. Also used in iPhone home screen quick actions.</extracomment>
 <source>Bookmarks and Tracks</source>
-<translation>Əlfəcinlər və Qeydlər</translation>
+<translation>Əlfəcinlər və treklər</translation>
 </message>
 <message id="name">
 <extracomment>Add bookmark dialog - bookmark name</extracomment>
@@ -76,7 +76,7 @@
 <message id="settings">
 <extracomment>Settings button in system menu</extracomment>
 <source>Settings</source>
-<translation>Parametrlər</translation>
+<translation>Tənzimləmələr</translation>
 </message>
 <message id="measurement_units">
 <extracomment>Measurement units title in settings activity</extracomment>
@@ -86,12 +86,12 @@
 <message id="category_eat">
 <extracomment>Search category for cafes, bars, restaurants; any changes should be duplicated in categories.txt @category_eat!</extracomment>
 <source>Where to eat</source>
-<translation>Harada yemək</translation>
+<translation>Harada yemək olar?</translation>
 </message>
 <message id="category_food">
 <extracomment>Search category for grocery stores; any changes should be duplicated in categories.txt @category_food!</extracomment>
 <source>Groceries</source>
-<translation>Ərzaq mağazası</translation>
+<translation>Ərzaq məhsulları</translation>
 </message>
 <message id="category_transport">
 <extracomment>Search category for public transport; any changes should be duplicated in categories.txt @category_transport!</extracomment>
@@ -101,7 +101,7 @@
 <message id="category_fuel">
 <extracomment>Search category for fuel stations; any changes should be duplicated in categories.txt @category_fuel!</extracomment>
 <source>Gas</source>
-<translation>Yanacaq doldurma məntəqəsi</translation>
+<translation>Yanacaq</translation>
 </message>
 <message id="category_parking">
 <extracomment>Search category for parking lots; any changes should be duplicated in categories.txt @category_parking!</extracomment>
@@ -166,7 +166,7 @@
 <message id="category_toilet">
 <extracomment>Search category for toilets; any changes should be duplicated in categories.txt @category_toilet!</extracomment>
 <source>Toilet</source>
-<translation>Ayaqyolu</translation>
+<translation>Tualet</translation>
 </message>
 <message id="category_post">
 <extracomment>Search category for post offices; any changes should be duplicated in categories.txt @category_post!</extracomment>
@@ -191,12 +191,12 @@
 <message id="category_rv">
 <extracomment>Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv!</extracomment>
 <source>RV Facilities</source>
-<translation>Karvan qurğuları</translation>
+<translation>Avtokarvan xidmətləri</translation>
 </message>
 <message id="share">
 <extracomment>Share button text which opens menu with more buttons, like Message, EMail, Facebook etc.</extracomment>
 <source>Share</source>
-<translation>Paylaşın</translation>
+<translation>Paylaş</translation>
 </message>
 <message id="share_my_position">
 <extracomment>Text shown before a shared &quot;my position&quot; link, and the email subject when sharing the current location.</extracomment>
@@ -206,12 +206,12 @@
 <message id="share_place_subject">
 <extracomment>Email subject when sharing a place. %1$@ is the place name or address.</extracomment>
 <source>%1 on Organic Maps</source>
-<translation>%1 Organic Maps-də</translation>
+<translation>Organic Maps-də %1</translation>
 </message>
 <message id="share_place_subject_default">
 <extracomment>Email subject when sharing a place that has no name or address.</extracomment>
 <source>A place on Organic Maps</source>
-<translation>Organic Maps-də məkan</translation>
+<translation>Organic Maps-də bir yer</translation>
 </message>
 <message id="share_open_in_om_or_browser">
 <extracomment>Shared email link text; opens the shared place in Organic Maps or in a web browser.</extracomment>
@@ -221,12 +221,12 @@
 <message id="share_get_om">
 <extracomment>Shared email link text; leads to the Organic Maps download page.</extracomment>
 <source>Get Organic Maps</source>
-<translation>Organic Maps əldə edin</translation>
+<translation>Organic Maps-i yükləyin</translation>
 </message>
 <message id="open_in_app">
 <extracomment>Title for the &quot;Open in Another App&quot; button on the PlacePage; also shared email link text: opens the shared place in another (geo:) maps app.</extracomment>
 <source>Open in Another App</source>
-<translation>Başqa Tətbiqdə Açın</translation>
+<translation>Başqa tətbiqdə aç</translation>
 </message>
 <message id="email">
 <extracomment>Share by email button text, also used in editor and About.</extracomment>
@@ -236,7 +236,12 @@
 <message id="tracks_title">
 <extracomment>Title for tracks category in bookmarks manager</extracomment>
 <source>Tracks</source>
-<translation>Marşrutlari</translation>
+<translation>Treklər</translation>
+</message>
+<message id="areas_title">
+<extracomment>Title for the section of imported polygon areas (zones or regions) in a bookmark list</extracomment>
+<source>Areas</source>
+<translation>Sahələr</translation>
 </message>
 <message id="unnamed_area">
 <extracomment>Placeholder for an imported polygon area without a name.</extracomment>
@@ -255,17 +260,17 @@
 <message id="off">
 <extracomment>Generic «Off» string</extracomment>
 <source>Off</source>
-<translation>Bağlı</translation>
+<translation>Söndürülüb</translation>
 </message>
 <message id="on">
 <extracomment>Generic «On» string</extracomment>
 <source>On</source>
-<translation>Açıq</translation>
+<translation>Aktivdir</translation>
 </message>
 <message id="pref_bg_tiles_title">
 <extracomment>Settings: title of the satellite imagery (custom raster tiles) screen</extracomment>
 <source>Satellite Imagery</source>
-<translation>Peyk görüntüləri</translation>
+<translation>Peyk təsvirləri</translation>
 </message>
 <message id="pref_bg_tiles_url_title">
 <extracomment>Settings «Satellite Imagery»: title of the tile server URL input field</extracomment>
@@ -285,22 +290,22 @@
 <message id="pref_bg_tiles_disclaimer">
 <extracomment>Settings «Satellite Imagery»: legal note that the user is responsible for the custom tile source they configure</extracomment>
 <source>Custom tile sources are provided by you. Use only services you are allowed to access. You are responsible for attribution, license terms, API keys, quotas, and usage limits.</source>
-<translation>Fərdi döşəmə mənbələrini siz təqdim edirsiniz. Yalnız daxil olmağa icazəniz olan xidmətlərdən istifadə edin. Mənbə göstərilməsi, lisenziya şərtləri, API açarları, kvotalar və istifadə limitlərinə görə siz məsuliyyət daşıyırsınız.</translation>
+<translation>Fərdi xəritə fraqmentlərinin mənbələrini siz təyin edirsiniz. Yalnız giriş icazəniz olan xidmətlərdən istifadə edin. Mənbənin göstərilməsi, lisenziya şərtləri, API açarları, kvotalar və istifadə limitləri ilə bağlı məsuliyyət sizə aiddir.</translation>
 </message>
 <message id="website">
 <extracomment>Text in menu</extracomment>
 <source>Website</source>
-<translation>Veb sayt</translation>
+<translation>Veb-sayt</translation>
 </message>
 <message id="help">
 <extracomment>Text in menu</extracomment>
 <source>Help</source>
-<translation>Yardım</translation>
+<translation>Kömək</translation>
 </message>
 <message id="downloader_queued">
 <extracomment>Country queued for download</extracomment>
 <source>Queued</source>
-<translation>Növbədə</translation>
+<translation>Növbədədir</translation>
 </message>
 <message id="downloader_retry">
 <extracomment>Item status in downloader.</extracomment>
@@ -333,11 +338,11 @@
 </message>
 <message id="p2p_from_here">
 <source>Route from</source>
-<translation>Başlanğıc</translation>
+<translation>Buradan marşrut</translation>
 </message>
 <message id="p2p_to_here">
 <source>Route to</source>
-<translation>Son dayanacaq</translation>
+<translation>Bura marşrut</translation>
 </message>
 <message id="editor_time_title">
 <source>Business Hours</source>
@@ -349,19 +354,19 @@
 </message>
 <message id="login_osm">
 <source>Login to OpenStreetMap</source>
-<translation>OpenStreetMap-a daxil olun</translation>
+<translation>OpenStreetMap-ə daxil ol</translation>
 </message>
 <message id="password">
 <source>Password</source>
-<translation>Parol</translation>
+<translation>Şifrə</translation>
 </message>
 <message id="logout">
 <source>Log Out</source>
-<translation>Çıxış</translation>
+<translation>Hesabdan çıx</translation>
 </message>
 <message id="edit_place">
 <source>Edit Place</source>
-<translation>Məkanı Redaktə edin</translation>
+<translation>Yeri redaktə et</translation>
 </message>
 <message id="street">
 <source>Street</source>
@@ -392,11 +397,11 @@
 <message id="downloader_of">
 <extracomment>Downloaded 10 **of** 20 &lt;- it is that &quot;of&quot;</extracomment>
 <source>%1 of %2</source>
-<translation>%1/%2</translation>
+<translation>%1 / %2</translation>
 </message>
 <message id="editor_storey_number">
 <source>Number of floors (maximum of %1)</source>
-<translation>Mərtəbə sayı (maks. %1)</translation>
+<translation>Mərtəbələrin sayı (maksimum %1)</translation>
 </message>
 <message id="editor_operator">
 <source>Operator</source>
@@ -415,7 +420,7 @@
 <message id="hour">
 <extracomment>Short label for hours (time unit), placed after a number</extracomment>
 <source>h</source>
-<translation>saat</translation>
+<translation>s</translation>
 </message>
 <message id="minute">
 <extracomment>Short label for minutes (time unit), placed after a number</extracomment>
@@ -434,7 +439,7 @@
 </message>
 <message id="placepage_more_button">
 <source>More</source>
-<translation>Digər</translation>
+<translation>Daha çox</translation>
 </message>
 <message id="editor_remove_place_button">
 <source>Delete</source>
@@ -452,11 +457,11 @@
 </message>
 <message id="big_font">
 <source>Increase size for map labels</source>
-<translation>Xəritədə şrift ölçüsünü artırın</translation>
+<translation>Xəritədəki yazıları böyüt</translation>
 </message>
 <message id="transliteration_title">
 <source>Transliterate into Latin alphabet</source>
-<translation>Latın transliterasiyası</translation>
+<translation>Latın əlifbasına transliterasiya et</translation>
 </message>
 <message id="placepage_add_stop">
 <extracomment>Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route.</extracomment>
@@ -466,7 +471,7 @@
 <message id="bookmarks_import">
 <extracomment>Bookmark categories screen, button that opens folder selection dialog to import KML/KMZ/GPX/KMB files</extracomment>
 <source>Import Bookmarks and Tracks</source>
-<translation>Əlfəcinləri və fraqmentləri idxal edin</translation>
+<translation>Əlfəcinləri və trekləri idxal et</translation>
 </message>
 <message id="please_wait">
 <source>Please wait…</source>
@@ -474,17 +479,17 @@
 </message>
 <message id="button_layer_traffic">
 <source>Traffic</source>
-<translation>Nəqliyyat</translation>
+<translation>Yol hərəkəti</translation>
 </message>
 <message id="button_layer_hiking">
 <extracomment>Hiking routes layer name in the Styles and Layers dialog</extracomment>
 <source>Hiking</source>
-<translation>Piyada gəzinti</translation>
+<translation>Piyada yürüş</translation>
 </message>
 <message id="button_layer_cycling">
 <extracomment>Cycling routes layer name in the Styles and Layers dialog</extracomment>
 <source>Cycling</source>
-<translation>Velosiped gəzintisi</translation>
+<translation>Velosiped</translation>
 </message>
 <message id="button_layer_subway">
 <extracomment>Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges.</extracomment>
@@ -494,22 +499,22 @@
 <message id="export_file">
 <extracomment>Menu title for exporting a file in the default KMZ format</extracomment>
 <source>Export KMZ</source>
-<translation>KMZ ixrac edin</translation>
+<translation>KMZ formatında ixrac et</translation>
 </message>
 <message id="export_file_gpx">
 <extracomment>Menu title for exporting a file in GPX format</extracomment>
 <source>Export GPX</source>
-<translation>GPX ixrac edin</translation>
+<translation>GPX formatında ixrac et</translation>
 </message>
 <message id="export_file_geojson">
 <extracomment>Menu title for exporting a file in GeoJSON format</extracomment>
 <source>Export GeoJSON</source>
-<translation>GeoJSON ixrac edin</translation>
+<translation>GeoJSON formatında ixrac et</translation>
 </message>
 <message id="bookmarks_text_placement_title">
 <extracomment>Settings/Bookmark Text Placement</extracomment>
 <source>Bookmark names on the map</source>
-<translation>Xəritədə nişan adları</translation>
+<translation>Xəritədə əlfəcin adları</translation>
 </message>
 <message id="show_to_the_right">
 <source>Show to the right</source>
@@ -534,15 +539,15 @@
 <source>Walking</source>
 <translation>Piyada</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
-<translation>Ücrətli yol</translation>
+<translation>Ödənişli yol</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
-<translation>Asfaltsız yol</translation>
+<translation>Örtüksüz yol</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>Bərə keçidi</translation>
 </message>
@@ -554,7 +559,7 @@
 <message id="road_warning_gate">
 <extracomment>Route warning shown on the map for this obstacle type.</extracomment>
 <source>Gate</source>
-<translation>Qapı</translation>
+<translation>Darvaza</translation>
 </message>
 <message id="road_warning_lift_gate">
 <extracomment>Route warning shown on the map for this obstacle type.</extracomment>
@@ -569,11 +574,11 @@
 <message id="no">
 <extracomment>A generic &quot;No&quot; button in dialogs</extracomment>
 <source>No</source>
-<translation>Yox</translation>
+<translation>Xeyr</translation>
 </message>
 <message id="ok">
 <source>OK</source>
-<translation>Yaxşı</translation>
+<translation>Oldu</translation>
 </message>
 <message id="week_ago_sorttype">
 <source>A week ago</source>
@@ -593,7 +598,7 @@
 </message>
 <message id="near_me_sorttype">
 <source>Near me</source>
-<translation>Mənə yaxın</translation>
+<translation>Yaxınlığımda</translation>
 </message>
 <message id="others_sorttype">
 <source>Others</source>
@@ -609,7 +614,7 @@
 </message>
 <message id="editor_add_select_category">
 <source>Select category</source>
-<translation>Kateqoriya seçin</translation>
+<translation>Kateqoriya seç</translation>
 </message>
 <message id="refresh">
 <source>Update</source>
@@ -617,11 +622,11 @@
 </message>
 <message id="downloader_process">
 <source>Downloading %1…</source>
-<translation>%1 endirilir…</translation>
+<translation>%1 yüklənir…</translation>
 </message>
 <message id="downloader_applying">
 <source>Applying %1…</source>
-<translation>%1 həyata keçirilir…</translation>
+<translation>%1 tətbiq olunur…</translation>
 </message>
 <message id="food_places">
 <source>Food</source>
@@ -665,7 +670,7 @@
 </message>
 <message id="shops">
 <source>Shops</source>
-<translation>Ticarət mərkəzləri</translation>
+<translation>Mağazalar</translation>
 </message>
 <message id="parkings">
 <source>Parking</source>
@@ -677,7 +682,7 @@
 </message>
 <message id="medicine">
 <source>Medicine</source>
-<translation>Dərman</translation>
+<translation>Tibb</translation>
 </message>
 <message id="religious_places">
 <source>Religious places</source>
@@ -701,21 +706,21 @@
 <message id="button_layer_outdoor">
 <extracomment>Outdoors/hiking map style (activity) name in the Styles and Layers dialog</extracomment>
 <source>Outdoors</source>
-<translation>Yürüyüş</translation>
+<translation>Açıq hava</translation>
 </message>
 <message id="drive_through">
 <source>Drive-through</source>
-<translation>Sürüşmə</translation>
+<translation>Avtomobildən düşmədən xidmət</translation>
 </message>
 <message id="zoom_in">
 <extracomment>Accessibility text for the zoom-in button on the map and visible title for the CarPlay dashboard button. Keep it short.</extracomment>
 <source>Zoom in</source>
-<translation>Yaxınlaşdırma</translation>
+<translation>Yaxınlaşdır</translation>
 </message>
 <message id="zoom_out">
 <extracomment>Accessibility text for the zoom-out button on the map and visible title for the CarPlay dashboard button. Keep it short.</extracomment>
 <source>Zoom out</source>
-<translation>Küçült</translation>
+<translation>Uzaqlaşdır</translation>
 </message>
 <message id="website_menu">
 <extracomment>Restaurant or other food place&#x27;s menu URL field in the Editor</extracomment>
@@ -730,11 +735,11 @@
 <message id="outdoor_seating">
 <extracomment>To indicate if restaurant or other place has outdoor seating</extracomment>
 <source>Outdoor seating</source>
-<translation>Çöldə oturma</translation>
+<translation>Açıq havada oturacaqlar</translation>
 </message>
 <message id="choose_color">
 <source>Choose Color</source>
-<translation>Rəngi seçin</translation>
+<translation>Rəng seç</translation>
 </message>
 <message id="follow_system">
 <extracomment>Setting option to sync the app&#x27;s theme with the operating system&#x27;s dark/light mode</extracomment>
@@ -753,7 +758,7 @@
 <message id="core_my_position">
 <extracomment>A text for current gps location point/arrow selected on the map</extracomment>
 <source>My Position</source>
-<translation>Ünvanım</translation>
+<translation>Məkanım</translation>
 </message>
 <message id="core_my_places">
 <extracomment>Default bookmark list name</extracomment>
@@ -767,12 +772,12 @@
 </message>
 <message id="postal_code">
 <source>Postal Code</source>
-<translation>Poçt kodu</translation>
+<translation>Poçt indeksi</translation>
 </message>
 <message id="core_placepage_unknown_place">
 <extracomment>Place Page title for long tap</extracomment>
 <source>Map Point</source>
-<translation>Xəritə Nöqtəsi</translation>
+<translation>Xəritə nöqtəsi</translation>
 </message>
 <message id="m">
 <extracomment>abbreviation for meters</extracomment>
@@ -797,7 +802,7 @@
 <message id="core_exit">
 <extracomment>Subway exits for public transport marks on the map</extracomment>
 <source>Exit</source>
-<translation>Çıx</translation>
+<translation>Çıxış</translation>
 </message>
 <message id="core_entrance">
 <source>Entrance</source>
@@ -806,204 +811,204 @@
 <message id="download_region_with_size">
 <extracomment>Download button: first placeholder is the region, second is the formatted size.</extracomment>
 <source>Download %1 (%2)</source>
-<translation>Download %1 (%2)</translation>
+<translation>%1 xəritəsini yüklə (%2)</translation>
 </message>
 <message id="region_queued_for_download">
 <extracomment>Map download status; %@ is the region name.</extracomment>
 <source>%1 is queued for download</source>
-<translation>%1 is queued for download</translation>
+<translation>%1 xəritəsi yükləmə növbəsindədir</translation>
 </message>
 <message id="retry_region_download">
 <extracomment>Retry button; %@ is the region name.</extracomment>
 <source>Retry downloading %1</source>
-<translation>Retry downloading %1</translation>
+<translation>%1 xəritəsini yenidən yükləməyə cəhd et</translation>
 </message>
 <message id="downloading_region_progress">
 <extracomment>Map download progress: first placeholder is the region, second is the formatted percentage.</extracomment>
 <source>Downloading %1 (%2)</source>
-<translation>Downloading %1 (%2)</translation>
+<translation>%1 xəritəsi yüklənir (%2)</translation>
 </message>
 <message id="route_along_track">
 <extracomment>Route action for a selected track.</extracomment>
 <source>Route Along Track</source>
-<translation>Route Along Track</translation>
+<translation>Trek boyunca marşrut qur</translation>
 </message>
 <message id="copy_link">
 <extracomment>Copies the selected place link to the clipboard.</extracomment>
 <source>Copy Link</source>
-<translation>Copy Link</translation>
+<translation>Keçidi kopyala</translation>
 </message>
 <message id="copy_text">
 <extracomment>Copies the selected place details to the clipboard.</extracomment>
 <source>Copy Text</source>
-<translation>Copy Text</translation>
+<translation>Mətni kopyala</translation>
 </message>
 <message id="select_transit_route">
 <extracomment>Placeholder for the public transport route selector.</extracomment>
 <source>Select a route…</source>
-<translation>Select a route…</translation>
+<translation>Marşrut seçin…</translation>
 </message>
 <message id="switch_coordinates_format">
 <extracomment>Tooltip for cycling coordinate formats.</extracomment>
 <source>Switch coordinate format</source>
-<translation>Switch coordinate format</translation>
+<translation>Koordinat formatını dəyiş</translation>
 </message>
 <message id="bookmark_color">
 <extracomment>Bookmark color row label.</extracomment>
 <source>Bookmark color</source>
-<translation>Bookmark color</translation>
+<translation>Əlfəcinin rəngi</translation>
 </message>
 <message id="heritage_website">
 <extracomment>Website for the place’s heritage designation.</extracomment>
 <source>Heritage website</source>
-<translation>Heritage website</translation>
+<translation>Mədəni irs obyektinin saytı</translation>
 </message>
 <message id="wikipedia_place_title">
 <extracomment>Wikipedia description dialog title; %@ is the place name.</extracomment>
 <source>Wikipedia: %1</source>
-<translation>Wikipedia: %1</translation>
+<translation>Vikipediya: %1</translation>
 </message>
 <message id="app_exit">
 <source>Exit</source>
-<translation>Exit</translation>
+<translation>Çıx</translation>
 </message>
 <message id="upload_edits">
 <source>Upload Edits</source>
-<translation>Upload Edits</translation>
+<translation>Düzəlişləri göndər</translation>
 </message>
 <message id="welcome_to_app">
 <extracomment>Welcome dialog title. %@ is the application name; Twine converts it to Qt&#x27;s %1.</extracomment>
 <source>Welcome to %1</source>
-<translation>Welcome to %1</translation>
+<translation>%1 tətbiqinə xoş gəlmisiniz!</translation>
 </message>
 <message id="looking_for_position">
 <source>Looking for position…</source>
-<translation>Looking for position…</translation>
+<translation>Məkanınız müəyyən edilir…</translation>
 </message>
 <message id="public_transport">
 <extracomment>Public transport routing profile, including subway and trains.</extracomment>
 <source>Public transport</source>
-<translation>Public transport</translation>
+<translation>İctimai nəqliyyat</translation>
 </message>
 <message id="bookmarks_mouse_shortcuts_tooltip">
 <source>Show bookmarks and tracks; use ALT + RMB to add a bookmark</source>
-<translation>Show bookmarks and tracks; use ALT + RMB to add a bookmark</translation>
+<translation>Əlfəcinləri və trekləri göstər. Əlfəcin əlavə etmək üçün Alt düyməsini basılı saxlayıb sağ klikləyin</translation>
 </message>
 <message id="intermediate_point">
 <source>Intermediate point</source>
-<translation>Intermediate point</translation>
+<translation>Aralıq nöqtə</translation>
 </message>
 <message id="route_point_mouse_shortcut_tooltip">
 <source>Select mode and use SHIFT + LMB to set point</source>
-<translation>Select mode and use SHIFT + LMB to set point</translation>
+<translation>Rejimi seçin. Nöqtə qoymaq üçün Shift düyməsini basılı saxlayıb sol klikləyin</translation>
 </message>
 <message id="follow_route">
 <source>Follow route</source>
-<translation>Follow route</translation>
+<translation>Marşrutu izlə</translation>
 </message>
 <message id="follow_route_mouse_shortcut_tooltip">
 <source>Build route and use ALT + LMB to emulate current position</source>
-<translation>Build route and use ALT + LMB to emulate current position</translation>
+<translation>Marşrut qurun. Cari məkanı simulyasiya etmək üçün Alt düyməsini basılı saxlayıb sol klikləyin</translation>
 </message>
 <message id="clear_route">
 <source>Clear route</source>
-<translation>Clear route</translation>
+<translation>Marşrutu təmizlə</translation>
 </message>
 <message id="routing_settings">
 <source>Routing settings</source>
-<translation>Routing settings</translation>
+<translation>Marşrut tənzimləmələri</translation>
 </message>
 <message id="create_feature">
 <source>Create Feature</source>
-<translation>Create Feature</translation>
+<translation>Obyekt yarat</translation>
 </message>
 <message id="create_feature_tooltip">
 <source>Click to select a position, then click again to create a feature</source>
-<translation>Click to select a position, then click again to create a feature</translation>
+<translation>Mövqeyi seçmək üçün klikləyin, sonra obyekti yaratmaq üçün yenidən klikləyin</translation>
 </message>
 <message id="roads_selection_mode">
 <source>Roads selection mode</source>
-<translation>Roads selection mode</translation>
+<translation>Yolları seçmə rejimi</translation>
 </message>
 <message id="city_boundaries_selection_mode">
 <source>City boundaries selection mode</source>
-<translation>City boundaries selection mode</translation>
+<translation>Şəhər sərhədlərini seçmə rejimi</translation>
 </message>
 <message id="city_roads_selection_mode">
 <source>City roads selection mode</source>
-<translation>City roads selection mode</translation>
+<translation>Şəhər yollarını seçmə rejimi</translation>
 </message>
 <message id="cross_mwm_segments_selection_mode">
 <source>Cross MWM segments selection mode</source>
-<translation>Cross MWM segments selection mode</translation>
+<translation>MWM sərhədlərini keçən yol hissələrini seçmə rejimi</translation>
 </message>
 <message id="mwms_borders_selection_mode">
 <source>MWM borders selection mode</source>
-<translation>MWM borders selection mode</translation>
+<translation>MWM sərhədlərini seçmə rejimi</translation>
 </message>
 <message id="selection_mode_mouse_tooltip">
 <source>Select mode and use RMB to define selection box</source>
-<translation>Select mode and use RMB to define selection box</translation>
+<translation>Rejimi seçin və siçanın sağ düyməsi ilə seçim sahəsini müəyyən edin</translation>
 </message>
 <message id="ruler">
 <source>Ruler</source>
-<translation>Ruler</translation>
+<translation>Xətkeş</translation>
 </message>
 <message id="ruler_mouse_shortcuts_tooltip">
 <source>Check this button and use ALT + LMB to set points</source>
-<translation>Check this button and use ALT + LMB to set points</translation>
+<translation>Bu düyməni aktivləşdirin. Nöqtələr qoymaq üçün Alt düyməsini basılı saxlayıb sol klikləyin</translation>
 </message>
 <message id="build_style">
 <source>Build style</source>
-<translation>Build style</translation>
+<translation>Xəritə üslubunu tərtib et</translation>
 </message>
 <message id="recalculate_geometry_index">
 <source>Recalculate geometry index</source>
-<translation>Recalculate geometry index</translation>
+<translation>Həndəsə indeksini yenidən hesabla</translation>
 </message>
 <message id="debug_style">
 <source>Debug style</source>
-<translation>Debug style</translation>
+<translation>Xəritə üslubundakı xətaları araşdır</translation>
 </message>
 <message id="get_statistics">
 <source>Get statistics</source>
-<translation>Get statistics</translation>
+<translation>Statistikanı göstər</translation>
 </message>
 <message id="run_tests">
 <source>Run tests</source>
-<translation>Run tests</translation>
+<translation>Testləri başlat</translation>
 </message>
 <message id="build_phone_package">
 <source>Build phone package</source>
-<translation>Build phone package</translation>
+<translation>Telefon üçün paket hazırla</translation>
 </message>
 <message id="developer_mode">
 <source>Developer Mode</source>
-<translation>Developer Mode</translation>
+<translation>Tərtibatçı rejimi</translation>
 </message>
 <message id="enable_auto_regeneration_geometry_index">
 <source>Automatically regenerate the geometry index</source>
-<translation>Automatically regenerate the geometry index</translation>
+<translation>Həndəsə indeksini avtomatik yenidən yarat</translation>
 </message>
 <message id="search_everywhere">
 <source>Everywhere</source>
-<translation>Everywhere</translation>
+<translation>Hər yerdə</translation>
 </message>
 <message id="search_viewport">
 <source>Viewport</source>
-<translation>Viewport</translation>
+<translation>Xəritənin görünən hissəsi</translation>
 </message>
 <message id="category_request">
 <source>Category request</source>
-<translation>Category request</translation>
+<translation>Kateqoriya üzrə sorğu</translation>
 </message>
 <message id="downloader_unuploaded_edits_delete_map">
 <source>Some map edits have not been uploaded yet. Delete this map anyway?</source>
-<translation>Some map edits have not been uploaded yet. Delete this map anyway?</translation>
+<translation>Xəritədə etdiyiniz bəzi düzəlişlər hələ göndərilməyib. Buna baxmayaraq, xəritə silinsin?</translation>
 </message>
 <message id="downloader_country_column">
 <source>Country</source>
-<translation>Country</translation>
+<translation>Ölkə</translation>
 </message>
 <message id="downloader_status_column">
 <source>Status</source>
@@ -1011,101 +1016,101 @@
 </message>
 <message id="downloader_size_column">
 <source>Size</source>
-<translation>Size</translation>
+<translation>Ölçü</translation>
 </message>
 <message id="downloader_matched_by_column">
 <source>Matched by</source>
-<translation>Matched by</translation>
+<translation>Uyğun gələn ad</translation>
 </message>
 <message id="downloader_rank_column">
 <source>Rank</source>
-<translation>Rank</translation>
+<translation>Sıra</translation>
 </message>
 <message id="locale_label">
 <source>locale:</source>
-<translation>locale:</translation>
+<translation>dil və bölgə:</translation>
 </message>
 <message id="search_query_label">
 <source>search query:</source>
-<translation>search query:</translation>
+<translation>axtarış sorğusu:</translation>
 </message>
 <message id="update_or_delete_region_confirmation">
 <source>Do you want to update or delete %1?</source>
-<translation>Do you want to update or delete %1?</translation>
+<translation>%1 xəritəsini yeniləmək, yoxsa silmək istəyirsiniz?</translation>
 </message>
 <message id="delete_region_confirmation">
 <source>Do you want to delete %1?</source>
-<translation>Do you want to delete %1?</translation>
+<translation>%1 xəritəsi silinsin?</translation>
 </message>
 <message id="click_to_download">
 <source>Click to download</source>
-<translation>Click to download</translation>
+<translation>Yükləmək üçün klikləyin</translation>
 </message>
 <message id="installed_click_to_delete">
 <source>Installed (click to delete)</source>
-<translation>Installed (click to delete)</translation>
+<translation>Quraşdırılıb (silmək üçün klikləyin)</translation>
 </message>
 <message id="out_of_date_click_to_update_or_delete">
 <source>Out of date (click to update or delete)</source>
-<translation>Out of date (click to update or delete)</translation>
+<translation>Köhnəlib (yeniləmək və ya silmək üçün klikləyin)</translation>
 </message>
 <message id="bookmark_files_filter">
 <source>KML, KMZ, GPX, JSON, GeoJSON files (*.kml *.KML *.kmz *.KMZ *.gpx *.GPX *.json *.JSON *.geojson *.GEOJSON)</source>
-<translation>KML, KMZ, GPX, JSON, GeoJSON files (*.kml *.KML *.kmz *.KMZ *.gpx *.GPX *.json *.JSON *.geojson *.GEOJSON)</translation>
+<translation>KML, KMZ, GPX, JSON, GeoJSON faylları (*.kml *.KML *.kmz *.KMZ *.gpx *.GPX *.json *.JSON *.geojson *.GEOJSON)</translation>
 </message>
 <message id="select_bookmark_category_to_export">
 <source>Select one of the bookmark categories to export.</source>
-<translation>Select one of the bookmark categories to export.</translation>
+<translation>İxrac etmək üçün əlfəcin kateqoriyalarından birini seçin.</translation>
 </message>
 <message id="selected_item_not_bookmark_category">
 <source>Selected item is not a bookmark category.</source>
-<translation>Selected item is not a bookmark category.</translation>
+<translation>Seçilmiş element əlfəcin kateqoriyası deyil.</translation>
 </message>
 <message id="gpx_filter">
 <source>GPX files (*.gpx)</source>
-<translation>GPX files (*.gpx)</translation>
+<translation>GPX faylları (*.gpx)</translation>
 </message>
 <message id="geojson_filter">
 <source>GeoJSON files (*.geojson);;JSON files (*.json)</source>
-<translation>GeoJSON files (*.geojson);;JSON files (*.json)</translation>
+<translation>GeoJSON faylları (*.geojson);;JSON faylları (*.json)</translation>
 </message>
 <message id="kmz_filter">
 <source>KMZ files (*.kmz)</source>
-<translation>KMZ files (*.kmz)</translation>
+<translation>KMZ faylları (*.kmz)</translation>
 </message>
 <message id="bookmarks_exported">
 <source>Bookmarks successfully exported.</source>
-<translation>Bookmarks successfully exported.</translation>
+<translation>Əlfəcinlər uğurla ixrac edildi.</translation>
 </message>
 <message id="bookmarks_export_error">
 <source>Could not export bookmarks: %1</source>
-<translation>Could not export bookmarks: %1</translation>
+<translation>Əlfəcinləri ixrac etmək mümkün olmadı: %1</translation>
 </message>
 <message id="cannot_save_selected_file">
 <source>Could not save the selected file.</source>
-<translation>Could not save the selected file.</translation>
+<translation>Seçilmiş faylı saxlamaq mümkün olmadı.</translation>
 </message>
 <message id="cannot_delete_last_bookmark_category">
 <source>Could not delete the last category.</source>
-<translation>Could not delete the last category.</translation>
+<translation>Sonuncu kateqoriyanı silmək mümkün olmadı.</translation>
 </message>
 <message id="select_bookmark_item_to_delete">
 <source>Select a category, bookmark or track to delete.</source>
-<translation>Select a category, bookmark or track to delete.</translation>
+<translation>Silmək üçün kateqoriya, əlfəcin və ya trek seçin.</translation>
 </message>
 <message id="unnamed_track">
 <source>No name</source>
-<translation>No name</translation>
+<translation>Ad yoxdur</translation>
 </message>
 <message id="bookmark_title_with_type">
 <extracomment>Bookmark tree item or place page title. %@ is the name.</extracomment>
 <source>%1 (Bookmark)</source>
-<translation>%1 (Bookmark)</translation>
+<translation>%1 (Əlfəcin)</translation>
 </message>
 <message id="track_title_with_type">
 <extracomment>Track tree item or place page title. %@ is the name.</extracomment>
 <source>%1 (Track)</source>
-<translation>%1 (Track)</translation>
+<translation>%1 (Trek)</translation>
 </message>
 <message id="area_title_with_type">
 <extracomment>Bookmark tree item title. %@ is the polygon area name.</extracomment>
@@ -1114,149 +1119,149 @@
 </message>
 <message id="mwms_borders_selection_settings">
 <source>MWM borders selection settings</source>
-<translation>MWM borders selection settings</translation>
+<translation>MWM sərhədlərinin seçim tənzimləmələri</translation>
 </message>
 <message id="get_borders_from_packed_polygon">
 <source>Get borders from packed_polygon.bin</source>
-<translation>Get borders from packed_polygon.bin</translation>
+<translation>Sərhədləri packed_polygon.bin faylından götür</translation>
 </message>
 <message id="get_borders_from_poly_files">
 <source>Get borders from *.poly files</source>
-<translation>Get borders from *.poly files</translation>
+<translation>Sərhədləri *.poly fayllarından götür</translation>
 </message>
 <message id="show_borders_with_vertices">
 <source>Show borders with vertices</source>
-<translation>Show borders with vertices</translation>
+<translation>Sərhədləri təpə nöqtələri ilə birlikdə göstər</translation>
 </message>
 <message id="show_just_borders">
 <source>Show just borders</source>
-<translation>Show just borders</translation>
+<translation>Yalnız sərhədləri göstər</translation>
 </message>
 <message id="show_bounding_box">
 <source>Show bounding box</source>
-<translation>Show bounding box</translation>
+<translation>Əhatə edən düzbucaqlını göstər</translation>
 </message>
 <message id="enter_login">
 <source>Enter your username or email</source>
-<translation>Enter your username or email</translation>
+<translation>İstifadəçi adınızı və ya e-poçt ünvanınızı daxil edin</translation>
 </message>
 <message id="enter_password">
 <source>Enter your password</source>
-<translation>Enter your password</translation>
+<translation>Şifrənizi daxil edin</translation>
 </message>
 <message id="authentication_failed">
 <source>Authentication failed: %1</source>
-<translation>Authentication failed: %1</translation>
+<translation>Hesaba daxil olmaq mümkün olmadı: %1</translation>
 </message>
 <message id="placepage_title">
 <extracomment>Place page dialog window title</extracomment>
 <source>Place Page</source>
-<translation>Place Page</translation>
+<translation>Yer haqqında məlumat</translation>
 </message>
 <message id="placepage_bookmarked_title">
 <extracomment>Place page dialog window title when the place is a bookmark</extracomment>
 <source>Place Page (bookmarked)</source>
-<translation>Place Page (bookmarked)</translation>
+<translation>Yer haqqında məlumat (əlfəcinlərə əlavə edilib)</translation>
 </message>
 <message id="placepage_transit_routes">
 <extracomment>Place page row label listing public transit routes serving this stop</extracomment>
 <source>Routes</source>
-<translation>Routes</translation>
+<translation>Marşrutlar</translation>
 </message>
 <message id="placepage_coordinates">
 <extracomment>Place page row label showing latitude and longitude</extracomment>
 <source>Coordinates</source>
-<translation>Coordinates</translation>
+<translation>Koordinatlar</translation>
 </message>
 <message id="choose_start_location">
 <extracomment>Search field hint and full-screen map point picker title shown while choosing the starting point of a route. Kept short because shortcut and voice-search buttons narrow the field</extracomment>
 <source>Start point</source>
-<translation>Başlanğıc</translation>
+<translation>Başlanğıc nöqtəsi</translation>
 </message>
 <message id="choose_destination">
 <extracomment>Search field hint and full-screen map point picker title shown while choosing the destination of a route. Kept short because shortcut and voice-search buttons narrow the field</extracomment>
 <source>Destination</source>
-<translation>Təyinat</translation>
+<translation>Təyinat yeri</translation>
 </message>
 <message id="routing_coordinates_hint">
 <extracomment>Placeholder for a routing endpoint, entered as a latitude and longitude pair.</extracomment>
 <source>Latitude, longitude</source>
-<translation>Latitude, longitude</translation>
+<translation>Enlik, uzunluq</translation>
 </message>
 <message id="routing_mode">
 <extracomment>Label of the routing profile selector, e.g. driving, walking, cycling.</extracomment>
 <source>Routing mode</source>
-<translation>Routing mode</translation>
+<translation>Marşrut rejimi</translation>
 </message>
 <message id="show_route_turns">
 <extracomment>Routing settings checkbox to display turn markers on the map.</extracomment>
 <source>Show turns</source>
-<translation>Show turns</translation>
+<translation>Döngələri göstər</translation>
 </message>
 <message id="remember_routing_settings">
 <extracomment>Routing settings checkbox to reuse the current settings after restarting the app.</extracomment>
 <source>Remember these settings for the next session</source>
-<translation>Remember these settings for the next session</translation>
+<translation>Bu tənzimləmələri növbəti seans üçün yadda saxla</translation>
 </message>
 <message id="invalid_route_coordinates">
 <extracomment>Routing error shown when a start or destination coordinate pair cannot be parsed.</extracomment>
 <source>The start or destination coordinates are invalid.</source>
-<translation>The start or destination coordinates are invalid.</translation>
+<translation>Başlanğıc nöqtəsinin və ya təyinat yerinin koordinatları yanlışdır.</translation>
 </message>
 <message id="fax">
 <extracomment>Fax number field in the OpenStreetMap editor.</extracomment>
 <source>Fax</source>
-<translation>Fax</translation>
+<translation>Faks</translation>
 </message>
 <message id="hotel_stars">
 <extracomment>Hotel star classification field in the OpenStreetMap editor.</extracomment>
 <source>Stars</source>
-<translation>Stars</translation>
+<translation>Ulduz sayı</translation>
 </message>
 <message id="internet_access">
 <extracomment>Internet access field in the OpenStreetMap editor.</extracomment>
 <source>Internet access</source>
-<translation>Internet access</translation>
+<translation>İnternetə çıxış</translation>
 </message>
 <message id="elevation">
 <extracomment>Elevation above sea level field in the OpenStreetMap editor.</extracomment>
 <source>Elevation</source>
-<translation>Elevation</translation>
+<translation>Dəniz səviyyəsindən hündürlük</translation>
 </message>
 <message id="apartment_numbers">
 <extracomment>Apartment numbers field in the OpenStreetMap address editor.</extracomment>
 <source>Apartment numbers</source>
-<translation>Apartment numbers</translation>
+<translation>Mənzil nömrələri</translation>
 </message>
 <message id="height">
 <extracomment>Object height field in the OpenStreetMap editor.</extracomment>
 <source>Height</source>
-<translation>Height</translation>
+<translation>Hündürlük</translation>
 </message>
 <message id="religious_denomination">
 <extracomment>Religious denomination field for a place of worship in the OpenStreetMap editor.</extracomment>
 <source>Religious denomination</source>
-<translation>Religious denomination</translation>
+<translation>Dini məzhəb</translation>
 </message>
 <message id="not_specified">
 <extracomment>An optional property has no value set, e.g. internet access in the OpenStreetMap editor.</extracomment>
 <source>Not specified</source>
-<translation>Not specified</translation>
+<translation>Göstərilməyib</translation>
 </message>
 <message id="wired_internet">
 <extracomment>Internet access option for a wired connection in the OpenStreetMap editor.</extracomment>
 <source>Wired</source>
-<translation>Wired</translation>
+<translation>Simli</translation>
 </message>
 <message id="internet_terminal">
 <extracomment>Internet access option for a public computer in the OpenStreetMap editor.</extracomment>
 <source>Internet terminal</source>
-<translation>Internet terminal</translation>
+<translation>İnternet terminalı</translation>
 </message>
 <message id="qt_license_notice">
 <extracomment>About dialog: %@ placeholders are paths to license files. Preserve the Qt company name.</extracomment>
 <source>Qt 6 (C) The Qt Company Ltd. and other contributors. License texts: %1 and %2.</source>
-<translation>Qt 6 (C) The Qt Company Ltd. and other contributors. License texts: %1 and %2.</translation>
+<translation>Qt 6 (C) The Qt Company Ltd. və digər töhfəçilər. Lisenziya mətnləri: %1 və %2.</translation>
 </message>
 </context>
 </TS>

@@ -46,14 +46,12 @@ enum SearchOnMap {
     let hasPartialMatch: Bool
     let isEmpty: Bool
     let count: Int
-    let suggestionsCount: Int
 
     init(_ results: [SearchResult]) {
       self.results = results
       hasPartialMatch = !results.allSatisfy(\.highlightRanges.isEmpty)
       isEmpty = results.isEmpty
       count = results.count
-      suggestionsCount = results.filter { $0.itemType == .suggestion }.count
     }
   }
 

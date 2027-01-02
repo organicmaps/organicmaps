@@ -1,6 +1,5 @@
 package app.organicmaps.help;
 
-import android.content.res.Configuration;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -29,13 +28,12 @@ public class HelpFragment extends BaseMwmFragment implements View.OnClickListene
   private String mDonateUrl;
   private ActivityResultLauncher<SharingUtils.SharingIntent> shareLauncher;
 
-  private TextView setupItem(@IdRes int id, boolean tint, @NonNull View frame)
+  private void setupItem(@IdRes int id, boolean tint, @NonNull View frame)
   {
     final TextView view = frame.findViewById(id);
     view.setOnClickListener(this);
     if (tint)
       Graphics.tint(view);
-    return view;
   }
 
   @Override
@@ -46,12 +44,8 @@ public class HelpFragment extends BaseMwmFragment implements View.OnClickListene
 
     ((TextView) root.findViewById(R.id.version)).setText(BuildConfig.VERSION_NAME);
 
-    final boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-
     final String dataVersion = DateUtils.getShortDateFormatter().format(Framework.getDataVersion());
-    final TextView osmPresentationView = root.findViewById(R.id.osm_presentation);
-    if (osmPresentationView != null)
-      osmPresentationView.setText(getString(R.string.osm_presentation, dataVersion));
+    ((TextView) root.findViewById(R.id.osm_presentation)).setText(getString(R.string.osm_presentation, dataVersion));
 
     setupItem(R.id.news, true, root);
     setupItem(R.id.web, true, root);
@@ -65,7 +59,7 @@ public class HelpFragment extends BaseMwmFragment implements View.OnClickListene
     setupItem(R.id.mastodon, false, root);
     setupItem(R.id.openstreetmap, true, root);
     setupItem(R.id.faq, true, root);
-    setupItem(R.id.report, isLandscape, root);
+    setupItem(R.id.report, true, root);
 
     final TextView supportUsView = root.findViewById(R.id.support_us);
     if (BuildConfig.FLAVOR.equals("google") && !TextUtils.isEmpty(mDonateUrl))

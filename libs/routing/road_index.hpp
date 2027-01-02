@@ -5,22 +5,26 @@
 #include "base/assert.hpp"
 #include "base/checked_cast.hpp"
 
+#include "3party/succinct/rs_bit_vector.hpp"
+
 #include <algorithm>
 #include <cstdint>
-#include <unordered_map>
+#include <span>
 #include <utility>
 #include <vector>
+
+#ifdef _MSVC_STL_VERSION
+#include <boost/container/deque.hpp>
+#else
+#include <deque>
+#endif
 
 namespace routing
 {
 class RoadJointIds final
 {
 public:
-  void Init(uint32_t maxPointId)
-  {
-    m_jointIds.clear();
-    m_jointIds.reserve(maxPointId + 1);
-  }
+  explicit RoadJointIds(std::span<Joint::Id const> ids) : m_jointIds(ids) { ASSERT(!ids.empty(), ()); }
 
   Joint::Id GetJointId(uint32_t pointId) const
   {
@@ -32,22 +36,8 @@ public:
 
   Joint::Id GetEndingJointId() const
   {
-    if (m_jointIds.empty())
-      return Joint::kInvalidId;
-
     ASSERT_NOT_EQUAL(m_jointIds.back(), Joint::kInvalidId, ());
     return m_jointIds.back();
-  }
-
-  void AddJoint(uint32_t pointId, Joint::Id jointId)
-  {
-    ASSERT_NOT_EQUAL(jointId, Joint::kInvalidId, ());
-
-    if (pointId >= m_jointIds.size())
-      m_jointIds.insert(m_jointIds.end(), pointId + 1 - m_jointIds.size(), Joint::kInvalidId);
-
-    ASSERT_EQUAL(m_jointIds[pointId], Joint::kInvalidId, ());
-    m_jointIds[pointId] = jointId;
   }
 
   uint32_t GetJointsNumber() const
@@ -102,62 +92,69 @@ public:
   }
 
 private:
-  // Joint ids indexed by point id.
-  // If some point id doesn't match any joint id, this vector contains Joint::kInvalidId.
-  std::vector<Joint::Id> m_jointIds;
+  // The graph owns the storage. Points between joints contain Joint::kInvalidId.
+  std::span<Joint::Id const> m_jointIds;
 };
 
 class RoadIndex final
 {
 public:
-  void Import(std::vector<Joint> const & joints);
-
-  void AddJoint(RoadPoint const & rp, Joint::Id jointId)
+  struct Entry
   {
-    m_roads[rp.GetFeatureId()].AddJoint(rp.GetPointId(), jointId);
+    RoadPoint m_point;
+    Joint::Id m_joint;
+  };
+#ifdef _MSVC_STL_VERSION
+  // Microsoft's deque allocates a separate block for every 12-byte entry.
+  using Entries = boost::container::deque<Entry>;
+#else
+  using Entries = std::deque<Entry>;
+#endif
+
+  // Consume the temporary entries before allocating the reverse index.
+  // Return the road order needed to preserve the order of turns at each joint.
+  std::vector<uint32_t> Build(Entries entries);
+
+  bool IsRoad(uint32_t featureId) const { return featureId < m_features.size() && m_features[featureId]; }
+
+  RoadJointIds GetRoad(uint32_t featureId) const
+  {
+    CHECK(IsRoad(featureId), (featureId));
+    return GetRoadByRank(m_features.rank(featureId));
   }
 
-  bool IsRoad(uint32_t featureId) const { return m_roads.count(featureId) != 0; }
-
-  RoadJointIds const & GetRoad(uint32_t featureId) const
-  {
-    auto const & it = m_roads.find(featureId);
-    CHECK(it != m_roads.cend(), ("Feature id:", featureId));
-    return it->second;
-  }
-
-  void PushFromSerializer(Joint::Id jointId, RoadPoint const & rp)
-  {
-    m_roads[rp.GetFeatureId()].AddJoint(rp.GetPointId(), jointId);
-  }
-
-  // Find nearest point with normal joint id.
-  // If forward == true: neighbor with larger point id (right neighbor)
-  // If forward == false: neighbor with smaller point id (left neighbor)
-  //
-  // If there is no nearest point, return {Joint::kInvalidId, 0}
-  std::pair<Joint::Id, uint32_t> FindNeighbor(RoadPoint const & rp, bool forward) const;
-
-  uint32_t GetSize() const { return base::asserted_cast<uint32_t>(m_roads.size()); }
+  uint32_t GetSize() const { return m_offsets.empty() ? 0 : base::asserted_cast<uint32_t>(m_offsets.size() - 1); }
 
   Joint::Id GetJointId(RoadPoint const & rp) const
   {
-    auto const it = m_roads.find(rp.GetFeatureId());
-    if (it == m_roads.end())
+    auto const featureId = rp.GetFeatureId();
+    if (!IsRoad(featureId))
       return Joint::kInvalidId;
-
-    return it->second.GetJointId(rp.GetPointId());
+    return GetRoadByRank(m_features.rank(featureId)).GetJointId(rp.GetPointId());
   }
 
+  // Enumerate set bits in increasing feature ID order.
   template <typename F>
   void ForEachRoad(F && f) const
   {
-    for (auto const & it : m_roads)
-      f(it.first, it.second);
+    auto const size = GetSize();
+    if (size == 0)
+      return;
+
+    succinct::bit_vector::unary_enumerator roads(m_features, 0);
+    for (uint32_t i = 0; i < size; ++i)
+      f(base::asserted_cast<uint32_t>(roads.next()), GetRoadByRank(i));
   }
 
 private:
-  // Map from feature id to RoadJointIds.
-  std::unordered_map<uint32_t, RoadJointIds> m_roads;
+  RoadJointIds GetRoadByRank(size_t i) const
+  {
+    return RoadJointIds(std::span(m_jointIds).subspan(m_offsets[i], m_offsets[i + 1] - m_offsets[i]));
+  }
+
+  // The rank of a road feature identifies its slice in the shared array.
+  succinct::rs_bit_vector m_features;
+  std::vector<uint32_t> m_offsets;
+  std::vector<Joint::Id> m_jointIds;
 };
 }  // namespace routing

@@ -3,6 +3,7 @@ package app.organicmaps;
 import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.ERR_DISK_ERROR;
 import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.ERR_DOWNLOAD_ERROR;
 import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.ERR_DOWNLOAD_SUCCESS;
+import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.ERR_FILE_IN_PROGRESS;
 import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.ERR_NOT_ENOUGH_FREE_SPACE;
 import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.ERR_NO_MORE_FILES;
 import static app.organicmaps.sdk.DownloadResourcesLegacyActivity.ERR_STORAGE_DISCONNECTED;
@@ -21,6 +22,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.CallSuper;
@@ -65,6 +67,9 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
   private ActivityResultLauncher<Intent> mApiRequest;
 
   private boolean mAreResourcesDownloaded;
+  private boolean mDownloading;
+  // Native progress restarts from the files still missing at every check.
+  private int mCompletedBytes;
 
   private static final int DOWNLOAD = 0;
   private static final int PAUSE = 1;
@@ -119,21 +124,19 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
         public void onProgress(final int percent)
         {
           if (!isFinishing())
-            mProgress.setProgressCompat(percent, true);
+            mProgress.setProgressCompat(mCompletedBytes + percent, true);
         }
 
         @Override
         public void onFinish(final int errorCode)
         {
           if (isFinishing())
-            return;
-
-          if (errorCode == ERR_DOWNLOAD_SUCCESS)
           {
-            final int res = nativeStartNextFileDownload(mResourcesDownloadListener);
-            if (res == ERR_NO_MORE_FILES)
-              finishFilesDownload(res);
+            mDownloading = false;
+            return;
           }
+          if (errorCode == ERR_DOWNLOAD_SUCCESS)
+            doDownload();
           else
             finishFilesDownload(errorCode);
         }
@@ -189,16 +192,8 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
       finish();
     });
 
-    if (prepareFilesDownload(false))
-    {
-      Utils.keepScreenOn(true, getWindow());
-
-      setAction(DOWNLOAD);
-
-      return;
-    }
-
-    showMap();
+    Utils.keepScreenOn(true, getWindow());
+    setAction(DOWNLOAD);
   }
 
   @CallSuper
@@ -206,6 +201,8 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
   protected void onSafeDestroy()
   {
     super.onSafeDestroy();
+    if (mDownloading)
+      nativeCancelCurrentFile();
     mApiRequest.unregister();
     mApiRequest = null;
     Utils.keepScreenOn(Config.isKeepScreenOnEnabled(), getWindow());
@@ -221,6 +218,11 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
   protected void onResume()
   {
     super.onResume();
+    if (isFinishing())
+      return;
+    // Another task may have downloaded the World files while this screen was paused.
+    if (!mAreResourcesDownloaded && mCountryDownloadListenerSlot == 0 && !mDownloading)
+      prepareFilesDownload();
     if (!isFinishing())
       MwmApplication.from(this).getLocationHelper().addListener(mLocationListener);
   }
@@ -240,29 +242,35 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
     mTvMessage.setText(getString(R.string.download_resources, StringUtils.getFileSizeString(this, bytesToDownload)));
   }
 
-  private boolean prepareFilesDownload(boolean showMap)
+  /** Returns true only when files are still missing and this screen may proceed. */
+  private boolean prepareFilesDownload()
   {
     final int bytes = nativeGetBytesToDownload();
-    if (bytes == 0)
+    if (bytes == ERR_FILE_IN_PROGRESS)
+    {
+      Toast.makeText(this, R.string.downloading_is_active, Toast.LENGTH_LONG).show();
+      finish();
+    }
+    else if (bytes < 0)
+      showErrorDialog(bytes);
+    else if (bytes == 0)
     {
       mAreResourcesDownloaded = true;
-      if (showMap)
-        showMap();
-
-      return false;
-    }
-
-    if (bytes > 0)
-    {
-      setDownloadMessage(bytes);
-
-      mProgress.setMax(bytes);
-      mProgress.setProgressCompat(0, true);
+      showMap();
     }
     else
-      finishFilesDownload(bytes);
-
-    return true;
+    {
+      setDownloadMessage(bytes);
+      // Keep the scale and the position across Continue, Try again and a return to this screen.
+      if (bytes > mProgress.getMax())
+      {
+        mProgress.setMax(bytes);
+        mProgress.setProgressCompat(0, false);
+      }
+      mCompletedBytes = mProgress.getMax() - bytes;
+      return true;
+    }
+    return false;
   }
 
   private void initViewsAndListeners()
@@ -281,10 +289,10 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
     mBtnListeners[PAUSE] = v -> onPauseClicked();
     mBtnNames[PAUSE] = getString(R.string.pause);
 
-    mBtnListeners[RESUME] = v -> onResumeClicked();
+    mBtnListeners[RESUME] = v -> onDownloadClicked();
     mBtnNames[RESUME] = getString(R.string.continue_button);
 
-    mBtnListeners[TRY_AGAIN] = v -> onTryAgainClicked();
+    mBtnListeners[TRY_AGAIN] = v -> onDownloadClicked();
     mBtnNames[TRY_AGAIN] = getString(R.string.try_again);
 
     mBtnListeners[PROCEED_TO_MAP] = v -> onProceedToMapClicked();
@@ -305,29 +313,19 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
 
   private void onDownloadClicked()
   {
+    // Check again at the actual start, including Resume or Retry in a stale task.
+    if (!prepareFilesDownload())
+      return;
+    mDownloading = true;
     setAction(PAUSE);
     doDownload();
   }
 
   private void onPauseClicked()
   {
-    setAction(RESUME);
     nativeCancelCurrentFile();
-  }
-
-  private void onResumeClicked()
-  {
-    setAction(PAUSE);
-    doDownload();
-  }
-
-  private void onTryAgainClicked()
-  {
-    if (prepareFilesDownload(true))
-    {
-      setAction(PAUSE);
-      doDownload();
-    }
+    mDownloading = false;
+    setAction(RESUME);
   }
 
   private void onProceedToMapClicked()
@@ -376,9 +374,10 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
 
   private void finishFilesDownload(int result)
   {
+    mDownloading = false;
     if (result == ERR_NO_MORE_FILES)
     {
-      // World and WorldCoasts has been downloaded, we should register maps again to correctly add them to the model.
+      // The legacy download bypasses Storage registration.
       Framework.nativeReloadWorldMaps();
 
       if (mCurrentCountry != null && mChbDownloadCountry.isChecked())
@@ -439,17 +438,17 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
       default -> throw new AssertionError("Unexpected result code = " + result);
     };
 
+    setAction(TRY_AGAIN);
     mAlertDialog = new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
                        .setTitle(titleId)
                        .setMessage(messageId)
                        .setCancelable(true)
-                       .setOnCancelListener((dialog) -> setAction(PAUSE))
                        .setPositiveButton(R.string.try_again,
                                           (dialog, which) -> {
-                                            setAction(TRY_AGAIN);
-                                            onTryAgainClicked();
+                                            // A retry can immediately show another error.
+                                            dialog.dismiss();
+                                            onDownloadClicked();
                                           })
-                       .setOnDismissListener(dialog -> mAlertDialog = null)
                        .show();
   }
 }

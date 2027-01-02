@@ -200,22 +200,14 @@ public class OnmapDownloader
       MapManager.cancel(mCurrentCountry.id);
       setAutodownloadLocked(true);
     });
-    mButton.setOnClickListener(
-        v -> MapManagerHelper.warnOn3g(mContext, mCurrentCountry == null ? null : mCurrentCountry.id, () -> {
-          if (mCurrentCountry == null)
-            return;
-
-          boolean retry = (mCurrentCountry.status == CountryItem.STATUS_FAILED);
-          if (retry)
-          {
-            MapManagerHelper.retryDownload(mContext, mCurrentCountry.id);
-          }
-          else
-          {
-            MapManagerHelper.startDownload(mContext, mCurrentCountry.id);
-            activity.requestPostNotificationsPermission();
-          }
-        }));
+    mButton.setOnClickListener(v -> {
+      if (mCurrentCountry == null)
+        return;
+      if (mCurrentCountry.status == CountryItem.STATUS_FAILED)
+        MapManagerHelper.warn3gAndRetry(mContext, mCurrentCountry.id, null);
+      else
+        MapManagerHelper.warn3gAndDownload(mContext, mCurrentCountry.id, activity::requestPostNotificationsPermission);
+    });
 
     ViewCompat.setOnApplyWindowInsetsListener(mFrame, PaddingInsetsListener.allSides());
   }

@@ -70,8 +70,6 @@
     <string name="add_new_set">เพิ่มชุดใหม่</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">ชื่อของชุดบุ๊กมาร์ก</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">บุ๊กมาร์ก</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">บุ๊กมาร์กและการติดตาม</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">โรงแรม</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">สถานที่ท่องเที่ยว</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">แหล่งบันเทิง</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">เอทีเอ็ม</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">ตำรวจ</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">การรีไซเคิล</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">น้ำ</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">สำหรับ RV</string>
 
@@ -187,20 +181,18 @@
     <string name="data_version">ข้อมูล OpenStreetMap: %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">คุณแน่ใจหรือไม่ว่าต้องการออกจากระบบบัญชี OpenStreetMap ของคุณ?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">การติดตาม</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">พื้นที่</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">ไม่มีชื่อ</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">ระยะเวลา</string>
     <string name="share_my_location">แชร์ตำแหน่งที่ตั้งของฉัน</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">การตั้งค่าทั่วไป</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">ข้อมูล</string>
     <string name="prefs_group_route">การนำทาง</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">แผนที่และข้อมูล</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">ขั้นสูง</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">ปุ่ม + และ - บนแผนที่</string>
     <string name="pref_zoom_summary">แสดงบนหน้าจอ</string>
@@ -664,15 +656,6 @@
     <string name="avoid_motorways">หลีกเลี่ยงมอเตอร์เวย์</string>
     <string name="unable_to_calc_alert_title">ไม่สามารถคำนวณเส้นทาง</string>
     <string name="unable_to_calc_alert_subtitle">ขออภัย เราไม่สามารถค้นหาเส้นทาง โดยสาเหตุอาจมาจากทางเลือกที่คุณกำหนดไว้ โปรดเปลี่ยนการตั้งค่าทางเลือกและลองใหม่อีกครั้ง</string>
-    <string name="toll_road">ถนนแบบเสียค่าผ่านทาง</string>
-    <string name="unpaved_road">ถนนดิน</string>
-    <string name="ferry_crossing">เรือข้ามฟาก</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">บันได</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">ประตู</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">ไม้กั้น</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">ใช่</string>
     <!-- A generic "No" button in dialogs -->
@@ -701,12 +684,6 @@
     <string name="by_date">ตามวันที่</string>
     <!-- Android -->
     <string name="by_name">ตามชื่อ</string>
-    <string name="week_ago_sorttype">สัปดาห์ที่ผ่านมา</string>
-    <string name="month_ago_sorttype">เดือนที่ผ่านมา</string>
-    <string name="moremonth_ago_sorttype">มากกว่าหนึ่งเดือนที่ผ่านมา</string>
-    <string name="moreyear_ago_sorttype">มากกว่าหนึ่งปีที่ผ่านมา</string>
-    <string name="near_me_sorttype">ใกล้ฉัน</string>
-    <string name="others_sorttype">อื่นๆ</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">ไม่สามารถเริ่มการนำทางได้ โปรดลองอีกครั้ง</string>
     <!-- Failed planning route message in navigation view -->
@@ -721,22 +698,7 @@
     <string name="placepage_replace_stop">แทนที่หยุด</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">อาหาร</string>
-    <string name="tourist_places">ที่ท่องเที่ยว</string>
-    <string name="museums">พิพิธภัณฑ์</string>
-    <string name="parks">ที่จอดรถ</string>
-    <string name="swim_places">ว่ายน้ำ</string>
-    <string name="mountains">ภูเขา</string>
-    <string name="animals">สวนสัตว์</string>
-    <string name="hotels">โรงแรม</string>
-    <string name="buildings">สิ่งปลูกสร้าง</string>
-    <string name="money">เงิน</string>
-    <string name="shops">ร้านค้า</string>
-    <string name="parkings">ที่จอดรถ</string>
-    <string name="fuel_places">ปั๊มน้ำมัน/แก๊ส</string>
-    <string name="medicine">ยา</string>
     <string name="search_in_the_list">ค้นหาในรายการ</string>
-    <string name="religious_places">สถานที่ทางศาสนา</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">เลือก</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -885,6 +847,8 @@
     <string name="hide_area">ซ่อนพื้นที่</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">แสดงพื้นที่</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">แผนที่</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

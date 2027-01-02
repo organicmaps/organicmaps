@@ -5,12 +5,15 @@
   android:layout_height="match_parent"
   android:orientation="vertical">
 
-  <include
-    layout="@layout/toolbar_default"/>
+  <app.organicmaps.widget.LiftOnScrollToolbar
+    android:id="@+id/toolbar"
+    style="@style/MwmWidget.Toolbar.Settings"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:theme="@style/ThemeOverlay.Mwm.Toolbar.Card"/>
 
   <FrameLayout
     android:id="@+id/fragment_container"
-    style="@style/MwmWidget.FrameLayout.Elevation"
     android:layout_width="match_parent"
     android:layout_height="match_parent"/>
 

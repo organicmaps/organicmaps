@@ -92,6 +92,20 @@ jobs:
           path: android/app/build/outputs/mapping/googleBeta/mapping.txt
           if-no-files-found: error
 
+      - name: Upload Wear OS beta R8 mapping to GitHub artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: OrganicMaps-${{ env.ANDROID_CODE }}-wear-google-beta-mapping.txt
+          path: android/wear/build/outputs/mapping/googleBeta/mapping.txt
+          if-no-files-found: error
+
+      - name: Upload Wear OS beta apk to GitHub artifacts # Firebase App Distribution gets only the phone apk.
+        uses: actions/upload-artifact@v7
+        with:
+          name: OrganicMaps-${{ env.ANDROID_CODE }}-wear-google-beta.apk
+          path: android/wear/build/outputs/apk/google/beta/wear-google-beta.apk
+          if-no-files-found: error
+
       - name: Upload beta apk to App Distribution
         shell: bash
         working-directory: android

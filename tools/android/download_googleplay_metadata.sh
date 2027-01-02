@@ -23,7 +23,7 @@ check_screenshots() {
 
 download_metadata() {
     set -x
-    ./gradlew bootstrapGoogleRelease
+    ./gradlew :app:bootstrapGoogleRelease
 
     for locale in src/google/play/listings/??-??; do
         # Fix wrong file extension (.png instead of .jpg)

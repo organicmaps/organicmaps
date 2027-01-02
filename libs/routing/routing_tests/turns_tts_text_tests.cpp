@@ -116,6 +116,20 @@ UNIT_TEST(GetTrackNotificationsTest)
   TEST_EQUAL(text.GetTrackApproachNotification(), "Направляйтесь к треку.", ());
 }
 
+UNIT_TEST(AzerbaijaniTurnNotifications)
+{
+  using RoadNameInfo = routing::RouteSegment::RoadNameInfo;
+  GetTtsText text;
+  text.SetLocale("az");
+
+  Notification const turn(500, 0, false, CarDirection::TurnRight, Units::Metric, RoadNameInfo("Nizami küçəsi"));
+  TEST_EQUAL(text.GetTurnNotification(turn), "Beş yüz metr sonra Nizami küçəsi istiqamətində sağa dönün", ());
+  Notification const exit(0, 0, false, CarDirection::ExitHighwayToRight, Units::Metric, RoadNameInfo("Bakı", "", "12"));
+  TEST_EQUAL(text.GetTurnNotification(exit), "12; Bakı çıxışından istifadə edin", ());
+  TEST_EQUAL(text.GetTurnNotification({0, 3, true, CarDirection::LeaveRoundAbout, Units::Metric}),
+             "Sonra üçüncü çıxışı seçin.", ());
+}
+
 UNIT_TEST(GetTtsTextTest)
 {
   string const engShortJson =

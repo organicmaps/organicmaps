@@ -70,8 +70,6 @@
     <string name="add_new_set">Créer une nouvelle liste</string>
     <!-- Add Bookmark list dialog - hint when the list name is empty -->
     <string name="bookmark_set_name">Nom du groupe de signets</string>
-    <!-- Should be used in the bookmarks-only context, see bookmarks_and_tracks if tracks are also implied. -->
-    <string name="bookmarks">Signets</string>
     <!-- "Bookmarks and Tracks" dialog title. Also used in iPhone home screen quick actions. -->
     <string name="bookmarks_and_tracks">Signets et parcours</string>
     <!-- Add bookmark dialog - bookmark name -->
@@ -120,8 +118,6 @@
     <string name="category_hotel">Hôtel</string>
     <!-- Search category sight seeings and touristic attractions; any changes should be duplicated in categories.txt @category_tourism! -->
     <string name="category_tourism">Sites touristiques</string>
-    <!-- Search category for entertainment; any changes should be duplicated in categories.txt @category_entertainment! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_entertainment">Divertissement</string>
     <!-- Search category for ATMs; any changes should be duplicated in categories.txt @category_atm! -->
     <string name="category_atm">DAB</string>
     <!-- Search category for nightclubs/bars; any changes should be duplicated in categories.txt @category_nightlife! -->
@@ -142,8 +138,6 @@
     <string name="category_police">Police</string>
     <!-- Search category for recycling; any changes should be duplicated in categories.txt @category_recycling! -->
     <string name="category_recycling">Recyclage</string>
-    <!-- Search category for water; any changes should be duplicated in categories.txt @category_water! Also a bookmarks list group header when sorting by type. -->
-    <string name="category_water">Eau</string>
     <!-- Search category for RV facilities; any changes should be duplicated in categories.txt @category_rv! -->
     <string name="category_rv">Aménagements pour camping-car</string>
 
@@ -187,20 +181,18 @@
     <string name="data_version">Données OpenStreetMap : %s</string>
     <!-- Confirmation for OpenStreetMap log out. -->
     <string name="osm_log_out_confirmation">Êtes-vous sûr de vouloir vous déconnecter de votre compte OpenStreetMap ?</string>
-    <!-- Title for tracks category in bookmarks manager -->
-    <string name="tracks_title">Parcours</string>
-    <!-- Title for the section of imported polygon areas (zones or regions) in a bookmark list -->
-    <string name="areas_title">Zones</string>
     <!-- Placeholder for an imported polygon area without a name. -->
     <string name="unnamed_area">Sans nom</string>
     <!-- Length of track in cell that describes route -->
     <string name="length">Longueur</string>
     <string name="share_my_location">Partager ma position</string>
-    <!-- Settings general group in settings screen -->
-    <string name="prefs_group_general">Paramètres généraux</string>
     <!-- Settings information group in settings screen -->
     <string name="prefs_group_information">Information</string>
     <string name="prefs_group_route">Navigation</string>
+    <!-- Settings section with map downloads, storage and mobile data -->
+    <string name="prefs_group_maps_data">Cartes et données</string>
+    <!-- Settings section with rarely used options such as power saving and logging -->
+    <string name="prefs_group_advanced">Avancé</string>
     <!-- Setting name which enables or disables zoom buttons on the map screen. -->
     <string name="pref_zoom_title">Boutons « + » et « - » sur la carte</string>
     <string name="pref_zoom_summary">Afficher à l\'écran</string>
@@ -671,15 +663,6 @@
     <string name="avoid_motorways">Éviter les autoroutes</string>
     <string name="unable_to_calc_alert_title">Impossible de calculer l\'itinéraire</string>
     <string name="unable_to_calc_alert_subtitle">Un tracé n\'a pu être établi. Cela peut être causé par les options choisies ou des données OpenStreetMap incomplètes. Merci de modifier vos options et de réessayer.</string>
-    <string name="toll_road">Route à péage</string>
-    <string name="unpaved_road">Routes non revêtues</string>
-    <string name="ferry_crossing">Traversées en ferry</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">Escaliers</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_gate">Porte</string>
-    <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_lift_gate">Barrière levante</string>
     <!-- A generic "Yes" button in dialogs -->
     <string name="yes">Oui</string>
     <!-- A generic "No" button in dialogs -->
@@ -708,12 +691,6 @@
     <string name="by_date">Par date</string>
     <!-- Android -->
     <string name="by_name">Par nom</string>
-    <string name="week_ago_sorttype">Il y a une semaine</string>
-    <string name="month_ago_sorttype">Il y a un mois</string>
-    <string name="moremonth_ago_sorttype">Il y a plus d\'un mois</string>
-    <string name="moreyear_ago_sorttype">Il y a plus d\'un an</string>
-    <string name="near_me_sorttype">Près de moi</string>
-    <string name="others_sorttype">Autres</string>
     <!-- Shown when Android refuses to start navigation; the route remains available for retry -->
     <string name="navigation_start_error">Impossible de lancer la navigation. Veuillez réessayer.</string>
     <!-- Failed planning route message in navigation view -->
@@ -728,22 +705,7 @@
     <string name="placepage_replace_stop">Remplacer l\'arrêt</string>
 
     <!-- SECTION: Bookmark types used for sorting -->
-    <string name="food_places">Aliments</string>
-    <string name="tourist_places">Choses à voir</string>
-    <string name="museums">Musées</string>
-    <string name="parks">Parcs</string>
-    <string name="swim_places">Natation</string>
-    <string name="mountains">Montagnes</string>
-    <string name="animals">Animaux</string>
-    <string name="hotels">Hôtels</string>
-    <string name="buildings">Bâtiments</string>
-    <string name="money">Argent</string>
-    <string name="shops">Magasins</string>
-    <string name="parkings">Parkings</string>
-    <string name="fuel_places">Stations-service</string>
-    <string name="medicine">Médicament</string>
     <string name="search_in_the_list">Chercher dans la liste</string>
-    <string name="religious_places">Lieux saints</string>
     <!-- Button that starts multi-selection in a bookmark list. -->
     <string name="select">Sélectionner</string>
     <!-- Action that selects every bookmark and track in a bookmark list. -->
@@ -904,6 +866,8 @@
     <string name="hide_area">Masquer la zone</string>
     <!-- Button or menu item that shows a hidden imported polygon area (zone or region) of a bookmark list on the map -->
     <string name="show_area">Afficher la zone</string>
+    <!-- Title "Map" of the main screen in the navigation back button's menu and of the map section in settings. -->
+    <string name="map">Carte</string>
 
     <!-- SECTION: Uncategorized -->
     <!-- Short label of the user's position marker on the elevation profile chart. Where a bare pronoun would be unnatural or gendered, a location noun ("My location") is preferred. -->

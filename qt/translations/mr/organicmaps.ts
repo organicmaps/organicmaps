@@ -238,6 +238,11 @@
 <source>Tracks</source>
 <translation>ट्रॅक</translation>
 </message>
+<message id="areas_title">
+<extracomment>Title for the section of imported polygon areas (zones or regions) in a bookmark list</extracomment>
+<source>Areas</source>
+<translation>क्षेत्रे</translation>
+</message>
 <message id="unnamed_area">
 <extracomment>Placeholder for an imported polygon area without a name.</extracomment>
 <source>No name</source>
@@ -534,15 +539,15 @@
 <source>Walking</source>
 <translation>चालत</translation>
 </message>
-<message id="toll_road">
+<message id="road_warning_toll">
 <source>Toll road</source>
 <translation>टोल मार्ग</translation>
 </message>
-<message id="unpaved_road">
+<message id="road_warning_unpaved">
 <source>Unpaved road</source>
 <translation>कच्चे मार्ग</translation>
 </message>
-<message id="ferry_crossing">
+<message id="road_warning_ferry">
 <source>Ferry crossing</source>
 <translation>जल मार्ग</translation>
 </message>

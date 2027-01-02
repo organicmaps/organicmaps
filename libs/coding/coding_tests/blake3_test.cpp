@@ -133,15 +133,6 @@ UNIT_TEST(BLAKE3_File_Missing)
     platform::tests_support::ScopedFile file("blake3_missing.tmp", std::string{});
     path = file.GetFullPath();
   }
-  bool openError = false;
-  try
-  {
-    Blake3::CalculateMwmBase64(path);
-  }
-  catch (Reader::OpenException const &)
-  {
-    openError = true;
-  }
-  TEST(openError, (path));
+  TEST_THROW(Blake3::CalculateMwmBase64(path), Reader::OpenException, (path));
 }
 }  // namespace blake3_test

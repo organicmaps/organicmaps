@@ -18,6 +18,7 @@ public:
   ArrowAnimation(ArrowPose const & start, ArrowPose const & end, AnimationClock::time_point requestedAt,
                  double moveDuration, double rotateDuration);
   ArrowPose GetPose() const;
+  double GetRemainingMoveTime(AnimationClock::time_point now) const { return GetRemainingTime(now, m_moveDuration); }
 
 private:
   ArrowPose const m_start;

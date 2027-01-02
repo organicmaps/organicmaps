@@ -15,6 +15,8 @@ object WearBridge {
             override fun publish(details: WearNavigationDetails) = Unit
 
             override fun invalidateDetails() = Unit
+
+            override fun republishMode() = Unit
         }
 
     @Volatile private var publisher: WearNavigationPublisher = NO_OP
@@ -37,5 +39,9 @@ object WearBridge {
     @JvmStatic
     fun invalidateDetails() {
         publisher.invalidateDetails()
+    }
+
+    fun republishMode() {
+        publisher.republishMode()
     }
 }
