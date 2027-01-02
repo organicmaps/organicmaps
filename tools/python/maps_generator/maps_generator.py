@@ -16,15 +16,16 @@ def run_generation(
     stages: Iterable[Stage],
     from_stage: Optional[AnyStr] = None,
     build_lock: bool = True,
+    delete_sections: Iterable[AnyStr] = (),
 ):
     generation = Generation(env, build_lock)
     for s in stages:
         generation.add_stage(s)
 
-    generation.run(from_stage)
+    generation.run(from_stage, delete_sections)
 
 
-def generate_maps(env: Env, from_stage: Optional[AnyStr] = None):
+def generate_maps(env: Env, from_stage: Optional[AnyStr] = None, delete_sections: Iterable[AnyStr] = ()):
     """"Runs maps generation."""
     stages = (
         sd.StageDownloadAndConvertPlanet(),
@@ -38,7 +39,7 @@ def generate_maps(env: Env, from_stage: Optional[AnyStr] = None):
         sd.StageCleanup(),
     )
 
-    run_generation(env, stages, from_stage)
+    run_generation(env, stages, from_stage, delete_sections=delete_sections)
 
 
 def generate_coasts(env: Env, from_stage: Optional[AnyStr] = None):

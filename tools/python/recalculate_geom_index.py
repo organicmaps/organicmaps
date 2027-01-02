@@ -29,7 +29,10 @@ def FindAllMwms(data_path):
 def ProcessMwm(generator_tool, task, error_queue):
     print "Processing ", task[0]
     try:
-        subprocess.call((generator_tool, '--data_path={0}'.format(task[1]), '--output={0}'.format(task[0][:-4]), "--generate_index=true", "--intermediate_data_path=/tmp/"))
+        args = (generator_tool, '--data_path={0}'.format(task[1]), '--output={0}'.format(task[0][:-4]), "--intermediate_data_path=/tmp/")
+        # generator_tool does not overwrite a section: the old index is deleted first.
+        subprocess.call(args + ("--delete_section=idx",))
+        subprocess.call(args + ("--generate_index=true",))
     except subprocess.CalledProcessError as e:
         error_queue.put(str(error_queue))
 

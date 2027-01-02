@@ -75,9 +75,8 @@ public:
 class RankTableBuilder
 {
 public:
-  // Force creation of a rank table from array of ranks. Existing rank
-  // table is removed (if any). Note that |wcont| must be instantiated
-  // as FileWriter::OP_WRITE_EXISTING.
+  // Creates a rank table from array of ranks. The container has no section
+  // of the name: the caller deletes an old one, @see FilesContainerW::DeleteSection().
   static void Create(std::vector<uint8_t> const & ranks, FilesContainerW & wcont, std::string const & sectionName);
 };
 
@@ -87,15 +86,11 @@ public:
   // Calculates search ranks for all features in an mwm.
   static void CalcSearchRanks(FilesContainerR const & rcont, std::vector<uint8_t> & ranks);
 
-  // Following methods create rank table for an mwm.
-  // * When rank table already exists and has proper endianness, does nothing.
-  // * When rank table already exists but has improper endianness, re-creates it by
-  //   reverse mapping.
-  // * When rank table does not exist or exists but is damaged, calculates all
-  //   features' ranks and creates rank table.
+  // Calculates the ranks of all features of an mwm and creates its rank table,
+  // when the mwm has none.
   //
   // Return true if rank table was successfully generated and written
-  // or already exists and has correct format.
+  // or already exists.
   static bool CreateIfNotExists(std::string const & mapPath) noexcept;
 };
 }  // namespace search

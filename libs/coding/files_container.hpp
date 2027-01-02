@@ -30,8 +30,6 @@ public:
   /// WARNING! Existing sections may not be properly aligned.
   static uint64_t const kSectionAlignment = 8;
 
-  bool IsExist(Tag const & tag) const { return GetInfo(tag) != 0; }
-
   template <typename ToDo>
   void ForEachTagInfo(ToDo && toDo) const
   {
@@ -73,8 +71,6 @@ protected:
     Tag const & m_tag;
   };
 
-  TagInfo const * GetInfo(Tag const & tag) const;
-
   template <typename Reader>
   void ReadInfo(Reader & reader);
 
@@ -92,6 +88,8 @@ public:
   explicit FilesContainerR(std::string const & filePath, uint32_t logPageSize = 10, uint32_t logPageCount = 10);
   explicit FilesContainerR(TReader const & file);
 
+  bool IsExist(Tag const & tag) const { return GetInfo(tag) != nullptr; }
+
   TReader GetReader(Tag const & tag) const;
   std::unique_ptr<MemoryRegion> GetMemoryRegion(Tag const & tag) const;
 
@@ -106,6 +104,9 @@ public:
   std::string const & GetFileName() const { return m_source.GetName(); }
 
 private:
+  /// m_info is sorted by tags here, as FilesContainerW::Finish() writes it.
+  TagInfo const * GetInfo(Tag const & tag) const;
+
   TReader m_source;
 };
 
@@ -115,6 +116,7 @@ public:
   FilesContainerW(std::string const & fName, FileWriter::Op op = FileWriter::OP_WRITE_TRUNCATE);
   ~FilesContainerW();
 
+  /// @precondition The container has no section of the tag: to rewrite one, call DeleteSection() first.
   std::unique_ptr<FilesContainerWriter> GetWriter(Tag const & tag);
 
   void Write(std::string const & fPath, Tag const & tag);
@@ -125,8 +127,11 @@ public:
 
   void Finish();
 
-  /// Delete section with rewriting file.
-  /// @precondition Container should be opened with FileWriter::OP_WRITE_EXISTING.
+  /// A linear search: m_info is not sorted by tags while writing, @see Open().
+  bool IsExist(Tag const & tag) const;
+
+  /// Delete section with rewriting file, if the container has it.
+  /// @precondition Container should be opened with FileWriter::OP_WRITE_EXISTING, nothing written yet.
   void DeleteSection(Tag const & tag);
 
   std::string const & GetFileName() const { return m_name; }
@@ -138,6 +143,7 @@ private:
   void StartNew();
 
   std::string m_name;
+  // The file is unchanged since Open(): its service info is valid and is truncated by the first write.
   bool m_needRewrite;
   bool m_finished;
 };

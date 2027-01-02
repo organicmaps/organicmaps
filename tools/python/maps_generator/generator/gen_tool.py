@@ -42,6 +42,7 @@ class GenTool:
         "cache_path": str,
         "cities_boundaries_data": str,
         "data_path": str,
+        "delete_section": str,
         "idToWikidata": str,
         "intermediate_data_path": str,
         "isolines_path": str,

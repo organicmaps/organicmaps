@@ -197,14 +197,11 @@ bool BuildPostcodePointsImpl(FilesContainerR & container, storage::CountryId con
 
 bool BuildPostcodePointsWithInfoGetter(std::string const & path, storage::CountryId const & country,
                                        PostcodePointsDatasetType type, std::string const & datasetPath,
-                                       bool forceRebuild, storage::CountryInfoGetter const & infoGetter)
+                                       storage::CountryInfoGetter const & infoGetter)
 {
   auto const filename = base::JoinPath(path, country + DATA_FILE_EXTENSION);
   Platform & platform = GetPlatform();
   FilesContainerR readContainer(platform.GetReader(filename, "f"));
-  if (readContainer.IsExist(POSTCODE_POINTS_FILE_TAG) && !forceRebuild)
-    return true;
-
   auto const postcodesFilePath = filename + "." + POSTCODE_POINTS_FILE_TAG EXTENSION_TMP;
   // Temporary file used to reverse trie part of postcodes section.
   auto const trieTmpFilePath = filename + "." + POSTCODE_POINTS_FILE_TAG + "_trie" + EXTENSION_TMP;
@@ -240,12 +237,12 @@ bool BuildPostcodePointsWithInfoGetter(std::string const & path, storage::Countr
 }
 
 bool BuildPostcodePoints(std::string const & path, storage::CountryId const & country, PostcodePointsDatasetType type,
-                         std::string const & datasetPath, bool forceRebuild)
+                         std::string const & datasetPath)
 {
   auto const & platform = GetPlatform();
   auto const infoGetter = storage::CountryInfoReader::CreateCountryInfoGetter(platform);
   CHECK(infoGetter, ());
-  return BuildPostcodePointsWithInfoGetter(path, country, type, datasetPath, forceRebuild, *infoGetter);
+  return BuildPostcodePointsWithInfoGetter(path, country, type, datasetPath, *infoGetter);
 }
 
 }  // namespace indexer

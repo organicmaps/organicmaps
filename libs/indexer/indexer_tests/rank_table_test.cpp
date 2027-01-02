@@ -86,6 +86,7 @@ UNIT_CLASS_TEST(TestWithClassificator, RankTableBuilder_EndToEnd)
 
   {
     FilesContainerW wcont(mwmPath, FileWriter::OP_WRITE_EXISTING);
+    wcont.DeleteSection(SEARCH_RANKS_FILE_TAG);
     search::RankTableBuilder::Create(ranks, wcont, SEARCH_RANKS_FILE_TAG);
   }
 

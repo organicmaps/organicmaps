@@ -13,7 +13,7 @@
 
 namespace indexer
 {
-bool BuildCentersTableFromDataFile(std::string const & filename, bool forceRebuild)
+bool BuildCentersTableFromDataFile(std::string const & filename)
 {
   try
   {
@@ -21,9 +21,6 @@ bool BuildCentersTableFromDataFile(std::string const & filename, bool forceRebui
 
     {
       FilesContainerR rcont(filename);
-      if (!forceRebuild && rcont.IsExist(CENTERS_FILE_TAG))
-        return true;
-
       auto const table = feature::FeaturesOffsetsTable::Load(rcont, FEATURE_OFFSETS_FILE_TAG);
       if (!table)
       {

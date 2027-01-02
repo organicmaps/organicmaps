@@ -7,7 +7,9 @@ import logging
 import os
 import shutil
 import subprocess
+from multiprocessing.pool import ThreadPool
 from typing import AnyStr
+from typing import Iterable
 
 from maps_generator.generator import settings
 from maps_generator.generator.env import Env
@@ -113,6 +115,39 @@ def step_preprocess(env: Env, **kwargs):
         preprocess=True,
         **kwargs,
     )
+
+
+def step_delete_sections(env: Env, sections: Iterable[AnyStr]):
+    """
+    Deletes the sections from the mwms of the countries which the mwm stage processes.
+    generator_tool does not overwrite a section, and nothing here decides which sections
+    to delete: the user lists the ones which the stages of the continued build write again
+    (--delete_sections). A listed section which no stage writes again is lost.
+    A missing section is not an error: the same command can run again after a failure.
+    """
+    countries = env.get_tmp_mwm_names()
+    missing = [c for c in countries if not os.path.isfile(os.path.join(env.paths.mwm_path, f"{c}.mwm"))]
+    if missing:
+        raise ValidationError(
+            f"There are no mwms to delete sections from in {env.paths.mwm_path}: {', '.join(missing)}."
+        )
+
+    def delete(country: AnyStr):
+        with open(os.path.join(env.paths.log_path, f"{country}.log"), "a") as log:
+            for section in sections:
+                run_gen_tool(
+                    env.gen_tool,
+                    out=log,
+                    err=log,
+                    data_path=env.paths.mwm_path,
+                    user_resource_path=env.paths.user_resource_path,
+                    output=country,
+                    delete_section=section,
+                )
+
+    logger.info(f"Deleting sections {', '.join(sections)} from {len(countries)} mwms ...")
+    with ThreadPool(settings.THREADS_COUNT) as pool:
+        pool.map(delete, countries, chunksize=1)
 
 
 def step_features(env: Env, **kwargs):

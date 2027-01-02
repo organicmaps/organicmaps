@@ -100,7 +100,7 @@ void TestRawGenerator::BuildFeatures(std::string const & mwmName)
 
 void TestRawGenerator::BuildSearch(std::string const & mwmName)
 {
-  CHECK(indexer::BuildSearchIndexFromDataFile(mwmName, m_genInfo, true /* forceRebuild */, 1 /* threadsCount */), ());
+  CHECK(indexer::BuildSearchIndexFromDataFile(mwmName, m_genInfo, 1 /* threadsCount */), ());
 
   if (IsWorld(mwmName))
   {

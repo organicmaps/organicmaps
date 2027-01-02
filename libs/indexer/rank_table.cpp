@@ -72,13 +72,10 @@ private:
 };
 
 // Following two functions create a rank section and serialize |table|
-// to it. If there was an old section with ranks, these functions
-// overwrite it.
+// to it. The container has no section of the name: the caller deletes an
+// old one, @see FilesContainerW::DeleteSection().
 void SerializeRankTable(RankTable & table, FilesContainerW & wcont, std::string const & sectionName)
 {
-  if (wcont.IsExist(sectionName))
-    wcont.DeleteSection(sectionName);
-
   std::vector<char> buffer;
   {
     MemWriter<decltype(buffer)> writer(buffer);
@@ -119,8 +116,7 @@ uint8_t CalcSearchRank(FeatureType & ft)
   return feature::PopulationToRank(ftypes::GetPopulation(ft));
 }
 
-// Creates rank table if it does not exists in |rcont| or has wrong
-// endianness. Otherwise (table exists and has correct format) returns null.
+// Creates rank table if |rcont| has none, otherwise returns null.
 std::unique_ptr<RankTable> CreateSearchRankTableIfNotExists(FilesContainerR & rcont)
 {
   if (rcont.IsExist(SEARCH_RANKS_FILE_TAG))

@@ -132,6 +132,7 @@ UNIT_TEST(FeaturesOffsetsTable_ReadWrite)
   unique_ptr<FeaturesOffsetsTable> srcTable(FeaturesOffsetsTable::Load(cont, FEATURE_OFFSETS_FILE_TAG));
   TEST(srcTable.get() && srcTable->size() > minFeaturesCount, ());
 
+  FilesContainerW(mwmPath, FileWriter::OP_WRITE_EXISTING).DeleteSection(FEATURE_OFFSETS_FILE_TAG);
   BuildOffsetsTable(mwmPath);
 
   FilesContainerR newCont(std::make_unique<MmapReader>(mwmPath));
