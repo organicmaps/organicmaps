@@ -34,6 +34,17 @@ def dataset(regions, packed=False):
 
 
 class BorderGeometryCheckTests(unittest.TestCase):
+    def test_renamed_borders_identify_stale_packed_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            (source / "New.poly").write_text("New\n1\n0 0\n1 0\n0 1\n0 0\nEND\nEND\n")
+            current, stale = source / "current.bin", source / "stale.bin"
+            for path, name in ((current, "New"), (stale, "Old")):
+                path.write_bytes(packed_fixture({name: [(0, 0), (1, 0), (0, 1)]}))
+            for label, left, right in (("Current", stale, current), ("Baseline", current, stale)):
+                with self.assertRaisesRegex(ValueError, rf"{label}.*packed only.*Old\.poly.*source only.*New\.poly"):
+                    check(source, left, source, right)
+
     def test_valid_region_split_keeps_coverage_and_is_not_metadata_failure(self):
         old = dataset({"A": [(0, 0), (2, 0), (2, 1), (0, 1)]})
         new = dataset({"West": [(0, 0), (1, 0), (1, 1), (0, 1)],

@@ -9,7 +9,9 @@ Taiwan_South	74077.97733899999
 Tanzania	59007.246945
 Netherlands_North Holland_Amsterdam	52159.713580999996
 Pakistan	49021.205687999995
-Egypt	47517.29868
+Egypt_Northwest	50000.0
+Egypt_Central	50000.0
+Egypt_Southeast	50000.0
 Kenya	46706.46647199999
 Poland_Masovian Voivodeship	45958.00756199999
 Brazil_Northeast Region_West	42553.51011099999
