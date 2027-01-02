@@ -10,11 +10,15 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) MWMMapWidgets * widgetsManager;
 
 @property(nonatomic, readonly) BOOL drapeEngineCreated;
+/// The renderer exists and its deferred actions can run without interrupting layout.
+@property(nonatomic, readonly) BOOL drapeEngineReadyForActions;
 @property(nonatomic, readonly) CGSize pixelSize;
 @property(nonatomic, readonly) BOOL graphicContextInitialized;
 /// A one-shot callback reserved for a deferred CarPlay visual-scale update.
 @property(nonatomic, copy, nullable) void (^graphicContextDidInitializeHandler)(void);
 
+/// Call on the main thread. Runs immediately if ready, or after the renderer's first layout pass.
+- (void)whenDrapeEngineCreated:(dispatch_block_t)action;
 - (void)createDrapeEngine;
 - (void)deallocateNative;
 - (void)setPresentAvailable:(BOOL)available;

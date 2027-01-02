@@ -110,10 +110,12 @@ final class CarPlayService: NSObject {
 
   func setup(window: CPWindow, interfaceController: CPInterfaceController) {
     let isNewSession = self.window !== window || self.interfaceController !== interfaceController
-    let replacesConnectedSession = isNewSession && self.interfaceController != nil
 
-    if replacesConnectedSession {
-      router?.cancelNavigationSession()
+    if isNewSession {
+      preparedToPreviewTrips = []
+      if self.interfaceController != nil {
+        router?.cancelNavigationSession()
+      }
     }
     if self.window !== window {
       carplayVC?.removeMapView()
@@ -367,6 +369,7 @@ final class CarPlayService: NSObject {
     switch destination {
     case .device:
       routingOwner = .device
+      preparedToPreviewTrips = []
       let hadCurrentTrip = router.currentTrip != nil
       let hadPreviewTrip = router.previewTrip != nil
       hideSpeedState()
@@ -396,7 +399,7 @@ final class CarPlayService: NSObject {
       router.setupCarPlaySpeedCameraMode()
       MWMRouter.unsubscribeFromEvents()
       MWMRouter.hideNavigationMapControls()
-      needsCarPlayRoutingRestore = routingOwner == .device
+      needsCarPlayRoutingRestore = true
     }
 
     routingOwner = destination
@@ -432,7 +435,8 @@ final class CarPlayService: NSObject {
 
   private func restoreCarPlayRoutingStateIfNeeded() {
     guard needsCarPlayRoutingRestore,
-          mapState.attachedDisplay != .device,
+          MapsAppDelegate.theApp().mapViewController.mapView.drapeEngineReadyForActions,
+          routingOwner == .carPlay,
           let router,
           let mapTemplate = rootMapTemplate
     else {
@@ -460,11 +464,12 @@ final class CarPlayService: NSObject {
     hideSpeedState()
     updateVisibleViewPortState(.default)
     FrameworkHelper.rotateMap(0.0, animated: false)
-    router.restoreTripPreviewOnCarplay(beforeRootTemplateDidAppear: false)
+    // The root template operation has finished. If no template is appearing yet, its
+    // templateDidAppear callback will present the restored preview.
+    router.restoreTripPreview(deferUntilMainTemplateAppears: visibleCarPlayTemplate == nil)
   }
 
   private func configureRootTemplate(using router: CarPlayRouter) {
-    // This path restores the routing UI itself; do not repeat it from the root-template completion.
     needsCarPlayRoutingRestore = false
     guard mapState.attachedDisplay != .device else {
       applyBaseRootTemplate()
@@ -474,8 +479,8 @@ final class CarPlayService: NSObject {
     if let sessionData = router.restoredNavigationSession() {
       applyNavigationRootTemplate(trip: sessionData.0, routeInfo: sessionData.1)
     } else {
+      needsCarPlayRoutingRestore = true
       applyBaseRootTemplate()
-      router.restoreTripPreviewOnCarplay(beforeRootTemplateDidAppear: true)
     }
   }
 
@@ -496,6 +501,15 @@ final class CarPlayService: NSObject {
     isCarPlayRouterSubscribed = true
     self.router = router
     MWMTextToSpeech.add(self)
+    let controller = MapsAppDelegate.theApp().mapViewController
+    // viewDidLoad queues the saved points first. Then recheck whether this session can show its preview.
+    controller.loadViewIfNeeded()
+    if !controller.mapView.drapeEngineReadyForActions {
+      controller.mapView.whenDrapeEngineCreated { [weak self, weak router] in
+        guard let self, let router, self.router === router else { return }
+        updatePhoneModeAlert()
+      }
+    }
     return router
   }
 
@@ -598,6 +612,7 @@ final class CarPlayService: NSObject {
     bookmarkListObserver = nil
     window = nil
     interfaceController = nil
+    preparedToPreviewTrips = []
     searchService = nil
     phoneModeAlert = nil
     isTemplateOperationInProgress = false
@@ -998,9 +1013,11 @@ extension CarPlayService: CPInterfaceControllerDelegate {
     else {
       return
     }
-    if !preparedToPreviewTrips.isEmpty, info.type == CPConstants.TemplateType.main {
-      preparePreview(trips: preparedToPreviewTrips)
+    if !preparedToPreviewTrips.isEmpty, info.type == CPConstants.TemplateType.main,
+       mapTemplate === rootMapTemplate {
+      let trips = preparedToPreviewTrips
       preparedToPreviewTrips = []
+      preparePreview(trips: trips)
       return
     }
 
@@ -1039,8 +1056,9 @@ extension CarPlayService: CPInterfaceControllerDelegate {
     else {
       return
     }
-    preparePreview(trips: preparedToPreviewTrips)
+    let trips = preparedToPreviewTrips
     preparedToPreviewTrips = []
+    preparePreview(trips: trips)
   }
 }
 

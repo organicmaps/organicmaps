@@ -544,6 +544,9 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)viewDidLoad
 {
   [super viewDidLoad];
+  // Register first so saved route points are loaded before pending CarPlay and Spotlight requests.
+  [self.mapView whenDrapeEngineCreated:^{ [MWMRouter restoreRouteIfNeeded]; }];
+
   [self setupPlacePageContainer];
   [self setupSearchContainer];
 
@@ -555,8 +558,6 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   // the onGetFocus call and a deadlock on start. Defer the call until mapView exists.
   if (self.needDeferFocusNotification)
     [self onGetFocus:self.deferredFocusValue];
-
-  [MWMRouter restoreRouteIfNeeded];
 
   self.view.clipsToBounds = YES;
   [MWMKeyboard addObserver:self];
@@ -605,10 +606,14 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 - (void)viewDidAppear:(BOOL)animated
 {
   [super viewDidAppear:animated];
-  // Cold start deep links should be handled when the map is initialized.
-  // Otherwise PP container view is nil, or there is no animation/selection of the point.
+  // Handle the cold-start link after saved route points have been restored.
   if (DeepLinkHandler.shared.hasPendingColdLaunchDeepLink)
-    (void)[DeepLinkHandler.shared handlePendingDeepLink];
+  {
+    [self.mapView whenDrapeEngineCreated:^{
+      if (DeepLinkHandler.shared.hasPendingColdLaunchDeepLink)
+        (void)[DeepLinkHandler.shared handlePendingDeepLink];
+    }];
+  }
 }
 
 - (void)viewWillLayoutSubviews
