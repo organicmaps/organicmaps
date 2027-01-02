@@ -300,10 +300,17 @@ void Framework::OnViewportChanged(ScreenBase const & screen)
 {
   // Drape engine may spuriously call OnViewportChanged. Filter out the calls that
   // change the viewport from the drape engine's point of view but leave it almost
-  // the same from the point of view of the framework and all its subsystems such as search api.
+  // the same on the screen (within half a pixel) and from the point of view of the framework
+  // and all its subsystems such as search api (within kMwmPointAccuracy).
+  // In perspective, half a pixel of the map plane can be more on the screen, so any move counts.
+  // A resized view is never the same, so that the viewport always gets the current size.
   // Additional filtering may be done by each subsystem.
-  auto const isSameViewport =
-      m2::IsEqual(screen.ClipRect(), m_currentModelView.ClipRect(), kMwmPointAccuracy, kMwmPointAccuracy);
+  double constexpr kEps = 1e-6;
+  double const rectEps = screen.isPerspective() ? 0.0 : std::min(kMwmPointAccuracy, screen.GetScale() / 2);
+  auto const isSameViewport = screen.PixelRectIn3d() == m_currentModelView.PixelRectIn3d() &&
+                              m2::IsEqual(screen.ClipRect(), m_currentModelView.ClipRect(), rectEps, rectEps) &&
+                              AlmostEqualAbs(screen.GetAngle(), m_currentModelView.GetAngle(), kEps) &&
+                              AlmostEqualRel(screen.GetScale(), m_currentModelView.GetScale(), kEps);
   if (isSameViewport)
     return;
 
