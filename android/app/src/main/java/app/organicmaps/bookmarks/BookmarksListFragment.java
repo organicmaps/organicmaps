@@ -34,6 +34,7 @@ import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.base.BaseMwmRecyclerFragment;
 import app.organicmaps.dialog.DeleteConfirmationDialogFragment;
+import app.organicmaps.dialog.EditTextDialogFragment;
 import app.organicmaps.sdk.bookmarks.data.AreaInfo;
 import app.organicmaps.sdk.bookmarks.data.BookmarkCategory;
 import app.organicmaps.sdk.bookmarks.data.BookmarkInfo;
@@ -264,6 +265,11 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
 
     getChildFragmentManager().setFragmentResultListener(DELETE_SELECTED_REQUEST_KEY, getViewLifecycleOwner(),
                                                         (key, result) -> onDeleteSelectionConfirmed());
+
+    final EditTextDialogFragment editTextDialog =
+        (EditTextDialogFragment) getChildFragmentManager().findFragmentByTag(EditTextDialogFragment.TAG);
+    if (editTextDialog != null)
+      setupCloneTrackDialog(editTextDialog);
 
     mBackCallback = new OnBackPressedCallback(mViewModel.isSelectionMode() || mSearchMode) {
       @Override
@@ -1081,6 +1087,47 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
     EditBookmarkFragment.editTrack(track.getCategoryId(), track.getTrackId(), getChildFragmentManager());
   }
 
+  private void onTrackSaveAsActionSelected()
+  {
+    if (!mViewModel.hasFocusedItem() || !BookmarkManager.INSTANCE.hasTrack(mViewModel.getFocusedItemId()))
+      return;
+    final Track track = BookmarkManager.INSTANCE.getTrack(mViewModel.getFocusedItemId());
+    final EditTextDialogFragment dialog = EditTextDialogFragment.show(
+        getString(R.string.save_as), buildCloneDefaultName(track.getName()), getString(R.string.name),
+        getString(R.string.save), getString(R.string.cancel), CategoryValidator.MAX_NAME_LENGTH, this);
+    setupCloneTrackDialog(dialog);
+  }
+
+  private void setupCloneTrackDialog(@NonNull EditTextDialogFragment dialog)
+  {
+    dialog.setValidator((activity, text) -> {
+      if (text == null || text.trim().isEmpty())
+        return getString(R.string.error_enter_correct_name);
+      return null;
+    });
+    dialog.setTextSaveListener(newName -> {
+      if (!mViewModel.hasFocusedItem() || !BookmarkManager.INSTANCE.hasTrack(mViewModel.getFocusedItemId()))
+        return;
+      final long srcTrackId = mViewModel.getFocusedItemId();
+      mViewModel.clearFocusedItem();
+      BookmarkManager.INSTANCE.cloneTrack(srcTrackId, newName);
+      if (!refreshFromCore())
+        return;
+      resortIfSorted();
+      getAdapter().notifyDataSetChanged();
+      updateSearchVisibility();
+      updateRecyclerVisibility();
+    });
+  }
+
+  @NonNull
+  private static String buildCloneDefaultName(@NonNull String sourceName)
+  {
+    final String suffix = " (copy)";
+    final String candidate = sourceName + suffix;
+    return candidate.length() <= CategoryValidator.MAX_NAME_LENGTH ? candidate : sourceName;
+  }
+
   private void onAreaEditActionSelected(@NonNull AreaInfo area)
   {
     EditBookmarkFragment.editArea(area.getCategoryId(), area.getAreaId(), getChildFragmentManager());
@@ -1434,6 +1481,7 @@ public class BookmarksListFragment extends BaseMwmRecyclerFragment<BookmarkListA
   {
     ArrayList<MenuBottomSheetItem> items = new ArrayList<>();
     items.add(new MenuBottomSheetItem(R.string.edit, R.drawable.ic_edit, this::onTrackEditActionSelected));
+    items.add(new MenuBottomSheetItem(R.string.save_as, R.drawable.ic_add_list, this::onTrackSaveAsActionSelected));
     final boolean visible = track.isVisible();
     items.add(new MenuBottomSheetItem(visible ? R.string.hide_track : R.string.show_track,
                                       visible ? R.drawable.ic_hide : R.drawable.ic_show,

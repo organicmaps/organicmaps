@@ -282,6 +282,14 @@ JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeDel
   frm()->DeleteTrack(static_cast<kml::TrackId>(trkId));
 }
 
+JNIEXPORT jlong Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeCloneTrack(JNIEnv * env, jobject,
+                                                                                         jlong trkId, jstring newName)
+{
+  auto const trackId =
+      frm()->GetBookmarkManager().CloneTrack(static_cast<kml::TrackId>(trkId), jni::ToNativeString(env, newName));
+  return static_cast<jlong>(trackId);
+}
+
 JNIEXPORT jboolean Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeHasTrack(JNIEnv *, jclass,
                                                                                           jlong trackId)
 {

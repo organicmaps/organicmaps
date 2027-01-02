@@ -268,6 +268,11 @@ public enum BookmarkManager {
     nativeDeleteTrack(trackId);
   }
 
+  public long cloneTrack(long trackId, @NonNull String newName)
+  {
+    return nativeCloneTrack(trackId, newName);
+  }
+
   public void deleteBookmark(long bmkId)
   {
     nativeDeleteBookmark(bmkId);
@@ -655,6 +660,8 @@ public enum BookmarkManager {
   private native boolean nativeDeleteCategory(long catId);
 
   private native void nativeDeleteTrack(long trackId);
+
+  private native long nativeCloneTrack(long trackId, @NonNull String newName);
 
   private native void nativeDeleteBookmark(long bmkId);
 
