@@ -11,15 +11,6 @@
     <attr name="layers_enabled" format="boolean"/>
   </declare-styleable>
 
-  <declare-styleable name="PlacePageView">
-    <attr name="animationType" format="enum">
-      <enum name="bottom" value="0"/>
-      <enum name="left" value="1"/>
-    </attr>
-    <attr name="docked" format="boolean"/>
-    <attr name="floating" format="boolean"/>
-  </declare-styleable>
-
   <declare-styleable name="TransitStepView">
     <attr name="android:textSize"/>
     <attr name="android:textColor"/>
@@ -36,13 +27,4 @@
   </declare-styleable>
 
   <attr name="accentColorSelector" format="color"/>
-  <attr name="bookingFilterTitleColor" format="color"/>
-  <attr name="adsRemovalOptionsBg" format="reference"/>
-  <attr name="adsRemovalOptionsDivider" format="color"/>
-  <attr name="icClearRounded" format="reference"/>
-  <attr name="bookmarkSubscriptionScreenBg" format="reference"/>
-  <attr name="bookmarkSubscriptionCardEdge" format="reference"/>
-  <attr name="bookmarkSubscriptionCardBg" format="color"/>
-  <attr name="bookmarkSubscriptionCardTextColor" format="color"/>
-  <attr name="imgPromoBookingTitle" format="reference"/>
 </resources>
