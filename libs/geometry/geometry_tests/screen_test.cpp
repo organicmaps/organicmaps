@@ -105,10 +105,8 @@ UNIT_TEST(ScreenBase_P2P3d2P)
 
 UNIT_TEST(ScreenBase_AxisOrientation)
 {
-  ScreenBase screen;
-
-  screen.OnSize(0, 0, 300, 200);
-  screen.SetFromRect(m2::AnyRectD(m2::RectD(0, 0, 300, 200)));
+  ScreenBase const screen({0, 0, 300, 200}, m2::AnyRectD(m2::RectD(0, 0, 300, 200)));
+  TEST_EQUAL(screen.GetScale3d(), 1.0, ());
 
   TEST(is_equal(m2::PointD(150, 100), screen.GtoP(m2::PointD(150, 100))), ());
   TEST(is_equal(m2::PointD(0, 0), screen.GtoP(m2::PointD(0, 200))), ());
@@ -189,7 +187,8 @@ UNIT_TEST(ScreenBase_CombineTransforms)
   double const scale = s.GetScale();
   double const fixedScale = 666.666;
 
-  ScreenBase sCopy(s, m2::PointD(0, 0), fixedScale, 0.0);
+  ScreenBase sCopy = s;
+  sCopy.SetFromParams(m2::PointD(0, 0), 0.0 /* angle */, fixedScale);
 
   {
     // GtoP matrix for scale only.
