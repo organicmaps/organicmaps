@@ -7,7 +7,6 @@
 #include "geometry/point_with_altitude.hpp"
 #include "geometry/rect2d.hpp"
 
-#include <functional>
 #include <initializer_list>
 #include <map>
 #include <string>
@@ -16,8 +15,6 @@
 
 namespace routing
 {
-using IsGoodFeatureFn = std::function<bool(FeatureID const &)>;
-
 /// The Edge class represents an edge description on a road network graph
 class Edge
 {
@@ -269,11 +266,7 @@ public:
   /// \returns Vector of pairs FeatureID and corresponding RoadInfo for road features
   /// lying in |rect|.
   /// \note |RoadInfo::m_speedKMPH| is set to |kInvalidSpeedKMPH|.
-  virtual std::vector<FullRoadInfo> FindRoads(m2::RectD const & /*rect*/,
-                                              IsGoodFeatureFn const & /*isGoodFeature*/) const
-  {
-    return {};
-  }
+  virtual std::vector<FullRoadInfo> FindRoads(m2::RectD const & /*rect*/) const { return {}; }
 
   /// @return Types for the specified feature
   virtual void GetFeatureTypes(FeatureID const & featureId, feature::TypesHolder & types) const = 0;

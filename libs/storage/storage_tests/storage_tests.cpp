@@ -1,6 +1,7 @@
 #include "testing/testing.hpp"
 
 #include "storage/country_info_getter.hpp"
+#include "storage/routing_helpers.hpp"
 #include "storage/storage.hpp"
 #include "storage/storage_defines.hpp"
 #include "storage/storage_helpers.hpp"
@@ -986,6 +987,29 @@ UNIT_TEST(StorageTest_GetNodeAttrsSingleMwm)
   TEST_EQUAL(nodeAttrs.m_downloadingMwmCounter, 0, ());
   TEST_EQUAL(nodeAttrs.m_localMwmSize, 0, ());
   TEST(!nodeAttrs.m_present, ());
+}
+
+UNIT_TEST(StorageTest_RegisterCurrentVersionCustomMaps)
+{
+  WritableDirChanger const writableDirChanger(kMapTestDir);
+  Storage storage(kCountriesTxt, make_unique<TestMapFilesDownloader>());
+  CountryFile const uncatalogued("Uncatalogued map");
+  CountryFile const catalogGroup("Algeria");
+  TEST(!storage.IsNode(uncatalogued.GetName()), ());
+  TEST(storage.IsInnerNode(catalogGroup.GetName()), ());
+
+  auto const version = storage.GetCurrentDataVersion();
+  auto const expected = {CreateDummyMapFile(uncatalogued, version, 1), CreateDummyMapFile(catalogGroup, version, 1)};
+  storage.RegisterAllLocalMaps();
+
+  vector<LocalFilePtr> maps;
+  storage.GetLocalMaps(maps);
+  for (auto const & localFile : expected)
+    TEST(std::ranges::any_of(maps, [&](auto const & map) { return *map == *localFile; }), (*localFile));
+
+  auto const routableMaps = routing::CreateNumMwmIds(storage);
+  TEST(!routableMaps->ContainsFile(uncatalogued), ());
+  TEST(routableMaps->ContainsFile(catalogGroup), ());
 }
 
 UNIT_TEST(StorageTest_GetUpdateInfoSingleMwm)

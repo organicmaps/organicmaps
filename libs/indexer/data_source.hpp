@@ -14,6 +14,7 @@ class DataSource : public MwmSet
 public:
   using FeatureCallback = std::function<void(FeatureType &)>;
   using FeatureIdCallback = std::function<void(FeatureID const &)>;
+  using MwmFilter = std::function<bool(MwmInfo const &)>;
   using StopSearchCallback = std::function<bool(void)>;
 
   /// Registers a new map.
@@ -28,7 +29,8 @@ public:
 
   void ForEachFeatureIDInRect(FeatureIdCallback const & f, m2::RectD const & rect, int scale,
                               covering::CoveringMode mode = covering::ViewportWithLowLevels) const;
-  void ForEachInRect(FeatureCallback const & f, m2::RectD const & rect, int scale) const;
+  void ForEachInRect(FeatureCallback const & f, m2::RectD const & rect, int scale,
+                     MwmFilter const * mwmFilter = nullptr) const;
   // Calls |f| for features closest to |center| until |stopCallback| returns true or distance
   // |sizeM| from has been reached. Then for EditableDataSource calls |f| for each edited feature
   // inside square with center |center| and side |2 * sizeM|. Edited features are not in the same
@@ -60,8 +62,8 @@ protected:
 
   explicit DataSource(std::unique_ptr<FeatureSourceFactory> factory) : m_factory(std::move(factory)) {}
 
-  void ForEachInIntervals(ReaderCallback const & fn, covering::CoveringMode mode, m2::RectD const & rect,
-                          int scale) const;
+  void ForEachInIntervals(ReaderCallback const & fn, covering::CoveringMode mode, m2::RectD const & rect, int scale,
+                          MwmFilter const * mwmFilter = nullptr) const;
 
   /// @name MwmSet overrides
   /// @{

@@ -155,8 +155,7 @@ void FeaturesRoadGraphBase::FindClosestEdges(
   finder.MakeResult(vicinities, count);
 }
 
-std::vector<IRoadGraph::FullRoadInfo> FeaturesRoadGraphBase::FindRoads(m2::RectD const & rect,
-                                                                       IsGoodFeatureFn const & isGoodFeature) const
+std::vector<IRoadGraph::FullRoadInfo> FeaturesRoadGraphBase::FindRoads(m2::RectD const & rect) const
 {
   std::vector<IRoadGraph::FullRoadInfo> roads;
 
@@ -166,8 +165,6 @@ std::vector<IRoadGraph::FullRoadInfo> FeaturesRoadGraphBase::FindRoads(m2::RectD
       return;
 
     FeatureID const & featureId = ft.GetID();
-    if (isGoodFeature && !isGoodFeature(featureId))
-      return;
 
     // DataSource::ForEachInRect() gives not only features inside |rect| but some other features
     // which lie close to the rect. Removes all the features which don't cross |rect|.

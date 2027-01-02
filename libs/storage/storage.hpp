@@ -601,7 +601,7 @@ public:
   template <class ToDo>
   void ForEachAncestorExceptForTheRoot(CountryId const & childId, ToDo && toDo) const;
   template <class ToDo>
-  /// For each leaf country excluding Worlds.
+  /// For each catalog leaf excluding World files, and installed maps for formerly unsplit regions.
   void ForEachCountry(ToDo && toDo) const;
 
   /// \brief Sets callback which will be called in case of a click on download map button on the map.
@@ -915,7 +915,8 @@ void Storage::ForEachCountry(ToDo && toDo) const
   });
 
   for (auto const & [country, _] : m_localFilesForFakeCountries)
-    toDo(country);
+    if (IsNode(country.GetName()))
+      toDo(country);
 }
 
 std::string DebugPrint(Storage::TerrainStatus status);
