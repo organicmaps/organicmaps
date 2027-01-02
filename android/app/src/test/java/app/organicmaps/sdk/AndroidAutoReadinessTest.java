@@ -1,6 +1,7 @@
 package app.organicmaps.sdk;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -12,6 +13,8 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.Manifest;
 import android.app.Application;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Looper;
@@ -25,6 +28,8 @@ import androidx.car.app.testing.TestCarContext;
 import androidx.car.app.testing.TestScreenManager;
 import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.lifecycle.Lifecycle;
+import app.organicmaps.MwmApplication;
+import app.organicmaps.car.AndroidAutoService;
 import app.organicmaps.car.AndroidAutoSession;
 import app.organicmaps.car.screens.FreeDriveScreen;
 import app.organicmaps.car.screens.MapPlaceholderScreen;
@@ -59,6 +64,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -130,6 +136,29 @@ public class AndroidAutoReadinessTest
     mTheme.close();
     mLogger.close();
     mController.close();
+  }
+
+  @Test
+  public void serviceRetiresObsoleteChannelWithLocationAlreadyGranted()
+  {
+    final Application application = RuntimeEnvironment.getApplication();
+    final NotificationManager manager = application.getSystemService(NotificationManager.class);
+    final String obsoleteChannelId = "ANDROID_AUTO";
+    manager.createNotificationChannel(
+        new NotificationChannel(obsoleteChannelId, "Car", NotificationManager.IMPORTANCE_MIN));
+    final MwmApplication host = mock(MwmApplication.class);
+    when(host.getOrganicMaps()).thenReturn(mSdk);
+    when(host.getDisplayManager()).thenReturn(mDisplay);
+
+    try (var mwmApplication = mockStatic(MwmApplication.class);
+         var config = mockStatic(app.organicmaps.sdk.util.Config.class))
+    {
+      mwmApplication.when(() -> MwmApplication.from(application)).thenReturn(host);
+      final var service = Robolectric.buildService(AndroidAutoService.class).create();
+      final NotificationChannel obsoleteChannel = manager.getNotificationChannel(obsoleteChannelId);
+      service.destroy();
+      assertNull(obsoleteChannel);
+    }
   }
 
   @Test

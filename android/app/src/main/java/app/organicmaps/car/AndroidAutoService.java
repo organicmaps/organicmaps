@@ -3,11 +3,9 @@ package app.organicmaps.car;
 import androidx.annotation.NonNull;
 import androidx.car.app.Session;
 import androidx.car.app.SessionInfo;
-import androidx.core.app.NotificationChannelCompat;
 import androidx.core.app.NotificationManagerCompat;
 import app.organicmaps.BuildConfig;
 import app.organicmaps.MwmApplication;
-import app.organicmaps.R;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.CarType;
 import app.organicmaps.sdk.car.CarTypeHelper;
@@ -20,9 +18,6 @@ public final class AndroidAutoService extends CarAppServiceBase
 {
   @NonNull
   private static final String TAG = AndroidAutoService.class.getSimpleName();
-
-  @NonNull
-  public static final String ANDROID_AUTO_NOTIFICATION_CHANNEL_ID = "ANDROID_AUTO";
 
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
@@ -49,7 +44,8 @@ public final class AndroidAutoService extends CarAppServiceBase
   public void onCreate()
   {
     super.onCreate();
-    createNotificationChannel();
+    // Older versions created this channel even when there was no permission prompt.
+    NotificationManagerCompat.from(this).deleteNotificationChannel("ANDROID_AUTO");
     CarTypeHelper.setCarType(CarType.AndroidAuto);
 
     final MwmApplication app = MwmApplication.from(getApplicationContext());
@@ -71,18 +67,5 @@ public final class AndroidAutoService extends CarAppServiceBase
 
     // TODO: Show dialog to the user
     Config.setFirstStartDialogSeen(getApplicationContext());
-  }
-
-  private void createNotificationChannel()
-  {
-    final NotificationManagerCompat notificationManager = NotificationManagerCompat.from(this);
-    final NotificationChannelCompat notificationChannel =
-        new NotificationChannelCompat
-            .Builder(ANDROID_AUTO_NOTIFICATION_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_MIN)
-            .setName(getString(R.string.car_notification_channel_name))
-            .setLightsEnabled(false) // less annoying
-            .setVibrationEnabled(false) // less annoying
-            .build();
-    notificationManager.createNotificationChannel(notificationChannel);
   }
 }

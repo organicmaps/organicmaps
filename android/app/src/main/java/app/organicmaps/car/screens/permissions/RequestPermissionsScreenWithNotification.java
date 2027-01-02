@@ -1,7 +1,6 @@
 package app.organicmaps.car.screens.permissions;
 
 import android.Manifest;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.os.Build;
@@ -13,28 +12,26 @@ import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.Header;
 import androidx.car.app.model.MessageTemplate;
 import androidx.car.app.model.Template;
+import androidx.core.app.NotificationChannelCompat;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.IconCompat;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.R;
-import app.organicmaps.car.AndroidAutoService;
 import app.organicmaps.car.util.UserActionRequired;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.screens.BaseScreen;
 import app.organicmaps.sdk.location.LocationUtils;
-import app.organicmaps.sdk.util.concurrency.ThreadPool;
 import app.organicmaps.sdk.util.concurrency.UiThread;
-import java.util.concurrent.ExecutorService;
 
 public class RequestPermissionsScreenWithNotification extends BaseScreen implements UserActionRequired
 {
   public static final int NOTIFICATION_ID = RequestPermissionsScreenWithNotification.class.getSimpleName().hashCode();
 
-  @NonNull
-  private final ExecutorService mBackgroundExecutor;
-  private boolean mIsPermissionCheckEnabled = true;
+  private static final String CHANNEL_ID = "ANDROID_AUTO_PERMISSIONS";
+  private static final long PERMISSION_CHECK_INTERVAL_MS = 500;
+  private final Runnable mPermissionCheck = this::checkPermissions;
   @NonNull
   private final Runnable mPermissionsGrantedCallback;
 
@@ -43,7 +40,6 @@ public class RequestPermissionsScreenWithNotification extends BaseScreen impleme
                                                   @NonNull Runnable permissionsGrantedCallback)
   {
     super(carContext, organicMapsContext);
-    mBackgroundExecutor = ThreadPool.getWorker();
     mPermissionsGrantedCallback = permissionsGrantedCallback;
   }
 
@@ -69,16 +65,16 @@ public class RequestPermissionsScreenWithNotification extends BaseScreen impleme
   public void onStart(@NonNull LifecycleOwner owner)
   {
     super.onStart(owner);
-    mIsPermissionCheckEnabled = true;
-    mBackgroundExecutor.execute(this::checkPermissions);
-    sendPermissionsRequestNotification();
+    if (!LocationUtils.checkFineLocationPermission(getCarContext()))
+      sendPermissionsRequestNotification();
+    UiThread.runLater(mPermissionCheck);
   }
 
   @Override
   public void onStop(@NonNull LifecycleOwner owner)
   {
     super.onStop(owner);
-    mIsPermissionCheckEnabled = false;
+    UiThread.cancelDelayedTasks(mPermissionCheck);
   }
 
   @Override
@@ -90,19 +86,15 @@ public class RequestPermissionsScreenWithNotification extends BaseScreen impleme
 
   private void checkPermissions()
   {
-    if (!mIsPermissionCheckEnabled)
-      return;
-
-    if (LocationUtils.checkLocationPermission(getCarContext()))
+    if (!LocationUtils.checkFineLocationPermission(getCarContext()))
     {
-      // The callback can show a route that waited for this screen, so the screen leaves the stack first.
-      UiThread.runLater(() -> {
-        finish();
-        mPermissionsGrantedCallback.run();
-      });
+      UiThread.runLater(mPermissionCheck, PERMISSION_CHECK_INTERVAL_MS);
+      return;
     }
-    else
-      mBackgroundExecutor.execute(this::checkPermissions);
+
+    // The callback can show a route that waited for this screen, so the screen leaves the stack first.
+    finish();
+    mPermissionsGrantedCallback.run();
   }
 
   @RequiresPermission(value = Manifest.permission.POST_NOTIFICATIONS)
@@ -113,9 +105,15 @@ public class RequestPermissionsScreenWithNotification extends BaseScreen impleme
     final PendingIntent pendingIntent = PendingIntent.getActivity(getCarContext(), 0, contentIntent,
                                                                   PendingIntent.FLAG_CANCEL_CURRENT | FLAG_IMMUTABLE);
 
-    final NotificationCompat.Builder builder =
-        new NotificationCompat.Builder(getCarContext(), AndroidAutoService.ANDROID_AUTO_NOTIFICATION_CHANNEL_ID);
+    final NotificationManagerCompat manager = NotificationManagerCompat.from(getCarContext());
+    manager.createNotificationChannel(
+        new NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_HIGH)
+            .setName(getCarContext().getString(R.string.car_notification_channel_name))
+            .build());
+
+    final NotificationCompat.Builder builder = new NotificationCompat.Builder(getCarContext(), CHANNEL_ID);
     builder.setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .setOngoing(true)
         .setShowWhen(false)
@@ -124,8 +122,6 @@ public class RequestPermissionsScreenWithNotification extends BaseScreen impleme
         .setColor(ContextCompat.getColor(getCarContext(), R.color.notification))
         .setContentTitle(getCarContext().getString(R.string.aa_request_permission_notification))
         .setContentIntent(pendingIntent);
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
-      builder.setPriority(NotificationManager.IMPORTANCE_HIGH);
-    NotificationManagerCompat.from(getCarContext()).notify(NOTIFICATION_ID, builder.build());
+    manager.notify(NOTIFICATION_ID, builder.build());
   }
 }
