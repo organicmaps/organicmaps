@@ -75,7 +75,7 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
       }
       return false;
     });
-    holder.mImageViewDrag.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+    holder.itemView.setAccessibilityDelegate(new View.AccessibilityDelegate() {
       @Override
       public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info)
       {
@@ -176,9 +176,6 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
       final String target = title == null || title.isEmpty() ? role : title;
       pointHolder.mImageViewDelete.setContentDescription(
           mContext.getString(R.string.comma_separated_pair, mContext.getText(R.string.delete), target));
-      if (!isPartial())
-        pointHolder.mImageViewDrag.setContentDescription(
-            mContext.getString(R.string.comma_separated_pair, mContext.getText(R.string.drag_to_reorder), target));
     }
     pointHolder.mTextViewTitle.setTextColor(ThemeUtils.getColor(mContext, android.R.attr.textColorPrimary));
   }

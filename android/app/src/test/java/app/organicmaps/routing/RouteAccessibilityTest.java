@@ -7,10 +7,12 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.Application;
 import android.view.View;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.ImageView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -50,6 +52,7 @@ public class RouteAccessibilityTest
     {
       final Activity activity = controller.get();
       activity.setTheme(R.style.MwmTheme);
+      shadowOf(activity.getSystemService(AccessibilityManager.class)).setEnabled(true);
       final var listener = mock(ManageRouteAdapter.ManageRouteListener.class);
       when(listener.movePoint(0, 1)).thenReturn(true);
       final var points =
@@ -63,10 +66,16 @@ public class RouteAccessibilityTest
                    View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
       list.layout(0, 0, 800, 1000);
 
-      final View start = list.findViewHolderForAdapterPosition(0).itemView.findViewById(R.id.drag_icon);
-      final View finish = list.findViewHolderForAdapterPosition(1).itemView.findViewById(R.id.drag_icon);
-      assertTrue(
-          start.createAccessibilityNodeInfo().getActionList().stream().anyMatch(a -> a.getId() == R.id.move_down));
+      final View start = list.findViewHolderForAdapterPosition(0).itemView;
+      final View finish = list.findViewHolderForAdapterPosition(1).itemView;
+      final var startNode = start.createAccessibilityNodeInfo();
+      assertTrue(startNode.isClickable());
+      assertFalse(start.findViewById(R.id.drag_icon).isImportantForAccessibility());
+      assertTrue(startNode.getActionList().stream().anyMatch(a -> a.getId() == R.id.move_down));
+      assertFalse(startNode.getActionList().stream().anyMatch(a -> a.getId() == R.id.move_up));
+      final var finishNode = finish.createAccessibilityNodeInfo();
+      assertTrue(finishNode.getActionList().stream().anyMatch(a -> a.getId() == R.id.move_up));
+      assertFalse(finishNode.getActionList().stream().anyMatch(a -> a.getId() == R.id.move_down));
       assertFalse(start.performAccessibilityAction(R.id.move_up, null));
       assertFalse(finish.performAccessibilityAction(R.id.move_down, null));
       assertTrue(start.performAccessibilityAction(R.id.move_down, null));
