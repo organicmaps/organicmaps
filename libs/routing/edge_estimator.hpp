@@ -98,6 +98,8 @@ public:
   /// @return Penalty in seconds for a turn from a road of |from| type onto a road of |to| type.
   /// Only the car routing penalizes such turns now.
   virtual double GetTurnPenalty(Purpose, std::optional<HighwayType>, std::optional<HighwayType>) const { return 0.0; }
+  /// @return Penalty in seconds for getting on or off a motorway link from an ordinary road, whatever the angle is.
+  virtual double GetRampPenalty(Purpose, std::optional<HighwayType>, std::optional<HighwayType>) const { return 0.0; }
 
   static std::shared_ptr<EdgeEstimator> Create(VehicleType vehicleType, double maxWeighSpeedKMpH,
                                                SpeedKMpH const & offroadSpeedKMpH,
