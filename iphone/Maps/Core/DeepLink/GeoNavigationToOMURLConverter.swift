@@ -76,29 +76,30 @@ struct GeoNavigationToOMURLConverter {
     }
 
     func parseCoordinates(_ s: String) -> CLLocationCoordinate2D? {
-      let parts = s.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+      let parts = s.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
       guard parts.count == 2,
             let lat = Double(parts[0]),
             let lon = Double(parts[1]),
             abs(lat) <= 90, abs(lon) <= 180
-      else {
-        LOG(.warning, "Failed to parse coordinates: \(s)")
-        return nil
-      }
+      else { return nil }
       return CLLocationCoordinate2D(latitude: lat, longitude: lon)
     }
 
     func parsePlace(_ s: String?) -> Place? {
-      let raw = s?.trimmingCharacters(in: .whitespacesAndNewlines)
-      guard let raw, !raw.isEmpty else {
-        LOG(.warning, "Empty place string")
-        return nil
-      }
+      guard let raw = s?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty else { return nil }
       if let coordinates = parseCoordinates(raw) {
         return Place(coordinate: coordinates, name: nil)
-      } else {
-        return Place(coordinate: nil, name: s)
       }
+      return Place(coordinate: nil, name: raw)
+    }
+
+    func canSearchDestination(_ name: String) -> Bool {
+      guard name.contains(","), name.allSatisfy({ $0.isWhitespace || "0123456789+-.,".contains($0) }) else {
+        return true
+      }
+      // Search understands "10,10 20,20", but can also turn "1,,2" or "1,2,3" into a different point.
+      return name.contains(where: \.isWhitespace) &&
+        !name.components(separatedBy: ",").contains { $0.allSatisfy(\.isWhitespace) }
     }
 
     var omAction: OMAction? = nil
@@ -116,7 +117,11 @@ struct GeoNavigationToOMURLConverter {
           }
         } else if destination.coordinate != nil {
           omAction = .map(destination)
-        } else {
+        } else if let name = destination.name {
+          guard canSearchDestination(name) else {
+            LOG(.warning, "Malformed destination coordinates: \(name)")
+            return nil
+          }
           omAction = .search(destination)
         }
       } else {
@@ -163,7 +168,8 @@ struct GeoNavigationToOMURLConverter {
 
     let destination = route.destination
     if let coordinate = destination.coordinate {
-      items.append(URLQueryItem(name: OMQueryKey.destinationLatLon, value: "\(coordinate.latitude),\(coordinate.longitude)"))
+      items.append(URLQueryItem(name: OMQueryKey.destinationLatLon,
+                                value: "\(coordinate.latitude),\(coordinate.longitude)"))
       let n = destination.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
       items.append(URLQueryItem(name: OMQueryKey.destinationAddress, value: n))
     }
