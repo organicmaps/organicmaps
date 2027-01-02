@@ -19,7 +19,7 @@ import app.organicmaps.sdk.bookmarks.data.BookmarkCategory;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
 
-public class BookmarksScreen extends BaseMapScreen
+public class BookmarksScreen extends BaseMapScreen implements BookmarksLoader.OnBookmarksLoaded
 {
   @NonNull
   private final BookmarkCategory mBookmarkCategory;
@@ -30,14 +30,20 @@ public class BookmarksScreen extends BaseMapScreen
   @Nullable
   private ItemList mBookmarksList = null;
 
-  private boolean mIsOnSortingScreen = false;
-
   public BookmarksScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                          @NonNull Renderer surfaceRenderer, @NonNull BookmarkCategory bookmarkCategory)
   {
     super(carContext, organicMapsContext, surfaceRenderer);
     mBookmarkCategory = bookmarkCategory;
-    mBookmarksLoader = new BookmarksLoader(carContext, getLocationHelper(), mBookmarkCategory, this::onBookmarksLoaded);
+    mBookmarksLoader = new BookmarksLoader(carContext, getLocationHelper(), mBookmarkCategory, this);
+  }
+
+  @Override
+  public void onResume(@NonNull LifecycleOwner owner)
+  {
+    super.onResume(owner);
+    if (!mBookmarkCategory.exists())
+      finish();
   }
 
   @NonNull
@@ -54,35 +60,26 @@ public class BookmarksScreen extends BaseMapScreen
   public void onStop(@NonNull LifecycleOwner owner)
   {
     super.onStop(owner);
-    if (!mIsOnSortingScreen)
-      mBookmarksLoader.cancel();
-  }
-
-  @NonNull
-  private Header createHeader()
-  {
-    final Header.Builder builder = new Header.Builder();
-    builder.setStartHeaderAction(Action.BACK);
-    builder.setTitle(mBookmarkCategory.getName());
-    builder.addEndHeaderAction(createSortingAction());
-    return builder.build();
+    mBookmarksLoader.cancel();
   }
 
   @NonNull
   private ListTemplate createBookmarksListTemplate()
   {
-    final ListTemplate.Builder builder = new ListTemplate.Builder();
-    builder.setHeader(createHeader());
-
+    final Header.Builder header =
+        new Header.Builder().setStartHeaderAction(Action.BACK).setTitle(mBookmarkCategory.getName());
+    final ListTemplate.Builder list = new ListTemplate.Builder();
     if (mBookmarksList == null)
     {
-      builder.setLoading(true);
+      list.setLoading(true);
       mBookmarksLoader.load();
     }
     else
-      builder.setSingleList(mBookmarksList);
-
-    return builder.build();
+    {
+      header.addEndHeaderAction(createSortingAction());
+      list.setSingleList(mBookmarksList);
+    }
+    return list.setHeader(header.build()).build();
   }
 
   @NonNull
@@ -91,15 +88,15 @@ public class BookmarksScreen extends BaseMapScreen
     final Action.Builder builder = new Action.Builder();
     builder.setIcon(new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_sort)).build());
     builder.setOnClickListener(() -> {
-      mIsOnSortingScreen = true;
-      getScreenManager().pushForResult(
-          new SortingScreen(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer(), mBookmarkCategory),
-          this::onSortingResult);
+      final var sorting =
+          new SortingScreen(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer(), mBookmarkCategory);
+      getScreenManager().pushForResult(sorting, this::onSortingResult);
     });
     return builder.build();
   }
 
-  private void onBookmarksLoaded(@NonNull ItemList bookmarksList)
+  @Override
+  public void onBookmarksLoaded(@NonNull ItemList bookmarksList)
   {
     mBookmarksList = bookmarksList;
     invalidate();
@@ -107,7 +104,6 @@ public class BookmarksScreen extends BaseMapScreen
 
   private void onSortingResult(final Object result)
   {
-    mIsOnSortingScreen = false;
     if (Boolean.TRUE.equals(result))
     {
       mBookmarksList = null;

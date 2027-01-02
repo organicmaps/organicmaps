@@ -273,6 +273,7 @@ public:
 
     kml::MarkGroupId m_groupId = kml::kInvalidMarkGroupId;
     SortingType m_sortingType = SortingType::ByType;
+    bool m_bookmarksOnly = false;
     bool m_hasMyPosition = false;
     m2::PointD m_myPosition = {0.0, 0.0};
     // Name sorting uses the current UI locale unless a BCP 47 language tag is supplied.
@@ -280,7 +281,8 @@ public:
     OnResults m_onResults;
   };
 
-  std::vector<SortingType> GetAvailableSortingTypes(kml::MarkGroupId groupId, bool hasMyPosition) const;
+  std::vector<SortingType> GetAvailableSortingTypes(kml::MarkGroupId groupId, bool hasMyPosition,
+                                                    bool bookmarksOnly = false) const;
   void GetSortedCategory(SortParams const & params);
 
   bool GetLastSortingType(kml::MarkGroupId groupId, SortingType & sortingType) const;

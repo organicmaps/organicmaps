@@ -568,12 +568,13 @@ Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeGetBookmarkCategor
 
 JNIEXPORT void Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeGetSortedCategory(
     JNIEnv * env, jobject, jlong catId, jint sortingType, jboolean hasMyPosition, jdouble lat, jdouble lon,
-    jlong timestamp)
+    jlong timestamp, jboolean bookmarksOnly)
 {
   auto & bm = frm()->GetBookmarkManager();
   BookmarkManager::SortParams sortParams;
   sortParams.m_groupId = static_cast<kml::MarkGroupId>(catId);
   sortParams.m_sortingType = static_cast<BookmarkManager::SortingType>(sortingType);
+  sortParams.m_bookmarksOnly = static_cast<bool>(bookmarksOnly);
   sortParams.m_hasMyPosition = static_cast<bool>(hasMyPosition);
   sortParams.m_myPosition = mercator::FromLatLon(static_cast<double>(lat), static_cast<double>(lon));
   sortParams.m_onResults =

@@ -186,6 +186,12 @@ public final class BookmarkCategory implements Parcelable
     return nativeGetAreaIds(mId);
   }
 
+  /** A screen can outlive a list deleted on another display. */
+  public boolean exists()
+  {
+    return BookmarkManager.INSTANCE.getCategories().contains(this);
+  }
+
   public boolean hasLastSortingType()
   {
     return nativeHasLastSortingType(mId);
@@ -211,7 +217,14 @@ public final class BookmarkCategory implements Parcelable
   @SortingType
   public int[] getAvailableSortingTypes(boolean hasMyPosition)
   {
-    return nativeGetAvailableSortingTypes(mId, hasMyPosition);
+    return nativeGetAvailableSortingTypes(mId, hasMyPosition, false);
+  }
+
+  @NonNull
+  @SortingType
+  public int[] getAvailableBookmarkSortingTypes(boolean hasMyPosition)
+  {
+    return nativeGetAvailableSortingTypes(mId, hasMyPosition, true);
   }
 
   @Override
@@ -307,5 +320,5 @@ public final class BookmarkCategory implements Parcelable
   private static native void nativeResetLastSortingType(long catId);
   @NonNull
   @SortingType
-  private static native int[] nativeGetAvailableSortingTypes(long catId, boolean hasMyPosition);
+  private static native int[] nativeGetAvailableSortingTypes(long catId, boolean hasMyPosition, boolean bookmarksOnly);
 }

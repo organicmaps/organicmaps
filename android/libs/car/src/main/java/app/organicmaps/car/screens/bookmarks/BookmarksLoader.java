@@ -27,12 +27,15 @@ import app.organicmaps.sdk.util.Distance;
 import app.organicmaps.sdk.util.concurrency.ThreadPool;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.utils.Graphics;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Future;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 class BookmarksLoader implements BookmarkManager.BookmarksSortingListener
 {
@@ -41,11 +44,7 @@ class BookmarksLoader implements BookmarkManager.BookmarksSortingListener
     void onBookmarksLoaded(@NonNull ItemList bookmarks);
   }
 
-  // The maximum size should be equal to ConstraintManager.CONTENT_LIMIT_TYPE_LIST.
-  // However, having more than 50 items results in android.os.TransactionTooLargeException.
-  // This exception occurs because the data parcel size is too large to be transferred between services.
-  // The primary cause of this issue is the icons. Even though we have the maximum Icon.TYPE_ICONS.length icons,
-  // each row contains a unique icon, resulting in serialization of each icon.
+  // Large lists of bitmap icons can exceed the Binder transaction limit.
   private static final int MAX_BOOKMARKS_SIZE = 50;
 
   @Nullable
@@ -61,38 +60,32 @@ class BookmarksLoader implements BookmarkManager.BookmarksSortingListener
 
   @NonNull
   private final BookmarkCategory mBookmarkCategory;
-  private final int mBookmarksListSize;
-  private long mLastSortTimestamp = 0;
-  private boolean mIsLoading = false;
+  private final int mListLimit;
+  private long mLoadTimestamp;
 
   public BookmarksLoader(@NonNull CarContext carContext, @NonNull LocationHelper locationHelper,
                          @NonNull BookmarkCategory bookmarkCategory, @NonNull OnBookmarksLoaded onBookmarksLoaded)
   {
     final ConstraintManager constraintManager = carContext.getCarService(ConstraintManager.class);
-    final int maxCategoriesSize = constraintManager.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST);
+    final int listLimit = constraintManager.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST);
 
     mCarContext = carContext;
     mLocationHelper = locationHelper;
     mOnBookmarksLoaded = onBookmarksLoaded;
     mBookmarkCategory = bookmarkCategory;
-    mBookmarksListSize =
-        Math.min(bookmarkCategory.getBookmarksCount(), Math.min(maxCategoriesSize, MAX_BOOKMARKS_SIZE));
+    mListLimit = Math.min(listLimit, MAX_BOOKMARKS_SIZE);
   }
 
   public void load()
   {
-    if (mIsLoading)
+    if (mLoadTimestamp != 0)
       return;
-    mIsLoading = true;
+    final long timestamp = System.nanoTime();
+    mLoadTimestamp = timestamp;
 
     UiThread.runLater(() -> {
-      if (!mIsLoading)
-        return;
-      BookmarkManager.INSTANCE.addSortingListener(this);
-      if (sortBookmarks())
-        return;
-
-      loadBookmarksWithoutSorting();
+      if (timestamp == mLoadTimestamp && !sortBookmarks())
+        loadBookmarksWithoutSorting();
     });
   }
 
@@ -105,75 +98,59 @@ class BookmarksLoader implements BookmarkManager.BookmarksSortingListener
 
   private void finishLoading()
   {
-    mIsLoading = false;
-    mLastSortTimestamp = 0;
+    mLoadTimestamp = 0;
     BookmarkManager.INSTANCE.removeSortingListener(this);
     mBookmarkLoaderTask = null;
   }
 
-  /**
-   * Calls BookmarkManager to sort bookmarks.
-   *
-   * @return false if the sorting not needed or can't be done.
-   */
   private boolean sortBookmarks()
   {
     if (!mBookmarkCategory.hasLastSortingType())
       return false;
 
     final int sortingType = mBookmarkCategory.getLastSortingType();
-    if (sortingType < 0)
-      return false;
-
     final Location loc = mLocationHelper.getSavedLocation();
     final boolean hasMyPosition = loc != null;
-    if (!hasMyPosition && sortingType == BookmarkCategory.SortingType.BY_DISTANCE)
+    final int[] available = mBookmarkCategory.getAvailableBookmarkSortingTypes(hasMyPosition);
+    if (Arrays.stream(available).noneMatch(type -> type == sortingType))
       return false;
 
     final double lat = hasMyPosition ? loc.getLatitude() : 0;
     final double lon = hasMyPosition ? loc.getLongitude() : 0;
 
-    mLastSortTimestamp = System.nanoTime();
-    BookmarkManager.INSTANCE.getSortedCategory(mBookmarkCategory.getId(), sortingType, hasMyPosition, lat, lon,
-                                               mLastSortTimestamp);
+    BookmarkManager.INSTANCE.addSortingListener(this);
+    BookmarkManager.INSTANCE.getSortedBookmarks(mBookmarkCategory.getId(), sortingType, hasMyPosition, lat, lon,
+                                                mLoadTimestamp);
 
     return true;
   }
 
   private void loadBookmarksWithoutSorting()
   {
-    final List<Long> bookmarkIds = new ArrayList<>();
-    for (int i = 0; i < getCurrentBookmarksListSize(); ++i)
-      bookmarkIds.add(mBookmarkCategory.getBookmarkIdByPosition(i));
-    loadBookmarks(bookmarkIds);
+    loadBookmarks(IntStream.range(0, getCurrentBookmarkCount()).mapToObj(mBookmarkCategory::getBookmarkIdByPosition));
   }
 
-  private int getCurrentBookmarksListSize()
+  private int getCurrentBookmarkCount()
   {
     for (final BookmarkCategory category : BookmarkManager.INSTANCE.getCategories())
     {
       if (category.equals(mBookmarkCategory))
-        return Math.min(category.getBookmarksCount(), mBookmarksListSize);
+        return category.getBookmarksCount();
     }
     return 0;
   }
 
-  private void loadBookmarks(@NonNull List<Long> bookmarksIds)
+  private void loadBookmarks(@NonNull Stream<Long> ids)
   {
-    final List<BookmarkInfo> bookmarks = new ArrayList<>();
-    for (int i = 0; i < mBookmarksListSize && i < bookmarksIds.size(); ++i)
-    {
-      final long id = bookmarksIds.get(i);
-      @Nullable
-      final BookmarkInfo bookmark = BookmarkManager.INSTANCE.getBookmarkInfo(id);
-      if (bookmark != null)
-        bookmarks.add(bookmark);
-    }
-
+    final List<BookmarkInfo> bookmarks = ids.limit(mListLimit)
+                                             .map(BookmarkManager.INSTANCE::getBookmarkInfo)
+                                             .filter(Objects::nonNull)
+                                             .collect(Collectors.toList());
+    final long timestamp = mLoadTimestamp;
     mBookmarkLoaderTask = ThreadPool.getWorker().submit(() -> {
       final ItemList bookmarksList = createBookmarksList(bookmarks);
       UiThread.run(() -> {
-        if (!mIsLoading)
+        if (timestamp != mLoadTimestamp)
           return;
         finishLoading();
         mOnBookmarksLoaded.onBookmarksLoaded(bookmarksList);
@@ -240,22 +217,17 @@ class BookmarksLoader implements BookmarkManager.BookmarksSortingListener
   @Override
   public void onBookmarksSortingCompleted(@NonNull SortedBlock[] sortedBlocks, long timestamp)
   {
-    if (mLastSortTimestamp == 0 || mLastSortTimestamp != timestamp)
+    if (mLoadTimestamp != timestamp)
       return;
-    mLastSortTimestamp = 0;
 
-    final List<Long> bookmarkIds = new ArrayList<>();
-    for (final SortedBlock block : sortedBlocks)
-      bookmarkIds.addAll(block.getBookmarkIds());
-    loadBookmarks(bookmarkIds);
+    loadBookmarks(Arrays.stream(sortedBlocks).flatMap(block -> block.getBookmarkIds().stream()));
   }
 
   @Override
   public void onBookmarksSortingCancelled(long timestamp)
   {
-    if (mLastSortTimestamp == 0 || mLastSortTimestamp != timestamp)
+    if (mLoadTimestamp != timestamp)
       return;
-    mLastSortTimestamp = 0;
     loadBookmarksWithoutSorting();
   }
 }

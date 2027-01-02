@@ -1838,12 +1838,13 @@ UNIT_TEST(Bookmarks_AreasSorting)
   BookmarkManager & manager = fm.GetBookmarkManager();
   manager.EnableTestMode(true);
 
-  auto const sort = [&manager](kml::MarkGroupId group, SortingType sortingType)
+  auto const sort = [&manager](kml::MarkGroupId group, SortingType sortingType, bool bookmarksOnly = false)
   {
     Blocks sortedBlocks;
     BookmarkManager::SortParams params;
     params.m_groupId = group;
     params.m_sortingType = sortingType;
+    params.m_bookmarksOnly = bookmarksOnly;
     params.m_hasMyPosition = true;
     params.m_onResults = [&sortedBlocks](Blocks && results, BookmarkManager::SortParams::Status status)
     {
@@ -1907,6 +1908,24 @@ UNIT_TEST(Bookmarks_AreasSorting)
        ());
   auto const [datedSquare, datedTriangle] = GetSquareAndTriangle(manager, datedGroup);
   TEST(sort(datedGroup, SortingType::ByTime) == Blocks{areasBlock({datedTriangle, datedSquare})}, ());
+
+  // Android Auto only shows the bookmarks in a mixed category.
+  TEST(manager.GetAvailableSortingTypes(datedGroup, false /* hasMyPosition */, true /* bookmarksOnly */).empty(), ());
+  kml::MarkId id;
+  {
+    auto session = manager.GetEditSession();
+    id = session.CreateBookmark(kml::BookmarkData{})->GetId();
+    session.AttachBookmark(id, datedGroup);
+    auto datedTrack = MakeLineTrackData();
+    datedTrack.m_timestamp = kml::TimestampClock::now();
+    session.AttachTrack(session.CreateTrack(std::move(datedTrack))->GetId(), datedGroup);
+  }
+  TEST(manager.GetAvailableSortingTypes(datedGroup, false /* hasMyPosition */, true /* bookmarksOnly */) ==
+           std::vector{SortingType::ByName},
+       ());
+  TEST(sort(datedGroup, SortingType::ByName, true /* bookmarksOnly */) ==
+           (Blocks{{BookmarkManager::GetBookmarksSortedBlockName(), {id}, {}}}),
+       ());
 
   auto const oldGroup = CreateAreasCategory(manager, "Old areas", {} /* squareTime */, "1960-06-01T12:00:00Z");
   auto const [undatedSquare, oldTriangle] = GetSquareAndTriangle(manager, oldGroup);

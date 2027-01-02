@@ -623,7 +623,13 @@ public enum BookmarkManager {
   public void getSortedCategory(long catId, @BookmarkCategory.SortingType int sortingType, boolean hasMyPosition,
                                 double lat, double lon, long timestamp)
   {
-    nativeGetSortedCategory(catId, sortingType, hasMyPosition, lat, lon, timestamp);
+    nativeGetSortedCategory(catId, sortingType, hasMyPosition, lat, lon, timestamp, false);
+  }
+
+  public void getSortedBookmarks(long catId, @BookmarkCategory.SortingType int sortingType, boolean hasMyPosition,
+                                 double lat, double lon, long timestamp)
+  {
+    nativeGetSortedCategory(catId, sortingType, hasMyPosition, lat, lon, timestamp, true);
   }
 
   @NonNull
@@ -717,7 +723,8 @@ public enum BookmarkManager {
   private static native void nativeSetNotificationsEnabled(boolean enabled);
 
   private native void nativeGetSortedCategory(long catId, @BookmarkCategory.SortingType int sortingType,
-                                              boolean hasMyPosition, double lat, double lon, long timestamp);
+                                              boolean hasMyPosition, double lat, double lon, long timestamp,
+                                              boolean bookmarksOnly);
 
   private static native void nativeSetElevationCurrentPositionChangedListener();
 
